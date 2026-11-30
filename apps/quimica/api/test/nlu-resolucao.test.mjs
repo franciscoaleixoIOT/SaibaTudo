@@ -68,6 +68,28 @@ test('sem composto na interpretação, resolucao é null; sem índice também', 
   assert.equal(r2.nlu.composto, 'água');
 });
 
+test('segurança recupera um composto omitido e devolve a resolução no cache', async () => {
+  const { handler, chamadas } = montar({ saida: { intent: 'SEGURANCA' } });
+  const pergunta = 'A água é perigosa?';
+  const resposta = await (await handler(post(pergunta))).json();
+  assert.deepEqual(resposta.nlu, { intent: 'SEGURANCA', composto: 'agua' });
+  assert.deepEqual(resposta.resolucao, { composto: { cid: '962', nome: 'agua' } });
+  const cache = await (await handler(post(pergunta))).json();
+  assert.equal(cache.cached, true);
+  assert.deepEqual(cache.nlu, resposta.nlu);
+  assert.equal(chamadas.length, 1);
+});
+
+test('pedido explícito de equilíbrio em alemão usa a equação reversível da pergunta', async () => {
+  const { handler } = montar({ saida: { intent: 'MASSA_MOLAR', elemento: 'N' } });
+  const resposta = await (await handler(post('Massenwirkungsgesetz für N2 + 3 H2 ⇌ 2 NH3'))).json();
+  assert.deepEqual(resposta.nlu, { intent: 'EQUILIBRIO', equacao: 'N2 + 3 H2 ⇌ 2 NH3' });
+
+  const { handler: comum } = montar({ saida: { intent: 'MASSA_MOLAR', elemento: 'N' } });
+  const normal = await (await comum(post('Molmasse von Stickstoff im Gleichgewicht N2 + 3 H2 ⇌ 2 NH3'))).json();
+  assert.equal(normal.nlu.intent, 'MASSA_MOLAR');
+});
+
 test('a resolução nunca derruba a resposta: resolvedor que lança vira null', async () => {
   const { handler } = montar({ saida: { intent: 'MASSA_MOLAR', composto: 'água' }, resolver: () => { throw new Error('boom'); } });
   const res = await handler(post('massa molar da água'));

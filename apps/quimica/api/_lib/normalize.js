@@ -17,9 +17,12 @@ import {
   fold, groundComposto, groundElemento, groundEquacao, groundNivel, groundPropriedade, groundQuantidade, groundUnidadeDestino,
   normEquacao, normFormula,
 } from './ground.js';
+import { LEXICOS_BRUTOS } from './lexico.js';
+import { extrairEquacao, RX_SETA_DUPLA } from '../../web/src/quimica/js/calc/extrairequacao.js';
 
 const ORDEM_CAMPOS = ['elemento', 'composto', 'propriedade', 'quantidades', 'equacao', 'nivel', 'unidadeDestino'];
 const MAX_QUANTIDADES = 6;
+const EQUILIBRIO_INICIAL = Object.values(LEXICOS_BRUTOS).map((l) => new RegExp(`^(?:${l.intencoes.equilibrio})`));
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -94,6 +97,16 @@ export function normEquacaoTexto(v) {
   if (!s) return null;
   const e = s.replace(/[^\p{L}\p{N} +=<>()._/,^·→⇌↔⇄⟶-]/gu, ' ').replace(/\s+/g, ' ').trim();
   return e.length >= 3 && e.length <= 120 && /\p{L}/u.test(e) ? e : null;
+}
+
+/** Reaproveita a extração local apenas quando o enunciado abre com um pedido de equilíbrio e traz uma seta reversível. */
+export function recuperarEquilibrioExplicito(nlu, pergunta) {
+  if (!['MASSA_MOLAR', 'BALANCEAR', 'DESCONHECIDA'].includes(nlu.intent) || !RX_SETA_DUPLA.test(pergunta)) return nlu;
+  const n = fold(pergunta).replace(/['’]/g, ' ').trim();
+  if (!EQUILIBRIO_INICIAL.some((rx) => rx.test(n))) return nlu;
+  const extraida = extrairEquacao(pergunta)?.replace(' -> ', ' ⇌ ');
+  const equacao = extraida && normEquacaoTexto(extraida);
+  return equacao && groundEquacao(equacao, pergunta) ? { intent: 'EQUILIBRIO', equacao } : nlu;
 }
 
 /** [{valor, unidade}] do modelo -> lista saneada (vocabulário de unidades, valor numérico finito). Descarta o resto. */

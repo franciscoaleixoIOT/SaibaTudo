@@ -28,3 +28,5 @@ Histórico: este repositório se chamava `SaibaTudo-Eleicao2026` (o GitHub redir
 `SaibaTudo-Quimica` foi incorporado com todo o histórico em `apps/quimica/` e arquivado.
 
 Guia para quem mantém (pessoas e agentes): [`CLAUDE.md`](CLAUDE.md) e o `CLAUDE.md` de cada app.
+
+Para migrar para outro computador, veja o [guia de retomada no Windows](docs/RETOMADA_WINDOWS.md).

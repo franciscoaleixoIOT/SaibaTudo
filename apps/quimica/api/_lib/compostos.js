@@ -8,7 +8,7 @@
 // a água e para um isotopólogo): vale a PRIMEIRA ocorrência, como o índice está ordenado (nome, cid).
 
 import { readFileSync } from 'node:fs';
-import { fold } from './ground.js';
+import { fold, groundElemento } from './ground.js';
 
 const INDICE_LOCAL = new URL('../../data/quimica/compostos/index.json', import.meta.url);
 export const MAX_SUGESTOES = 3;
@@ -64,6 +64,12 @@ export function criarResolvedor(indice) {
   for (const lista of Object.values(indice?.nomesPorIdioma ?? {})) adicionar(lista);
   const nomes = [...porNome.keys()];
 
+  function exato(texto) {
+    const nome = chaveBusca(texto);
+    const cid = porNome.get(nome);
+    return cid ? { cid: String(cid), nome } : null;
+  }
+
   /**
    * @param {string} texto  `composto` do modelo (já normalizado pelo proxy)
    * @returns {{cid: string, nome: string} | {cid: null, sugestoes: {cid: string, nome: string}[]} | null}  null se o texto não dá chave
@@ -73,8 +79,8 @@ export function criarResolvedor(indice) {
     const base = chaveBusca(texto);
     if (!base) return null;
     for (const k of variantes(base)) {
-      const cid = porNome.get(k);
-      if (cid) return { cid: String(cid), nome: k };
+      const resultado = exato(k);
+      if (resultado) return resultado;
     }
     return { cid: null, sugestoes: sugerir(base) };
   }
@@ -104,7 +110,7 @@ export function criarResolvedor(indice) {
     return saida;
   }
 
-  return { resolver, sugerir, tamanho: porNome.size };
+  return { resolver, sugerir, exato, tamanho: porNome.size };
 }
 
 let padrao;
@@ -125,4 +131,38 @@ export function resolverComposto(texto, resolvedor = resolvedorPadrao()) {
   if (!resolvedor || typeof texto !== 'string') return null;
   const r = resolvedor.resolver(texto);
   return r ? { composto: r } : null;
+}
+
+// Em perguntas de risco com dois nomes, a construção explícita de não misturar
+// segue a mesma convenção do NLU local e usa o primeiro. Ambos precisam constar do índice.
+const MISTURA_NEGADA = [
+  /^(?:por que|pq) (?:nao|n) misturar (.+?) com (.+)$/,
+  /^why not mix (.+?) with (.+)$/,
+];
+const RISCO_DIRETO = [
+  /^(.+?) e (?:perigos[oa]|inflamavel|toxic[oa])$/,
+  /^is (.+?) (?:dangerous|flammable|toxic)$/,
+  /^(.+?) es (?:peligros[oa]|inflamable|toxic[oa])$/,
+  /^ist (.+?) (?:gefahrlich|entzundlich|giftig)$/,
+  /^(.+?) est(?:-il|-elle)? (?:dangereu(?:x|se)|inflammable|toxique)$/,
+];
+const ARTIGO = /^(?:(?:o|a|os|as|the|an?|el|la|los|las|der|die|das|le|les|un|une) |l['’])/;
+
+export function recuperarCompostoSeguranca(nlu, pergunta, resolvedor) {
+  if (nlu.intent !== 'SEGURANCA' || nlu.composto) return nlu;
+  const perguntaNormal = chaveBusca(pergunta).replace(/^¿\s*/, '');
+  const mistura = MISTURA_NEGADA.map((rx) => rx.exec(perguntaNormal)).find(Boolean);
+  const alvo = mistura ?? RISCO_DIRETO.map((rx) => rx.exec(perguntaNormal)).find(Boolean);
+  if (!alvo) return nlu;
+  if (nlu.elemento && (!mistura || !groundElemento(nlu.elemento, alvo[1]))) return nlu;
+  const indice = resolvedor ?? resolvedorPadrao();
+  if (!indice) return nlu;
+  const buscar = (nome) => indice.exato(nome) ?? indice.exato(nome.replace(ARTIGO, ''));
+  const principal = buscar(alvo[1]);
+  if (!principal) return nlu;
+  if (mistura) {
+    const secundario = buscar(alvo[2]);
+    if (!secundario || secundario.cid === principal.cid) return nlu;
+  }
+  return { ...nlu, composto: principal.nome };
 }

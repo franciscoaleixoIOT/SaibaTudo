@@ -11,8 +11,8 @@ import { avaliarCors, clientIp, json, readJsonBody } from './http.js';
 import { createCache, normalizeQuestion } from './cache.js';
 import { createDailyBudget, createSlidingWindow, JANELAS } from './ratelimit.js';
 import { createSharedLimiter, orcamentoComCompartilhado } from './compartilhado.js';
-import { normalizeModelOutput } from './normalize.js';
-import { resolverComposto } from './compostos.js';
+import { normalizeModelOutput, recuperarEquilibrioExplicito } from './normalize.js';
+import { recuperarCompostoSeguranca, resolverComposto } from './compostos.js';
 import { avaliarPedido } from './seguranca.js';
 import { validateNluBody } from './validate.js';
 
@@ -195,11 +195,12 @@ export function createNluHandler(deps = {}) {
       return responder(502, { ok: false, error: 'bad_model_output' });
     }
     meta.drop = n.dropped.length;
+    const nlu = recuperarCompostoSeguranca(recuperarEquilibrioExplicito(n.nlu, q), q);
     // Resolução do composto no índice do pacote (14/10/2026): CID quando existe; senão até 3 sugestões, para o cliente perguntar
     // "você quis dizer…?" em vez de inventar. `resolucao` é null quando não há composto ou o índice não veio junto da função.
-    const resolucao = n.nlu.composto ? resolver(n.nlu.composto) : null;
-    const entrada = { nlu: n.nlu, resolucao };
+    const resolucao = nlu.composto ? resolver(nlu.composto) : null;
+    const entrada = { nlu, resolucao };
     state.cache.set(chave, entrada, cfg.cacheTtlMs);
-    return responder(200, { ok: true, nlu: n.nlu, resolucao, model: cfg.modelVersion, cached: false, ...marcaContexto });
+    return responder(200, { ok: true, nlu, resolucao, model: cfg.modelVersion, cached: false, ...marcaContexto });
   };
 }

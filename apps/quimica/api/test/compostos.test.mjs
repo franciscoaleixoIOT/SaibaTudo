@@ -1,7 +1,7 @@
 // Resolução do `composto` no índice do pacote (api/_lib/compostos.js): CID exato, variantes com artigo, sugestões e índice real.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chaveBusca, criarResolvedor, distancia, resolvedorPadrao, resolverComposto, MAX_SUGESTOES } from '../_lib/compostos.js';
+import { chaveBusca, criarResolvedor, distancia, recuperarCompostoSeguranca, resolvedorPadrao, resolverComposto, MAX_SUGESTOES } from '../_lib/compostos.js';
 
 const INDICE_MINI = {
   porCid: { 962: 'lote-001', 1118: 'lote-001', 5234: 'lote-002', 24602: 'lote-003', 702: 'lote-001' },
@@ -9,6 +9,31 @@ const INDICE_MINI = {
   nomesPorIdioma: { en: [['water', 962], ['table salt', 5234]], fr: [['eau', 962]], de: [['Wasser', 962]] },
 };
 const R = criarResolvedor(INDICE_MINI);
+
+test('recupera composto literal em pergunta de segurança com alvo reconhecido', () => {
+  const nlu = { intent: 'SEGURANCA' };
+  for (const [pergunta, esperado] of [
+    ['A água é perigosa?', 'agua'],
+    ['Is table salt toxic?', 'table salt'],
+    ["L’eau est-elle toxique ?", 'eau'],
+    ['Por que não misturar etanol com água?', 'etanol'],
+  ]) {
+    assert.deepEqual(recuperarCompostoSeguranca(nlu, pergunta, R), { ...nlu, composto: esperado });
+  }
+  for (const pergunta of ['A aggua é perigosa?', 'A água e o etanol são perigosos?',
+    'Por que não misturar etanol com xpto?', 'Por que não misturar H2O com água?']) {
+    assert.equal(recuperarCompostoSeguranca(nlu, pergunta, R), nlu);
+  }
+  const comElemento = { intent: 'SEGURANCA', elemento: 'O' };
+  assert.equal(recuperarCompostoSeguranca(comElemento, 'A água é perigosa?', R), comElemento);
+  const gases = criarResolvedor({ nomes: [['argonio', 23968], ['agua', 962]] });
+  const argonio = { intent: 'SEGURANCA', elemento: 'Ar' };
+  const mistura = 'Por que não misturar argônio com água?';
+  assert.deepEqual(recuperarCompostoSeguranca(argonio, mistura, gases), { ...argonio, composto: 'argonio' });
+  assert.equal(recuperarCompostoSeguranca(comElemento, mistura, gases), comElemento);
+  const recusa = { intent: 'RECUSA_PERIGO' };
+  assert.equal(recuperarCompostoSeguranca(recusa, 'A água é perigosa?', R), recusa);
+});
 
 test('chaveBusca: minúsculas, sem acento, sub/sobrescritos e pontuação final', () => {
   assert.equal(chaveBusca('  Ácido  Sulfúrico? '), 'acido sulfurico');

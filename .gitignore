@@ -7,6 +7,10 @@ node_modules/
 .DS_Store
 Thumbs.db
 /secrets/
+/.saibatudo-local/
+/.agents/
+/.claude/
+/skills-lock.json
 .gradle/
 # Benchmark da SaibaTudo IA: saídas brutas e logs ficam fora do Git; o resumo, as tabelas e o painel às cegas podem ser versionados
 /tools/benchmark_ia/out/*

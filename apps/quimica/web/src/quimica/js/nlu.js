@@ -5,14 +5,15 @@
 // SOBRE_DADOS, FONTES, AJUDA, DESCONHECIDA. NOX, ENTALPIA, EQUILIBRIO e LIGACAO (17/10/2026): contrato em docs/CALCULADORAS_2026-10-17.md §1.
 // Todo texto em língua natural (gatilhos, unidades por extenso, categorias…) vem do LÉXICO do idioma (contracts/lexico/<idioma>.json → js/nlu/lex/),
 // recebido em `parse(pergunta, dic, contexto, lex)`; o padrão é o léxico do idioma ativo. Nada de português fixo aqui.
-import { dividirEspecies } from './calc/balancear.js';
+import { extrairEquacao, RX_SETA, RX_SETA_DUPLA } from './calc/extrairequacao.js';
 import { acharUnidade } from './calc/unidades.js';
-import { tentarFormula } from './calc/formula.js';
 import { lerNumero } from './formato.js';
 import { avaliarSeguranca } from './seguranca.js';
 import { normalizar } from './texto.js';
 import { tokensOriginais } from './dicionario.js';
 import { lexico } from './nlu/lex/index.js';
+
+export { extrairEquacao } from './calc/extrairequacao.js';
 
 export const INTENTS = [
   'ELEMENTO', 'COMPOSTO', 'PROPRIEDADE', 'MASSA_MOLAR', 'BALANCEAR', 'ESTEQUIOMETRIA', 'CONCENTRACAO', 'PH', 'GAS_IDEAL', 'CONVERSAO_UNIDADE',
@@ -171,39 +172,6 @@ export function ligarQuantidades(texto, dic, lex = dic?.lex ?? lexico()) {
   return out;
 }
 
-// ---------------------------------------------------------------------------------------------------- equação (independente de idioma)
-const RX_SETA = /\s*(?:<=>|<->|⇌|⇄|-->|->|→|⟶|⇒|=>|==|=)\s*/;
-
-function ehEspecie(tok) {
-  const t = tok.replace(/[.,;:!?]+$/, '');
-  if (!t) return false;
-  if (t === '+' || /^\d+$/.test(t)) return true;
-  const partes = dividirEspecies(t);
-  if (partes.length === 0) return false;
-  return partes.every((p) => {
-    const corpo = p.replace(/^\d+\s*/, '');
-    return /^e(?:\^?[-−]|⁻)$/.test(corpo) || (!!corpo && /^[A-Z(\[]/.test(corpo) && tentarFormula(corpo) != null);
-  });
-}
-
-/** Extrai "Fe + O2 -> Fe2O3" de uma frase ("balanceie a equação Fe + O2 -> Fe2O3 por favor"). null se não houver. */
-export function extrairEquacao(texto) {
-  const original = String(texto ?? '');
-  const m = RX_SETA.exec(original);
-  if (!m) return null;
-  const esq = original.slice(0, m.index).trim().split(/\s+/).filter(Boolean);
-  const dir = original.slice(m.index + m[0].length).trim().split(/\s+/).filter(Boolean);
-  const L = [];
-  for (let i = esq.length - 1; i >= 0; i--) { if (ehEspecie(esq[i])) L.unshift(esq[i]); else break; }
-  const R = [];
-  for (let i = 0; i < dir.length; i++) { if (ehEspecie(dir[i])) R.push(dir[i].replace(/[.,;:!?]+$/, '')); else break; }
-  // não termina em "+" solto
-  while (L.length && L[L.length - 1] === '+') L.pop();
-  while (R.length && R[R.length - 1] === '+') R.pop();
-  if (!L.length || !R.length || L.every((t) => /^\d+$|^\+$/.test(t)) || R.every((t) => /^\d+$|^\+$/.test(t))) return null;
-  return `${L.join(' ')} -> ${R.join(' ')}`;
-}
-
 // ---------------------------------------------------------------------------------------------------- calculadoras novas (17/10/2026)
 // Contrato: docs/CALCULADORAS_2026-10-17.md §1. Campos só do cliente (como `unidadesDestino`): `concentracoes` ([X] = v mol/L, na ordem) e
 // `cargaFormula` (carga escrita separada da fórmula: "Cr2O7 2-"). O símbolo Δ/∆ de "ΔH" não é palavra de nenhum idioma (a normalização o apaga).
@@ -216,7 +184,6 @@ const RX_DELTA_GF = /[Δ∆]\s*G\s*°?\s*f(?![a-z])/;
 export const CONCEITO_CONSTANTE_EQUILIBRIO = 'constante de equilibrio';
 /** Propriedades termoquímicas de formação de um composto (a pergunta de uma delas não é ENTALPIA de reação). */
 const PROPRIEDADES_TERMO = new Set(['entalpiaFormacaoKJmol', 'energiaGibbsFormacaoKJmol', 'entropiaPadraoJmolK']);
-const RX_SETA_DUPLA = /<=>|<->|⇌|⇄|↔/;
 
 const rxColcheteCache = new WeakMap();
 /** "[N2] = 0,5 mol/L", "[H2] é 1,5 mol/L": a espécie entre colchetes, o conector do léxico (`pistas.concentracaoColchete`) e o número. */
