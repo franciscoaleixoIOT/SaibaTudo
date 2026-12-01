@@ -130,7 +130,7 @@ private fun MainAppConteudo(vm: MainViewModel) {
                 onAbrirComposto = { vm.abrir(Tela.Composto(it)) }, modifier = m
             )
             Tela.Calculadoras -> CalculadorasScreen(onAbrir = { vm.abrir(Tela.Calculadora(it)) }, modifier = m)
-            Tela.Mais -> MaisScreen(onAbrir = vm::abrir, modifier = m)
+            Tela.Mais -> MaisScreen(onAbrir = vm::abrir, onAbrirUrl = aberto, modifier = m)
             is Tela.Elemento -> ElementoScreen(tela.z, pacote, estado.prefs.nivel, onAbrirElemento = { vm.abrir(Tela.Elemento(it)) }, onAbrirUrl = aberto, modifier = m)
             is Tela.Composto -> CompostoScreen(
                 tela.cid, pacote, estado.prefs.nivel, carregar = vm::composto, onAbrirUrl = aberto, onAbrirSeguranca = { vm.abrir(Tela.Seguranca) }, modifier = m

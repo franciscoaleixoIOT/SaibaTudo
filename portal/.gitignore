@@ -1,4 +1,5 @@
 dist/
+secrets/
 
 .vercel
 .env*

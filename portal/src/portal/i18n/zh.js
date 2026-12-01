@@ -17,6 +17,7 @@ export default {
     marcaAria: 'SaibaTudo — 首页',
     navAria: '主导航',
     apps: '应用',
+    telegram: 'Telegram',
     instalar: '安装',
     projeto: '公开项目',
     temaAria: '主题：跟随系统。点按可在系统、浅色和深色之间切换。',
@@ -45,6 +46,7 @@ export default {
       '可离线使用，并通过数字签名核实的数据更新'
     ],
     abrir: '打开 Eleições 2026 应用',
+    telegram: 'Telegram 机器人',
     play: '在 Google Play 下载',
     emBreve: '即将推出',
     playNota: 'Google Play 上的 Android 版本尚未发布。在此期间请使用网页应用：它可以安装并离线使用。'
@@ -61,6 +63,7 @@ export default {
       '安全第一：危险请求会被拒绝，每种物质的风险都显示在资料卡中'
     ],
     abrir: '打开 Química 应用',
+    telegram: 'Telegram 机器人',
     nota: '可离线使用，任何内容都不会离开您的设备。Android 版本正在准备中；在此期间，网页应用可以安装。'
   },
   llms: {
@@ -74,6 +77,7 @@ export default {
       '可选的云端 AI，只负责解释，带模型名称标注并经过校验：数值从不来自模型'
     ],
     abrir: '打开 LLMs 应用',
+    telegram: 'Telegram 机器人',
     nota: '可离线使用，未经您点击任何内容都不会离开您的设备。界面有六种语言；单词是英文的（GloVe 的语言），示例单词可由词汇表翻译。'
   },
   achavagaia: {
@@ -89,7 +93,17 @@ export default {
       '为您已经使用的 AI 生成提示词和自动化包：Claude、ChatGPT、Gemini、Perplexity 和 Kilo Code'
     ],
     abrir: '打开 AchaVagaAI',
+    telegram: 'Telegram 机器人',
     nota: '隐私：未经您点击，简历中的任何内容都不会离开设备。这是应用的首个版本，仍在建设中。'
+  },
+  telegram: {
+    titulo: 'Telegram 机器人与小程序',
+    intro: '直接在 Telegram 中使用 SaibaTudo —— 通过对话提问，或免安装打开小程序（Mini App）。',
+    hubTitulo: '@SaibaTudoNetBot — 智能总入口',
+    hubTexto: '统一入口：直接在聊天中询问化学、大语言模型、选举或求职信息，机器人会自动路由到对应的专业应用。',
+    hubBotao: '打开 @SaibaTudoNetBot',
+    especialistasTitulo: '各应用专属机器人',
+    nota: '与网站使用相同的签名数据包；在 AchaVagaAI 中，个人简历数据通过小程序始终 100% 留在您的设备上。'
   },
   confianca: {
     titulo: '为什么值得信任',

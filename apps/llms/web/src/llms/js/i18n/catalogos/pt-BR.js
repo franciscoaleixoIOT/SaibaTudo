@@ -49,7 +49,8 @@ export default {
       enviar: 'Perguntar', limparCampo: 'Limpar o campo', analisando: 'Analisando…', ultimaPergunta: 'Última pergunta', anterior: 'Pergunta anterior', proxima: 'Pergunta seguinte',
       sugestoesTitulo: 'Você também pode perguntar', copiar: 'Copiar resposta', copiado: 'Resposta copiada.', fechar: 'Fechar resposta', relatar: 'Relatar problema nesta resposta',
       relatarAjuda: 'Abre uma issue pública no GitHub com a pergunta no título; nada é enviado sem você confirmar lá.',
-      abrir: 'Abrir', respostaAria: 'Resposta', historicoVazio: 'Nenhuma pergunta ainda.'
+      abrir: 'Abrir', respostaAria: 'Resposta', historicoVazio: 'Nenhuma pergunta ainda.',
+      telegram: 'Também no Telegram (@SaibaTudoLLMNetBot)'
     },
     aprenda: {
       titulo: 'Aprenda: as peças de um modelo de linguagem', subtitulo: 'Seis seções curtas, da previsão do próximo token à softmax. Cada uma tem um "Experimente" que leva ao explorador.',

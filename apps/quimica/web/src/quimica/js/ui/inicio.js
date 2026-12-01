@@ -243,7 +243,8 @@ export function viewInicio({ engine, query }) {
         cartaoEl('/quimica/compostos', 'molecule', C('compostos').titulo, C('compostos').descricao),
         cartaoEl('/quimica/calculadoras', 'calculator', C('calculadoras').titulo, C('calculadoras').descricao),
         cartaoEl('/quimica/seguranca', 'shield', C('seguranca').titulo, C('seguranca').descricao),
-        cartaoEl('/quimica/sobre-os-dados', 'book', C('sobre').titulo, C('sobre').descricao))));
+        cartaoEl('/quimica/sobre-os-dados', 'book', C('sobre').titulo, C('sobre').descricao),
+        cartaoEl('https://t.me/SaibaTudoQuimicaNetBot', 'send', C('telegram').titulo, C('telegram').descricao))));
 
   const q0 = query?.get('q');
   if (q0) setTimeout(() => perguntar(q0), 0);

@@ -64,7 +64,7 @@ private fun Pagina(titulo: String, modifier: Modifier = Modifier, conteudo: @Com
 // ---- Mais ----------------------------------------------------------------------------------------------------------------------------
 
 @Composable
-fun MaisScreen(onAbrir: (Tela) -> Unit, modifier: Modifier = Modifier) {
+fun MaisScreen(onAbrir: (Tela) -> Unit, onAbrirUrl: (String) -> Unit = {}, modifier: Modifier = Modifier) {
     val t = LocalTextos.current
     val itens = listOf(
         Triple(t(R.string.ui_seguranca_titulo), t(R.string.ui_mais_seguranca_descricao), Tela.Seguranca),
@@ -87,6 +87,17 @@ fun MaisScreen(onAbrir: (Tela) -> Unit, modifier: Modifier = Modifier) {
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { onAbrirUrl("https://t.me/SaibaTudoQuimicaNetBot") }.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(t(R.string.ui_mais_telegram_titulo), style = MaterialTheme.typography.titleMedium)
+                Text(t(R.string.ui_mais_telegram_descricao), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(
             t(R.string.ui_mais_versao, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
             Modifier.padding(16.dp), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -276,9 +276,9 @@ test('vercel.json: build, saída, cleanUrls, rewrite do SPA em /quimica/, CSP re
   assert.match(csp, /style-src 'self'(;|$)/);
   assert.match(csp, /connect-src 'self'(;|$)/);
   assert.match(csp, /img-src 'self' data:(;|$)/, 'data: só para o SmilesDrawer (rótulos dos átomos)');
-  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /frame-ancestors https:\/\/web\.telegram\.org https:\/\/webk\.telegram\.org https:\/\/webz\.telegram\.org(;|$)/);
   assert.match(csp, /object-src 'none'/);
-  assert.ok(!/https?:\/\//.test(csp), 'a CSP não libera nenhuma origem externa');
+  assert.ok(!/https?:\/\//.test(csp.replace(/frame-ancestors[^;]*/, '')), 'a CSP não libera nenhuma origem externa de recurso');
   assert.equal(h['X-Content-Type-Options'], 'nosniff');
   assert.equal(h['Referrer-Policy'], 'strict-origin-when-cross-origin');
   const pp = Object.fromEntries(h['Permissions-Policy'].split(',').map((d) => d.trim().split('=')));

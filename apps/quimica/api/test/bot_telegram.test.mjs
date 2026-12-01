@@ -41,8 +41,18 @@ test('lerUpdate: texto privado e callback viram MensagemInterna; foto, edited_me
   assert.equal(lerUpdate('x'), null);
 });
 
-test('tecladoInline: um botão por linha; sem botões → undefined', () => {
-  assert.deepEqual(tecladoInline([{ rotulo: 'A', acao: 'a' }, { rotulo: 'B', acao: 'b' }]), { inline_keyboard: [[{ text: 'A', callback_data: 'a' }], [{ text: 'B', callback_data: 'b' }]] });
+test('tecladoInline: um botão por linha (acao, url e webApp); sem botões → undefined', () => {
+  assert.deepEqual(tecladoInline([
+    { rotulo: 'A', acao: 'a' },
+    { rotulo: 'Site', url: 'https://t.me/SaibaTudoQuimicaNetBot' },
+    { rotulo: 'App', webApp: 'https://saibatudo.net/quimica/' },
+  ]), {
+    inline_keyboard: [
+      [{ text: 'A', callback_data: 'a' }],
+      [{ text: 'Site', url: 'https://t.me/SaibaTudoQuimicaNetBot' }],
+      [{ text: 'App', web_app: { url: 'https://saibatudo.net/quimica/' } }],
+    ],
+  });
   assert.equal(tecladoInline([]), undefined);
 });
 

@@ -48,7 +48,8 @@ export default {
       enviar: 'Fragen', limparCampo: 'Feld leeren', analisando: 'Wird analysiert…', ultimaPergunta: 'Letzte Frage', anterior: 'Vorige Frage', proxima: 'Nächste Frage',
       sugestoesTitulo: 'Sie können auch fragen', copiar: 'Antwort kopieren', copiado: 'Antwort kopiert.', fechar: 'Antwort schließen', relatar: 'Problem mit dieser Antwort melden',
       relatarAjuda: 'Öffnet ein öffentliches GitHub-Issue mit der Frage im Titel; nichts wird gesendet, bevor Sie dort bestätigen.',
-      abrir: 'Öffnen', respostaAria: 'Antwort', historicoVazio: 'Noch keine Fragen.'
+      abrir: 'Öffnen', respostaAria: 'Antwort', historicoVazio: 'Noch keine Fragen.',
+      telegram: 'Auch auf Telegram (@SaibaTudoLLMNetBot)'
     },
     aprenda: {
       titulo: 'Lernen: die Bausteine eines Sprachmodells', subtitulo: 'Sechs kurze Abschnitte, von der Vorhersage des nächsten Tokens bis zur Softmax. Jeder hat ein „Ausprobieren“, das in den Explorer führt.',

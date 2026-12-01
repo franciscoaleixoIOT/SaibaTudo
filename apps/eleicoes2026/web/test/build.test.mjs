@@ -235,7 +235,7 @@ test('vercel.json: build, saída, cleanUrls, rewrite do SPA, CSP restritiva e ca
   assert.match(csp, /script-src 'self'(;|$)/);
   assert.match(csp, /connect-src 'self' https:\/\/resultados\.tse\.jus\.br/);
   assert.match(csp, /img-src 'self' https:\/\/resultados\.tse\.jus\.br data:/);
-  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /frame-ancestors https:\/\/web\.telegram\.org https:\/\/webk\.telegram\.org https:\/\/webz\.telegram\.org(;|$)/);
   assert.equal(h['X-Content-Type-Options'], 'nosniff');
   assert.equal(h['Referrer-Policy'], 'strict-origin-when-cross-origin');
   // geolocalização só para a própria origem (sugestão do estado, calculada no aparelho); o resto continua bloqueado

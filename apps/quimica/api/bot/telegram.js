@@ -1,6 +1,7 @@
-// POST /api/bot/telegram — webhook do bot @SaibaTudoNetBot (teste interno, desde 04/11/2026). Spec: docs/superpowers/specs/2026-11-04-quimica-bot-mensagens-design.md.
+// POST /api/bot/telegram — webhook do bot @SaibaTudoQuimicaNetBot (desde 04/11/2026). Spec: docs/superpowers/specs/2026-11-04-quimica-bot-mensagens-design.md.
 //
-// Entrada : update do Telegram (JSON) com o cabeçalho X-Telegram-Bot-Api-Secret-Token.
+// Entrada : update do Telegram (JSON) com o cabeçalho X-Telegram-Bot-Api-Secret-Token, ou consulta interna do Portal
+//           (@SaibaTudoNetBot) com X-SaibaTudo-Consulta: 1 e o mesmo segredo (retorna JSON sem chamar sendMessage).
 // Saída   : 401 { ok:false, error:"unauthorized" } se o segredo não bate; senão SEMPRE 200 { ok:true } depois de tratar (o Telegram reenvia
 //           o update enquanto não recebe 2xx): BOT_ENABLED vazio, corpo inválido, update sem texto e remetente fora de BOT_TELEGRAM_IDS
 //           são 200 silenciosos. A resposta vai ao chat por sendMessage (HTML, partes de 4 000, botões na última).
@@ -14,7 +15,7 @@ import { criarConversas } from '../_lib/bot/conversas.js';
 import { paraTelegramHtml } from '../_lib/bot/formato.js';
 import { storeDoDisco } from '../_lib/bot/loja.js';
 import { ACAO_EXPLICAR, TEXTOS, criarNucleo, lerConfigBot } from '../_lib/bot/nucleo.js';
-import { criarClienteTelegram, lerConfigTelegram, lerUpdate, verificarSegredo } from '../_lib/bot/telegram.js';
+import { CABECALHO_CONSULTA, criarClienteTelegram, idAutorizado, lerConfigTelegram, lerUpdate, verificarSegredo } from '../_lib/bot/telegram.js';
 
 export const MAX_BODY_BOT = 65_536;
 
@@ -39,7 +40,7 @@ export function createTelegramBotHandler(deps = {}) {
     agora: now,
     fetchFn,
     log: () => {},
-    autorizado: (m) => lerConfigTelegram(env()).ids.has(m.remetenteId),
+    autorizado: (m) => m.canal === 'portal' || idAutorizado(lerConfigTelegram(env()).ids, m.remetenteId),
     conversas,
     estadoAsk,
   });
@@ -57,6 +58,18 @@ export function createTelegramBotHandler(deps = {}) {
 
     const corpo = await readJsonBody(request, MAX_BODY_BOT);
     if (!corpo.ok) return responder(200, 'corpo_invalido');
+
+    // Modo consulta do Portal (@SaibaTudoNetBot): autenticado pelo mesmo segredo do webhook, responde em JSON sem chamar sendMessage.
+    if (request.headers.get(CABECALHO_CONSULTA) === '1') {
+      const texto = typeof corpo.value?.texto === 'string' ? corpo.value.texto.trim() : '';
+      if (!texto) return responder(200, 'ignorado', { ok: true, silencio: true, partes: [] });
+      const cid = String(corpo.value?.conversaId ?? 'portal');
+      const eventoId = `portal:${now()}:${Math.random().toString(36).slice(2, 10)}`;
+      const saida = await nucleo.processar({ canal: 'portal', remetenteId: 'portal', conversaId: `portal:${cid}`, texto, acao: null, idioma: String(corpo.value?.idioma ?? 'pt-BR'), eventoId, callbackId: null });
+      const partes = saida.silencio ? [] : paraTelegramHtml(saida.resposta);
+      return responder(200, saida.motivo ?? 'ok', { ok: true, silencio: Boolean(saida.silencio), partes, interpretacao: saida.interpretacao ?? null });
+    }
+
     const msg = lerUpdate(corpo.value);
     if (!msg) return responder(200, 'ignorado');
 

@@ -19,7 +19,8 @@ export const PREFIXO_SUGESTAO = 'sug:';
 const MAX_BOTOES_SUGESTAO = 4;
 
 export const TEXTOS = Object.freeze({
-  start: 'Olá! Eu sou o SaibaTudo Química em teste interno. Pergunte sobre elementos, compostos, cálculos e segurança química: as respostas vêm do pacote de dados assinado do app, e a IA na nuvem só entra quando você toca em "Explicar com IA". Comandos: /ajuda, /sobre, /limpar.',
+  start: 'Olá! Eu sou o SaibaTudo Química (@SaibaTudoQuimicaNetBot). Pergunte sobre elementos, compostos, cálculos e segurança química: as respostas vêm do pacote de dados assinado do app, e a IA na nuvem só entra quando você toca em "Explicar com IA". Comandos: /ajuda, /sobre, /limpar.',
+  abrirAppRotulo: 'Abrir App Química',
   limpar: 'Contexto da conversa apagado.',
   semResposta: 'Não há resposta recente para explicar. Faça uma pergunta primeiro.',
   botaoAntigo: 'Esse botão é de uma resposta anterior. Faça a pergunta de novo para ter botões atualizados.',

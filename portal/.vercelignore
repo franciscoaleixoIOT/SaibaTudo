@@ -1,4 +1,5 @@
 # Só src/, build.mjs e vercel.json vão para a Vercel (a CLI não lê o .gitignore)
+/secrets/
 test/
 dist/
 node_modules/

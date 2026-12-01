@@ -102,8 +102,9 @@ test('vercel.json: rewrites de /llms/api e SPA, CSP estrita sem CDN, headers de 
   const csp = geral.find((h) => h.key === 'Content-Security-Policy').value;
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /connect-src 'self'/);
-  assert.ok(!/unsafe-inline|https?:\/\//.test(csp), 'sem inline nem origens externas');
-  for (const k of ['X-Content-Type-Options', 'Referrer-Policy', 'X-Frame-Options', 'Strict-Transport-Security', 'Permissions-Policy']) assert.ok(geral.some((h) => h.key === k), k);
+  assert.match(csp, /frame-ancestors https:\/\/web\.telegram\.org https:\/\/webk\.telegram\.org https:\/\/webz\.telegram\.org(;|$)/);
+  assert.ok(!/unsafe-inline|https?:\/\//.test(csp.replace(/frame-ancestors[^;]*/, '')), 'sem inline nem origens externas de recurso');
+  for (const k of ['X-Content-Type-Options', 'Referrer-Policy', 'Strict-Transport-Security', 'Permissions-Policy']) assert.ok(geral.some((h) => h.key === k), k);
   assert.equal(vercel.functions['api/health.js'].includeFiles, 'data/llms/manifest.json');
   assert.equal(vercel.outputDirectory, 'web/dist');
   assert.equal(vercel.buildCommand, 'node web/build.mjs');

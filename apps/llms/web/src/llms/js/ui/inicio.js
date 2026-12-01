@@ -136,7 +136,8 @@ export function viewInicio({ vetores, query, navegar }) {
 
   return { titulo, node: h('div', { class: 'tela-corpo' },
     h('h1', { id: 'titulo-pagina', tabindex: '-1' }, titulo),
-    h('p', { class: 'sub-pagina' }, t('ui.inicio.subtitulo')),
+    h('p', { class: 'sub-pagina' }, t('ui.inicio.subtitulo'), ' ',
+      h('a', { class: 'link', href: 'https://t.me/SaibaTudoLLMNetBot', target: '_blank', rel: 'noopener noreferrer' }, icon('send', 14), ' ', t('ui.inicio.telegram'))),
     h('div', { class: 'assistente' }, form, ultimaEl, chipsSugestoes, respostaEl),
     explorador.node) };
 }

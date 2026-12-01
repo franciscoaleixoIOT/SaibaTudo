@@ -17,6 +17,7 @@ export default {
     marcaAria: 'SaibaTudo — Startseite',
     navAria: 'Hauptnavigation',
     apps: 'Apps',
+    telegram: 'Telegram',
     instalar: 'Installieren',
     projeto: 'Öffentliches Projekt',
     temaAria: 'Design: dem System folgen. Tippen Sie, um zwischen System, Hell und Dunkel zu wechseln.',
@@ -45,6 +46,7 @@ export default {
       'Funktioniert offline und aktualisiert sich mit digital signierten, geprüften Daten'
     ],
     abrir: 'App Wahlen 2026 öffnen',
+    telegram: 'Telegram-Bot',
     play: 'Bei Google Play laden',
     emBreve: 'demnächst',
     playNota: 'Die Android-Version ist bei Google Play noch nicht veröffentlicht. Nutzen Sie bis dahin die Web-App: sie lässt sich installieren und funktioniert offline.'
@@ -61,6 +63,7 @@ export default {
       'Sicherheit zuerst: gefährliche Anfragen werden abgelehnt, und die Gefahren jedes Stoffs stehen auf seinem Datenblatt'
     ],
     abrir: 'App Chemie öffnen',
+    telegram: 'Telegram-Bot',
     nota: 'Funktioniert offline, und nichts verlässt Ihr Gerät. Die Android-Version ist in Vorbereitung; bis dahin lässt sich die Web-App installieren.'
   },
   llms: {
@@ -74,6 +77,7 @@ export default {
       'Optionale Cloud-KI, die nur erklärt, mit dem Modellnamen gekennzeichnet und geprüft: keine Zahl stammt aus dem Modell'
     ],
     abrir: 'LLMs-App öffnen',
+    telegram: 'Telegram-Bot',
     nota: 'Funktioniert offline, und nichts verlässt Ihr Gerät ohne Ihr Tippen. Oberfläche in sechs Sprachen; die Wörter sind englisch (die Sprache von GloVe), Beispielwörter übersetzt das Glossar.'
   },
   achavagaia: {
@@ -89,7 +93,17 @@ export default {
       'Prompts und Automatisierungspakete für die KI-Dienste, die Sie schon nutzen: Claude, ChatGPT, Gemini, Perplexity und Kilo Code'
     ],
     abrir: 'AchaVagaAI öffnen',
+    telegram: 'Telegram-Bot',
     nota: 'Datenschutz: Nichts aus Ihrem Lebenslauf verlässt Ihr Gerät ohne Ihren Fingertipp. Dies ist die erste Version der App, und sie befindet sich noch im Aufbau.'
+  },
+  telegram: {
+    titulo: 'Telegram-Bots und Mini-Apps',
+    intro: 'Nutzen Sie SaibaTudo direkt in Telegram — per Chat oder als Mini-App ohne Installation.',
+    hubTitulo: '@SaibaTudoNetBot — Intelligentes Portal',
+    hubTexto: 'Ein Einstiegspunkt: Fragen Sie direkt im Chat zu Chemie, LLMs, Wahlen oder Jobsuche und der Bot leitet automatisch an die passende App weiter.',
+    hubBotao: '@SaibaTudoNetBot öffnen',
+    especialistasTitulo: 'Spezialisierte Bots nach App',
+    nota: 'Dieselben signierten Datensätze wie auf der Website; bei AchaVagaAI bleiben persönliche Lebenslaufdaten über die Mini-App zu 100 % auf Ihrem Gerät.'
   },
   confianca: {
     titulo: 'Warum Sie vertrauen können',

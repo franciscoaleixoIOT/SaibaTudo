@@ -132,9 +132,10 @@ export function toast(msg) {
 /** Aviso de erro (role=alert) para formulários. */
 export const erroEl = (msg) => h('div', { class: 'erro-calc', role: 'alert' }, msg);
 
-/** Cartão-atalho para uma tela. */
+/** Cartão-atalho para uma tela interna ou link externo seguro. */
 export function cartaoEl(href, nomeIcone, titulo, descricao) {
-  return h('a', { class: 'cartao', href }, icon(nomeIcone, 24), h('strong', null, titulo), h('span', null, descricao));
+  const externo = /^https?:\/\//.test(href);
+  return h('a', { class: 'cartao', href, ...(externo ? { target: '_blank', rel: 'noopener noreferrer' } : {}) }, icon(nomeIcone, 24), h('strong', null, titulo), h('span', null, descricao));
 }
 
 /**

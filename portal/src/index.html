@@ -55,6 +55,7 @@
     </a>
     <nav class="topo-nav" aria-label="{{topo.navAria}}">
       <a href="#apps">{{topo.apps}}</a>
+      <a href="#telegram">{{topo.telegram}}</a>
       <a href="#instalar">{{topo.instalar}}</a>
       <a href="#projeto">{{topo.projeto}}</a>
     </nav>
@@ -93,6 +94,7 @@
           </ul>
           <div class="acoes">
             <a class="btn btn-primario grande" href="/eleicoes2026/">{{eleicoes.abrir}}</a>
+            <a class="btn btn-contorno grande" href="https://t.me/SaibaTudoEleicoesNetBot" target="_blank" rel="noopener noreferrer">{{eleicoes.telegram}}</a>
             <button type="button" id="btn-play" class="btn btn-contorno grande" disabled aria-describedby="play-nota">{{eleicoes.play}} <span class="tag tag-ouro">{{eleicoes.emBreve}}</span></button>
           </div>
           <p class="mini mudo" id="play-nota">{{eleicoes.playNota}}</p>
@@ -113,6 +115,7 @@
           </ul>
           <div class="acoes">
             <a class="btn btn-primario grande" href="/quimica/">{{quimica.abrir}}</a>
+            <a class="btn btn-contorno grande" href="https://t.me/SaibaTudoQuimicaNetBot" target="_blank" rel="noopener noreferrer">{{quimica.telegram}}</a>
           </div>
           <p class="mini mudo">{{quimica.nota}}</p>
         </div>
@@ -131,6 +134,7 @@
           </ul>
           <div class="acoes">
             <a class="btn btn-primario grande" href="/llms/">{{llms.abrir}}</a>
+            <a class="btn btn-contorno grande" href="https://t.me/SaibaTudoLLMNetBot" target="_blank" rel="noopener noreferrer">{{llms.telegram}}</a>
           </div>
           <p class="mini mudo">{{llms.nota}}</p>
         </div>
@@ -149,11 +153,34 @@
           </ul>
           <div class="acoes">
             <a class="btn btn-primario grande" href="/achavagaia/">{{achavagaia.abrir}}</a>
+            <a class="btn btn-contorno grande" href="https://t.me/AchaVagaAibot" target="_blank" rel="noopener noreferrer">{{achavagaia.telegram}}</a>
           </div>
           <p class="mini mudo">{{achavagaia.nota}}</p>
         </div>
       </article>
       <div id="apps-extra" class="grade-cards"></div>
+    </section>
+
+    <section id="telegram" class="secao" aria-labelledby="titulo-telegram">
+      <h2 id="titulo-telegram">{{telegram.titulo}}</h2>
+      <p class="mudo">{{telegram.intro}}</p>
+      <div class="grade-cards">
+        <article class="card">
+          <h3>{{telegram.hubTitulo}}</h3>
+          <p>{{telegram.hubTexto}}</p>
+          <p class="acoes"><a class="btn btn-primario" href="https://t.me/SaibaTudoNetBot" target="_blank" rel="noopener noreferrer">{{telegram.hubBotao}}</a></p>
+        </article>
+        <article class="card">
+          <h3>{{telegram.especialistasTitulo}}</h3>
+          <ul class="vantagens">
+            <li><a href="https://t.me/SaibaTudoQuimicaNetBot" target="_blank" rel="noopener noreferrer">@SaibaTudoQuimicaNetBot</a> — SaibaTudo — Química</li>
+            <li><a href="https://t.me/SaibaTudoLLMNetBot" target="_blank" rel="noopener noreferrer">@SaibaTudoLLMNetBot</a> — SaibaTudo — LLMs</li>
+            <li><a href="https://t.me/SaibaTudoEleicoesNetBot" target="_blank" rel="noopener noreferrer">@SaibaTudoEleicoesNetBot</a> — SaibaTudo — Eleições 2026</li>
+            <li><a href="https://t.me/AchaVagaAibot" target="_blank" rel="noopener noreferrer">@AchaVagaAibot</a> — AchaVagaAI</li>
+          </ul>
+          <p class="mini mudo">{{telegram.nota}}</p>
+        </article>
+      </div>
     </section>
 
     <section class="secao" aria-labelledby="titulo-confianca">

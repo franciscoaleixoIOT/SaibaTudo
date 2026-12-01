@@ -165,6 +165,8 @@ export function telaConfiguracoes({ prefs, atualizar, onEscolherUf, onSobreDados
       instalacao,
 
       rotuloSecao('Sobre o app'),
+      h('a', { class: 'linha-link', href: 'https://t.me/SaibaTudoEleicoesNetBot', target: '_blank', rel: 'noopener noreferrer' },
+        h('strong', null, 'Bot no Telegram'), h('span', { class: 'mudo' }, '@SaibaTudoEleicoesNetBot — consulte ou abra o Mini App no Telegram')),
       h('a', { class: 'linha-link', href: URL_ISSUES, target: '_blank', rel: 'noopener noreferrer' },
         h('strong', null, 'Código-fonte (MIT) e canal de correções'), h('span', { class: 'mudo' }, URL_CODIGO_FONTE)),
       h('p', { class: 'mudo pequeno' }, AVISO_NEUTRALIDADE),

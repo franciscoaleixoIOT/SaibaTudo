@@ -81,7 +81,8 @@ export default {
         compostos: { titulo: 'Compuestos', descricao: 'Busca por nombre, fórmula, CAS o CID y mira la estructura 2D.' },
         calculadoras: { titulo: 'Calculadoras', descricao: 'Masa molar, balanceo, estequiometría, concentración, pH, gas ideal y unidades.' },
         seguranca: { titulo: 'Seguridad', descricao: 'Pictogramas GHS, indicaciones H y cómo evitar mezclas peligrosas.' },
-        sobre: { titulo: 'Sobre los datos', descricao: 'Fuentes, licencias, fechas y comprobación de la firma digital.' }
+        sobre: { titulo: 'Sobre los datos', descricao: 'Fuentes, licencias, fechas y comprobación de la firma digital.' },
+        telegram: { titulo: 'Bot en Telegram', descricao: 'Pregunta directamente en Telegram en @SaibaTudoQuimicaNetBot o abre la Mini App.' }
       },
       historico: { ultima: 'Última pregunta', anterior: 'Pregunta anterior', proxima: 'Pregunta siguiente o cuadro vacío' },
       limpar: 'Borrar texto',

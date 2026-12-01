@@ -48,7 +48,8 @@ export default {
       enviar: '提问', limparCampo: '清空输入框', analisando: '正在分析…', ultimaPergunta: '上一个问题', anterior: '上一条', proxima: '下一条',
       sugestoesTitulo: '你还可以问', copiar: '复制回答', copiado: '回答已复制。', fechar: '关闭回答', relatar: '报告此回答的问题',
       relatarAjuda: '在 GitHub 上打开一个公开 issue，问题作为标题；在你确认之前不会发送任何内容。',
-      abrir: '打开', respostaAria: '回答', historicoVazio: '还没有问题。'
+      abrir: '打开', respostaAria: '回答', historicoVazio: '还没有问题。',
+      telegram: '也可以在 Telegram 使用（@SaibaTudoLLMNetBot）'
     },
     aprenda: {
       titulo: '学习：语言模型的各个部件', subtitulo: '六个简短的章节，从预测下一个 token 到 softmax。每一节都有一个“试一试”，带你进入探索器。',

@@ -16,6 +16,7 @@ export default {
     marcaAria: 'SaibaTudo — home page',
     navAria: 'Main',
     apps: 'Apps',
+    telegram: 'Telegram',
     instalar: 'Install',
     projeto: 'Public project',
     temaAria: 'Theme: follow the system. Tap to switch between system, light and dark.',
@@ -44,6 +45,7 @@ export default {
       'Works offline and updates with digitally signed, verified data'
     ],
     abrir: 'Open the 2026 Elections app',
+    telegram: 'Telegram Bot',
     play: 'Get it on Google Play',
     emBreve: 'coming soon',
     playNota: 'The Android version has not been published on Google Play yet. Meanwhile, use the web app: it can be installed and works offline.'
@@ -60,6 +62,7 @@ export default {
       'Safety first: dangerous requests are refused and each substance’s hazards are shown on its page'
     ],
     abrir: 'Open the Chemistry app',
+    telegram: 'Telegram Bot',
     nota: 'Works offline and nothing leaves your device. The Android version is in preparation; meanwhile, the web app can be installed.'
   },
   llms: {
@@ -73,6 +76,7 @@ export default {
       'Optional cloud AI that only explains, labelled with the model name and verified: no number comes from the model'
     ],
     abrir: 'Open the LLMs app',
+    telegram: 'Telegram Bot',
     nota: 'Works offline and nothing leaves your device without your tap. Interface in six languages; the words are English (the language of GloVe), with example words translated by the glossary.'
   },
   achavagaia: {
@@ -88,7 +92,17 @@ export default {
       'Prompts and automation packs for the AIs you already use: Claude, ChatGPT, Gemini, Perplexity and Kilo Code'
     ],
     abrir: 'Open AchaVagaAI',
+    telegram: 'Telegram Bot',
     nota: 'Privacy: nothing from your résumé leaves your device without a tap from you. This is the first version of the app and it is still under construction.'
+  },
+  telegram: {
+    titulo: 'Telegram Bots and Mini Apps',
+    intro: 'Use SaibaTudo directly on Telegram — via chat or by opening the apps as Mini Apps with no install required.',
+    hubTitulo: '@SaibaTudoNetBot — Smart portal',
+    hubTexto: 'One entry point: ask about chemistry, LLMs, elections or job search right in the chat and the bot automatically routes to the right app.',
+    hubBotao: 'Open @SaibaTudoNetBot',
+    especialistasTitulo: 'Specialist bots by app',
+    nota: 'The same signed datasets as the website; in AchaVagaAI, personal résumé data stays 100% on your device via Mini App.'
   },
   confianca: {
     titulo: 'Why trust it',

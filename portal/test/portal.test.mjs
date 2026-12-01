@@ -264,7 +264,8 @@ test('vercel.json: build, saída, cleanUrls e CSP restritiva', () => {
   assert.equal(v.outputDirectory, 'dist');
   assert.equal(v.cleanUrls, true);
   const csp = v.headers.find((h) => h.source === '/(.*)').headers.find((x) => x.key === 'Content-Security-Policy').value;
-  assert.ok(!csp.includes('unsafe-inline') && !csp.includes('unsafe-eval') && !/https?:\/\//.test(csp));
+  const cspSemFrame = csp.replace(/frame-ancestors[^;]*/, '');
+  assert.ok(!csp.includes('unsafe-inline') && !csp.includes('unsafe-eval') && !/https?:\/\//.test(cspSemFrame));
   assert.match(csp, /default-src 'self'/);
-  assert.match(csp, /frame-ancestors 'none'/);
+  assert.match(csp, /frame-ancestors https:\/\/web\.telegram\.org https:\/\/webk\.telegram\.org https:\/\/webz\.telegram\.org(;|$)/);
 });

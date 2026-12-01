@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { MAX_BODY_BOT, createTelegramBotHandler } from '../bot/telegram.js';
-import { CABECALHO_SEGREDO } from '../_lib/bot/telegram.js';
+import { CABECALHO_CONSULTA, CABECALHO_SEGREDO } from '../_lib/bot/telegram.js';
 import { TEXTOS } from '../_lib/bot/nucleo.js';
 import { storeDoDisco } from '../_lib/bot/loja.js';
 import { capturarLog, mkRequest, relogio } from './_helpers.mjs';
@@ -110,4 +110,18 @@ test('corpo maior que MAX_BODY_BOT → 200 corpo_invalido (sem derrubar a funç�
 test('vercel.json: a função do bot leva o pacote inteiro', () => {
   const vercel = JSON.parse(readFileSync(new URL('../../vercel.json', import.meta.url), 'utf8'));
   assert.deepEqual(vercel.functions['api/bot/telegram.js'], { includeFiles: 'data/quimica/**' });
+});
+
+test('BOT_TELEGRAM_IDS=* autoriza qualquer remetente; modo consulta do Portal responde JSON sem chamar sendMessage', async () => {
+  const { handler, telegram } = montar({ env: { ...ENV, BOT_TELEGRAM_IDS: '*' } });
+  assert.equal((await handler(post(update('Qual é a massa molar da água?', 999888)))).status, 200);
+  assert.equal(telegram.length, 1);
+
+  const res = await handler(post({ texto: 'Qual é a massa molar da água?', conversaId: 'p1' }, 'segredo-ok', { [CABECALHO_CONSULTA]: '1' }));
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.silencio, false);
+  assert.ok(body.partes.length >= 1 && body.partes[0].includes('18'));
+  assert.equal(telegram.length, 1, 'modo consulta não chama sendMessage');
 });

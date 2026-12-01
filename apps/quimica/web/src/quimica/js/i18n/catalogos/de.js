@@ -82,7 +82,8 @@ export default {
         compostos: { titulo: 'Verbindungen', descricao: 'Suche nach Name, Formel, CAS oder CID mit 2D-Struktur.' },
         calculadoras: { titulo: 'Rechner', descricao: 'Molare Masse, Gleichungen ausgleichen, Stöchiometrie, Konzentration, pH, ideales Gas und Einheiten.' },
         seguranca: { titulo: 'Sicherheit', descricao: 'GHS-Piktogramme, H-Sätze und wie Sie gefährliche Mischungen vermeiden.' },
-        sobre: { titulo: 'Über die Daten', descricao: 'Quellen, Lizenzen, Datumsangaben und Prüfung der digitalen Signatur.' }
+        sobre: { titulo: 'Über die Daten', descricao: 'Quellen, Lizenzen, Datumsangaben und Prüfung der digitalen Signatur.' },
+        telegram: { titulo: 'Telegram-Bot', descricao: 'Stellen Sie Fragen direkt in Telegram unter @SaibaTudoQuimicaNetBot oder öffnen Sie die Mini-App.' }
       },
       historico: { ultima: 'Letzte Frage', anterior: 'Vorherige Frage', proxima: 'Nächste Frage oder leeres Feld' },
       limpar: 'Text löschen',

@@ -48,7 +48,8 @@ export default {
       enviar: 'Demander', limparCampo: 'Vider le champ', analisando: 'Analyse en cours…', ultimaPergunta: 'Dernière question', anterior: 'Question précédente', proxima: 'Question suivante',
       sugestoesTitulo: 'Vous pouvez aussi demander', copiar: 'Copier la réponse', copiado: 'Réponse copiée.', fechar: 'Fermer la réponse', relatar: 'Signaler un problème dans cette réponse',
       relatarAjuda: 'Ouvre une issue publique sur GitHub avec la question en titre ; rien n’est envoyé avant votre confirmation là-bas.',
-      abrir: 'Ouvrir', respostaAria: 'Réponse', historicoVazio: 'Aucune question pour l’instant.'
+      abrir: 'Ouvrir', respostaAria: 'Réponse', historicoVazio: 'Aucune question pour l’instant.',
+      telegram: 'Aussi sur Telegram (@SaibaTudoLLMNetBot)'
     },
     aprenda: {
       titulo: 'Apprendre : les pièces d’un modèle de langage', subtitulo: 'Six sections courtes, de la prédiction du token suivant à la softmax. Chacune a un « Essayez » qui mène à l’explorateur.',

@@ -5,11 +5,18 @@ import { timingSafeEqual } from 'node:crypto';
 
 export const API_TELEGRAM = 'https://api.telegram.org';
 export const CABECALHO_SEGREDO = 'x-telegram-bot-api-secret-token';
+export const CABECALHO_CONSULTA = 'x-saibatudo-consulta';
 const ESPERA_RETENTATIVA_MS = 500;
 
 export function lerConfigTelegram(env = process.env) {
   const ids = String(env.BOT_TELEGRAM_IDS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   return { token: (env.BOT_TELEGRAM_TOKEN ?? '').trim(), segredo: (env.BOT_TELEGRAM_SECRET ?? '').trim(), ids: new Set(ids) };
+}
+
+/** true se o id está na lista ou se BOT_TELEGRAM_IDS inclui '*' (modo público, protegido por rate limit). */
+export function idAutorizado(ids, remetenteId) {
+  if (!ids || ids.size === 0) return false;
+  return ids.has('*') || ids.has(String(remetenteId));
 }
 
 /** true só quando o cabeçalho existe e é igual ao segredo configurado (comparação em tempo constante). Segredo vazio nunca autoriza. */
@@ -42,10 +49,16 @@ export function lerUpdate(update) {
 /** Versão em texto simples do HTML do bot (só <b>/<i> e as três entidades que escaparHtml produz). */
 export const textoSemHtml = (html) => String(html ?? '').replace(/<\/?[a-z]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
-/** Um botão por linha. */
+/** Um botão por linha (suporta callback_data via `acao`, link via `url` e Mini App via `webApp`). */
 export function tecladoInline(botoes) {
   if (!Array.isArray(botoes) || !botoes.length) return undefined;
-  return { inline_keyboard: botoes.map((b) => [{ text: b.rotulo, callback_data: b.acao }]) };
+  return {
+    inline_keyboard: botoes.map((b) => {
+      if (b.webApp) return [{ text: b.rotulo, web_app: { url: b.webApp } }];
+      if (b.url) return [{ text: b.rotulo, url: b.url }];
+      return [{ text: b.rotulo, callback_data: b.acao }];
+    }),
+  };
 }
 
 export function criarClienteTelegram({ token, fetchFn = (...a) => globalThis.fetch(...a), esperar = (ms) => new Promise((r) => setTimeout(r, ms)), log = () => {} }) {

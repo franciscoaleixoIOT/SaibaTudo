@@ -680,6 +680,8 @@
     <string name="ui_mais_sobre_descricao">Versão, fontes, licenças e atualização</string>
     <string name="ui_mais_privacidade_descricao">O que fica no aparelho e o que sai dele</string>
     <string name="ui_mais_config_descricao">Idioma, tema, tamanho do texto, nível e IA na nuvem</string>
+    <string name="ui_mais_telegram_titulo">Bot no Telegram</string>
+    <string name="ui_mais_telegram_descricao">Converse com @SaibaTudoQuimicaNetBot ou abra o Mini App no Telegram</string>
     <string name="ui_mais_versao">SaibaTudo Química %1$s (versão %2$d). Código aberto, licença MIT.</string>
     <string name="ui_seguranca_titulo">Segurança e GHS</string>
     <string name="ui_seguranca_oque_titulo">O que é o GHS</string>

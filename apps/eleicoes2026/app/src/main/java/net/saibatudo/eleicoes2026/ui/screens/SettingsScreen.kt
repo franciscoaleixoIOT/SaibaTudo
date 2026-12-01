@@ -164,6 +164,7 @@ fun SettingsScreen(
             Linha("Política de privacidade", AppConstants.URL_PRIVACIDADE) { abrir(AppConstants.URL_PRIVACIDADE) }
 
             Grupo("Sobre o app")
+            Linha("Bot no Telegram", "@SaibaTudoEleicoesNetBot — consulte ou abra o Mini App no Telegram") { abrir("https://t.me/SaibaTudoEleicoesNetBot") }
             Linha("Código-fonte (MIT) e canal de correções", AppConstants.URL_CODIGO_FONTE) { abrir(AppConstants.URL_ISSUES) }
             Text(AppConstants.AVISO_NEUTRALIDADE, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
             Text(

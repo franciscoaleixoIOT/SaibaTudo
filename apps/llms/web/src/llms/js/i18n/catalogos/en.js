@@ -48,7 +48,8 @@ export default {
       enviar: 'Ask', limparCampo: 'Clear the field', analisando: 'Analysing…', ultimaPergunta: 'Last question', anterior: 'Previous question', proxima: 'Next question',
       sugestoesTitulo: 'You can also ask', copiar: 'Copy answer', copiado: 'Answer copied.', fechar: 'Close answer', relatar: 'Report a problem with this answer',
       relatarAjuda: 'Opens a public GitHub issue with the question in the title; nothing is sent until you confirm there.',
-      abrir: 'Open', respostaAria: 'Answer', historicoVazio: 'No questions yet.'
+      abrir: 'Open', respostaAria: 'Answer', historicoVazio: 'No questions yet.',
+      telegram: 'Also on Telegram (@SaibaTudoLLMNetBot)'
     },
     aprenda: {
       titulo: 'Learn: the parts of a language model', subtitulo: 'Six short lessons, from next-token prediction to softmax. Each has a "Try it" that takes you to the explorer.',

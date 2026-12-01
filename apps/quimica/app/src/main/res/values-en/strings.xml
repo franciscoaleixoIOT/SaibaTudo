@@ -674,6 +674,8 @@
     <string name="ui_mais_sobre_descricao">Version, sources, licences and update</string>
     <string name="ui_mais_privacidade_descricao">What stays on the device and what leaves it</string>
     <string name="ui_mais_config_descricao">Language, theme, text size, level and cloud AI</string>
+    <string name="ui_mais_telegram_titulo">Telegram Bot</string>
+    <string name="ui_mais_telegram_descricao">Chat with @SaibaTudoQuimicaNetBot or open the Mini App on Telegram</string>
     <string name="ui_mais_versao">SaibaTudo Química %1$s (version %2$d). Open source, MIT licence.</string>
     <string name="ui_seguranca_titulo">Safety and GHS</string>
     <string name="ui_seguranca_oque_titulo">What GHS is</string>

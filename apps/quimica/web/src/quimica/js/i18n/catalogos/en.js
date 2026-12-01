@@ -81,7 +81,8 @@ export default {
         compostos: { titulo: 'Compounds', descricao: 'Search by name, formula, CAS or CID and see the 2D structure.' },
         calculadoras: { titulo: 'Calculators', descricao: 'Molar mass, balancing, stoichiometry, concentration, pH, ideal gas and units.' },
         seguranca: { titulo: 'Safety', descricao: 'GHS pictograms, H statements and how to avoid dangerous mixtures.' },
-        sobre: { titulo: 'About the data', descricao: 'Sources, licences, dates and digital signature check.' }
+        sobre: { titulo: 'About the data', descricao: 'Sources, licences, dates and digital signature check.' },
+        telegram: { titulo: 'Telegram Bot', descricao: 'Ask directly on Telegram at @SaibaTudoQuimicaNetBot or open the Mini App.' }
       },
       historico: { ultima: 'Last question', anterior: 'Previous question', proxima: 'Next question or empty box' },
       limpar: 'Clear text',
