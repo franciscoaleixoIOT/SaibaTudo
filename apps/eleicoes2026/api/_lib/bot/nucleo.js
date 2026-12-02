@@ -19,12 +19,21 @@ const MAX_Q = 300;
 const MAX_BOTOES_SUG = 4;
 
 export const TEXTOS = Object.freeze({
-  start: 'Olá! Eu sou o SaibaTudo Eleições 2026 (@SaibaTudoEleicoesNetBot). Consulte resultados, candidaturas, pesquisas registradas e regras eleitorais usando apenas dados oficiais assinados do TSE. Sou independente, apartidário e nunca recomendo candidatos. Comandos: /ajuda, /sobre, /limpar.',
-  abrirApp: 'Abrir App Eleições 2026 (Mini App)',
+  start: [
+    '🗳️ Olá! Eu sou o SaibaTudo Eleições 2026 (@SaibaTudoEleicoesNetBot).',
+    '',
+    'Consulte dados oficiais assinados do TSE com transparência:',
+    '• Resultados de Presidência e Governos estaduais',
+    '• Candidaturas por cargo, partido ou número de urna',
+    '• Pesquisas eleitorais registradas e regras de votação',
+    '',
+    '⚖️ Independente, apartidário e em conformidade com a Res. TSE 23.755/2026: nunca recomendo candidatos. Comandos: /ajuda, /sobre, /limpar.',
+  ].join('\n'),
+  abrirApp: '🗳️ Abrir Eleições 2026 (Mini App)',
   limpar: 'Contexto da conversa apagado.',
   limite: 'Muitas mensagens em pouco tempo. Aguarde um minuto e tente de novo.',
   dados: 'Dados indisponíveis no momento. Tente de novo em alguns minutos.',
-  sugestoesRotulo: 'Sugestões',
+  sugestoesRotulo: '💡 Sugestões',
   sugestoesTitulo: 'Sugestões de perguntas',
 });
 

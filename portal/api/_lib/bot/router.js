@@ -148,12 +148,13 @@ export const textoSemHtml = (html) => String(html ?? '').replace(/<\/?[a-z]+[^>]
 
 export function tecladoInline(botoes) {
   if (!Array.isArray(botoes) || !botoes.length) return undefined;
+  const paraBtn = (b) => {
+    if (b.webApp) return { text: b.rotulo, web_app: { url: b.webApp } };
+    if (b.url) return { text: b.rotulo, url: b.url };
+    return { text: b.rotulo, callback_data: b.acao };
+  };
   return {
-    inline_keyboard: botoes.map((b) => {
-      if (b.webApp) return [{ text: b.rotulo, web_app: { url: b.webApp } }];
-      if (b.url) return [{ text: b.rotulo, url: b.url }];
-      return [{ text: b.rotulo, callback_data: b.acao }];
-    }),
+    inline_keyboard: botoes.map((item) => (Array.isArray(item) ? item.map(paraBtn) : [paraBtn(item)])),
   };
 }
 
@@ -195,23 +196,27 @@ export function criarClienteTelegram({ token, fetchFn = (...a) => globalThis.fet
 
 export function respostaMenuPortal() {
   const html = [
-    '<b>SaibaTudo (@SaibaTudoNetBot)</b>',
+    '🌐 <b>SaibaTudo — Portal (@SaibaTudoNetBot)</b>',
     'Informação verificada, dados abertos e aplicativos independentes sem anúncios.',
     '',
-    '<b>Você pode perguntar direto aqui</b> (eu encaminho automaticamente para o app certo) ou abrir um dos nossos bots especialistas:',
-    '• 🧪 <b>Química</b>: @SaibaTudoQuimicaNetBot — elementos, compostos, cálculos e segurança GHS',
-    '• 🧠 <b>LLMs</b>: @SaibaTudoLLMNetBot — embeddings GloVe, tokens, atenção e analogias',
-    '• 🗳️ <b>Eleições 2026</b>: @SaibaTudoEleicoesNetBot — dados oficiais do TSE com neutralidade estrita',
-    '• 💼 <b>AchaVagaAI</b>: @AchaVagaAibot — links oficiais de vagas, prompts e Mini App privado de currículo',
+    '<b>Pergunte direto aqui</b> (eu encaminho automaticamente para o especialista certo) ou abra um dos nossos bots:',
+    '• 🧪 <b>Química</b> (@SaibaTudoQuimicaNetBot) — tabela periódica, compostos, cálculos e GHS',
+    '• 🧠 <b>LLMs</b> (@SaibaTudoLLMNetBot) — embeddings GloVe, tokens, atenção e analogias',
+    '• 🗳️ <b>Eleições 2026</b> (@SaibaTudoEleicoesNetBot) — dados oficiais do TSE, 100% apartidário',
+    '• 💼 <b>AchaVagaAI</b> (@AchaVagaAibot) — vagas oficiais, /entrevista e currículo privado',
     '',
-    '<i>Exemplos: "massa molar da água", "king - man + woman", "quem disputa a Presidência?", "vagas python remoto".</i>',
+    '💡 <i>Experimente perguntar: "massa molar da água", "king - man + woman", "quem disputa a Presidência?" ou "vagas python remoto".</i>',
   ].join('\n');
   const botoes = [
     { rotulo: '🌐 Abrir Portal SaibaTudo (Mini App)', webApp: 'https://saibatudo.net/' },
-    { rotulo: '🧪 Ir para @SaibaTudoQuimicaNetBot', url: APPS_BOT.quimica.botUrl },
-    { rotulo: '🧠 Ir para @SaibaTudoLLMNetBot', url: APPS_BOT.llms.botUrl },
-    { rotulo: '🗳️ Ir para @SaibaTudoEleicoesNetBot', url: APPS_BOT.eleicoes.botUrl },
-    { rotulo: '💼 Ir para @AchaVagaAibot', url: APPS_BOT.achavagaia.botUrl },
+    [
+      { rotulo: '🧪 Química', url: APPS_BOT.quimica.botUrl },
+      { rotulo: '🧠 LLMs', url: APPS_BOT.llms.botUrl },
+    ],
+    [
+      { rotulo: '🗳️ Eleições 2026', url: APPS_BOT.eleicoes.botUrl },
+      { rotulo: '💼 AchaVagaAI', url: APPS_BOT.achavagaia.botUrl },
+    ],
   ];
   return { partes: [html], botoes, motivo: 'menu' };
 }

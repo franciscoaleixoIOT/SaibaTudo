@@ -25,15 +25,24 @@ const MAX_Q = 300;
 const MAX_BOTOES_SUG = 4;
 
 export const TEXTOS = Object.freeze({
-  start: 'Olá! Eu sou o SaibaTudo LLMs (@SaibaTudoLLMNetBot). Pergunte sobre embeddings, tokens, atenção, Transformers, vizinhos de palavras ou analogias (ex.: "king - man + woman"): tudo é calculado no pacote assinado do GloVe (100 mil palavras). Comandos: /ajuda, /sobre, /limpar.',
-  abrirApp: 'Abrir Explorador 3D (Mini App)',
+  start: [
+    '🧠 Olá! Eu sou o SaibaTudo LLMs (@SaibaTudoLLMNetBot).',
+    '',
+    'Explore como modelos de linguagem funcionam usando o pacote assinado do GloVe (100 mil palavras):',
+    '• Analogias reais: "king - man + woman"',
+    '• Vizinhos semânticos: "vizinhos de python"',
+    '• Conceitos: tokens, embeddings, atenção, softmax e Transformers',
+    '',
+    'Funciona em 6 idiomas (pt-BR, en, es, de, fr, zh). Comandos: /ajuda, /sobre, /limpar.',
+  ].join('\n'),
+  abrirApp: '🌌 Abrir Explorador 3D (Mini App)',
   limpar: 'Contexto da conversa apagado.',
   semResposta: 'Não há resposta recente para explicar. Faça uma pergunta primeiro.',
   limite: 'Muitas mensagens em pouco tempo. Aguarde um minuto e tente de novo.',
   dados: 'Dados indisponíveis no momento. Tente de novo em alguns minutos.',
   gerando: 'Gerando a explicação…',
-  explicarRotulo: 'Explicar com IA',
-  sugestoesRotulo: 'Sugestões',
+  explicarRotulo: '✨ Explicar com IA',
+  sugestoesRotulo: '💡 Sugestões',
   sugestoesTitulo: 'Sugestões de perguntas',
   tituloIa: 'Explicação gerada por IA',
   avisoIa: 'Texto gerado por IA ({modelo}); pode conter erros. Os números que valem são os da resposta anterior.',
