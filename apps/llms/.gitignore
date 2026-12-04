@@ -9,6 +9,8 @@ secrets/
 pipeline/.cache/
 web/dist/
 web/.screenshots/
+backend/treino/data/
+backend/treino/output/
 
 # node / python
 node_modules/

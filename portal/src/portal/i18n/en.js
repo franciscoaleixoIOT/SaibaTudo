@@ -80,20 +80,18 @@ export default {
     nota: 'Works offline and nothing leaves your device without your tap. Interface in six languages; the words are English (the language of GloVe), with example words translated by the glossary.'
   },
   achavagaia: {
-    selo: 'Careers — résumé and job search',
-    emConstrucao: 'first version, under construction',
-    apenasPortugues: 'Portuguese only',
+    selo: 'Careers — ATS résumé, official jobs and private AI',
     nome: 'AchaVagaAI',
-    descricao: 'A personal career assistant: it improves your résumé with a diagnosis (and optional AI), builds the right search for each job channel through the official links, tracks your applications and generates prompts and automation packs for the AIs you already use.',
+    descricao: 'Personal career assistant: build or import your résumé (.docx, .pdf, LinkedIn .zip or JSON), run local ATS diagnostics with anti-fabrication specialized AI, search official jobs (Adzuna Brazil and direct channels) and practice interviews.',
     vantagens: [
-      'Résumé diagnosis with points to improve — and optional AI, only if you want it',
-      'A search built for each job channel through the official links: LinkedIn, Catho, Indeed, Gupy and others',
-      'Your applications tracked in one place',
-      'Prompts and automation packs for the AIs you already use: Claude, ChatGPT, Gemini, Perplexity and Kilo Code'
+      'Local ATS diagnostics + offline import for Word (.docx), PDF and LinkedIn (.zip) with structured auto-fill',
+      'Private specialized AI (SaibaTudo AchaVagaAI) or your own BYOK key, verified against fabricated numbers in pt-BR, en and es',
+      'Official job feed (Adzuna Brazil) + official channel links (LinkedIn, Catho, Indeed, Gupy and more) with local match score',
+      '@AchaVagaAibot with STAR interview simulator, LGPD privacy guard and anonymized prompt library'
     ],
     abrir: 'Open AchaVagaAI',
     telegram: 'Telegram Bot',
-    nota: 'Privacy: nothing from your résumé leaves your device without a tap from you. This is the first version of the app and it is still under construction.'
+    nota: 'Privacy: your résumé stays 100% on your device and nothing leaves without your tap. Interface and AI in Portuguese, English and Spanish.'
   },
   telegram: {
     titulo: 'Telegram Bots and Mini Apps',
@@ -109,7 +107,7 @@ export default {
     pilares: [
       { titulo: 'Official, open data', texto: 'Elections: the TSE’s open files. Chemistry: PubChem, Wikidata, CODATA and open texts. Every answer carries its source; nothing is simulated or made up.' },
       { titulo: 'Neutral, independent and safe', texto: 'No ties to the TSE, the government or any party: we do not endorse, compare or predict candidates. In chemistry, dangerous requests are refused.' },
-      { titulo: 'Open and ad-free', texto: 'Eleições 2026 and Química are open source under the MIT license, auditable by anyone; AchaVagaAI, still under construction, has no published code yet. No ads and no sign-up required.' }
+      { titulo: 'Open and ad-free', texto: 'Eleições 2026, Química and LLMs are open source under the MIT license, auditable by anyone; AchaVagaAI remains private for now. No ads and no sign-up required.' }
     ]
   },
   instalar: {
@@ -148,7 +146,7 @@ export default {
     titulo: 'Public project',
     codigo: {
       titulo: 'Open source (MIT)',
-      texto: 'For Eleições 2026 and Química, all the code — website, web app, Android app, data pipeline and AI model — is public and auditable. AchaVagaAI, still under construction, has no published code yet.'
+      texto: 'For Eleições 2026, Química and LLMs, all the code — website, web app, Android app, data pipeline and AI model — is public and auditable. AchaVagaAI keeps its repository private for now.'
     },
     fontes: {
       titulo: 'Official sources',

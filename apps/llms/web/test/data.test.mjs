@@ -93,6 +93,13 @@ test('sugerir: prefixo ("kin" → king primeiro), aproximação ("quenn" → que
   assert.deepEqual(V.traduzir('Rei', 'pt-BR'), { en: 'king' });
   assert.equal(V.traduzir('king', 'pt-BR'), null, 'palavra inglesa não tem entrada pt no glossário');
   assert.equal(V.traduzir('rei', 'en'), null);
+  assert.equal(V.rotulo(i('man'), 'pt-BR'), 'homem');
+  assert.equal(V.rotulo(i('woman'), 'pt-BR'), 'mulher');
+  assert.equal(V.rotulo(i('man'), 'en'), 'man');
+  assert.equal(V.rotuloComEn(i('man'), 'pt-BR'), 'homem (man)');
+  assert.equal(V.rotuloComEn(i('man'), 'en'), 'man');
+  assert.deepEqual(V.traduzirAproximado('homen', 'pt-BR'), { en: 'man', corrigida: 'homem' });
+  assert.equal(V.sugerirNoIdioma('hom', 'pt-BR', 5)[0], 'homem');
 });
 
 test('matriz devolve um Float32Array de 50 por índice, na ordem pedida', () => {

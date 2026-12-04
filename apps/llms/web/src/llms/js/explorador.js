@@ -51,11 +51,11 @@ export function definirDirecao(estado, w1, w2, lista = []) {
  * Cena derivada do estado: pontos (com rótulo), eixos, setas, tabela de coordenadas e modo efetivo (com aviso quando o PCA cai para dimensões).
  * Com analogia, acrescenta o ponto virtual a − b + c (rótulo "?") e as setas b→a e c→?. Com `diferencas`, setas entre pares consecutivos.
  */
-export function cenaDe(estado, vetores) {
+export function cenaDe(estado, vetores, idioma = 'en') {
   const indices = estado.palavras;
   if (!indices.length) return { pontos: [], eixos: [], setas: [], tabela: [], modo: 'dimensoes' };
   const M = vetores.matriz(indices);
-  const rotulos = indices.map((i) => vetores.palavra(i));
+  const rotulos = indices.map((i) => (typeof vetores.rotulo === 'function' ? vetores.rotulo(i, idioma) : vetores.palavra(i)));
   let virtual = null;
   if (estado.analogia) {
     const { a, b, c } = estado.analogia;
@@ -76,7 +76,10 @@ export function cenaDe(estado, vetores) {
   } else if (estado.diferencas) {
     for (let k = 0; k + 1 < indices.length; k += 2) setas.push({ de: k, para: k + 1 });
   }
-  const tabela = indices.map((i, k) => ({ palavra: vetores.palavra(i), coords: [proj.pontos[k].x, proj.pontos[k].y, proj.pontos[k].z] }));
+  const tabela = indices.map((i, k) => ({
+    palavra: typeof vetores.rotuloComEn === 'function' ? vetores.rotuloComEn(i, idioma) : vetores.palavra(i),
+    coords: [proj.pontos[k].x, proj.pontos[k].y, proj.pontos[k].z],
+  }));
   const cena = { pontos, eixos: proj.eixos, setas, tabela, modo: proj.modo };
   if (proj.aviso) cena.aviso = proj.aviso;
   return cena;

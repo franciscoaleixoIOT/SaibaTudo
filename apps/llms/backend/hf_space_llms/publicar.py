@@ -64,10 +64,13 @@ def chamar_space(url_base: str, token: str, dados: list, timeout: int = 180) -> 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--space", default="franciscoaleixo/saibatudo-llms")
+    ap.add_argument("--lora-repo", default="franciscoaleixo/saibatudo-llms-lora")
+    ap.add_argument("--adapter-dir", type=Path, default=None, help="se informado, publica adaptador LoRA privado em --lora-repo e liga no Space")
     ap.add_argument("--token-file", default=str(RAIZ_REPO / "secrets" / "hf_token_write.txt"))
+    ap.add_argument("--read-token-file", default=str(RAIZ_REPO / "apps" / "llms" / "secrets" / "hf_token.txt"))
     ap.add_argument("--hardware", default="zero-a10g")
     ap.add_argument("--modelo", default="Qwen/Qwen3-4B-Instruct-2507")
-    ap.add_argument("--rotulo", default="Qwen3-4B")
+    ap.add_argument("--rotulo", default="SaibaTudo LLMs (Qwen3-4B)")
     ap.add_argument("--teste", action="store_true", help="espera RUNNING e faz chamadas de teste em pt e zh (gasta ZeroGPU)")
     ap.add_argument("--espera", type=int, default=1500)
     a = ap.parse_args(argv)
@@ -75,22 +78,45 @@ def main(argv=None) -> int:
     from huggingface_hub import HfApi
 
     token = ler_token(Path(a.token_file))
+    read_path = Path(a.read_token_file)
+    read_token = read_path.read_text(encoding="utf-8").strip() if read_path.exists() else token
     api = HfApi(token=token)
+
+    if a.adapter_dir:
+        print(f"Publicando adaptador LoRA privado em {a.lora_repo}...", flush=True)
+        api.create_repo(a.lora_repo, repo_type="model", private=True, exist_ok=True)
+        api.upload_folder(
+            folder_path=str(a.adapter_dir),
+            repo_id=a.lora_repo,
+            repo_type="model",
+            ignore_patterns=["checkpoints/**"],
+            commit_message=f"Upload SaibaTudo LLMs specialized LoRA ({a.adapter_dir.name})",
+        )
+
     api.create_repo(a.space, repo_type="space", space_sdk="gradio", private=True, exist_ok=True, space_hardware=a.hardware)
     for nome in ARQUIVOS:
-        api.upload_file(path_or_fileobj=str(AQUI / nome), path_in_repo=nome, repo_id=a.space, repo_type="space", commit_message=f"S1: {nome}")
+        api.upload_file(path_or_fileobj=str(AQUI / nome), path_in_repo=nome, repo_id=a.space, repo_type="space", commit_message=f"S4: {nome}")
     api.add_space_variable(a.space, "ASK_MODEL_ID", a.modelo)
     api.add_space_variable(a.space, "ASK_MODEL_LABEL", a.rotulo)
+    if a.adapter_dir:
+        api.add_space_variable(a.space, "LORA_MODEL_ID", a.lora_repo)
+        api.add_space_secret(a.space, "HF_TOKEN", read_token)
     try:
         api.request_space_hardware(a.space, a.hardware)
     except Exception as e:  # noqa: BLE001
         print(f"  hardware: {e}")
+    if a.adapter_dir:
+        try:
+            api.restart_space(a.space, factory_reboot=True)
+            print("  Space reiniciado (factory_reboot=True) para carregar o adaptador LoRA.", flush=True)
+        except Exception as e:  # noqa: BLE001
+            print(f"  restart: {e}")
     url = f"https://{a.space.replace('/', '-')}.hf.space"
     print(f"Space enviado: https://huggingface.co/spaces/{a.space}  (API: {url})")
     if a.teste:
         esperar_running(api, a.space, a.espera)
         for lang, q in (("pt-BR", "o que o gráfico mostra?"), ("zh", "什么是词嵌入？")):
-            r = chamar_space(url, token, [q, lang, "palavras: king, queen; cosseno king–queen 0.87", json.dumps([{"id": f"{lang}:embeddings", "texto": "Embeddings são vetores de 50 números."}])])
+            r = chamar_space(url, read_token, [q, lang, "palavras: homem (man), mulher (woman); cosseno man–woman 0.886", json.dumps([{"id": f"{lang}:embeddings", "texto": "Embeddings são vetores de 50 números."}])])
             print(f"  [{lang}] ok={r.get('ok')} model={r.get('model')} gpu_s={r.get('gpu_s')}\n  {str(r.get('answer', r.get('error')))[:300]}")
     return 0
 

@@ -83,20 +83,18 @@ export default {
     nota: 'Funciona offline e nada sai do seu aparelho sem o seu toque. Interface em seis idiomas; as palavras são em inglês (o idioma do GloVe), com exemplos traduzidos pelo glossário.'
   },
   achavagaia: {
-    selo: 'Carreira — currículo e busca de vagas',
-    emConstrucao: 'primeira versão em construção',
-    apenasPortugues: '',
+    selo: 'Carreira — currículo ATS, vagas oficiais e IA privada',
     nome: 'AchaVagaAI',
-    descricao: 'Assistente pessoal de carreira: melhora o seu currículo com diagnóstico (e IA opcional), monta a busca certa em cada canal de vagas pelos links oficiais, acompanha as suas candidaturas e gera prompts e pacotes de automação para as IAs que você já usa.',
+    descricao: 'Assistente pessoal de carreira: monte ou importe seu currículo (.docx, .pdf, LinkedIn .zip ou JSON), rode diagnóstico ATS no aparelho com IA especializada sem invenção, consulte vagas oficiais (Adzuna Brasil e canais diretos) e treine entrevistas.',
     vantagens: [
-      'Diagnóstico do currículo, com pontos a melhorar — e IA opcional, só se você quiser',
-      'Busca montada para cada canal de vagas pelos links oficiais: LinkedIn, Catho, Indeed, Gupy e outros',
-      'Acompanhamento das suas candidaturas em um só lugar',
-      'Prompts e pacotes de automação para as IAs que você já usa: Claude, ChatGPT, Gemini, Perplexity e Kilo Code'
+      'Diagnóstico ATS local + importação offline de Word (.docx), PDF e LinkedIn (.zip) com preenchimento automático',
+      'IA especializada privada (SaibaTudo AchaVagaAI) ou sua chave BYOK, verificada contra invenção de dados e em pt-BR, en e es',
+      'Feed oficial de vagas (Adzuna Brasil) + busca nos canais oficiais (LinkedIn, Catho, Indeed, Gupy e outros) com aderência local',
+      'Bot @AchaVagaAibot com simulador de entrevista STAR, guarda LGPD e biblioteca de prompts anonimizados'
     ],
     abrir: 'Abrir o AchaVagaAI',
     telegram: 'Bot no Telegram',
-    nota: 'Privacidade: nada do seu currículo sai do aparelho sem um toque seu. É a primeira versão do app e ainda está em construção.'
+    nota: 'Privacidade: seu currículo fica 100% no aparelho e nada sai sem o seu toque. Interface e IA em português, inglês e espanhol.'
   },
   telegram: {
     titulo: 'Bots e Mini Apps no Telegram',
@@ -112,7 +110,7 @@ export default {
     pilares: [
       { titulo: 'Dados oficiais e abertos', texto: 'Eleições: arquivos abertos do TSE. Química: PubChem, Wikidata, CODATA e textos abertos. Cada resposta traz a fonte; nada é simulado ou inventado.' },
       { titulo: 'Neutro, independente e seguro', texto: 'Sem vínculo com o TSE, o governo ou partidos: não indicamos, comparamos nem prevemos candidatos. Em química, pedidos perigosos são recusados.' },
-      { titulo: 'Aberto e sem anúncios', texto: 'Eleições 2026 e Química têm código aberto sob licença MIT, auditável por qualquer pessoa; o AchaVagaAI, em construção, ainda não tem o código publicado. Sem anúncios e sem cadastro para consultar.' }
+      { titulo: 'Aberto e sem anúncios', texto: 'Eleições 2026, Química e LLMs têm código aberto sob licença MIT, auditável por qualquer pessoa; o AchaVagaAI mantém código privado por enquanto. Sem anúncios e sem cadastro para consultar.' }
     ]
   },
   instalar: {
@@ -151,7 +149,7 @@ export default {
     titulo: 'Projeto público',
     codigo: {
       titulo: 'Código aberto (MIT)',
-      texto: 'Em Eleições 2026 e Química, todo o código — site, app web, app Android, pipeline de dados e modelo de IA — é público e auditável. O AchaVagaAI, em construção, ainda não tem o código publicado.'
+      texto: 'Em Eleições 2026, Química e LLMs, todo o código — site, app web, app Android, pipeline de dados e modelo de IA — é público e auditável. O AchaVagaAI mantém o repositório privado por enquanto.'
     },
     fontes: {
       titulo: 'Fontes oficiais',

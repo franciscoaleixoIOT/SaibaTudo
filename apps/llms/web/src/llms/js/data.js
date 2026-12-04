@@ -119,6 +119,22 @@ export class Vetores {
 
   palavra(i) { return this.palavras[i]; }
 
+  /** Rótulo didático no idioma da interface (pelo glossário); fora do glossário ou em inglês devolve a palavra do GloVe. */
+  rotulo(iOuPalavra, idioma = 'en') {
+    const en = typeof iOuPalavra === 'number' ? this.palavras[iOuPalavra] : String(iOuPalavra ?? '');
+    if (!en || !idioma || idioma === 'en') return en;
+    const tr = this.glossario?.[en]?.[idioma];
+    return typeof tr === 'string' && tr.trim() ? tr.trim() : en;
+  }
+
+  /** Rótulo no idioma acompanhado da palavra GloVe em inglês entre parênteses quando forem diferentes (ex.: "homem (man)"). */
+  rotuloComEn(iOuPalavra, idioma = 'en') {
+    const en = typeof iOuPalavra === 'number' ? this.palavras[iOuPalavra] : String(iOuPalavra ?? '');
+    if (!en) return '';
+    const loc = this.rotulo(en, idioma);
+    return loc && loc.toLowerCase() !== en.toLowerCase() ? `${loc} (${en})` : en;
+  }
+
   /** Vetor desquantizado (Float32Array de 50). */
   vetor(i) {
     const out = new Float32Array(DIMENSOES);
@@ -265,5 +281,68 @@ export class Vetores {
     }
     const en = this._glossarioInverso.get(`${idioma}|${p}`);
     return en && this._indice.has(en) ? { en } : null;
+  }
+
+  /** Lista de termos do glossário no idioma selecionado: [{ loc, norm, en }]. */
+  _entradasIdioma(idioma) {
+    if (!idioma || idioma === 'en') return [];
+    if (!this._porIdioma) this._porIdioma = new Map();
+    if (!this._porIdioma.has(idioma)) {
+      const lista = [];
+      const vistos = new Set();
+      for (const [en, trad] of Object.entries(this.glossario ?? {})) {
+        if (!this._indice.has(en)) continue;
+        const loc = trad?.[idioma];
+        if (typeof loc !== 'string' || !loc.trim()) continue;
+        const norm = normalizarPalavra(loc);
+        if (!norm || vistos.has(norm)) continue;
+        vistos.add(norm);
+        lista.push({ loc: loc.trim(), norm, en });
+      }
+      lista.sort((a, b) => a.norm.localeCompare(b.norm));
+      this._porIdioma.set(idioma, lista);
+    }
+    return this._porIdioma.get(idioma);
+  }
+
+  /** Tradução aproximada (distância ≤ 1 para palavras ≥ 4 letras, ex.: "homen" → "homem" → "man"). */
+  traduzirAproximado(texto, idioma) {
+    const p = normalizarPalavra(texto);
+    if (!p || p.length < 4 || !idioma || idioma === 'en') return null;
+    let melhor = null;
+    for (const item of this._entradasIdioma(idioma)) {
+      const d = distanciaAte(p, item.norm, 1);
+      if (d <= 1 && (!melhor || d < melhor.d)) {
+        melhor = { en: item.en, corrigida: item.loc, d };
+        if (d === 0) break;
+      }
+    }
+    return melhor ? { en: melhor.en, corrigida: melhor.corrigida } : null;
+  }
+
+  /** Sugestões priorizando termos no idioma da interface (prefixo, depois distância ≤ 2), completadas pelo vocabulário GloVe. */
+  sugerirNoIdioma(texto, idioma = 'en', n = 8) {
+    const p = normalizarPalavra(texto);
+    if (!p) return [];
+    if (!idioma || idioma === 'en') return this.sugerir(p, n);
+    const saida = [];
+    const vistos = new Set();
+    const empurrar = (w) => { const k = normalizarPalavra(w); if (k && !vistos.has(k) && saida.length < n) { vistos.add(k); saida.push(w); } };
+    const entradas = this._entradasIdioma(idioma);
+    for (const e of entradas) if (e.norm.startsWith(p)) empurrar(e.loc);
+    if (saida.length < n) {
+      const perto = [];
+      for (const e of entradas) {
+        if (vistos.has(e.norm)) continue;
+        const d = distanciaAte(p, e.norm, 2);
+        if (d <= 2) perto.push({ loc: e.loc, d });
+      }
+      perto.sort((a, b) => a.d - b.d || a.loc.localeCompare(b.loc));
+      for (const x of perto) empurrar(x.loc);
+    }
+    if (saida.length < n) {
+      for (const w of this.sugerir(p, n)) empurrar(w);
+    }
+    return saida;
   }
 }

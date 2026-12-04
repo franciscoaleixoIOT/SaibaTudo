@@ -91,3 +91,21 @@ test('URL: paraUrl grava palavras e modo; deUrl saneia (só palavras do vocabul�
   assert.equal(paraUrl(deUrl(new URLSearchParams(paraUrl(e, V)), V), V), paraUrl(e, V));
   assert.deepEqual(deUrl(new URLSearchParams(''), V), criarEstado());
 });
+
+test('cenaDe no idioma selecionado exibe rótulos traduzidos no gráfico 3D e palavra (GloVe) na tabela', () => {
+  const VG = new Vetores({
+    palavras: PALAVRAS,
+    q,
+    escalas: new Float32Array(PALAVRAS.length).fill(1 / 127),
+    glossario: { man: { 'pt-BR': 'homem', es: 'hombre' }, woman: { 'pt-BR': 'mulher', es: 'mujer' } },
+    presets: {},
+    manifesto: { version: 'teste' },
+    sig: { estado: 'verificada' },
+  });
+  const e = adicionar(criarEstado(), [VG.indice('man'), VG.indice('woman')]).estado;
+  const pt = cenaDe(e, VG, 'pt-BR');
+  assert.deepEqual(pt.pontos.map((p) => p.rotulo), ['homem', 'mulher']);
+  assert.deepEqual(pt.tabela.map((l) => l.palavra), ['homem (man)', 'mulher (woman)']);
+  const es = cenaDe(e, VG, 'es');
+  assert.deepEqual(es.pontos.map((p) => p.rotulo), ['hombre', 'mujer']);
+});

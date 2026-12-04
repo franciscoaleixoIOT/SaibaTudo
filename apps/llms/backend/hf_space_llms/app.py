@@ -13,17 +13,32 @@ import time
 import gradio as gr
 import spaces
 import torch
+from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 import ask_core as core
 
 MODEL_ID = os.environ.get("ASK_MODEL_ID", "Qwen/Qwen3-4B-Instruct-2507")
 MODEL_REVISION = os.environ.get("ASK_MODEL_REVISION") or None
-ROTULO = os.environ.get("ASK_MODEL_LABEL", "Qwen3-4B")
+LORA_MODEL_ID = os.environ.get("LORA_MODEL_ID", "").strip()
+ROTULO = os.environ.get("ASK_MODEL_LABEL", "SaibaTudo LLMs (Qwen3-4B)")
+HF_TOKEN = os.environ.get("HF_TOKEN") or None
 GPU_SEGUNDOS = 45
 
-tok = AutoTokenizer.from_pretrained(MODEL_ID, revision=MODEL_REVISION)
-model = AutoModelForCausalLM.from_pretrained(MODEL_ID, revision=MODEL_REVISION, torch_dtype=torch.bfloat16).to("cuda")
+tok = AutoTokenizer.from_pretrained(LORA_MODEL_ID or MODEL_ID, revision=None if LORA_MODEL_ID else MODEL_REVISION, token=HF_TOKEN)
+base_model = AutoModelForCausalLM.from_pretrained(
+    MODEL_ID,
+    revision=MODEL_REVISION,
+    dtype=torch.bfloat16,
+    device_map={"": "cpu"},
+    token=HF_TOKEN,
+)
+if LORA_MODEL_ID:
+    model = PeftModel.from_pretrained(base_model, LORA_MODEL_ID, token=HF_TOKEN, torch_device="cpu")
+    model = model.merge_and_unload()
+else:
+    model = base_model
+model = model.to("cuda")
 model.eval()
 
 

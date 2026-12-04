@@ -17,12 +17,13 @@ export function rotuloOrigem(r) {
 
 const juntar = (lista) => lista.join(', ');
 
-function sugestoesPara(intencao, parsed, vetores) {
+function sugestoesPara(intencao, parsed, vetores, idioma) {
   const base = tl('respostas.sugestoes.padrao');
   const extra = [];
+  const rotS = (w) => (typeof vetores?.rotulo === 'function' ? vetores.rotulo(w, idioma) : w);
   const w = parsed.palavras[0]?.en;
-  if (['MOSTRAR', 'VIZINHOS', 'SIMILARIDADE'].includes(intencao) && w) extra.push(t('respostas.sugestoes.vizinhosDe', { palavra: w }));
-  if (intencao === 'MOSTRAR' && parsed.palavras.length >= 3) extra.push(t('respostas.sugestoes.analogiaCom', { a: parsed.palavras[0].en, b: parsed.palavras[1].en, c: parsed.palavras[2].en }));
+  if (['MOSTRAR', 'VIZINHOS', 'SIMILARIDADE'].includes(intencao) && w) extra.push(t('respostas.sugestoes.vizinhosDe', { palavra: rotS(w) }));
+  if (intencao === 'MOSTRAR' && parsed.palavras.length >= 3) extra.push(t('respostas.sugestoes.analogiaCom', { a: rotS(parsed.palavras[0].en), b: rotS(parsed.palavras[1].en), c: rotS(parsed.palavras[2].en) }));
   if (intencao === 'ANALOGIA' || intencao === 'DIRECAO') extra.push(t('respostas.sugestoes.plural'));
   if (intencao !== 'CONCEITO') extra.push(t('respostas.sugestoes.conceitoToken'));
   return [...extra, ...base].filter((x, k, a) => a.indexOf(x) === k).slice(0, MAX_SUGESTOES);
@@ -36,13 +37,15 @@ export function responder(parsed, { vetores, estado, idioma }) {
   const dadosDe = vetores?.manifesto?.generatedAt ?? '';
   const base = { intencao: parsed.intencao, blocos: [], acoes: [], origem: 'LOCAL', dadosDe };
   const idx = (en) => vetores.indice(en);
+  const rot = (en) => (typeof vetores?.rotuloComEn === 'function' ? vetores.rotuloComEn(en, idioma) : en);
   const nomes = parsed.palavras.map((p) => p.en);
+  const nomesExibir = nomes.map(rot);
   const traduzidas = parsed.palavras.filter((p) => p.traduzida).map((p) => `${p.original} → ${p.en}`);
   const avisosPalavras = [];
   if (traduzidas.length) avisosPalavras.push({ tipo: 'texto', texto: t('respostas.mostrar.traduzidas', { lista: juntar(traduzidas) }) });
   if (parsed.normalizadas?.length) avisosPalavras.push({ tipo: 'texto', texto: t('respostas.mostrar.normalizadas', { lista: juntar(parsed.normalizadas.map((x) => `${x.de} → ${x.para}`)) }) });
   if (parsed.desconhecidas.length) avisosPalavras.push({ tipo: 'aviso', texto: t('respostas.mostrar.desconhecidas', { lista: juntar(parsed.desconhecidas) }) });
-  const fim = (r) => ({ ...base, ...r, sugestoes: sugestoesPara(parsed.intencao, parsed, vetores) });
+  const fim = (r) => ({ ...base, ...r, sugestoes: sugestoesPara(parsed.intencao, parsed, vetores, idioma) });
 
   switch (parsed.intencao) {
     case 'SAUDACAO':
@@ -56,7 +59,7 @@ export function responder(parsed, { vetores, estado, idioma }) {
     case 'LIMPAR':
       return fim({ titulo: t('respostas.limpar.titulo'), blocos: [{ tipo: 'texto', texto: t('respostas.limpar.texto') }], acoes: [{ tipo: 'limpar' }] });
     case 'PRESET':
-      return fim({ titulo: t(`ui.presets.${parsed.preset}.nome`), blocos: [{ tipo: 'texto', texto: t('respostas.preset.texto', { nome: t(`ui.presets.${parsed.preset}.nome`), lista: juntar(vetores.presets[parsed.preset] ?? []) }) }, { tipo: 'texto', texto: t(`ui.presets.${parsed.preset}.nota`) }], acoes: [{ tipo: 'preset', id: parsed.preset }] });
+      return fim({ titulo: t(`ui.presets.${parsed.preset}.nome`), blocos: [{ tipo: 'texto', texto: t('respostas.preset.texto', { nome: t(`ui.presets.${parsed.preset}.nome`), lista: juntar((vetores.presets[parsed.preset] ?? []).map(rot)) }) }, { tipo: 'texto', texto: t(`ui.presets.${parsed.preset}.nota`) }], acoes: [{ tipo: 'preset', id: parsed.preset }] });
     case 'CONCEITO': {
       const s = secao(idioma, { embedding: 'embeddings', vetor: 'embeddings', dimensao: 'embeddings', cosseno: 'embeddings', token: 'tokens', atencao: 'atencao', transformer: 'atencao', mlp: 'camadas', parametro: 'camadas', softmax: 'softmax', temperatura: 'softmax', proximoToken: 'modelo' }[parsed.conceito] ?? 'embeddings');
       return fim({ titulo: s.titulo, blocos: [{ tipo: 'texto', texto: s.resumo }, { tipo: 'texto', texto: s.paragrafos[0].replace(/\*\*/g, '') }, { tipo: 'texto', texto: t('respostas.conceito.leiaMais') }], acoes: [{ tipo: 'irPara', rota: `/llms/aprenda/${s.id}` }] });
@@ -67,8 +70,8 @@ export function responder(parsed, { vetores, estado, idioma }) {
       // analogia digitada com palavra do preset "líderes": a nota histórica acompanha, como no preset
       const notaLideres = [a, b, c].some((w) => (vetores.presets?.lideres ?? []).includes(w)) ? [{ tipo: 'texto', texto: t('ui.presets.lideres.nota') }] : [];
       return fim({ titulo: t('respostas.analogia.titulo'), blocos: [
-        { tipo: 'texto', texto: t('respostas.analogia.texto', { a, b, c }) },
-        { tipo: 'lista', itens: r.resultados.map((x) => t('respostas.analogia.item', { palavra: x.palavra, cos: fmtNumero(x.cos, COS) })) },
+        { tipo: 'texto', texto: t('respostas.analogia.texto', { a: rot(a), b: rot(b), c: rot(c) }) },
+        { tipo: 'lista', itens: r.resultados.map((x) => t('respostas.analogia.item', { palavra: rot(x.palavra), cos: fmtNumero(x.cos, COS) })) },
         { tipo: 'texto', texto: t('respostas.analogia.explicacao') }, ...notaLideres, ...avisosPalavras],
       acoes: [{ tipo: 'analogia', a: idx(a), b: idx(b), c: idx(c) }] });
     }
@@ -78,38 +81,38 @@ export function responder(parsed, { vetores, estado, idioma }) {
       const alvo = lista.length ? lista : (estado?.palavras?.length ? estado.palavras : ['dog', 'dogs', 'house', 'houses', 'one', 'two'].map(idx).filter((k) => k >= 0));
       const r = vetores.produtoEscalar(vetores.direcao(idx(w1), idx(w2)), [...new Set([idx(w1), idx(w2), ...alvo])]);
       return fim({ titulo: t('respostas.direcao.titulo'), blocos: [
-        { tipo: 'texto', texto: t('respostas.direcao.texto', { w1, w2 }) },
-        { tipo: 'tabela', cabecalho: [t('respostas.direcao.palavra'), t('respostas.direcao.produto')], linhas: r.map((x) => [x.palavra, fmtNumero(x.valor, COORD)]) },
+        { tipo: 'texto', texto: t('respostas.direcao.texto', { w1: rot(w1), w2: rot(w2) }) },
+        { tipo: 'tabela', cabecalho: [t('respostas.direcao.palavra'), t('respostas.direcao.produto')], linhas: r.map((x) => [rot(x.palavra), fmtNumero(x.valor, COORD)]) },
         { tipo: 'texto', texto: t('respostas.direcao.explicacao') }],
       acoes: [{ tipo: 'direcao', w1: idx(w1), w2: idx(w2), lista: alvo }] });
     }
     case 'VIZINHOS': {
       const w = nomes[0]; const i = idx(w);
       const viz = vetores.vizinhos(vetores.vetor(i), 10, [i]);
-      return fim({ titulo: t('respostas.vizinhos.titulo', { palavra: w }), blocos: [
-        { tipo: 'texto', texto: t('respostas.vizinhos.texto', { palavra: w }) },
-        { tipo: 'lista', itens: viz.map((x) => t('respostas.analogia.item', { palavra: x.palavra, cos: fmtNumero(x.cos, COS) })) }, ...avisosPalavras],
+      return fim({ titulo: t('respostas.vizinhos.titulo', { palavra: rot(w) }), blocos: [
+        { tipo: 'texto', texto: t('respostas.vizinhos.texto', { palavra: rot(w) }) },
+        { tipo: 'lista', itens: viz.map((x) => t('respostas.analogia.item', { palavra: rot(x.palavra), cos: fmtNumero(x.cos, COS) })) }, ...avisosPalavras],
       acoes: [{ tipo: 'adicionar', indices: [i] }, { tipo: 'destacar', indice: i }] });
     }
     case 'SIMILARIDADE': {
       const [a, b] = nomes;
       const cos = vetores.cosseno(idx(a), idx(b));
       return fim({ titulo: t('respostas.similaridade.titulo'), blocos: [
-        { tipo: 'texto', texto: t('respostas.similaridade.texto', { a, b, cos: fmtNumero(cos, COS) }) },
+        { tipo: 'texto', texto: t('respostas.similaridade.texto', { a: rot(a), b: rot(b), cos: fmtNumero(cos, COS) }) },
         { tipo: 'texto', texto: t('respostas.similaridade.escala') }, ...avisosPalavras],
       acoes: [{ tipo: 'adicionar', indices: [idx(a), idx(b)] }] });
     }
     case 'MOSTRAR': {
       const indices = nomes.map(idx).filter((k) => k >= 0);
-      return fim({ titulo: t('respostas.mostrar.titulo'), blocos: [{ tipo: 'texto', texto: t(parsed.continuacao ? 'respostas.mostrar.textoContinuacao' : 'respostas.mostrar.texto', { lista: juntar(nomes) }) }, ...avisosPalavras],
+      return fim({ titulo: t('respostas.mostrar.titulo'), blocos: [{ tipo: 'texto', texto: t(parsed.continuacao ? 'respostas.mostrar.textoContinuacao' : 'respostas.mostrar.texto', { lista: juntar(nomesExibir) }) }, ...avisosPalavras],
         acoes: [{ tipo: 'adicionar', indices }] });
     }
     default: {
       const q = parsed.original ?? '';
-      const proximas = parsed.desconhecidas.flatMap((d) => vetores.sugerir(d, 3)).filter((x, k, a) => a.indexOf(x) === k).slice(0, 6);
+      const proximas = parsed.desconhecidas.flatMap((d) => (typeof vetores.sugerirNoIdioma === 'function' ? vetores.sugerirNoIdioma(d, idioma, 3) : vetores.sugerir(d, 3))).filter((x, k, a) => a.indexOf(x) === k).slice(0, 6);
       const blocos = [{ tipo: 'texto', texto: t('respostas.naoEntendi.texto', { q }) }];
       if (proximas.length) blocos.push({ tipo: 'texto', texto: t('respostas.naoEntendi.sugestoesPalavras', { lista: juntar(proximas) }) });
-      if (parsed.palavras.length) blocos.push({ tipo: 'texto', texto: t('respostas.naoEntendi.palavrasAchadas', { lista: juntar(nomes) }) });
+      if (parsed.palavras.length) blocos.push({ tipo: 'texto', texto: t('respostas.naoEntendi.palavrasAchadas', { lista: juntar(nomesExibir) }) });
       return { ...base, titulo: t('respostas.naoEntendi.titulo'), blocos, acoes: [], sugestoes: [...proximas.map((w) => t('respostas.sugestoes.mostrar', { palavra: w })), ...tl('respostas.sugestoes.padrao')].slice(0, MAX_SUGESTOES) };
     }
   }

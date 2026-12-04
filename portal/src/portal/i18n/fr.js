@@ -81,20 +81,18 @@ export default {
     nota: 'Fonctionne hors ligne et rien ne quitte votre appareil sans votre geste. Interface en six langues ; les mots sont en anglais (la langue de GloVe), avec des exemples traduits par le glossaire.'
   },
   achavagaia: {
-    selo: 'Carrière — CV et recherche d’emploi',
-    emConstrucao: 'première version en construction',
-    apenasPortugues: 'en portugais uniquement',
+    selo: 'Carrière — CV ATS, offres officielles et IA privée',
     nome: 'AchaVagaAI',
-    descricao: 'Assistant personnel de carrière : améliore votre CV grâce à un diagnostic (et à une IA en option), prépare la bonne recherche pour chaque canal d’offres via les liens officiels, suit vos candidatures et génère des prompts et des kits d’automatisation pour les IA que vous utilisez déjà.',
+    descricao: 'Assistant personnel de carrière : créez ou importez votre CV (.docx, .pdf, LinkedIn .zip ou JSON), lancez le diagnostic ATS local avec une IA spécialisée sans invention, consultez les offres officielles (Adzuna Brésil et canaux directs) et entraînez-vous aux entretiens.',
     vantagens: [
-      'Diagnostic du CV avec des pistes d’amélioration — et IA en option, seulement si vous le souhaitez',
-      'Recherche préparée pour chaque canal d’offres via les liens officiels : LinkedIn, Catho, Indeed, Gupy et d’autres',
-      'Suivi de vos candidatures au même endroit',
-      'Prompts et kits d’automatisation pour les IA que vous utilisez déjà : Claude, ChatGPT, Gemini, Perplexity et Kilo Code'
+      'Diagnostic ATS local + import hors ligne Word (.docx), PDF et LinkedIn (.zip) avec remplissage automatique',
+      'IA spécialisée privée (SaibaTudo AchaVagaAI) ou votre clé BYOK, vérifiée contre les chiffres inventés (pt-BR, en, es)',
+      'Flux officiel d’offres (Adzuna Brésil) + liens officiels (LinkedIn, Catho, Indeed, Gupy et autres) avec score local',
+      'Bot @AchaVagaAibot avec simulateur d’entretien STAR, garde LGPD et bibliothèque de prompts anonymisés'
     ],
     abrir: 'Ouvrir AchaVagaAI',
     telegram: 'Bot Telegram',
-    nota: 'Confidentialité : rien de votre CV ne quitte votre appareil sans un geste de votre part. C’est la première version de l’app et elle est encore en construction.'
+    nota: 'Confidentialité : votre CV reste 100 % sur votre appareil et rien ne sort sans votre geste. Interface et IA en portugais, anglais et espagnol.'
   },
   telegram: {
     titulo: 'Bots et Mini Apps sur Telegram',
@@ -110,7 +108,7 @@ export default {
     pilares: [
       { titulo: 'Données officielles et ouvertes', texto: 'Élections : fichiers ouverts du TSE. Chimie : PubChem, Wikidata, CODATA et textes ouverts. Chaque réponse indique sa source ; rien n’est simulé ni inventé.' },
       { titulo: 'Neutre, indépendant et sûr', texto: 'Aucun lien avec le TSE, le gouvernement ou les partis : nous ne recommandons, ne comparons ni ne prédisons aucun candidat. En chimie, les demandes dangereuses sont refusées.' },
-      { titulo: 'Ouvert et sans publicité', texto: 'Eleições 2026 et Química sont en code ouvert sous licence MIT, vérifiable par tous ; AchaVagaAI, en construction, n’a pas encore de code publié. Sans publicité et sans inscription.' }
+      { titulo: 'Ouvert et sans publicité', texto: 'Eleições 2026, Química et LLMs sont en code ouvert sous licence MIT, vérifiable par tous ; AchaVagaAI reste privé pour le moment. Sans publicité et sans inscription.' }
     ]
   },
   instalar: {
@@ -149,7 +147,7 @@ export default {
     titulo: 'Projet public',
     codigo: {
       titulo: 'Code ouvert (MIT)',
-      texto: 'Pour Eleições 2026 et Química, tout le code — site, app web, app Android, pipeline de données et modèle d’IA — est public et vérifiable. AchaVagaAI, en construction, n’a pas encore de code publié.'
+      texto: 'Pour Eleições 2026, Química et LLMs, tout le code — site, app web, app Android, pipeline de données et modèle d’IA — est public et vérifiable. Le dépôt d’AchaVagaAI reste privé pour le moment.'
     },
     fontes: {
       titulo: 'Sources officielles',

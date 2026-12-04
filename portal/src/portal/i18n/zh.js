@@ -81,20 +81,18 @@ export default {
     nota: '可离线使用，未经您点击任何内容都不会离开您的设备。界面有六种语言；单词是英文的（GloVe 的语言），示例单词可由词汇表翻译。'
   },
   achavagaia: {
-    selo: '职业——简历与求职',
-    emConstrucao: '首个版本建设中',
-    apenasPortugues: '仅葡萄牙语',
+    selo: '职业——ATS 简历、官方职位与私有 AI',
     nome: 'AchaVagaAI',
-    descricao: '个人职业助手：通过诊断（和可选的 AI）改进您的简历，通过官方链接为每个招聘渠道生成正确的搜索，跟踪您的申请，并为您已经使用的 AI 生成提示词和自动化包。',
+    descricao: '个人职业助手：创建或导入简历（.docx、.pdf、LinkedIn .zip 或 JSON），在本地运行 ATS 诊断并结合防虚构专用 AI，浏览官方职位（Adzuna 巴西及官方渠道直链）并练习面试。',
     vantagens: [
-      '简历诊断，指出需要改进的地方——可选的 AI，只在您需要时使用',
-      '通过官方链接为每个招聘渠道生成搜索：LinkedIn、Catho、Indeed、Gupy 等',
-      '在一个地方跟踪您的所有申请',
-      '为您已经使用的 AI 生成提示词和自动化包：Claude、ChatGPT、Gemini、Perplexity 和 Kilo Code'
+      '本地 ATS 诊断 + 离线导入 Word（.docx）、PDF 和 LinkedIn（.zip）并自动填充结构化内容',
+      '私有专用 AI（SaibaTudo AchaVagaAI）或自带密钥 BYOK，严格校验防虚构数字（支持 pt-BR、en、es）',
+      '官方职位源（Adzuna 巴西）+ 官方渠道搜索链接（LinkedIn、Catho、Indeed、Gupy 等）与本地匹配度评估',
+      '@AchaVagaAibot 机器人提供 STAR 面试模拟、LGPD 隐私防护和匿名提示词库'
     ],
     abrir: '打开 AchaVagaAI',
     telegram: 'Telegram 机器人',
-    nota: '隐私：未经您点击，简历中的任何内容都不会离开设备。这是应用的首个版本，仍在建设中。'
+    nota: '隐私：简历 100% 留在您的设备上，未经您点击不会上传任何内容。界面与 AI 支持葡萄牙语、英语和西班牙语。'
   },
   telegram: {
     titulo: 'Telegram 机器人与小程序',
@@ -110,7 +108,7 @@ export default {
     pilares: [
       { titulo: '官方和开放的数据', texto: '选举：TSE 的开放文件。化学：PubChem、Wikidata、CODATA 和开放文本。LLMs：斯坦福的 GloVe。每个回答都注明来源；没有任何内容是模拟或编造的。' },
       { titulo: '中立、独立、安全', texto: '与 TSE、政府或政党没有任何关联：我们不推荐、不比较、不预测候选人。在化学中，危险请求会被拒绝。' },
-      { titulo: '开放且无广告', texto: 'Eleições 2026、Química 和 LLMs 以 MIT 许可开源，任何人都可以审计；建设中的 AchaVagaAI 尚未公开代码。无广告，查询无需注册。' }
+      { titulo: '开放且无广告', texto: 'Eleições 2026、Química 和 LLMs 以 MIT 许可开源，任何人都可以审计；AchaVagaAI 目前保持私有代码。无广告，查询无需注册。' }
     ]
   },
   instalar: {
@@ -149,7 +147,7 @@ export default {
     titulo: '公开项目',
     codigo: {
       titulo: '开源（MIT）',
-      texto: '在 Eleições 2026、Química 和 LLMs 中，所有代码——网站、网页应用、Android 应用、数据管道和 AI 模型——都是公开且可审计的。建设中的 AchaVagaAI 尚未公开代码。'
+      texto: '在 Eleições 2026、Química 和 LLMs 中，所有代码——网站、网页应用、Android 应用、数据管道和 AI 模型——都是公开且可审计的。AchaVagaAI 仓库目前保持私有。'
     },
     fontes: {
       titulo: '官方来源',

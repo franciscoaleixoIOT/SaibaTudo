@@ -81,20 +81,18 @@ export default {
     nota: 'Funktioniert offline, und nichts verlässt Ihr Gerät ohne Ihr Tippen. Oberfläche in sechs Sprachen; die Wörter sind englisch (die Sprache von GloVe), Beispielwörter übersetzt das Glossar.'
   },
   achavagaia: {
-    selo: 'Karriere — Lebenslauf und Jobsuche',
-    emConstrucao: 'erste Version im Aufbau',
-    apenasPortugues: 'nur auf Portugiesisch',
+    selo: 'Karriere — ATS-Lebenslauf, offizielle Stellen und private KI',
     nome: 'AchaVagaAI',
-    descricao: 'Persönlicher Karriereassistent: verbessert Ihren Lebenslauf mit einer Diagnose (und optionaler KI), stellt über die offiziellen Links die passende Suche für jeden Stellenkanal zusammen, verfolgt Ihre Bewerbungen und erzeugt Prompts und Automatisierungspakete für die KI-Dienste, die Sie schon nutzen.',
+    descricao: 'Persönlicher Karriereassistent: Lebenslauf erstellen oder importieren (.docx, .pdf, LinkedIn-.zip oder JSON), lokale ATS-Diagnose mit spezialisierter KI ohne Erfindungen, offizielle Stellen (Adzuna Brasilien und direkte Kanäle) und Interviewtraining.',
     vantagens: [
-      'Lebenslauf-Diagnose mit Verbesserungspunkten — und optionaler KI, nur wenn Sie möchten',
-      'Für jeden Stellenkanal zusammengestellte Suche über die offiziellen Links: LinkedIn, Catho, Indeed, Gupy und weitere',
-      'Ihre Bewerbungen an einem Ort im Blick',
-      'Prompts und Automatisierungspakete für die KI-Dienste, die Sie schon nutzen: Claude, ChatGPT, Gemini, Perplexity und Kilo Code'
+      'Lokale ATS-Diagnose + Offline-Import für Word (.docx), PDF und LinkedIn (.zip) mit automatischem Ausfüllen',
+      'Private spezialisierte KI (SaibaTudo AchaVagaAI) oder eigener BYOK-Schlüssel, gegen erfundene Zahlen geprüft (pt-BR, en, es)',
+      'Offizieller Stellenfeed (Adzuna Brasilien) + offizielle Suchlinks (LinkedIn, Catho, Indeed, Gupy u. a.) mit lokalem Abgleich',
+      'Bot @AchaVagaAibot mit STAR-Interviewsimulator, LGPD-Schutz und anonymisierter Prompt-Bibliothek'
     ],
     abrir: 'AchaVagaAI öffnen',
     telegram: 'Telegram-Bot',
-    nota: 'Datenschutz: Nichts aus Ihrem Lebenslauf verlässt Ihr Gerät ohne Ihren Fingertipp. Dies ist die erste Version der App, und sie befindet sich noch im Aufbau.'
+    nota: 'Datenschutz: Ihr Lebenslauf bleibt zu 100 % auf Ihrem Gerät und nichts verlässt es ohne Ihr Tippen. Oberfläche und KI auf Portugiesisch, Englisch und Spanisch.'
   },
   telegram: {
     titulo: 'Telegram-Bots und Mini-Apps',
@@ -110,7 +108,7 @@ export default {
     pilares: [
       { titulo: 'Amtliche, offene Daten', texto: 'Wahlen: offene Dateien des TSE. Chemie: PubChem, Wikidata, CODATA und offene Texte. Jede Antwort nennt ihre Quelle; nichts ist simuliert oder erfunden.' },
       { titulo: 'Neutral, unabhängig und sicher', texto: 'Keine Verbindung zum TSE, zur Regierung oder zu Parteien: wir empfehlen, vergleichen und prognostizieren keine Kandidaten. In der Chemie werden gefährliche Anfragen abgelehnt.' },
-      { titulo: 'Offen und werbefrei', texto: 'Eleições 2026 und Química sind quelloffen unter MIT-Lizenz, für alle überprüfbar; AchaVagaAI ist noch im Aufbau und sein Code noch nicht veröffentlicht. Ohne Werbung und ohne Registrierung.' }
+      { titulo: 'Offen und werbefrei', texto: 'Eleições 2026, Química und LLMs sind quelloffen unter MIT-Lizenz, für alle überprüfbar; AchaVagaAI bleibt vorerst privat. Ohne Werbung und ohne Registrierung.' }
     ]
   },
   instalar: {
@@ -149,7 +147,7 @@ export default {
     titulo: 'Öffentliches Projekt',
     codigo: {
       titulo: 'Quelloffen (MIT)',
-      texto: 'Bei Eleições 2026 und Química ist der gesamte Code — Website, Web-App, Android-App, Datenpipeline und KI-Modell — öffentlich und überprüfbar. Der Code von AchaVagaAI, noch im Aufbau, ist noch nicht veröffentlicht.'
+      texto: 'Bei Eleições 2026, Química und LLMs ist der gesamte Code — Website, Web-App, Android-App, Datenpipeline und KI-Modell — öffentlich und überprüfbar. Das Repository von AchaVagaAI bleibt vorerst privat.'
     },
     fontes: {
       titulo: 'Amtliche Quellen',
