@@ -98,6 +98,10 @@ def main(argv=None) -> int:
     api.add_space_variable(a.space, "ASK_MODEL_ID", a.modelo)
     api.add_space_variable(a.space, "LORA_MODEL_ID", a.lora_repo)
     api.add_space_variable(a.space, "ASK_MODEL_LABEL", a.rotulo)
+    try:
+        api.delete_space_variable(a.space, "ASK_MODEL_REVISION")
+    except Exception:
+        pass
     api.add_space_secret(a.space, "HF_TOKEN", read_token)
     try:
         api.request_space_hardware(a.space, a.hardware)
