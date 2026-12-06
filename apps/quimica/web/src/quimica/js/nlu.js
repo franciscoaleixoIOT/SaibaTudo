@@ -633,6 +633,17 @@ export function parse(pergunta, dic, contexto = null, lex = dic?.lex ?? lexico()
     }
     return fim('PROPRIEDADE');
   }
+  // misturas, reagentes analíticos e fenômenos clássicos em várias palavras (evita que "água régia" caia na ficha de H2O)
+  const conceitoComposto = [
+    'agua regia', 'aqua regia', 'eau regale', 'konigswasser',
+    'agua de cal', 'limewater', 'agua dura', 'hard water', 'agua pesada', 'heavy water',
+    'solucao piranha', 'piranha solution', 'solucao de fehling', 'reagente de tollens',
+    'reagente de benedict', 'reagente de grignard', 'solucao tampao', 'buffer solution',
+    'chuva acida', 'acid rain', 'efeito estufa', 'greenhouse effect', 'camada de ozonio',
+    'gelo seco', 'dry ice', 'processo haber bosch', 'processo haber', 'processo ostwald', 'processo solvay',
+  ].find((termo) => ` ${n} `.includes(` ${termo} `));
+  if (conceitoComposto) return fim('CONCEITO', { conceito: conceitoComposto });
+
   // "o que é um sal?": a classe (CONCEITO), não a ficha do composto do apelido; o composto fica em p.composto como sugestão de ficha.
   // "ponto de fusão do sal", "massa molar do sal", "o sal é perigoso?" continuam no composto (regras acima).
   const classe = cue && tem ? classeGenerica(compostos, p, n, dic, lex) : null;

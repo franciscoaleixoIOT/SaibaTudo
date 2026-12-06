@@ -10,7 +10,7 @@ import { Engine, mesmaInterpretacao } from '../src/quimica/js/engine.js';
 import { INTENTS, parse } from '../src/quimica/js/nlu.js';
 import {
   CHAVES_CONTEXTO, CHAVES_POR_INTENCAO, ENDPOINT_NUVEM, MAX_CONTEXTO, NuvemNlu, SEM_NUVEM, TIMEOUT_NUVEM_EXPLICITA_MS, TIMEOUT_NUVEM_MS, UNIDADES_CONTEXTO,
-  chaveFalhaNuvem, contextoDaPergunta, contextoParaNuvem, ehContinuacao, ofereceNuvem, pedirANuvem, sugestoesDaResolucao, tamanhoContexto, validarNluNuvem
+  chaveFalhaNuvem, contextoDaPergunta, contextoParaNuvem, ehContinuacao, ofereceNuvem, pedirANuvem, selecionarTrechosAsk, sugestoesDaResolucao, tamanhoContexto, validarNluNuvem
 } from '../src/quimica/js/nuvem.js';
 import { CATALOGOS } from '../src/quimica/js/i18n/index.js';
 
@@ -379,4 +379,29 @@ test('validarNluNuvem: composto herdado do contexto vale quando é o texto envia
   assert.equal(validarNluNuvem({ intent: 'DESENHAR', composto: 'xyzitol herdado' }, dic, 'desenhe'), null, 'sem o contexto, o texto não resolve');
   assert.equal(validarNluNuvem({ intent: 'DESENHAR', composto: 'outro texto' }, dic, 'desenhe', null, dic.lex, sem), null, 'texto diferente do enviado não herda');
   assert.equal(validarNluNuvem({ intent: 'DESENHAR', composto: texto }, dic, 'desenhe', null, dic.lex, anterior).composto, AGUA);
+});
+
+test('misturas clássicas e seleção de trechos para /quimica/api/ask: água régia vai para CONCEITO e selecionarTrechosAsk lê textoPt/textoOriginal', async () => {
+  const p = parse('qual a receita da água régia?', dic);
+  assert.equal(p.intent, 'CONCEITO');
+  assert.equal(p.conceito, 'agua regia');
+
+  const fakeStore = {
+    async textos() {
+      return [
+        {
+          id: 'wikipedia-pt-agua-regia-001',
+          titulo: 'Água régia',
+          _idioma: 'pt-BR',
+          textoPt: 'A água régia é uma mistura de ácido nítrico e ácido clorídrico concentrados na proporção de uma para três partes.',
+          textoOriginal: 'A água régia é uma mistura de ácido nítrico e ácido clorídrico concentrados na proporção de uma para três partes.',
+          palavrasChave: ['água régia'],
+        },
+      ];
+    },
+  };
+  const trechos = await selecionarTrechosAsk(fakeStore, 'qual a receita da água régia?', { titulo: 'Água régia' });
+  assert.equal(trechos.length, 1);
+  assert.equal(trechos[0].id, 'wikipedia-pt-agua-regia-001');
+  assert.match(trechos[0].texto, /ácido nítrico/);
 });

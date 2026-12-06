@@ -19,7 +19,7 @@ const ler = async (e, q) => e.responder(q);
 function validarResposta(r, q) {
   assert.equal(r.origem, 'LOCAL', q);
   assert.ok(typeof r.directAnswer === 'string' && r.directAnswer.length > 0, `${q}: resposta vazia`);
-  assert.ok(!/NaN|undefined|\[object|null\b/.test(r.directAnswer), `${q}: lixo no texto: ${r.directAnswer.slice(0, 200)}`);
+  assert.ok(!/\bNaN\b|\bundefined\b|\[object|\bnull\b/.test(r.directAnswer), `${q}: lixo no texto: ${r.directAnswer.slice(0, 200)}`);
   assert.ok(Array.isArray(r.blocos), q);
   for (const b of r.blocos) {
     const fs = Array.isArray(b.fonte) ? b.fonte : [b.fonte];

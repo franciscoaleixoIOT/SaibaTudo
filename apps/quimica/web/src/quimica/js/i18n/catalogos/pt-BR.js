@@ -110,7 +110,13 @@ export default {
       naoEntendeu: 'A IA na nuvem também não entendeu esta pergunta. Tente reformular citando o elemento, o composto (nome ou fórmula) ou a propriedade.',
       indisponivel: 'A IA na nuvem está indisponível agora ou demorou demais. Tente de novo em instantes ou reformule citando o elemento, o composto ou a propriedade.',
       falhou: 'A IA na nuvem não conseguiu interpretar agora. Tente reformular citando o elemento, o composto ou a propriedade.',
-      quisDizer: 'Não encontrei esse composto nos dados. Você quis dizer:'
+      quisDizer: 'Não encontrei esse composto nos dados. Você quis dizer:',
+      botaoExplicar: 'Explicar com IA',
+      consultandoExplicar: 'Gerando explicação com IA…',
+      tituloExplicacao: 'Explicação gerada por IA ({modelo})',
+      avisoIa: 'Texto gerado por IA a partir dos dados e trechos licenciados do app; pode conter erros e não substitui a ficha oficial.',
+      erroExplicar: 'Não foi possível gerar a explicação agora. A resposta local acima continua valendo.',
+      rejeitadaExplicar: 'A explicação da IA foi descartada pelo verificador de fidelidade (número, fórmula ou fonte fora dos trechos disponíveis).'
     },
     melhoria: {
       titulo: 'Ajudar a melhorar o app',

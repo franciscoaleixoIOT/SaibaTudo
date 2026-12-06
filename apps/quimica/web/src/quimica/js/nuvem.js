@@ -11,6 +11,8 @@ import { normalizar } from './texto.js';
 
 /** Proxy serverless da Vercel (mesma origem). É ele que guarda o segredo do Modal; o site nunca fala com o Modal. */
 export const ENDPOINT_NUVEM = '/quimica/api/nlu';
+/** Proxy serverless de explicação gerada por IA (ancorada nos trechos licenciados e nos dados exibidos pelo app). */
+export const ENDPOINT_ASK = '/quimica/api/ask';
 /** Modo automático: o serviço quente responde em 2–5 s; a partida a frio mediu 16,7 s em 20/10/2026. Até 20 s (era 14 s: a primeira pergunta do dia caía fora do prazo). */
 export const TIMEOUT_NUVEM_MS = 20_000;
 /** Pedido explícito: a pessoa escolheu esperar (partida a frio do modelo + função da Vercel: a primeira chamada ao vivo passou de 25 s em 14/10/2026; a função tem maxDuration 50 desde 20/10). */
@@ -416,4 +418,97 @@ export function chaveFalhaNuvem(entendida, motivo) {
   if (motivo === 'nao_entendeu') return entendida ? 'semOutraInterpretacao' : 'naoEntendeu';
   if (motivo === 'indisponivel') return entendida ? 'indisponivelConferir' : 'indisponivel';
   return entendida ? 'falhouConferir' : 'falhou';
+}
+
+const TRECHO_ID_OK = /^[A-Za-z0-9._:-]{1,80}$/;
+
+/** Resumo textual compacto dos dados já montados localmente para ancorar a explicação de /quimica/api/ask. */
+export function resumoContextoAsk(atual) {
+  if (!atual) return '';
+  const partes = [];
+  if (atual.titulo) partes.push(String(atual.titulo));
+  if (atual.directAnswer) partes.push(String(atual.directAnswer));
+  for (const b of atual.blocos ?? []) {
+    if ((b?.tipo === 'texto' || b?.tipo === 'citacao' || b?.tipo === 'aviso') && b.texto) partes.push(String(b.texto));
+    else if ((b?.tipo === 'kv' || b?.tipo === 'resultado') && Array.isArray(b.itens)) {
+      partes.push(b.itens.slice(0, 12).map((i) => `${i.rotulo}: ${i.valor}${i.unidade ? ' ' + i.unidade : ''}`).join('; '));
+    } else if (b?.tipo === 'lista' && Array.isArray(b.itens)) partes.push(b.itens.slice(0, 10).map((x) => (typeof x === 'string' ? x : x?.texto ?? '')).filter(Boolean).join('; '));
+    else if (b?.tipo === 'tabela' && Array.isArray(b.linhas)) partes.push(b.linhas.slice(0, 10).map((l) => l.join(': ')).join(' | '));
+  }
+  return partes.join('\n').replace(/\s+/g, ' ').trim().slice(0, 3400);
+}
+
+/** Seleciona até 5 trechos licenciados do pacote local (Wikipédia / Wikilivros / ChEBI) relevantes à pergunta/resposta. */
+export async function selecionarTrechosAsk(store, pergunta, atual = null) {
+  if (!store || typeof store.textos !== 'function') return [];
+  const baseTxt = `${pergunta ?? ''} ${atual?.titulo ?? ''}`;
+  const termos = [...new Set(normalizar(baseTxt).split(/[^a-z0-9]+/).filter((w) => w.length >= 3))].slice(0, 8);
+  if (!termos.length) return [];
+  let docs = [];
+  try { docs = await store.textos(termos, { reserva: true }); } catch { return []; }
+  if (!docs.length) {
+    try { docs = await store.textos(null, { reserva: true }); } catch { return []; }
+  }
+  const cidAlvo = atual?.compostoCid ?? null;
+  const pontuados = [];
+  for (const d of docs) {
+    const id = String(d?.id ?? '').trim();
+    const bruto = d?.texto ?? (d?._idioma === 'pt-BR' ? (d?.textoPt || d?.textoOriginal) : (d?.textoOriginal || d?.textoPt)) ?? '';
+    const texto = String(bruto).replace(/\s+/g, ' ').trim();
+    if (!TRECHO_ID_OK.test(id) || texto.length < 30) continue;
+    const titNorm = normalizar(d?.titulo ?? '');
+    const kwsNorm = (Array.isArray(d?.palavrasChave) ? d.palavrasChave : []).map(normalizar);
+    const alvo = normalizar(`${d?.titulo ?? ''} ${d?.chave ?? ''} ${kwsNorm.join(' ')} ${texto.slice(0, 400)}`);
+    let pts = 0;
+    if (cidAlvo != null && Array.isArray(d?.entidades?.compostos) && d.entidades.compostos.includes(cidAlvo)) pts += 8;
+    const titPalavras = titNorm.split(' ').filter((w) => w.length >= 3);
+    if (titPalavras.length >= 2 && titPalavras.every((w) => termos.includes(w))) pts += 10;
+    for (const w of termos) {
+      if (titNorm.includes(w) || kwsNorm.some((k) => k === w || k.includes(w))) pts += 3;
+      else if (alvo.includes(w)) pts += 1;
+    }
+    if (pts > 0) pontuados.push({ id, texto: texto.slice(0, 1100), pts });
+  }
+  pontuados.sort((a, b) => b.pts - a.pts);
+  const vistos = new Set();
+  const out = [];
+  let total = 0;
+  for (const item of pontuados) {
+    if (vistos.has(item.id) || out.length >= 5 || total + item.texto.length > 5200) continue;
+    vistos.add(item.id);
+    total += item.texto.length;
+    out.push({ id: item.id, texto: item.texto });
+  }
+  return out;
+}
+
+/** Pede explicação didática em texto para POST /quimica/api/ask, ancorada nos dados locais e trechos licenciados. */
+export async function pedirExplicacaoIa({ engine, atual, pergunta, fetchFn = (...a) => globalThis.fetch(...a), endpoint = ENDPOINT_ASK }) {
+  const q = String(pergunta ?? atual?.pergunta ?? '').trim().slice(0, 300);
+  if (q.length < 3 || atual?.intent === 'RECUSA_PERIGO') return { ok: false, motivo: 'erro' };
+  const iid = engine?.nuvem?.installId?.() ?? '00000000-0000-4000-8000-000000000000';
+  const context = resumoContextoAsk(atual);
+  const trechos = await selecionarTrechosAsk(engine?.store, q, atual);
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_NUVEM_EXPLICITA_MS) : null;
+  try {
+    const r = await fetchFn(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'omit',
+      cache: 'no-store',
+      body: JSON.stringify({ q, context, trechos, v: 1, client: 'web', iid }),
+      signal: ctl?.signal,
+    });
+    const dados = await r.json().catch(() => null);
+    if (r.ok && dados?.ok === true && typeof dados.answer === 'string' && dados.answer.trim()) {
+      return { ok: true, answer: dados.answer.trim(), model: dados.model ?? 'SaibaTudo IA', fontes: Array.isArray(dados.fontes) ? dados.fontes : [] };
+    }
+    if (r.status === 422 || dados?.error === 'rejected') return { ok: false, motivo: 'rejeitada' };
+    return { ok: false, motivo: 'erro' };
+  } catch {
+    return { ok: false, motivo: 'erro' };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }

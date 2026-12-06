@@ -110,7 +110,13 @@ export default {
       naoEntendeu: 'Die KI in der Cloud hat diese Frage ebenfalls nicht verstanden. Formulieren Sie sie neu und nennen Sie das Element, die Verbindung (Name oder Formel) oder die Eigenschaft.',
       indisponivel: 'Die KI in der Cloud ist gerade nicht verfügbar oder hat zu lange gebraucht. Versuchen Sie es gleich noch einmal oder formulieren Sie die Frage neu und nennen Sie das Element, die Verbindung oder die Eigenschaft.',
       falhou: 'Die KI in der Cloud konnte die Frage gerade nicht interpretieren. Formulieren Sie sie neu und nennen Sie das Element, die Verbindung oder die Eigenschaft.',
-      quisDizer: 'Diese Verbindung habe ich in den Daten nicht gefunden. Meinten Sie:'
+      quisDizer: 'Diese Verbindung habe ich in den Daten nicht gefunden. Meinten Sie:',
+      botaoExplicar: 'Mit KI erklären',
+      consultandoExplicar: 'KI-Erklärung wird erstellt…',
+      tituloExplicacao: 'KI-generierte Erklärung ({modelo})',
+      avisoIa: 'KI-generierter Text auf Basis der App-Daten und lizenzierten Auszüge; kann Fehler enthalten und ersetzt kein offizielles Datenblatt.',
+      erroExplicar: 'Die Erklärung konnte gerade nicht erstellt werden. Die lokale Antwort oben gilt weiterhin.',
+      rejeitadaExplicar: 'Die KI-Erklärung wurde von der Treueprüfung verworfen (Zahl, Formel oder Quelle außerhalb der verfügbaren Auszüge).'
     },
     melhoria: {
       titulo: 'Helfen, die App zu verbessern',

@@ -251,7 +251,7 @@ export class AnswerBuilder {
     return itens;
   }
 
-  elemento(p) {
+  async elemento(p) {
     const e = this.store.porSimbolo.get(p.elemento);
     if (!e) return this.naoEntendi(p);
     const fonte = dado(e.fontes?.[0])[0] ?? fonteApp();
@@ -264,9 +264,12 @@ export class AnswerBuilder {
     const carga = Number.isInteger(p.cargaFormula) && p.cargaFormula !== 0 ? p.cargaFormula : 0;
     const acoes = [rota(this.rotaElemento(e.simbolo), t('respostas.elemento.ficha', { nome })), rota('/quimica/tabela', t('respostas.elemento.verTabela'))];
     if (carga && e.configuracaoEletronica) acoes.push(rota(this.rotaEletronica(e.simbolo, carga), t('respostas.eletronica.abrir')));
+    const blocos = [...this.linhasIonIsotopo(e, carga, p.numeroMassa ?? null), B.kv(null, itens, fonte)];
+    const resumo = await this.resumoEnciclopedico({ elemento: e.simbolo, termos: [e.nome, e.nomes?.[this.idioma], e.nomeEn] });
+    if (resumo) blocos.push(resumo);
     return montar({
       intent: 'ELEMENTO', titulo: t('respostas.elemento.titulo', { nome, simbolo: e.simbolo, z: e.z }),
-      blocos: [...this.linhasIonIsotopo(e, carga, p.numeroMassa ?? null), B.kv(null, itens, fonte)],
+      blocos,
       acoes, sugestoes: s,
       extra: carga ? { ion: { simbolo: e.simbolo, carga } } : {}
     });
@@ -276,10 +279,33 @@ export class AnswerBuilder {
     const { compostos } = await this.entidades(p);
     const c = compostos[0];
     if (!c) return p.formulas?.length ? this.massaMolarDeFormula(p.formulas[0], p) : this.naoEntendi(p);
-    return this.fichaResumida(c, p);
+    return await this.fichaResumida(c, p);
   }
 
-  fichaResumida(c, p) {
+  async resumoEnciclopedico({ elemento = null, cid = null, termos = [] }) {
+    if (typeof this.store?.textos !== 'function') return null;
+    const palavras = [...new Set(termos.filter(Boolean).flatMap((x) => normalizar(x).split(' ').filter((w) => w.length >= 3)))];
+    if (!palavras.length) return null;
+    try {
+      const lista = await this.store.textos(palavras, { idioma: this.idioma });
+      const achado = lista.find((x) => (
+        (elemento && Array.isArray(x.entidades?.elementos) && x.entidades.elementos.includes(elemento))
+        || (cid != null && Array.isArray(x.entidades?.compostos) && x.entidades.compostos.includes(cid))
+      ));
+      if (!achado) return null;
+      const emPt = achado._idioma === 'pt-BR';
+      const textoBase = emPt ? (achado.textoPt || achado.textoOriginal || '') : (achado.textoOriginal || achado.textoPt || '');
+      if (!textoBase || textoBase.length < 40) return null;
+      const corte = cortarEmFrase(textoBase, 1000);
+      return {
+        tipo: 'citacao', texto: corte.texto, truncado: corte.truncado, idiomaTexto: achado._idioma,
+        aviso: achado._idioma !== this.idioma ? t('respostas.fontes.trechoEm', { idioma: nomeDoIdioma(achado._idioma) }) : null,
+        fonte: { nome: `${achado.fonte}${achado.titulo ? `: ${achado.titulo}` : ''}`, url: urlSegura(achado.url) ?? undefined, licenca: achado.licenca }
+      };
+    } catch { return null; }
+  }
+
+  async fichaResumida(c, p) {
     const fonte = dado(c.fontes?.[0])[0] ?? this.fontePubchem(c.cid);
     const nome = this.nomeComposto(c);
     const itens = [];
@@ -305,6 +331,8 @@ export class AnswerBuilder {
     if (g) blocos.push({ tipo: 'ghs', titulo: t('respostas.composto.perigosGhs'), ...g, fonte: dado(fonteGhs(c) ?? fonte, this.fonteFrases()) });
     const defin = this.definicaoChebi(c);
     if (defin) blocos.push({ tipo: 'citacao', texto: defin.texto, aviso: this.idioma === 'en' ? null : t('respostas.composto.definicaoIngles'), fonte: defin.fonte });
+    const resumo = await this.resumoEnciclopedico({ cid: c.cid, termos: [c.nome, c.nomePopular, c.nomes?.[this.idioma], c.nomes?.en] });
+    if (resumo) blocos.push(resumo);
     const s = [sug('massaMolarDe', { nome: minus(nome) })];
     if (c.ghs) s.push(sug('perigosDe', { nome: minus(nome) }));
     return montar({
@@ -1462,8 +1490,12 @@ export class AnswerBuilder {
       const corpo = normalizar(x._idioma === 'pt-BR' ? corpoDe(x) : x.textoOriginal ?? x.textoPt ?? '');
       let s = 0;
       let cobertos = 0;
+      const tituloPalavras = titulo.split(' ').filter((w) => w.length >= 2);
+      const casaTituloInteiro = (chave && (titulo === chave || kws.includes(chave)))
+        || (tituloPalavras.length >= 2 && tituloPalavras.every((w) => termos.includes(w)));
       if (chave && kws.includes(chave)) s += 6;
       if (chave && titulo === chave) s += 6;
+      if (casaTituloInteiro) s += 6;
       for (const termo of termos) {
         let achou = false;
         if (kws.some((k) => k === termo || k.split(' ').includes(termo))) { s += 3; achou = true; }
@@ -1472,8 +1504,8 @@ export class AnswerBuilder {
         if (achou) cobertos++;
       }
       // texto em outro idioma só entra se for o único jeito de responder (a interface está no idioma ativo)
-      return { t: x, s: x._idioma === idioma ? s : s - 1, cobertura: termos.length ? cobertos / termos.length : 0 };
-    }).filter((x) => x.s >= 3 && x.cobertura >= 0.6).sort((a, b) => b.s - a.s).slice(0, 2);
+      return { t: x, s: x._idioma === idioma ? s : s - 1, cobertura: termos.length ? cobertos / termos.length : 0, casaTituloInteiro };
+    }).filter((x) => x.s >= 3 && (x.cobertura >= 0.6 || x.casaTituloInteiro)).sort((a, b) => b.s - a.s).slice(0, 3);
     // primeiro só os lotes/arquivos cujo nome combina com a pergunta, no idioma ativo; depois com as reservas (inglês, português); se nada servir, todos
     let pontuados = pontuar(await this.store.textos(termos, { idioma }));
     if (!pontuados.length) pontuados = pontuar(await this.store.textos(termos, { idioma, reserva: true }));
@@ -1491,7 +1523,7 @@ export class AnswerBuilder {
       const textoBase = emPt ? (x.textoPt || x.textoOriginal || '') : (x.textoOriginal || x.textoPt || '');
       // trecho em pt-BR cujo original é inglês e ainda sem tradução
       const idiomaDoTexto = emPt && !x.textoPt && /pendente/i.test(x.traducao ?? '') ? 'en' : x._idioma;
-      const corte = cortarEmFrase(textoBase, 900);
+      const corte = cortarEmFrase(textoBase, 1100);
       const aviso = idiomaDoTexto !== idioma ? t('respostas.fontes.trechoEm', { idioma: nomeDoIdioma(idiomaDoTexto) }) : automatica && idioma === 'pt-BR' ? t('respostas.conceito.traducaoAutomatica') : null;
       return {
         tipo: 'citacao', texto: corte.texto, truncado: corte.truncado, idiomaTexto: idiomaDoTexto,

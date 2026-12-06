@@ -109,7 +109,13 @@ export default {
       naoEntendeu: 'The cloud AI did not understand this question either. Try rephrasing it by naming the element, the compound (name or formula) or the property.',
       indisponivel: 'The cloud AI is unavailable right now or took too long. Try again in a moment, or rephrase the question by naming the element, the compound or the property.',
       falhou: 'The cloud AI could not interpret the question right now. Try rephrasing it by naming the element, the compound or the property.',
-      quisDizer: 'I could not find that compound in the data. Did you mean:'
+      quisDizer: 'I could not find that compound in the data. Did you mean:',
+      botaoExplicar: 'Explain with AI',
+      consultandoExplicar: 'Generating AI explanation…',
+      tituloExplicacao: 'AI-generated explanation ({modelo})',
+      avisoIa: 'AI-generated text grounded in the app data and licensed excerpts; may contain errors and does not replace the official sheet.',
+      erroExplicar: 'Could not generate an AI explanation right now. The local answer above still stands.',
+      rejeitadaExplicar: 'The AI explanation was discarded by the fidelity check (number, formula, or source outside the available excerpts).'
     },
     melhoria: {
       titulo: 'Help improve the app',

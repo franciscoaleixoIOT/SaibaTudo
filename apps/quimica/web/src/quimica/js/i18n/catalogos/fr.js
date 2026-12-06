@@ -111,7 +111,13 @@ export default {
       naoEntendeu: 'L’IA dans le cloud n’a pas compris cette question non plus. Essayez de la reformuler en citant l’élément, le composé (nom ou formule) ou la propriété.',
       indisponivel: 'L’IA dans le cloud est indisponible pour le moment ou a mis trop de temps à répondre. Réessayez dans un instant ou reformulez la question en citant l’élément, le composé ou la propriété.',
       falhou: 'L’IA dans le cloud n’a pas pu interpréter la question pour le moment. Essayez de la reformuler en citant l’élément, le composé ou la propriété.',
-      quisDizer: 'Je n’ai pas trouvé ce composé dans les données. Vouliez-vous dire :'
+      quisDizer: 'Je n’ai pas trouvé ce composé dans les données. Vouliez-vous dire :',
+      botaoExplicar: 'Expliquer avec l’IA',
+      consultandoExplicar: 'Génération de l’explication par l’IA…',
+      tituloExplicacao: 'Explication générée par IA ({modelo})',
+      avisoIa: 'Texte généré par IA à partir des données et extraits sous licence de l’app ; peut contenir des erreurs et ne remplace pas la fiche officielle.',
+      erroExplicar: 'Impossible de générer l’explication pour le moment. La réponse locale ci-dessus reste valable.',
+      rejeitadaExplicar: 'L’explication de l’IA a été écartée par le vérificateur de fidélité (nombre, formule ou source hors des extraits disponibles).'
     },
     melhoria: {
       titulo: 'Aider à améliorer l’application',

@@ -43,7 +43,10 @@ def api_wikipedia(idioma="pt-BR"):
 def host_wikipedia(idioma="pt-BR"):
     return f"{WIKI_POR_IDIOMA[idioma]}.wikipedia.org"
 
-LIVROS_WIKILIVROS = ["Introdução à Química", "Química Orgânica", "Química inorgânica"]
+LIVROS_WIKILIVROS = [
+    "Introdução à Química", "Química Orgânica", "Química inorgânica",
+    "Química", "Bioquímica", "Curso de termodinâmica",
+]
 
 FIXOS_CONCEITOS = [
     "Química", "Matéria", "Átomo", "Molécula", "Elemento químico", "Substância química", "Composto químico", "Isótopo",
@@ -58,11 +61,45 @@ FIXOS_CONCEITOS = [
     "Catalisador", "Energia de ativação", "Eletroquímica", "Eletrólise", "Pilha eletroquímica", "Corrosão",
     "Radioatividade", "Fissão nuclear", "Fusão nuclear", "Química orgânica", "Hidrocarboneto", "Alcano", "Alceno", "Alcino",
     "Álcool", "Aldeído", "Cetona", "Éster", "Ácido carboxílico", "Amina", "Isomeria", "Polímero", "Petróleo", "Carboidrato",
-    "Lipídio", "Proteína", "Aminoácido",     "Ácido nucleico", "Cromatografia", "Destilação", "Espectroscopia",
+    "Lipídio", "Proteína", "Aminoácido", "Ácido nucleico", "Cromatografia", "Destilação", "Espectroscopia",
     "Química analítica", "Química inorgânica", "Química verde", "Alquimia", "História da química",
     # títulos exigidos por pares de conceito escritos à mão em dataset/conceitos/ (slug confere 1:1)
     "Sólido", "Solução aquosa", "Reação ácido–base", "Reação de Bosch", "Dispersão de Rayleigh",
     "Açúcar redutor", "Ânion enolato",
+    # misturas clássicas, reagentes analíticos, reações nomeadas e processos industriais (CC BY-SA 4.0)
+    "Água régia", "Água pesada", "Água dura", "Água de cal", "Solução piranha", "Gelo seco",
+    "Peróxido de hidrogênio", "Hidróxido de sódio", "Ácido clorídrico", "Ácido nítrico", "Ácido sulfúrico",
+    "Ácido acético", "Ácido fosfórico", "Ácido fluorídrico", "Ácido bórico", "Bicarbonato de sódio", "Hipoclorito de sódio",
+    "Permanganato de potássio", "Dicromato de potássio", "Nitrato de prata", "Sulfato de cobre(II)", "Óxido de cálcio",
+    "Solução de Fehling", "Reagente de Tollens", "Reagente de Benedict", "Reagente de Grignard",
+    "Indicador ácido-base", "Fenolftaleína", "Papel de tornassol",
+    "Processo Haber-Bosch", "Processo Ostwald", "Processo Solvay", "Processo de contato",
+    "Saponificação", "Esterificação", "Fermentação", "Combustão",
+    "Oxirredução", "Neutralização", "Precipitação (química)", "Hidrólise", "Pirólise", "Craqueamento",
+    "Polimerização", "Vulcanização", "Galvanização", "Anodização", "Eletroforese", "Calorimetria",
+    "Espectrometria de massa", "Ressonância magnética nuclear", "Cristalografia", "Efeito estufa", "Chuva ácida",
+    "Camada de ozônio", "Bateria de íon-lítio", "Célula a combustível", "Coloide", "Emulsão", "Suspensão (química)",
+    "Liga metálica", "Aço", "Catálise", "Equação de Nernst", "Lei de Hess",
+    # química orgânica avançada e mecanismos (currículo Clayden / Solomons / March -> Wikipédia CC BY-SA 4.0)
+    "Carbocátion", "Carbânion", "Radical livre", "Carbeno", "Rearranjo molecular",
+    "Reação de Diels-Alder", "Reação de Friedel-Crafts", "Reação de Wittig", "Reação de Cannizzaro",
+    "Condensação aldólica", "Ozonólise", "Hidrogenação", "Halogenação", "Nitração", "Sulfonação",
+    "Tautomeria", "Hiperconjugação", "Impedimento estérico", "Retrossíntese", "Quiralidade (química)",
+    "Enantiômero", "Diastereoisómero", "Aromaticidade", "Regra de Hückel",
+    # físico-química, termodinâmica e espectroscopia (currículo Atkins / Levine / Green Book -> Wikipédia CC BY-SA 4.0)
+    "Gás real", "Equação de van der Waals", "Energia livre de Helmholtz", "Ciclo de Carnot",
+    "Equação de Clausius-Clapeyron", "Fugacidade", "Atividade (química)", "Efeito Joule-Thomson",
+    "Termodinâmica estatística", "Distribuição de Maxwell-Boltzmann", "Tensão superficial", "Adsorção",
+    "Isoterma de Langmuir", "Difusão", "Viscosidade", "Fotoquímica", "Fluorescência", "Fosforescência",
+    "Espectroscopia Raman", "Espectroscopia no infravermelho", "Espectroscopia ultravioleta-visível",
+    "Lei de Beer-Lambert", "Função de onda", "Equação de Schrödinger", "Princípio da incerteza de Heisenberg",
+    # inorgânica, estado sólido, analítica e bioquímica (currículo Miessler / Weller / CRC -> Wikipédia CC BY-SA 4.0)
+    "Química organometálica", "Teoria do campo cristalino", "Teoria do campo ligante", "Série espectroquímica",
+    "Efeito Jahn-Teller", "Teoria de bandas", "Supercondutividade", "Semicondutor", "Zeólita",
+    "Grafeno", "Fulereno", "Alotropia", "Metalurgia", "Gravimetria (química)", "Potenciometria",
+    "Espectrofotometria", "Cromatografia líquida de alta eficiência", "Cromatografia gasosa",
+    "Recristalização", "Extração líquido-líquido", "Liofilização", "Centrifugação",
+    "Fotossíntese", "Respiração celular", "Glicólise", "Ciclo de Krebs", "Trifosfato de adenosina", "Enzima",
 ]
 
 _STOP = {"para", "como", "entre", "sobre", "pela", "pelo", "dos", "das", "com", "uma", "que"}
