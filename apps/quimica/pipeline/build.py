@@ -59,7 +59,7 @@ LOTE_TEXTOS = 200  # trechos por arquivo em textos/<fonte>/lote-NNN.json
 INDEX_TEXTOS = "textos/index.json"
 INDEX_TEXTOS_VERSAO = 1
 # idioma (código do projeto) dos textos de cada fonte que não é Wikipédia em outro idioma
-IDIOMA_DA_FONTE = {"wikipedia-pt": "pt-BR", "wikibooks-pt": "pt-BR", "chebi": "en", "gutenberg-14474": "en"}
+IDIOMA_DA_FONTE = {"wikipedia-pt": "pt-BR", "wikibooks-pt": "pt-BR", "scielo-qn": "pt-BR", "scielo-polimeros": "pt-BR", "chebi": "en", "gutenberg-14474": "en"}
 
 # Decisões de fonte/licença que o pipeline aplica (docs/FONTES_E_LICENCAS.md §5); vão para stats.json
 DECISOES = [

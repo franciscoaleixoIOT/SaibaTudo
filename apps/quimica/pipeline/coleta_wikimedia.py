@@ -33,7 +33,7 @@ NOME_WB = "Wikilivros em português"
 NOME_WP_POR_IDIOMA = {"pt-BR": NOME_WP, "en": "Wikipedia (en)", "es": "Wikipedia (es)", "de": "Wikipedia (de)", "fr": "Wikipedia (fr)"}
 LICENCA = "CC BY-SA 4.0"
 LOTE_TITULOS = 20
-MAX_COMPOSTOS = 150
+MAX_COMPOSTOS = 500
 
 
 def api_wikipedia(idioma="pt-BR"):
@@ -100,6 +100,46 @@ FIXOS_CONCEITOS = [
     "Espectrofotometria", "Cromatografia líquida de alta eficiência", "Cromatografia gasosa",
     "Recristalização", "Extração líquido-líquido", "Liofilização", "Centrifugação",
     "Fotossíntese", "Respiração celular", "Glicólise", "Ciclo de Krebs", "Trifosfato de adenosina", "Enzima",
+    # química analítica clássica e instrumental (currículo Skoog / Vogel -> Wikipédia CC BY-SA 4.0)
+    "Espectroscopia de absorção atômica", "Espectrometria de emissão óptica", "Plasma acoplado indutivamente",
+    "Cromatografia em camada delgada", "Cromatografia de exclusão por tamanho", "Cromatografia de troca iônica",
+    "Eletroforese capilar", "Voltametria", "Polarografia", "Coulometria", "Condutimetria",
+    "Titulação ácido-base", "Titulação de complexação", "Ácido etilenodiaminotetracético", "Titulação de oxirredução",
+    "Titulação de precipitação", "Teste de chama", "Análise qualitativa", "Análise quantitativa",
+    "Curva de calibração", "Limite de detecção", "Padrão primário", "Eletrodo de vidro", "Eletrodo padrão de hidrogênio",
+    "Efeito do íon comum", "Equilíbrio de solubilidade", "Difração de raios X", "Termogravimetria",
+    "Calorimetria exploratória diferencial", "Autoionização da água", "Teoria HSAB", "Reação de eliminação",
+    # bioquímica (currículo Lehninger -> Wikipédia CC BY-SA 4.0)
+    "Peptídeo", "Ligação peptídica", "Estrutura de proteínas", "Desnaturação", "Cinética enzimática",
+    "Cinética de Michaelis-Menten", "Inibição enzimática", "Coenzima", "Vitamina", "Nucleotídeo",
+    "Ácido desoxirribonucleico", "Ácido ribonucleico", "Membrana plasmática", "Fosfolipídio",
+    "Gliconeogênese", "Via das pentoses-fosfato", "Glicogênio", "Beta-oxidação", "Ciclo da ureia",
+    "Fosforilação oxidativa", "Cadeia de transporte de elétrons", "ATP sintase", "Hemoglobina", "Clorofila",
+    "Química bioinorgânica",
+    # química ambiental e energia (currículo Colin Baird -> Wikipédia CC BY-SA 4.0)
+    "Química ambiental", "Química atmosférica", "Smog fotoquímico", "Clorofluorocarbono", "Aquecimento global",
+    "Sequestro de carbono", "Economia do hidrogênio", "Biocombustível", "Biodiesel", "Célula solar",
+    "Pesticida", "Dioxina", "Bifenila policlorada", "Poluente orgânico persistente", "Metal pesado",
+    "Eutrofização", "Demanda bioquímica de oxigênio", "Dureza da água", "Dessalinização", "Osmose reversa",
+    "Tratamento de água", "Tratamento de esgoto", "Microplástico", "Radônio",
+    # polímeros e materiais (currículo Rudin / Weller -> Wikipédia CC BY-SA 4.0)
+    "Copolímero", "Termoplástico", "Termofixo", "Elastômero", "Fibra sintética", "Transição vítrea",
+    "Polietileno", "Polipropileno", "Poliestireno", "Policloreto de vinila", "Politetrafluoretileno",
+    "Politereftalato de etileno", "Poliamida", "Poliuretano", "Silicone", "Biopolímero",
+    "Nanomaterial", "Nanotubo de carbono", "Cimento", "Vidro", "Cerâmica", "Fibra óptica",
+    # processos químicos industriais e segurança laboratorial (currículo Shreve / Prudent Practices -> Wikipédia CC BY-SA 4.0)
+    "Processo Hall-Héroult", "Processo cloro-álcali", "Indústria petroquímica", "Refino de petróleo",
+    "Fertilizante", "Corante", "Pigmento", "Surfactante", "Sabão", "Detergente", "Celulose",
+    "Capela de exaustão", "Equipamento de proteção individual",
+    "Sistema Globalmente Harmonizado de Classificação e Rotulagem de Produtos Químicos",
+    "Ficha de informações de segurança de produtos químicos",
+    # ciência e engenharia dos materiais (currículo Callister -> Wikipédia CC BY-SA 4.0)
+    "Ciência dos materiais", "Defeito cristalino", "Leis de Fick", "Ensaio de tração", "Módulo de Young",
+    "Dureza", "Tenacidade", "Ductilidade", "Fadiga de materiais", "Fluência (materiais)",
+    "Tratamento térmico", "Têmpera", "Recozimento", "Revenimento", "Aço inoxidável", "Ferro fundido",
+    "Bronze", "Latão", "Material compósito", "Fibra de carbono", "Proteção catódica", "Passivação",
+    "Corrosão galvânica", "Dopagem eletrônica", "Condutividade térmica", "Dilatação térmica",
+    "Ferromagnetismo", "Paramagnetismo", "Diamagnetismo", "Piezoeletricidade", "Biomaterial", "Luminescência",
 ]
 
 _STOP = {"para", "como", "entre", "sobre", "pela", "pelo", "dos", "das", "com", "uma", "que"}
@@ -196,10 +236,14 @@ SOBRESCRITAS = {
     "produto de solubilidade": ["Equilíbrio de solubilidade"], "reciclagem de plasticos": ["Reciclagem de plástico"],
     "fila de reatividade": ["Reatividade"], "forca de london": ["Força de Van der Waals"],
     "nitrocomposto": ["Composto nitrogenado"], "regra das fases": ["Regra das fases de Gibbs"],
+    "produto ionico da agua": ["Autoionização da água"], "acidos e bases duros e moles": ["Teoria HSAB"],
+    "e1": ["Reação de eliminação"], "e2": ["Reação de eliminação"],
+    "nomenclatura de acidos": ["Nomenclatura de compostos inorgânicos"],
+    "ficha de seguranca": ["Ficha de informações de segurança de produtos químicos"],
+    "pureza": ["Substância pura"], "isomeria em complexos": ["Composto de coordenação"],
+    "solvente nao aquoso": ["Solvente"], "temperatura de fusao de polimero": ["Ponto de fusão"],
 }
-CHAVES_IGNORADAS = {"prefixo", "indice de fluidez", "pureza", "nomenclatura de acidos", "ficha de seguranca", "e1", "e2",
-                    "acidos e bases duros e moles", "solvente nao aquoso", "mistura de solucoes", "isomeria em complexos",
-                    "misturar produtos de limpeza", "temperatura de fusao de polimero", "produto ionico da agua"}
+CHAVES_IGNORADAS = {"prefixo", "indice de fluidez", "mistura de solucoes", "misturar produtos de limpeza"}
 
 
 def titulos_ptwiki_por_qid(http, qids):

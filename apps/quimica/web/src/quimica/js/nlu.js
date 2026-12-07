@@ -633,14 +633,18 @@ export function parse(pergunta, dic, contexto = null, lex = dic?.lex ?? lexico()
     }
     return fim('PROPRIEDADE');
   }
-  // misturas, reagentes analíticos e fenômenos clássicos em várias palavras (evita que "água régia" caia na ficha de H2O)
+  // misturas, reagentes analíticos e fenômenos clássicos em várias palavras (evita que "água régia", "dureza da água" ou "nanotubo de carbono" caiam na ficha de H2O ou C)
   const conceitoComposto = [
     'agua regia', 'aqua regia', 'eau regale', 'konigswasser',
     'agua de cal', 'limewater', 'agua dura', 'hard water', 'agua pesada', 'heavy water',
+    'dureza da agua', 'autoionizacao da agua', 'produto ionico da agua', 'tratamento de agua', 'tratamento de esgoto',
     'solucao piranha', 'piranha solution', 'solucao de fehling', 'reagente de tollens',
     'reagente de benedict', 'reagente de grignard', 'solucao tampao', 'buffer solution',
-    'chuva acida', 'acid rain', 'efeito estufa', 'greenhouse effect', 'camada de ozonio',
-    'gelo seco', 'dry ice', 'processo haber bosch', 'processo haber', 'processo ostwald', 'processo solvay',
+    'chuva acida', 'acid rain', 'efeito estufa', 'greenhouse effect', 'camada de ozonio', 'smog fotoquimico',
+    'gelo seco', 'dry ice', 'osmose reversa', 'teste de chama', 'efeito do ion comum',
+    'economia do hidrogenio', 'eletrodo padrao de hidrogenio', 'sequestro de carbono', 'nanotubo de carbono',
+    'demanda bioquimica de oxigenio', 'processo haber bosch', 'processo haber', 'processo ostwald',
+    'processo solvay', 'processo hall heroult', 'processo cloro alcali', 'processo de contato',
   ].find((termo) => ` ${n} `.includes(` ${termo} `));
   if (conceitoComposto) return fim('CONCEITO', { conceito: conceitoComposto });
 

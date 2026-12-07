@@ -1,6 +1,6 @@
 {
-  "version": "20261206T050708Z-dd777f5066db",
-  "generatedAt": "2026-12-06T05:07:08Z",
+  "version": "20261207T043611Z-d051b123a0c4",
+  "generatedAt": "2026-12-07T04:36:11Z",
   "schemaVersion": 1,
   "files": {
     "compostos/index.json": {
@@ -56,8 +56,8 @@
       "sha256": "21a1246949f2e4fb698000fb2457729bd5b2a2f55b7509b097748651b2a99791"
     },
     "fontes.json": {
-      "bytes": 7285,
-      "sha256": "33fa640fa9c215e5a509b364e8768cceed9a813357d281ce46d0eb6686caf514"
+      "bytes": 8284,
+      "sha256": "1c62be692ed87470ec441f88934b60588e5218a19913dcebde094548287600f5"
     },
     "ghs_frases.json": {
       "bytes": 61416,
@@ -104,132 +104,204 @@
       "sha256": "ca38baca64be0e89b72f0194c76dbd3b209db06258d510279546b4a0b05e81d3"
     },
     "textos/index.json": {
-      "bytes": 1037280,
-      "sha256": "b8fbeee28329cf5d442faf591f146335eb18c7cdab6d2572671be1851fb9c1ed"
+      "bytes": 1551460,
+      "sha256": "a8d07cac70093c8bef25733b1d6c54f2192e7f54df3820a8c35261d0ffb2b983"
+    },
+    "textos/scielo-polimeros/lote-001.json": {
+      "bytes": 132595,
+      "sha256": "5698b35a511dba6c024063a7f036681d3071dc542335d98e7539cda397f23f82"
+    },
+    "textos/scielo-qn/lote-001.json": {
+      "bytes": 11079,
+      "sha256": "853cef8baca6faf42cd876da03144106ddaa523a4290ffc501661a555ae91fa3"
     },
     "textos/wikibooks-pt/lote-001.json": {
-      "bytes": 516829,
-      "sha256": "c31725ed87b702c27bc71f4f2a337c33e44d6af04e304c0c774ee3891a8e8429"
+      "bytes": 508663,
+      "sha256": "865aa037a8c7af6726510ce21f408a3d3507726fcee7f702003f28f73e71b779"
     },
     "textos/wikibooks-pt/lote-002.json": {
-      "bytes": 174233,
-      "sha256": "81f8e917eeac5d3194f93bb5356f6956e6dc4bd83030eb02e0810fb9736cc2ae"
+      "bytes": 515059,
+      "sha256": "a3761b2f04735b50e2ddb295b82835040880184482749660d938c7714f994919"
+    },
+    "textos/wikibooks-pt/lote-003.json": {
+      "bytes": 515432,
+      "sha256": "cf510cae38eeb426994933b4a9ce76299044e096e524b70864a393a84cb0436a"
+    },
+    "textos/wikibooks-pt/lote-004.json": {
+      "bytes": 179420,
+      "sha256": "adeabcfa95b5f537bf621966cb180558314d1fa11873b47c340b4f06213c16f8"
     },
     "textos/wikipedia-de/lote-001.json": {
-      "bytes": 293691,
-      "sha256": "ecd3c72831cef7a9404d0d9fc69c5112d135f1ae825def3fc84dd71909b855ab"
+      "bytes": 251406,
+      "sha256": "d0da365e3ecbd3554bc6ecef9e3d3a3c14299e309ba722dad171915cc9e72e0b"
     },
     "textos/wikipedia-de/lote-002.json": {
-      "bytes": 294539,
-      "sha256": "7d71da5d7bda864054752546f021a39f604f16b8135955b4f76f720704276c9e"
+      "bytes": 258788,
+      "sha256": "96c224ded6e3a6fdb0a837f3ee7d7f2661455c4146afea89042a4a9a1f8cbc5f"
     },
     "textos/wikipedia-de/lote-003.json": {
-      "bytes": 289131,
-      "sha256": "895500e6393f3af692c42a441c267e96332167c46ac33899cc8a40b5d209349e"
+      "bytes": 281816,
+      "sha256": "f386c1d0d095ef745a929c53072b25254bb22f52914c11dbfabf9c1f8d90197e"
     },
     "textos/wikipedia-de/lote-004.json": {
-      "bytes": 291906,
-      "sha256": "f9a9462c2fbca2df4dbe1ff022d188a37fb183644e9f85884f4ac3a62a2ba9c2"
+      "bytes": 278958,
+      "sha256": "999b8acb134bb69f33ef4b41a726b4a5eece66776589d718ba07c0070d2647f2"
     },
     "textos/wikipedia-de/lote-005.json": {
-      "bytes": 138831,
-      "sha256": "af07c5c202734ad8d11d873f26a255bee57f5b28aa37e31fd3ba5b6b1849037c"
+      "bytes": 265587,
+      "sha256": "1793e21edaa1b0e52c08e210722cf22c5df22d452b87f944e7f2651eba2aace2"
+    },
+    "textos/wikipedia-de/lote-006.json": {
+      "bytes": 279132,
+      "sha256": "f9ba075e44d7098287bd33a4ff62abcbb81f1f30d4d772a1ff2ca2b71d1e16ec"
+    },
+    "textos/wikipedia-de/lote-007.json": {
+      "bytes": 251841,
+      "sha256": "5d209a19136ad85d24ad2e15ced2c9483eb9fc3056ddcaff519f597a6730eb35"
     },
     "textos/wikipedia-en/lote-001.json": {
-      "bytes": 306469,
-      "sha256": "43c66510a110c1769c1ad384157b5e2aeedd2afb55ca8ddf84912b4862d5b757"
+      "bytes": 284911,
+      "sha256": "567fcc5cdd3ed4d583d3d5950111db15fa287ebcacdab5d82f609b778ab3014f"
     },
     "textos/wikipedia-en/lote-002.json": {
-      "bytes": 308353,
-      "sha256": "4c5d8bdf3d1354b443b8346d913a7d8a34390265380bde4273b4563751d0c72f"
+      "bytes": 288532,
+      "sha256": "26da7f0c6f9d74293f390dee0d879d5e83c5cab6d273dec436d646134cacc0ca"
     },
     "textos/wikipedia-en/lote-003.json": {
-      "bytes": 298798,
-      "sha256": "8f33679d1b7b3cac449254981ee79b7b6191fc512eed80123b54b855054e18b2"
+      "bytes": 285344,
+      "sha256": "1cfaa7f5ecf27c46726fe621e2b1c9e926a8640bd2efb672dc2f1bf9876aa8bc"
     },
     "textos/wikipedia-en/lote-004.json": {
-      "bytes": 305088,
-      "sha256": "67b9616ece2c735eb0b7fa7798160f31a7bb3eec417130d2ffd46f170b550850"
+      "bytes": 297924,
+      "sha256": "4b8995f049d74fa4fc048126ed0c6cb2eedc19d58d43f4e7c7dc7cb357f059fb"
     },
     "textos/wikipedia-en/lote-005.json": {
-      "bytes": 306287,
-      "sha256": "866d300a6382dddf46c3ae5113537bc1ce2b3ab57760087790de29cd84811154"
+      "bytes": 293542,
+      "sha256": "9be571e4b40dc9350574cf50214f4777fd1813b52622fac65e42766eb5a5abc6"
     },
     "textos/wikipedia-en/lote-006.json": {
-      "bytes": 307330,
-      "sha256": "94a13b3fcd1390cfbff890594a06607c3f1fc50acc25c5306f2900a4e4494674"
+      "bytes": 289701,
+      "sha256": "970d0f59cd6a5bff248fdef6708739fcbeac4ebd57fe199af1d572845f3a7a8b"
     },
     "textos/wikipedia-en/lote-007.json": {
-      "bytes": 53265,
-      "sha256": "ffbe3a235dbe0c6dd87a3229e062c3383619f340e6226704aaa822a78997ade3"
+      "bytes": 302151,
+      "sha256": "72b04ebe0f7a770d7d83a9ec1d6d1264f8ce0f0a451f7cf69be5529203111650"
+    },
+    "textos/wikipedia-en/lote-008.json": {
+      "bytes": 294813,
+      "sha256": "4f6e5874e48cb46cede901f1b962282242d625495f2efe7811a22c127a71526a"
+    },
+    "textos/wikipedia-en/lote-009.json": {
+      "bytes": 294372,
+      "sha256": "8b20df95f9c76fdeeea944836f37ad28e49ccda1580465f2a145b4a124e9a978"
+    },
+    "textos/wikipedia-en/lote-010.json": {
+      "bytes": 13186,
+      "sha256": "7be637d1f3fdeb7ccf887b836d3ca7fbaf75066065e620716fe8e8a41aff3185"
     },
     "textos/wikipedia-es/lote-001.json": {
-      "bytes": 300814,
-      "sha256": "d098ea24b2bdf36fc1f8b928b631661e9cbb2a5af451b0ca2defef8b0eceb2f1"
+      "bytes": 280798,
+      "sha256": "b5df196bb5a91eb44e210018e02492b992026e3b2b53bd285945c265b746e9ad"
     },
     "textos/wikipedia-es/lote-002.json": {
-      "bytes": 310716,
-      "sha256": "9e7359d56747f666cc51507084905e17452135422a4b16f738f12b0cbb5c3f8b"
+      "bytes": 286391,
+      "sha256": "45feb3977ae2f7625949df551e4fbbdf752b142d107ae6ab040731b4650ee563"
     },
     "textos/wikipedia-es/lote-003.json": {
-      "bytes": 313265,
-      "sha256": "16650341ac6da97895d367d84510a64e2622b7e3f3bb01c2af3ff033f1f23218"
+      "bytes": 291013,
+      "sha256": "85c696c957af31364fe7bbbd932f9ea458fd953f65c3b383db169d18a469eb50"
     },
     "textos/wikipedia-es/lote-004.json": {
-      "bytes": 297202,
-      "sha256": "e39b640f6e845c8f998ffeda5d34a3d7157306a73550c7504eaa99153581d994"
+      "bytes": 310343,
+      "sha256": "befa60978efa921fe5aa5a79df07732ce2905d3ff51e9c057287ad509a484521"
     },
     "textos/wikipedia-es/lote-005.json": {
-      "bytes": 308934,
-      "sha256": "5ee19fe3340e2343e31a876c0122d213e7a171b27f9e79337ed1b2d8e9b4bf57"
+      "bytes": 300255,
+      "sha256": "2c6e2ff2ec695b03b48aa1acf4a5f8fc2fa6e70245cd64f874c6938bc67c8b5a"
     },
     "textos/wikipedia-es/lote-006.json": {
-      "bytes": 205594,
-      "sha256": "2d37e632bf23254e95167f18a92039fcb2687fe9a2f749d647383d2c324cc471"
+      "bytes": 297898,
+      "sha256": "1dea5610919317b7b5be10f990330bc1f87441f5789b340beddb7a06c7cf04de"
+    },
+    "textos/wikipedia-es/lote-007.json": {
+      "bytes": 305261,
+      "sha256": "5f5dd9a8d33320dfd460ce779612c178879c5da06a93ebd655d49377fcdacba9"
+    },
+    "textos/wikipedia-es/lote-008.json": {
+      "bytes": 294539,
+      "sha256": "1a8d53887b346b4fb499f165edb81539a773756d8799f8047bdc491e73b3a39e"
+    },
+    "textos/wikipedia-es/lote-009.json": {
+      "bytes": 60058,
+      "sha256": "970f4b1a9f83acaa1c3f1bef874c0a4cd8801227a0e833f437903397afb7136d"
     },
     "textos/wikipedia-fr/lote-001.json": {
-      "bytes": 293178,
-      "sha256": "ba058437fdd3e0ca2c76e2a6e122ff2fdfe40f759d6cbb95f1ca8c6bf184e37d"
+      "bytes": 275047,
+      "sha256": "6c3bd5be6de77587dd4d9bc8e23fe29a01dd7d8780bd8a7d6274570675784aaa"
     },
     "textos/wikipedia-fr/lote-002.json": {
-      "bytes": 301702,
-      "sha256": "88926b93c146f783caaf005f83279087cf680a3da50615c5b7fdecf55d046758"
+      "bytes": 277349,
+      "sha256": "e73a3706e2eaee3486fef21576e106fbfc56777b6357bbc3eb7759542ae41db3"
     },
     "textos/wikipedia-fr/lote-003.json": {
-      "bytes": 297226,
-      "sha256": "55aff32d5574f40bd9710bfcbd2a7244e2a4304901b8ec6a8757989cc45610e0"
+      "bytes": 290578,
+      "sha256": "2aa4376fe6b0911e4f184d1778a05fb84d4739882935ade41127fa77bf442a06"
     },
     "textos/wikipedia-fr/lote-004.json": {
-      "bytes": 296120,
-      "sha256": "4567bfaaa0f0dd27ea11bd64e13eaabfc630e738e15e70706ce9bcafa451199b"
+      "bytes": 291872,
+      "sha256": "ee00aac29ae15cc175e356a9fb448466acbcd1ff1e5e9ce6b607b2d5be4217f5"
     },
     "textos/wikipedia-fr/lote-005.json": {
-      "bytes": 193201,
-      "sha256": "635365e6bb2a2dcf71e5effb7e951b29112fc01d088b517fb254221a1ffa66f4"
+      "bytes": 291128,
+      "sha256": "9c941854c0288c4899b1d113439a2dac94ad371a4ef6a00ee2983c77422dabd6"
+    },
+    "textos/wikipedia-fr/lote-006.json": {
+      "bytes": 290502,
+      "sha256": "5f573b323d1c712653e9d16a5aafac9fad41306a81a73c65289290d094d3ff33"
+    },
+    "textos/wikipedia-fr/lote-007.json": {
+      "bytes": 291355,
+      "sha256": "e9de0cb4628fa560c6ce8aecf390abd787ad7e232e40f863510dd744ddaeb865"
+    },
+    "textos/wikipedia-fr/lote-008.json": {
+      "bytes": 105231,
+      "sha256": "a050a753f7bbe13f876e71ca9f55cc0655b54e93032fee15889ec8a7292c5416"
     },
     "textos/wikipedia-pt/lote-001.json": {
-      "bytes": 441589,
-      "sha256": "ccfbbd2997c5a5af3fdab97196c5fc75725eadec46dacd9319f5c0dde25dca55"
+      "bytes": 388478,
+      "sha256": "77c272b6535d807131d0a7adf7ed7c83c0c1fdaad087d06aeaec0321a1133468"
     },
     "textos/wikipedia-pt/lote-002.json": {
-      "bytes": 488115,
-      "sha256": "b219b6759b828b2eb7046cedc3556b634db63ccfa0a059c93fdceb303fa7d19b"
+      "bytes": 424012,
+      "sha256": "8cd9d179b4cf1412c5d1ab7eda923fc914466de564e2235f91c61fd554acf38f"
     },
     "textos/wikipedia-pt/lote-003.json": {
-      "bytes": 457278,
-      "sha256": "e1f5807d64e439dea783557025d8919b17609e72fa4ecd9e9d47bf83aecec1b8"
+      "bytes": 425306,
+      "sha256": "50ccb30f3aa645f15f74ed9279c6bcecf42351b99d67155706c0eaf70a43260d"
     },
     "textos/wikipedia-pt/lote-004.json": {
-      "bytes": 462805,
-      "sha256": "f8dd17d6a6c23c8fea02f50594b879e322f2d01f1a8f2777145f4e8a38d86ce5"
+      "bytes": 464884,
+      "sha256": "1870570310feea1769112cb3bc3762cf6bce4f1286a10f546835209f535a4adb"
     },
     "textos/wikipedia-pt/lote-005.json": {
-      "bytes": 472390,
-      "sha256": "b19fd524c498a7e2ed6740ea01304f9535ccacad118edd4dc93dd2666de61c21"
+      "bytes": 440387,
+      "sha256": "1c932a9c1d16b2ed9ed9a194dff9a0eff2e960fe5cfd944ded1f88a0fa9c46f1"
     },
     "textos/wikipedia-pt/lote-006.json": {
-      "bytes": 173495,
-      "sha256": "63d8b2035c4be86f04150b0533fcac6b2af3b1a380264dcc2becc5074bee36a5"
+      "bytes": 435125,
+      "sha256": "36e3954f98c6a8a0d3e42a880546584a62ac7689f3e82c32c8b6164006cf8af3"
+    },
+    "textos/wikipedia-pt/lote-007.json": {
+      "bytes": 459761,
+      "sha256": "370e4a22f2ed9019d28dbc69f5e1ae03121badafc7608466c19dcd7e929587fc"
+    },
+    "textos/wikipedia-pt/lote-008.json": {
+      "bytes": 447298,
+      "sha256": "3a67b5a4c9dbe980fc190203b680b2134a4a05a842f53b3f74d9f9f9a73d8c30"
+    },
+    "textos/wikipedia-pt/lote-009.json": {
+      "bytes": 150643,
+      "sha256": "08650e53b5ff329e5ea8630c0eed4f1955c1901d09638cbff89729bc75c2987e"
     }
   },
   "sources": [
@@ -239,7 +311,7 @@
       "url": "https://pubchem.ncbi.nlm.nih.gov/",
       "licenca": "domínio público (NCBI/NLM)",
       "uso": "dados",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "codata",
@@ -247,7 +319,7 @@
       "url": "https://physics.nist.gov/cuu/Constants/",
       "licenca": "domínio público (NIST); valores de constantes são fatos físicos",
       "uso": "dados",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikidata",
@@ -255,7 +327,7 @@
       "url": "https://www.wikidata.org/",
       "licenca": "CC0",
       "uso": "dados",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "clp-eurlex",
@@ -263,7 +335,7 @@
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:32008R1272",
       "licenca": "reutilização livre da legislação (EUR-Lex)",
       "uso": "dados",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "chebi",
@@ -271,7 +343,7 @@
       "url": "https://www.ebi.ac.uk/chebi/",
       "licenca": "CC BY 4.0",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikipedia-pt",
@@ -279,7 +351,7 @@
       "url": "https://pt.wikipedia.org/",
       "licenca": "CC BY-SA 4.0",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikipedia-en",
@@ -287,7 +359,7 @@
       "url": "https://en.wikipedia.org/",
       "licenca": "CC BY-SA 4.0",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikipedia-es",
@@ -295,7 +367,7 @@
       "url": "https://es.wikipedia.org/",
       "licenca": "CC BY-SA 4.0",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikipedia-de",
@@ -303,7 +375,7 @@
       "url": "https://de.wikipedia.org/",
       "licenca": "CC BY-SA 4.0",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikipedia-fr",
@@ -311,7 +383,7 @@
       "url": "https://fr.wikipedia.org/",
       "licenca": "CC BY-SA 4.0",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikibooks-pt",
@@ -319,7 +391,23 @@
       "url": "https://pt.wikibooks.org/",
       "licenca": "CC BY-SA 4.0",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
+    },
+    {
+      "id": "scielo-qn",
+      "nome": "Química Nova (SBQ / SciELO)",
+      "url": "https://www.scielo.br/j/qn/",
+      "licenca": "CC BY 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-07"
+    },
+    {
+      "id": "scielo-polimeros",
+      "nome": "Polímeros: Ciência e Tecnologia (ABPol / SciELO)",
+      "url": "https://www.scielo.br/j/po/",
+      "licenca": "CC BY 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "gutenberg-14474",
@@ -327,7 +415,7 @@
       "url": "https://www.gutenberg.org/ebooks/14474",
       "licenca": "domínio público",
       "uso": "textos",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "wikipedia-en-dados",
@@ -335,7 +423,7 @@
       "url": "https://en.wikipedia.org/",
       "licenca": "CC BY-SA 4.0",
       "uso": "dados",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     },
     {
       "id": "icsc-oit",
@@ -343,7 +431,7 @@
       "url": "https://chemicalsafety.ilo.org/dyn/icsc/showcard.home",
       "licenca": "sem licença de reuso declarada; © OIT/OMS e, na versão em português, © ACT",
       "uso": "link",
-      "acessadoEm": "2026-10-20"
+      "acessadoEm": "2026-12-07"
     }
   ],
   "licencas": [
@@ -374,7 +462,9 @@
     {
       "licenca": "CC BY 4.0",
       "fontes": [
-        "chebi"
+        "chebi",
+        "scielo-qn",
+        "scielo-polimeros"
       ]
     },
     {
@@ -413,25 +503,27 @@
     "elementos": 118,
     "compostos": 1971,
     "constantes": 59,
-    "textos": 7059,
+    "textos": 10210,
     "textosPorFonte": {
       "chebi": 1298,
       "gutenberg-14474": 235,
-      "wikibooks-pt": 258,
-      "wikipedia-de": 892,
-      "wikipedia-en": 1235,
-      "wikipedia-es": 1134,
-      "wikipedia-fr": 931,
-      "wikipedia-pt": 1076
+      "scielo-polimeros": 40,
+      "scielo-qn": 3,
+      "wikibooks-pt": 660,
+      "wikipedia-de": 1381,
+      "wikipedia-en": 1809,
+      "wikipedia-es": 1640,
+      "wikipedia-fr": 1474,
+      "wikipedia-pt": 1670
     },
     "textosPorIdioma": {
-      "pt-BR": 1334,
-      "en": 2768,
-      "es": 1134,
-      "de": 892,
-      "fr": 931
+      "pt-BR": 2373,
+      "en": 3342,
+      "es": 1640,
+      "de": 1381,
+      "fr": 1474
     },
-    "lotesDeTextos": 40,
+    "lotesDeTextos": 58,
     "compostosComGhsHarmonizado": 482,
     "compostosComCas": 1954,
     "compostosComPropriedadeMedida": {

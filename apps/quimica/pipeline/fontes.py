@@ -56,8 +56,18 @@ FONTES = [
     _wikipedia("pt-BR"), _wikipedia("en"), _wikipedia("es"), _wikipedia("de"), _wikipedia("fr"),
     {"id": "wikibooks-pt", "nome": "Wikilivros (Wikibooks) em português", "mantenedor": "Wikimedia Foundation",
      "url": "https://pt.wikibooks.org/", "licenca": "CC BY-SA 4.0", "uso": "textos", "idioma": "pt-BR",
-     "atribuicao": "Livros 'Introdução à Química', 'Química Orgânica' e 'Química inorgânica', com link permanente (oldid); "
-                   "derivados ficam sob CC BY-SA 4.0.",
+     "atribuicao": "Livros 'Introdução à Química', 'Química Orgânica', 'Química inorgânica', 'Química', 'Bioquímica' e "
+                   "'Curso de termodinâmica', com link permanente (oldid); derivados ficam sob CC BY-SA 4.0.",
+     "exibir": "sim", "dataset": "sim", "treino": "sim"},
+    {"id": "scielo-qn", "nome": "Química Nova (SBQ / SciELO)", "mantenedor": "Sociedade Brasileira de Química / SciELO",
+     "url": "https://www.scielo.br/j/qn/", "licenca": "CC BY 4.0", "uso": "textos", "idioma": "pt-BR",
+     "atribuicao": "Resumos de artigos em português (a partir do v. 40, sob licença explícita CC BY 4.0 verificada no registro), "
+                   "com crédito aos autores, título, revista e link DOI oficial.",
+     "exibir": "sim", "dataset": "sim", "treino": "sim"},
+    {"id": "scielo-polimeros", "nome": "Polímeros: Ciência e Tecnologia (ABPol / SciELO)", "mantenedor": "Associação Brasileira de Polímeros / SciELO",
+     "url": "https://www.scielo.br/j/po/", "licenca": "CC BY 4.0", "uso": "textos", "idioma": "pt-BR",
+     "atribuicao": "Resumos de artigos em português sob licença explícita CC BY 4.0 verificada no registro, "
+                   "com crédito aos autores, título, revista e link DOI oficial.",
      "exibir": "sim", "dataset": "sim", "treino": "sim"},
     {"id": "gutenberg-14474", "nome": "Project Gutenberg #14474 — The Chemical History of a Candle (Faraday, 1861)",
      "mantenedor": "Project Gutenberg", "url": "https://www.gutenberg.org/ebooks/14474", "licenca": "domínio público",
