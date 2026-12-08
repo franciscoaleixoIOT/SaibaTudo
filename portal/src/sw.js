@@ -34,6 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (p === '/quimica' || p.startsWith('/quimica/')) return; // SaibaTudo Química: nada passa por este cache
   if (p === '/achavagaia' || p.startsWith('/achavagaia/')) return; // AchaVagaAI: idem
   if (p === '/llms' || p.startsWith('/llms/')) return; // SaibaTudo LLMs: idem
+  if (p === '/reforma-tributaria' || p.startsWith('/reforma-tributaria/')) return; // SaibaTudo Reforma Tributária: idem
   if (p.startsWith('/eleicoes2026/') && req.mode === 'navigate') return; // o app tem o próprio service worker
   if (req.mode === 'navigate') { event.respondWith(redeOuCache(event, req)); return; }
   event.respondWith(cacheOuRede(event, req));

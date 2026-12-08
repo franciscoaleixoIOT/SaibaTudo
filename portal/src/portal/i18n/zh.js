@@ -28,12 +28,26 @@ export default {
     logoAlt: 'SaibaTudo — 经过核实的公民信息',
     titulo: '经过核实的公民信息',
     sub: '独立、开源、无广告的应用，汇集官方和开放数据——从选举到化学，再到语言模型——让你自己查证事实、自己做决定。',
+    abrirReforma: '打开 Reforma Tributária 应用',
     abrirEleicoes: '打开 Eleições 2026 应用',
     abrirQuimica: '打开 Química 应用',
     abrirLLMs: '打开 LLMs 应用',
     abrirAchaVagaIA: '打开 AchaVagaAI'
   },
   apps: { titulo: '我们的应用' },
+  reforma: {
+    selo: '巴西税制改革 — EC 132、LC 214/2025 与 LC 227/2026',
+    nome: 'SaibaTudo — Reforma Tributária',
+    descricao: 'IBS/CBS/IS 税改模拟器（2026–2033）与巴西联邦税务局（Receita Federal）官方税表核验查询（cClassTrib、CST、NCM、NBS 及 LC 214/2025 附表）。支持五种语言自然语言提问：本地引擎基于数字签名官方数据作答并注明法律依据。',
+    vantagens: [
+      '确定性 IBS、CBS 与选择性消费税（IS）模拟器（2026–2033），含逐年过渡税率、分账支付（Split Payment）与 CadÚnico 返现',
+      '巴西联邦税务局官方开源数据（MIT）：25 项 CST、202 项 cClassTrib、15 份 LC 214/2025 附表、1,135 项优惠 NCM 与 1,237 项 NBS 服务编码',
+      '自动跟踪巴西联邦参议院、众议院及 IBS 管理委员会（CG-IBS）的官方规范动态',
+      '支持离线使用，数据包经 ECDSA P-256 数字签名验证，无广告、免注册'
+    ],
+    abrir: '打开 Reforma Tributária 应用',
+    nota: '仅供参考：不能替代注册会计师、税务律师或联邦税务局正式咨询。界面支持五种语言。'
+  },
   eleicoes: {
     selo: '2026 年巴西大选',
     nome: 'SaibaTudo — Eleições 2026',
@@ -138,6 +152,7 @@ export default {
         '应用会像其他程序一样在独立窗口中打开。'
       ]
     },
+    abrirReforma: '打开 Reforma Tributária 应用',
     abrirEleicoes: '打开 Eleições 2026 应用',
     abrirQuimica: '打开 Química 应用',
     abrirLLMs: '打开 LLMs 应用',
@@ -151,6 +166,7 @@ export default {
     },
     fontes: {
       titulo: '官方来源',
+      reforma: '税制改革：公有领域巴西联邦法律（EC 132/2023、LC 214/2025、LC 227/2026）、<a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener noreferrer">巴西联邦税务局官方开源库（MIT）</a>及参议院、众议院和 IBGE 开放 API。',
       eleicoes: '选举：<a href="https://dadosabertos.tse.jus.br/" target="_blank" rel="noopener noreferrer">TSE 开放数据门户</a>，CC BY 4.0 许可；如有差异，以 TSE 官方网站为准。',
       quimica: '化学：PubChem（公有领域）、Wikidata（CC0）、CODATA/NIST、ChEBI（CC BY 4.0）、维基百科和维基教科书（CC BY-SA 4.0）；应用中的“关于数据”页面列出每个来源的版本和许可。',
       llms: 'LLMs：GloVe 6B 词向量（斯坦福大学，PDDL 1.0 许可）；章节文本由项目撰写，附学术参考文献。',

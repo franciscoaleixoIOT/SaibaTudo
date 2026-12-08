@@ -27,12 +27,26 @@ export default {
     logoAlt: 'SaibaTudo — Verified civic information',
     titulo: 'Verified civic information',
     sub: 'Independent, open-source, ad-free apps that bring together official open data — from elections to chemistry — so you can check the facts and decide for yourself.',
+    abrirReforma: 'Open the Tax Reform app',
     abrirEleicoes: 'Open the 2026 Elections app',
     abrirQuimica: 'Open the Chemistry app',
     abrirLLMs: 'Open the LLMs app',
     abrirAchaVagaIA: 'Open AchaVagaAI'
   },
   apps: { titulo: 'Our apps' },
+  reforma: {
+    selo: 'Brazil Tax Reform — EC 132, LC 214/2025 and LC 227/2026',
+    nome: 'SaibaTudo — Reforma Tributária',
+    descricao: 'IBS/CBS/IS tax simulator (2026–2033) and verified lookup of official Federal Revenue (Receita Federal) tables (cClassTrib, CST, NCM, NBS and LC 214/2025 Annexes). Ask in plain language in 5 languages: the local engine answers from digitally signed official data and cites the law.',
+    vantagens: [
+      'Deterministic IBS, CBS and Selective Tax (IS) simulator (2026–2033), including annual transition, Split Payment and CadÚnico Cashback',
+      'Official Receita Federal open tables (MIT): 25 CST, 202 cClassTrib, 15 LC 214/2025 Annexes, 1,135 reduced/exempt NCMs and 1,237 NBS service codes',
+      'Automated tracking of official rules from Brazil’s Senate, Chamber of Deputies and the IBS Management Committee (CG-IBS)',
+      'Works offline with an ECDSA P-256 signed data pack, ad-free and with no sign-up required'
+    ],
+    abrir: 'Open the Tax Reform app',
+    nota: 'Informational tool only: does not replace a certified accountant, tax lawyer or formal Receita Federal ruling. Interface in 5 languages.'
+  },
   eleicoes: {
     selo: 'Brazil’s 2026 General Elections',
     nome: 'SaibaTudo — Eleições 2026',
@@ -137,6 +151,7 @@ export default {
         'The app opens in its own window, like any other program.'
       ]
     },
+    abrirReforma: 'Open the Tax Reform app',
     abrirEleicoes: 'Open the 2026 Elections app',
     abrirQuimica: 'Open the Chemistry app',
     abrirLLMs: 'Open the LLMs app',
@@ -150,6 +165,7 @@ export default {
     },
     fontes: {
       titulo: 'Official sources',
+      reforma: 'Tax Reform: Brazilian federal legislation in the public domain (EC 132/2023, LC 214/2025, LC 227/2026), official <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener noreferrer">Receita Federal open base (MIT)</a> and Senate, Chamber and IBGE APIs.',
       eleicoes: 'Elections: the <a href="https://dadosabertos.tse.jus.br/" target="_blank" rel="noopener noreferrer">TSE Open Data Portal</a>, CC BY 4.0 license; in case of discrepancy, the official TSE website always prevails.',
       quimica: 'Chemistry: PubChem (public domain), Wikidata (CC0), CODATA/NIST, ChEBI (CC BY 4.0), Wikipedia and Wikibooks (CC BY-SA 4.0); the app’s “About the data” page lists the version and license of each source.',
       llms: 'LLMs: GloVe 6B word vectors (Stanford University, PDDL 1.0 licence); lesson texts written by the project, with academic references.',

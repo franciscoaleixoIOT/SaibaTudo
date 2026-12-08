@@ -28,12 +28,26 @@ export default {
     logoAlt: 'SaibaTudo — Información cívica verificada',
     titulo: 'Información cívica verificada',
     sub: 'Aplicaciones independientes, de código abierto y sin anuncios, que reúnen datos oficiales y abiertos — de las elecciones a la química — para que consultes los hechos y decidas por tu cuenta.',
+    abrirReforma: 'Abrir la app Reforma Tributaria',
     abrirEleicoes: 'Abrir la app Elecciones 2026',
     abrirQuimica: 'Abrir la app Química',
     abrirLLMs: 'Abrir la app LLMs',
     abrirAchaVagaIA: 'Abrir AchaVagaAI'
   },
   apps: { titulo: 'Nuestras apps' },
+  reforma: {
+    selo: 'Reforma Tributaria de Brasil — EC 132, LC 214/2025 y LC 227/2026',
+    nome: 'SaibaTudo — Reforma Tributária',
+    descricao: 'Simulador IBS/CBS/IS (2026–2033) y consulta verificada de las tablas oficiales de la Receita Federal (cClassTrib, CST, NCM, NBS y Anexos de la LC 214/2025). Pregunta en lenguaje natural en 5 idiomas: el motor local responde con datos oficiales firmados y cita la ley.',
+    vantagens: [
+      'Simulador determinista de IBS, CBS e Impuesto Selectivo (2026–2033), con transición anual, Split Payment y Cashback del CadÚnico',
+      'Tablas oficiales de la Receita Federal (licencia MIT): 25 CST, 202 cClassTrib, 15 Anexos de la LC 214/2025, 1.135 NCM beneficiadas y 1.237 códigos NBS',
+      'Seguimiento automático de normas del Senado Federal, Cámara de Diputados y Comité Gestor del IBS (CG-IBS)',
+      'Funciona sin conexión con paquete firmado digitalmente (ECDSA P-256), sin anuncios y sin registro'
+    ],
+    abrir: 'Abrir la app Reforma Tributaria',
+    nota: 'Carácter informativo: no sustituye a un contador, abogado tributario ni consulta formal ante la Receita Federal. Interfaz en 5 idiomas.'
+  },
   eleicoes: {
     selo: 'Elecciones Generales 2026 de Brasil',
     nome: 'SaibaTudo — Eleições 2026',
@@ -138,6 +152,7 @@ export default {
         'La app se abre en su propia ventana, como cualquier programa.'
       ]
     },
+    abrirReforma: 'Abrir la app Reforma Tributaria',
     abrirEleicoes: 'Abrir la app Elecciones 2026',
     abrirQuimica: 'Abrir la app Química',
     abrirLLMs: 'Abrir la app LLMs',
@@ -151,6 +166,7 @@ export default {
     },
     fontes: {
       titulo: 'Fuentes oficiales',
+      reforma: 'Reforma Tributaria: legislación federal en dominio público (EC 132/2023, LC 214/2025, LC 227/2026), base oficial de la <a href="https://github.com/ReceitaFederal/calculadora-rtc-regime-regular" target="_blank" rel="noopener noreferrer">Receita Federal (MIT)</a> y APIs del Senado, Cámara e IBGE.',
       eleicoes: 'Elecciones: <a href="https://dadosabertos.tse.jus.br/" target="_blank" rel="noopener noreferrer">Portal de Datos Abiertos del TSE</a>, licencia CC BY 4.0; en caso de discrepancia, siempre prevalece el sitio oficial del TSE.',
       quimica: 'Química: PubChem (dominio público), Wikidata (CC0), CODATA/NIST, ChEBI (CC BY 4.0), Wikipedia y Wikilibros (CC BY-SA 4.0); la página «Sobre los datos» de la app indica la versión y la licencia de cada fuente.',
       llms: 'LLMs: vectores GloVe 6B (Universidad de Stanford, licencia PDDL 1.0); textos de las lecciones escritos por el proyecto, con referencias académicas.',
