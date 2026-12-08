@@ -5,108 +5,167 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SaibaTudo Reforma Tributária — Dados Oficiais IBS, CBS e IS</title>
   <meta name="description" content="Consulte IBS, CBS, Imposto Seletivo, Cesta Básica, NCM, cClassTrib, Cashback, Split Payment e cronograma 2026–2033 direto das fontes oficiais (EC 132, LC 214, LC 227 e base MIT da Receita Federal).">
-  <link rel="stylesheet" href="/reforma-tributaria/css/style.css">
+  <link rel="canonical" href="https://saibatudo.net/reforma-tributaria/">
+  <link rel="alternate" hreflang="pt-BR" href="https://saibatudo.net/reforma-tributaria/">
+  <link rel="alternate" hreflang="en" href="https://saibatudo.net/reforma-tributaria/?lang=en">
+  <link rel="alternate" hreflang="es" href="https://saibatudo.net/reforma-tributaria/?lang=es">
+  <link rel="alternate" hreflang="de" href="https://saibatudo.net/reforma-tributaria/?lang=de">
+  <link rel="alternate" hreflang="fr" href="https://saibatudo.net/reforma-tributaria/?lang=fr">
+  <link rel="alternate" hreflang="x-default" href="https://saibatudo.net/reforma-tributaria/">
+  <meta name="theme-color" content="#0C2340">
+  <meta name="color-scheme" content="light dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="SaibaTudo">
+  <meta property="og:title" content="SaibaTudo Reforma Tributária">
+  <meta property="og:description" content="Simulador IBS/CBS/IS (2026–2033) e tabelas oficiais da Receita Federal (cClassTrib, CST, NCM, NBS e Anexos da LC 214/2025).">
+  <meta property="og:url" content="https://saibatudo.net/reforma-tributaria/">
+  <meta property="og:image" content="https://saibatudo.net/reforma-tributaria/brand/og-1200.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="1200">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SaibaTudo Reforma Tributária">
+  <meta name="twitter:description" content="Simulador IBS/CBS/IS (2026–2033) e tabelas oficiais da Receita Federal.">
+  <meta name="twitter:image" content="https://saibatudo.net/reforma-tributaria/brand/og-1200.png">
+
+  <link rel="manifest" href="/reforma-tributaria/manifest.webmanifest">
+  <link rel="icon" href="/reforma-tributaria/brand/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="/reforma-tributaria/brand/favicon-48.png" type="image/png" sizes="48x48">
+  <link rel="icon" href="/reforma-tributaria/brand/reforma-tributaria-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/reforma-tributaria/brand/apple-touch-icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SaibaTudo Reforma">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="preload" href="/reforma-tributaria/fonts/poppins-semibold.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="/reforma-tributaria/css/base.css">
+  <link rel="stylesheet" href="/reforma-tributaria/css/app.css">
+  <script src="/reforma-tributaria/js/theme-init.js"></script>
 </head>
 <body>
-  <header class="topo">
-    <div class="container topo-inner">
-      <div>
-        <a class="portal-link" href="/">← SaibaTudo</a>
-        <h1 id="app-titulo">SaibaTudo Reforma Tributária</h1>
-        <p id="app-subtitulo" class="subtitulo"></p>
-      </div>
-      <div class="idioma-box">
-        <label for="sel-idioma" class="sr-only">Idioma</label>
-        <select id="sel-idioma" aria-label="Idioma">
-          <option value="pt-BR">Português (BR)</option>
-          <option value="en">English</option>
-          <option value="es">Español</option>
-          <option value="de">Deutsch</option>
-          <option value="fr">Français</option>
-        </select>
-      </div>
-    </div>
-    <div class="container">
-      <div id="aviso-legal" class="aviso-legal"></div>
-      <nav class="abas" role="tablist" id="abas"></nav>
-    </div>
-  </header>
-
-  <main class="container">
-    <section id="painel-assistente" class="painel ativo">
-      <form id="form-busca" class="busca-form">
-        <input id="input-pergunta" type="search" maxlength="300" autocomplete="off" required>
-        <button id="btn-buscar" type="submit" class="btn-primario"></button>
-      </form>
-      <div id="sugestoes" class="chips"></div>
-      <div id="resultado-assistente" class="resultado"></div>
-    </section>
-
-    <section id="painel-transicao" class="painel">
-      <div id="lista-transicao" class="grid-cards"></div>
-    </section>
-
-    <section id="painel-tabelas" class="painel">
-      <div class="filtro-bar">
-        <input id="input-tabela" type="search" autocomplete="off">
-        <div class="sub-tabs" id="sub-tabs-tabela">
-          <button type="button" data-sub="ncm" class="ativo">NCM Benefícios (1.135)</button>
-          <button type="button" data-sub="cclasstrib">cClassTrib (202)</button>
-          <button type="button" data-sub="anexos">Anexos LC 214 (15)</button>
-          <button type="button" data-sub="nbs">NBS / Serviços (1.237)</button>
-          <button type="button" data-sub="is">Imposto Seletivo (331)</button>
+  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <div class="app">
+    <header class="topo-fixo">
+      <div class="appbar">
+        <a class="appbar-marca" href="/reforma-tributaria/" aria-label="SaibaTudo Reforma Tributária">
+          <img class="appbar-logo" src="/reforma-tributaria/brand/reforma-tributaria-icon.svg" width="38" height="38" alt="">
+          <div class="appbar-textos">
+            <div id="app-titulo" class="appbar-titulo">SaibaTudo Reforma Tributária</div>
+            <div class="appbar-sub">IBS · CBS · Imposto Seletivo · Dados Oficiais</div>
+          </div>
+        </a>
+        <div class="appbar-acoes">
+          <a class="appbar-portal" href="/">← Portal</a>
+          <label for="sel-idioma" class="sr-only">Idioma</label>
+          <select id="sel-idioma" class="appbar-select" aria-label="Idioma">
+            <option value="pt-BR">Português (BR)</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+          </select>
+          <button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">
+            <span aria-hidden="true">◐</span><span class="tema-rot">Auto</span>
+          </button>
         </div>
       </div>
-      <div id="lista-tabelas"></div>
-    </section>
+      <nav class="abas" aria-label="Seções do aplicativo">
+        <div class="abas-lista" role="tablist" id="abas"></div>
+      </nav>
+    </header>
 
-    <section id="painel-simulador" class="painel">
-      <form id="form-simulador" class="card form-grid">
-        <label><span id="lbl-valor"></span><input id="sim-valor" type="number" step="0.01" min="0" value="10000"></label>
-        <label><span id="lbl-ano"></span>
-          <select id="sim-ano">
-            <option value="2026">2026 (Ano-teste: 0,9% CBS + 0,1% IBS)</option>
-            <option value="2027">2027 (CBS integral + IS)</option>
-            <option value="2028">2028 (CBS integral + IBS 0,1%)</option>
-            <option value="2029">2029 (IBS 10% / ICMS-ISS 90%)</option>
-            <option value="2030">2030 (IBS 20% / ICMS-ISS 80%)</option>
-            <option value="2031">2031 (IBS 30% / ICMS-ISS 70%)</option>
-            <option value="2032">2032 (IBS 40% / ICMS-ISS 60%)</option>
-            <option value="2033" selected>2033 (Vigência plena 100%)</option>
-          </select>
-        </label>
-        <label><span id="lbl-reducao"></span>
-          <select id="sim-reducao">
-            <option value="0">0% — Tributação regular</option>
-            <option value="30">30% — Profissões regulamentadas (art. 127)</option>
-            <option value="60">60% — Saúde, Educação, Agro, Medicamentos</option>
-            <option value="100">100% — Cesta Básica Nacional / Alíquota Zero</option>
-          </select>
-        </label>
-        <label><span id="lbl-regime"></span>
-          <select id="sim-regime">
-            <option value="regular" id="opt-regular"></option>
-            <option value="simples" id="opt-simples"></option>
-          </select>
-        </label>
-        <label><span id="lbl-cbs"></span><input id="sim-cbs" type="number" step="0.1" min="0" max="50" value="8.8"></label>
-        <label><span id="lbl-ibs"></span><input id="sim-ibs" type="number" step="0.1" min="0" max="50" value="17.7"></label>
-        <label><span id="lbl-is"></span><input id="sim-is" type="number" step="0.1" min="0" max="100" value="0"></label>
-        <div class="sim-acoes"><button type="submit" id="btn-simular" class="btn-primario"></button></div>
-      </form>
-      <div id="resultado-simulador"></div>
-    </section>
+    <main id="conteudo" class="conteudo" tabindex="-1">
+      <div class="bloco-aviso" role="note">
+        <span class="bloco-aviso-ic" aria-hidden="true">⚖️</span>
+        <span id="aviso-legal"></span>
+      </div>
 
-    <section id="painel-novidades" class="painel">
-      <div id="lista-novidades"></div>
-    </section>
-  </main>
+      <section id="painel-assistente" class="painel ativo">
+        <div class="hero">
+          <h1 id="hero-titulo">SaibaTudo Reforma Tributária</h1>
+          <p id="app-subtitulo"></p>
+        </div>
+        <form id="form-busca" class="busca-form">
+          <input id="input-pergunta" type="search" maxlength="300" autocomplete="off" required>
+          <button id="btn-buscar" type="submit" class="btn btn-primario"></button>
+        </form>
+        <div id="sugestoes" class="chips sugestoes"></div>
+        <div id="resultado-assistente" class="resultado"></div>
+      </section>
 
-  <footer class="rodape">
-    <div class="container">
-      <p id="meta-pacote"></p>
-    </div>
-  </footer>
+      <section id="painel-transicao" class="painel">
+        <div id="lista-transicao" class="grid-cards"></div>
+      </section>
+
+      <section id="painel-tabelas" class="painel">
+        <div class="filtro-bar">
+          <input id="input-tabela" type="search" autocomplete="off">
+          <div class="sub-tabs" id="sub-tabs-tabela">
+            <button type="button" data-sub="ncm" class="chip ativo">NCM Benefícios (1.135)</button>
+            <button type="button" data-sub="cclasstrib" class="chip">cClassTrib (202)</button>
+            <button type="button" data-sub="anexos" class="chip">Anexos LC 214 (15)</button>
+            <button type="button" data-sub="nbs" class="chip">NBS / Serviços (1.237)</button>
+            <button type="button" data-sub="is" class="chip">Imposto Seletivo (331)</button>
+          </div>
+        </div>
+        <div id="lista-tabelas"></div>
+      </section>
+
+      <section id="painel-simulador" class="painel">
+        <form id="form-simulador" class="form-calc form-grid">
+          <label><span id="lbl-valor"></span><input id="sim-valor" type="number" step="0.01" min="0" value="10000"></label>
+          <label><span id="lbl-ano"></span>
+            <select id="sim-ano">
+              <option value="2026">2026 (Ano-teste: 0,9% CBS + 0,1% IBS)</option>
+              <option value="2027">2027 (CBS integral + IS)</option>
+              <option value="2028">2028 (CBS integral + IBS 0,1%)</option>
+              <option value="2029">2029 (IBS 10% / ICMS-ISS 90%)</option>
+              <option value="2030">2030 (IBS 20% / ICMS-ISS 80%)</option>
+              <option value="2031">2031 (IBS 30% / ICMS-ISS 70%)</option>
+              <option value="2032">2032 (IBS 40% / ICMS-ISS 60%)</option>
+              <option value="2033" selected>2033 (Vigência plena 100%)</option>
+            </select>
+          </label>
+          <label><span id="lbl-reducao"></span>
+            <select id="sim-reducao">
+              <option value="0">0% — Tributação regular</option>
+              <option value="30">30% — Profissões regulamentadas (art. 127)</option>
+              <option value="60">60% — Saúde, Educação, Agro, Medicamentos</option>
+              <option value="100">100% — Cesta Básica Nacional / Alíquota Zero</option>
+            </select>
+          </label>
+          <label><span id="lbl-regime"></span>
+            <select id="sim-regime">
+              <option value="regular" id="opt-regular"></option>
+              <option value="simples" id="opt-simples"></option>
+            </select>
+          </label>
+          <label><span id="lbl-cbs"></span><input id="sim-cbs" type="number" step="0.1" min="0" max="50" value="8.8"></label>
+          <label><span id="lbl-ibs"></span><input id="sim-ibs" type="number" step="0.1" min="0" max="50" value="17.7"></label>
+          <label><span id="lbl-is"></span><input id="sim-is" type="number" step="0.1" min="0" max="100" value="0"></label>
+          <div class="sim-acoes"><button type="submit" id="btn-simular" class="btn btn-primario"></button></div>
+        </form>
+        <div id="resultado-simulador"></div>
+      </section>
+
+      <section id="painel-novidades" class="painel">
+        <div id="lista-novidades"></div>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <div class="rodape-in">
+        <p id="meta-pacote"></p>
+        <nav class="rodape-links" aria-label="Rodapé">
+          <a href="/">Portal SaibaTudo</a>
+          <a href="/privacidade">Privacidade</a>
+          <a href="https://github.com/franciscoaleixoIOT/SaibaTudo" target="_blank" rel="noopener noreferrer">Código aberto (MIT)</a>
+        </nav>
+      </div>
+    </footer>
+  </div>
 
   <script type="module" src="/reforma-tributaria/js/app.js"></script>
 </body>

@@ -1,0 +1,179 @@
+/* SaibaTudo Reforma Tributária — estilos do PWA no design oficial SaibaTudo (paleta navy/verde/dourado, cartões arredondados). */
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ---- barra superior (navy nos dois temas) ---- */
+.topo-fixo { position: sticky; top: 0; z-index: 30; }
+.appbar {
+  --foco: #FFD166;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 60px; padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
+  background: var(--navy); color: #fff;
+}
+.appbar-marca { display: flex; align-items: center; gap: 10px; min-width: 0; color: #fff; text-decoration: none; }
+.appbar-logo { border-radius: 9px; flex: none; box-shadow: 0 2px 8px rgb(0 0 0 / .28); }
+.appbar-textos { min-width: 0; }
+.appbar-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.0625rem; line-height: 1.15; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar-sub { font-size: .75rem; color: var(--ouro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar-acoes { display: flex; align-items: center; gap: 8px; flex: none; }
+.appbar-portal {
+  color: #E2E8F0; text-decoration: none; font-size: .8125rem; font-weight: 600;
+  padding: 6px 10px; border-radius: 10px; min-height: 36px; display: inline-flex; align-items: center;
+}
+.appbar-portal:hover { background: rgb(255 255 255 / .12); color: #fff; }
+.appbar-select {
+  max-width: 8.5rem; min-height: 36px; padding: 2px 8px; border: 1px solid rgb(255 255 255 / .35);
+  border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer;
+}
+.appbar-select option { color: #0C2340; background: #fff; }
+.appbar-select:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.btn-tema {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / .35); border-radius: 18px; background: transparent;
+  color: #fff; font-size: .8125rem; font-weight: 600; cursor: pointer;
+}
+.btn-tema:hover { background: rgb(255 255 255 / .12); }
+@media (max-width: 560px) {
+  .appbar-portal { display: none; }
+  .appbar-select { max-width: 5.5rem; }
+  .btn-tema .tema-rot { display: none; }
+}
+
+/* ---- abas de navegação (navy-2 + sublinhado dourado) ---- */
+.abas { background: var(--navy-2); }
+.abas-lista {
+  display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin;
+  max-width: 1100px; margin: 0 auto; padding: 0 max(8px, env(safe-area-inset-left));
+}
+.abas button {
+  --foco: #FFD166;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  background: transparent; border: 0; border-bottom: 3px solid transparent;
+  color: #E2E8F0; white-space: nowrap; font-size: .875rem; font-weight: 600; cursor: pointer;
+}
+.abas button:hover { color: #fff; }
+.abas button.ativo { color: #fff; border-bottom-color: var(--ouro); }
+
+/* ---- layout principal ---- */
+.conteudo { width: 100%; max-width: 1100px; margin: 0 auto; padding: 14px 16px 36px; flex: 1; }
+.conteudo:focus { outline: none; }
+.painel { display: none; }
+.painel.ativo { display: block; }
+
+.bloco-aviso {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-radius: 12px;
+  background: var(--sec-c); color: var(--on-sec-c); font-size: .875rem; margin-bottom: 14px;
+  border: 1px solid color-mix(in srgb, var(--sec) 45%, transparent);
+}
+.bloco-aviso-ic { font-size: 1rem; line-height: 1.3; flex: none; }
+
+/* ---- hero e busca ---- */
+.hero { padding: 4px 0 10px; }
+.hero h1 { font-family: var(--fonte-marca); font-weight: 600; font-size: clamp(1.35rem, 3.2vw, 1.65rem); line-height: 1.25; }
+.hero p { color: var(--txt2); margin-top: 4px; max-width: 72ch; font-size: .9375rem; }
+
+.busca-form {
+  display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; margin: 12px 0 12px;
+  border: 1.5px solid var(--borda-campo); border-radius: 16px; background: var(--surface); min-height: 54px;
+}
+.busca-form:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 26%, transparent); }
+.busca-form input {
+  flex: 1; min-width: 0; border: 0; background: transparent; padding: 10px 4px;
+  font-size: 1rem; color: var(--txt); outline: none;
+}
+.busca-form input::placeholder { color: var(--txt2); opacity: 1; }
+.sugestoes { margin-bottom: 16px; }
+
+/* ---- cartões e respostas ---- */
+.card {
+  background: var(--surface); border: 1px solid var(--outline-v); border-radius: 16px;
+  padding: 16px 18px; margin-bottom: 14px; box-shadow: var(--sombra);
+}
+.card h2 { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; margin: 6px 0 8px; line-height: 1.3; }
+.card h3 { font-family: var(--fonte-marca); font-weight: 600; font-size: 1rem; margin: 6px 0 6px; line-height: 1.3; }
+.card p + p { margin-top: 8px; }
+
+.resposta {
+  margin: 14px 0 8px; padding: 16px 18px; border-radius: 16px;
+  border: 1.5px solid var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  box-shadow: var(--sombra);
+}
+.resposta.recusa {
+  border-color: var(--err); background: color-mix(in srgb, var(--err) 7%, var(--surface));
+}
+.resposta h2 { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.15rem; margin: 6px 0 10px; line-height: 1.3; }
+.resposta p + p { margin-top: 8px; }
+
+.lista-pontos { padding-left: 18px; list-style: disc; font-size: .9375rem; margin: 8px 0; }
+.lista-pontos li { margin: 5px 0; }
+
+.kv-bloco { margin: 8px 0; }
+.kv {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  gap: 4px 16px; padding: 8px 0; border-bottom: 1px solid var(--outline-v); font-size: .9375rem;
+}
+.kv:last-child { border-bottom: 0; }
+.kv .rot { color: var(--txt2); }
+.kv .val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.kv.destaque .rot { color: var(--txt); font-weight: 700; }
+.kv.destaque .val { font-size: 1.125rem; color: var(--primary); font-weight: 700; }
+
+.resp-ia { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--outline-v); }
+.ia-box {
+  margin-top: 12px; padding: 14px 16px; border-radius: 14px;
+  background: var(--surface); border: 1.5px solid var(--primary);
+}
+.ia-box-titulo { display: inline-flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 700; color: var(--primary); margin-bottom: 6px; }
+.ia-box p { font-size: .9375rem; line-height: 1.55; margin-bottom: 8px; white-space: pre-line; }
+.ia-box small { display: block; font-size: .75rem; color: var(--txt2); }
+
+.fontes-rodape {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--outline-v);
+  font-size: .8125rem; color: var(--txt2); overflow-wrap: anywhere;
+}
+.fontes-rodape a { color: var(--primary); font-weight: 600; }
+
+/* ---- grades, formulários e simulador ---- */
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+.tags-linha { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+
+.form-calc {
+  background: var(--surface); border: 1px solid var(--outline-v); border-radius: 16px;
+  padding: 18px; margin-bottom: 14px; box-shadow: var(--sombra);
+}
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; align-items: end; }
+.form-grid label { display: flex; flex-direction: column; gap: 5px; font-size: .875rem; font-weight: 600; color: var(--txt2); }
+.form-grid input, .form-grid select {
+  min-height: 46px; padding: 10px 12px; border: 1.5px solid var(--borda-campo); border-radius: 12px;
+  background: var(--surface); color: var(--txt); font-size: .9375rem;
+}
+.form-grid input:focus, .form-grid select:focus {
+  border-color: var(--primary); outline: 3px solid color-mix(in srgb, var(--primary) 26%, transparent); outline-offset: 0;
+}
+.sim-acoes { display: flex; align-items: end; }
+.res-calc {
+  margin-top: 14px; padding: 16px 18px; border-radius: 16px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface)); border: 1.5px solid var(--primary);
+  box-shadow: var(--sombra);
+}
+.res-calc h3 { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.0625rem; margin-bottom: 8px; }
+.sim-nota { margin-top: 10px; font-size: .875rem; color: var(--txt2); }
+.sim-nota + .sim-nota { margin-top: 4px; }
+
+/* ---- filtro de tabelas ---- */
+.filtro-bar { margin-bottom: 14px; }
+.filtro-bar input {
+  width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--borda-campo);
+  border-radius: 14px; background: var(--surface); color: var(--txt); margin-bottom: 10px; font-size: .95rem;
+}
+.filtro-bar input:focus { border-color: var(--primary); outline: 3px solid color-mix(in srgb, var(--primary) 26%, transparent); outline-offset: 0; }
+.sub-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.contagem-tabela { font-size: .875rem; color: var(--txt2); margin: 4px 0 12px; }
+
+/* ---- rodapé ---- */
+.rodape {
+  padding: 16px; font-size: .78rem; color: var(--txt2); text-align: center;
+  border-top: 1px solid var(--outline-v); background: var(--surface);
+}
+.rodape-in { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.rodape-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+.rodape a { color: var(--txt2); font-weight: 600; }
