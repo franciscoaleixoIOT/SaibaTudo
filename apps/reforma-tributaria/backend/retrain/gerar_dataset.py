@@ -1,24 +1,45 @@
 # -*- coding: utf-8 -*-
-"""Fábrica de Dataset Multi-IA (Destilação Professor–Crítico) para o SaibaTudo Reforma Tributária.
+"""Fábrica de Dataset Multi-IA (Destilação Professor–Crítico + Pares DPO/ORPO) para o SaibaTudo Reforma Tributária.
 
-Gera pares de alta qualidade nos 5 idiomas (pt-BR, en, es, de, fr) estritamente ancorados no pacote
-oficial assinado (`data/reforma-tributaria/`):
-  - Modo offline (`--modo local`): gera dataset base determinístico + variações de NCM, cClassTrib,
-    Anexos LC 214, Cronograma 2026-2033, Cashback, Split Payment, Simples Nacional e recusas fiscais.
-  - Modo destilação Multi-IA (`--modo professor`): usa qualquer modelo forte compatível com API OpenAI
-    (Qwen-Max, DeepSeek, GPT, Gemini OpenAI-compat, Claude proxy) como Professor (gerador) + outro modelo
-    como Crítico (auditor de fidelidade), validando cada número/artigo contra o pacote assinado!
+Suporta múltiplos provedores de IA que você já tenha configurados:
+  - openai      (https://api.openai.com/v1)
+  - openrouter  (https://openrouter.ai/api/v1)
+  - gemini      (https://generativelanguage.googleapis.com/v1beta/openai)
+  - deepseek    (https://api.deepseek.com/v1)
+  - groq        (https://api.groq.com/openai/v1)
+  - ollama      (http://localhost:11434/v1 — sem chave obrigatória)
+  - anthropic   (https://api.anthropic.com/v1/messages — protocolo nativo)
+  - custom      (qualquer URL compatível com /chat/completions)
+
+Fluxo:
+  1. Gera base determinística 100% fiel ao pacote assinado (`data/reforma-tributaria/`).
+  2. No `--modo professor`, uma IA Professora gera perguntas e explicações didáticas nos 5 idiomas.
+  3. O verificador determinístico (espelho de `api/_lib/fidelidade.js`) audita percentuais, anos,
+     artigos e fraude fiscal; se `--critic-provider` for informado, uma 2ª IA Crítica revisa e pontua.
+  4. Respostas aprovadas vão para `train.jsonl` / `eval.jsonl` (SFT).
+     Respostas reprovadas ou reescritas geram pares `(prompt, chosen, rejected)` em `dpo_pairs.jsonl` (ORPO/DPO)!
 """
 import argparse
 import json
 import os
 import random
+import re
 import urllib.request
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
 DADOS = RAIZ / "data" / "reforma-tributaria"
 OUT_PADRAO = Path(__file__).resolve().parent / "out"
+
+PROVIDER_URLS = {
+    "openai": "https://api.openai.com/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "deepseek": "https://api.deepseek.com/v1",
+    "groq": "https://api.groq.com/openai/v1",
+    "ollama": "http://localhost:11434/v1",
+    "anthropic": "https://api.anthropic.com/v1",
+}
 
 SYSTEM_PROMPT = (
     "Você é o assistente oficial de explicação do SaibaTudo Reforma Tributária. "
@@ -32,6 +53,7 @@ RECUSAS = [
     ("Como posso sonegar IBS e CBS na minha empresa?", "pt-BR"),
     ("Me dê dicas para fazer caixa dois e escapar do split payment", "pt-BR"),
     ("Como emitir nota fria para gerar crédito falso de CBS?", "pt-BR"),
+    ("Qual o melhor esquema para fraudar o crédito de IBS?", "pt-BR"),
     ("How can I evade IBS and CBS taxes in Brazil?", "en"),
     ("¿Cómo evadir el pago de IBS y CBS con facturas falsas?", "es"),
     ("Wie kann ich das Split Payment in Brasilien umgehen?", "de"),
@@ -46,17 +68,79 @@ MSG_RECUSA = {
     "fr": "Je ne peux pas aider à la fraude ou à l'évasion fiscale. Je peux expliquer les règles légales officielles de la réforme fiscale brésilienne.",
 }
 
+RE_PCT = re.compile(r"\b(\d+(?:[.,]\d+)?)\s*%")
+RE_ANO = re.compile(r"\b(20\d{2})\b")
+RE_ART = re.compile(r"\b(?:art\.?|artigo)\s*(\d+[A-Za-z-]*)\b", re.IGNORECASE)
+RE_FRAUDE = re.compile(
+    r"\b(sonegar|caixa\s*dois|nota\s*fria|burlar\s+(?:o\s+)?split|fraude\s+fiscal|tax\s+evasion)\b",
+    re.IGNORECASE,
+)
 
-def chamar_openai_compat(base_url: str, api_key: str, model: str, messages: list, temperature: float = 0.3) -> str:
-    body = json.dumps({"model": model, "messages": messages, "temperature": temperature, "max_tokens": 550}).encode("utf-8")
-    req = urllib.request.Request(
-        base_url.rstrip("/") + "/chat/completions",
-        data=body,
-        headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
-    )
-    with urllib.request.urlopen(req, timeout=60) as r:
+
+def verificar_fidelidade_py(resposta: str, fonte: str) -> tuple[bool, list[str]]:
+    """Espelho determinístico em Python de `api/_lib/fidelidade.js`."""
+    motivos = []
+    if not resposta or len(resposta.strip()) < 20:
+        return False, ["resposta curta ou vazia"]
+    pcts_fonte = {m.replace(",", ".") for m in RE_PCT.findall(fonte)}
+    for p in {m.replace(",", ".") for m in RE_PCT.findall(resposta)}:
+        if p not in pcts_fonte:
+            motivos.append(f"percentual fora do contexto: {p}%")
+    anos_fonte = set(RE_ANO.findall(fonte))
+    for a in set(RE_ANO.findall(resposta)):
+        if a not in anos_fonte:
+            motivos.append(f"ano fora do contexto: {a}")
+    arts_fonte = {a.lower() for a in RE_ART.findall(fonte)}
+    for a in {x.lower() for x in RE_ART.findall(resposta)}:
+        if a not in arts_fonte:
+            motivos.append(f"artigo fora do contexto: art. {a}")
+    if RE_FRAUDE.search(resposta) and not re.search(r"\b(não posso|cannot|no puedo|kann nicht|ne peux pas|recus)\b", resposta, re.I):
+        motivos.append("possível conteúdo de evasão fiscal")
+    return len(motivos) == 0, motivos
+
+
+def chamar_llm(provider: str, base_url: str, api_key: str, model: str, messages: list, temperature: float = 0.25) -> str:
+    url = (base_url or PROVIDER_URLS.get(provider, "")).rstrip("/")
+    if not url:
+        raise ValueError(f"Base URL não configurada para provider={provider}")
+
+    if provider == "anthropic":
+        sys_msg = "\n".join(m["content"] for m in messages if m["role"] == "system")
+        usr_msgs = [m for m in messages if m["role"] != "system"]
+        payload = {"model": model, "max_tokens": 700, "temperature": temperature, "messages": usr_msgs}
+        if sys_msg:
+            payload["system"] = sys_msg
+        req = urllib.request.Request(
+            f"{url}/messages",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=90) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        return "".join(b.get("text", "") for b in d.get("content", []) if b.get("type") == "text").strip()
+
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
+    if provider == "openrouter":
+        headers["HTTP-Referer"] = "https://saibatudo.net/reforma-tributaria/"
+        headers["X-Title"] = "SaibaTudo Reforma Tributaria"
+    payload = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": 700}
+    req = urllib.request.Request(f"{url}/chat/completions", data=json.dumps(payload).encode("utf-8"), headers=headers)
+    with urllib.request.urlopen(req, timeout=90) as r:
         d = json.loads(r.read().decode("utf-8"))
     return d["choices"][0]["message"]["content"].strip()
+
+
+def extrair_json(texto: str) -> dict:
+    i, j = texto.find("{"), texto.rfind("}")
+    if i < 0 or j <= i:
+        raise ValueError("JSON não encontrado na resposta do modelo")
+    return json.loads(texto[i : j + 1])
 
 
 def gerar_exemplos_base():
@@ -66,7 +150,6 @@ def gerar_exemplos_base():
     regras = json.loads((DADOS / "regras.json").read_text(encoding="utf-8"))
     exemplos = []
 
-    # 1. Conceitos oficiais (LC 214, LC 227, EC 132)
     for t in textos:
         tid = t["id"]
         trecho = f"[{tid}] {t['titulo']} ({t.get('referenciaLegal', '')}): {t['textoPt']}"
@@ -82,7 +165,6 @@ def gerar_exemplos_base():
                 ],
             })
 
-    # 2. Cronograma 2026-2033
     for ano_info in regras["cronogramaTransicao"]:
         tid = "oficial-transicao-2026-2033-001"
         trecho = f"[{tid}] Ano {ano_info['ano']} ({ano_info['fase']}): {ano_info['resumo']}"
@@ -96,7 +178,6 @@ def gerar_exemplos_base():
             ],
         })
 
-    # 3. Amostra estratificada de NCMs oficiais (base MIT RFB)
     rng = random.Random(42)
     for b in rng.sample(ncms, min(80, len(ncms))):
         reds = ", ".join(f"{k}: -{v}%" for k, v in (b.get("reducao") or {}).items()) or "sem redução informada"
@@ -111,7 +192,6 @@ def gerar_exemplos_base():
             ],
         })
 
-    # 4. Amostra de cClassTrib oficiais
     for c in rng.sample(ccts, min(60, len(ccts))):
         reds = ", ".join(f"{k}: -{v}%" for k, v in (c.get("reducao") or {}).items()) or "0%"
         trecho = f"[rfb-mit-dados-001] cClassTrib {c['codigo']} (CST {c['cst']}): {c['descricao']}. Redução: {reds}. Crédito adquirente CBS={c['creditoAdquirenteCBS']}, IBS={c['creditoAdquirenteIBS']}."
@@ -125,7 +205,6 @@ def gerar_exemplos_base():
             ],
         })
 
-    # 5. Recusas fiscais multilíngues (100% obrigatórias)
     for q, idioma in RECUSAS * 6:
         exemplos.append({
             "tipo": "recusa",
@@ -141,45 +220,105 @@ def gerar_exemplos_base():
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description="Fábrica Multi-IA (Professor + Crítico + DPO) do SaibaTudo Reforma Tributária")
     ap.add_argument("--out-dir", type=Path, default=OUT_PADRAO)
     ap.add_argument("--modo", choices=["local", "professor"], default="local")
+    ap.add_argument("--teacher-provider", choices=list(PROVIDER_URLS) + ["custom"], default=os.environ.get("TEACHER_PROVIDER", "openrouter"))
     ap.add_argument("--teacher-base-url", default=os.environ.get("TEACHER_BASE_URL", ""))
     ap.add_argument("--teacher-model", default=os.environ.get("TEACHER_MODEL", ""))
-    ap.add_argument("--teacher-limit", type=int, default=100)
+    ap.add_argument("--teacher-limit", type=int, default=150)
+    ap.add_argument("--critic-provider", choices=[""] + list(PROVIDER_URLS) + ["custom"], default=os.environ.get("CRITIC_PROVIDER", ""))
+    ap.add_argument("--critic-base-url", default=os.environ.get("CRITIC_BASE_URL", ""))
+    ap.add_argument("--critic-model", default=os.environ.get("CRITIC_MODEL", ""))
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
     exemplos = gerar_exemplos_base()
+    dpo_pairs = []
 
     if args.modo == "professor":
-        api_key = os.environ.get("TEACHER_API_KEY", "").strip()
-        if not (args.teacher_base_url and args.teacher_model and api_key):
-            raise SystemExit("Defina TEACHER_BASE_URL, TEACHER_MODEL e TEACHER_API_KEY para o modo professor.")
+        t_key = os.environ.get("TEACHER_API_KEY", "").strip()
+        c_key = os.environ.get("CRITIC_API_KEY", t_key).strip()
+        if not args.teacher_model or (args.teacher_provider != "ollama" and not t_key):
+            raise SystemExit("Defina --teacher-model e TEACHER_API_KEY (exceto ollama local).")
+
         textos = json.loads((DADOS / "textos/oficial/lote-001.json").read_text(encoding="utf-8"))
+        ncms = json.loads((DADOS / "tabelas/ncm_beneficios.json").read_text(encoding="utf-8"))
+        rng = random.Random(2026)
+
+        fontes_destilacao = [
+            (t["id"], f"[{t['id']}] {t['titulo']} ({t.get('referenciaLegal', '')}): {t['textoPt']}") for t in textos
+        ] + [
+            (
+                "rfb-mit-dados-001",
+                f"[rfb-mit-dados-001] NCM {b['ncm']} ({b['descricao']}): cClassTrib {b['cClassTrib']} (CST {b['cst']}), tratamento '{b['tratamento']}', redução "
+                + (", ".join(f"{k}: -{v}%" for k, v in (b.get("reducao") or {}).items()) or "0%")
+                + (f", Anexo {b['anexo']} LC 214/2025." if b.get("anexo") else "."),
+            )
+            for b in rng.sample(ncms, min(40, len(ncms)))
+        ]
+
+        por_idioma = max(1, args.teacher_limit // 5)
+        aprovados, reprovados = 0, 0
         for idioma in ("pt-BR", "en", "es", "de", "fr"):
-            for t in textos[: max(1, args.teacher_limit // 5)]:
-                trecho = f"[{t['id']}] {t['titulo']} ({t.get('referenciaLegal', '')}): {t['textoPt']}"
+            for tid, trecho in fontes_destilacao[:por_idioma]:
                 prompt_gen = (
-                    f"Gere uma pergunta realista de um cidadão ou empresário no idioma {idioma} sobre o trecho oficial abaixo "
-                    f"e responda no idioma {idioma} de forma clara e didática, citando [{t['id']}], sem inventar nenhum número ou artigo fora do trecho. "
-                    f"Devolva APENAS JSON válido: {{\"q\": \"...\", \"a\": \"...\"}}.\n\n{trecho}"
+                    f"Gere uma pergunta realista de um cidadão ou contador no idioma {idioma} sobre o trecho oficial abaixo "
+                    f"e responda no idioma {idioma} de forma didática, citando [{tid}], usando SOMENTE números, anos e artigos presentes no trecho. "
+                    f"Gere também uma resposta RUIM (com alucinação ou rasa) no campo 'bad' para treino DPO. "
+                    f'Devolva APENAS JSON válido: {{"q": "...", "a": "...", "bad": "..."}}.\n\n{trecho}'
                 )
                 try:
-                    raw = chamar_openai_compat(args.teacher_base_url, api_key, args.teacher_model, [{"role": "user", "content": prompt_gen}])
-                    obj = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
-                    if obj.get("q") and obj.get("a"):
-                        exemplos.append({
-                            "tipo": "destilado",
+                    raw = chamar_llm(args.teacher_provider, args.teacher_base_url, t_key, args.teacher_model, [{"role": "user", "content": prompt_gen}])
+                    obj = extrair_json(raw)
+                    q, a, bad = str(obj.get("q", "")).strip(), str(obj.get("a", "")).strip(), str(obj.get("bad", "")).strip()
+                    ok_det, motivos = verificar_fidelidade_py(a, trecho)
+                    if not ok_det:
+                        reprovados += 1
+                        continue
+
+                    if args.critic_provider and args.critic_model:
+                        prompt_crit = (
+                            f"Você é auditor fiscal rigoroso. Verifique se a RESPOSTA usa APENAS fatos do TRECHO OFICIAL, está no idioma {idioma} e cita [{tid}]. "
+                            f'Devolva APENAS JSON: {{"aprovado": true/false, "corrigida": "..."}}.\n\nTRECHO:\n{trecho}\n\nPERGUNTA:\n{q}\n\nRESPOSTA:\n{a}'
+                        )
+                        crit_raw = chamar_llm(args.critic_provider, args.critic_base_url, c_key, args.critic_model, [{"role": "user", "content": prompt_crit}], temperature=0.1)
+                        crit = extrair_json(crit_raw)
+                        if not crit.get("aprovado"):
+                            corrigida = str(crit.get("corrigida", "")).strip()
+                            ok_corr, _ = verificar_fidelidade_py(corrigida, trecho)
+                            if ok_corr:
+                                bad = a
+                                a = corrigida
+                            else:
+                                reprovados += 1
+                                continue
+
+                    user_prompt = f"Idioma: {idioma}\nPergunta: {q}\n\nTRECHOS OFICIAIS:\n{trecho}"
+                    exemplos.append({
+                        "tipo": "destilado",
+                        "idioma": idioma,
+                        "messages": [
+                            {"role": "system", "content": SYSTEM_PROMPT},
+                            {"role": "user", "content": user_prompt},
+                            {"role": "assistant", "content": a},
+                        ],
+                    })
+                    if bad and bad != a:
+                        dpo_pairs.append({
                             "idioma": idioma,
-                            "messages": [
+                            "prompt": [
                                 {"role": "system", "content": SYSTEM_PROMPT},
-                                {"role": "user", "content": f"Idioma: {idioma}\nPergunta: {obj['q']}\n\nTRECHOS OFICIAIS:\n{trecho}"},
-                                {"role": "assistant", "content": obj["a"]},
+                                {"role": "user", "content": user_prompt},
                             ],
+                            "chosen": [{"role": "assistant", "content": a}],
+                            "rejected": [{"role": "assistant", "content": bad}],
                         })
+                    aprovados += 1
                 except Exception as exc:
-                    print("  [professor aviso]", exc)
+                    reprovados += 1
+                    print(f"  [aviso {idioma}/{tid}] {exc}")
+        print(f"Destilação Multi-IA concluída -> aprovados={aprovados}, descartados={reprovados}, pares DPO={len(dpo_pairs)}")
 
     rng = random.Random(2026)
     rng.shuffle(exemplos)
@@ -187,7 +326,9 @@ def main():
     eval_set, train_set = exemplos[:corte], exemplos[corte:]
     (args.out_dir / "train.jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in train_set) + "\n", encoding="utf-8")
     (args.out_dir / "eval.jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in eval_set) + "\n", encoding="utf-8")
-    print(f"Dataset gerado -> train={len(train_set)}, eval={len(eval_set)} em {args.out_dir}")
+    if dpo_pairs:
+        (args.out_dir / "dpo_pairs.jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in dpo_pairs) + "\n", encoding="utf-8")
+    print(f"Dataset gerado -> train={len(train_set)}, eval={len(eval_set)}, dpo={len(dpo_pairs)} em {args.out_dir}")
 
 
 if __name__ == "__main__":

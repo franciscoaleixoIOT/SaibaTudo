@@ -293,6 +293,32 @@ function ligarEventos() {
 }
 
 ligarEventos();
+
+// Instalação PWA + Service Worker offline-first
+let eventoInstalar = null;
+const btnInstalar = $('btn-instalar');
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  eventoInstalar = e;
+  if (btnInstalar) btnInstalar.hidden = false;
+});
+window.addEventListener('appinstalled', () => {
+  eventoInstalar = null;
+  if (btnInstalar) btnInstalar.hidden = true;
+});
+btnInstalar?.addEventListener('click', async () => {
+  if (!eventoInstalar) return;
+  const e = eventoInstalar;
+  eventoInstalar = null;
+  btnInstalar.hidden = true;
+  await e.prompt();
+});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/reforma-tributaria/sw.js', { scope: '/reforma-tributaria/' }).catch(() => {});
+  });
+}
+
 carregarPacote().then(aplicarIdioma).catch((err) => {
   $('resultado-assistente').innerHTML = `<div class="bloco-aviso">Erro ao carregar pacote oficial: ${esc(err.message)}</div>`;
 });

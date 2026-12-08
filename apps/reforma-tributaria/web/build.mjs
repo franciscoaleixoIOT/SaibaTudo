@@ -1,5 +1,5 @@
 // Empacota `web/src/reforma-tributaria/` + cópia fiel byte-a-byte de `data/reforma-tributaria/` em `web/dist/reforma-tributaria/`.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,4 +30,9 @@ rmSync(resolve(RAIZ, 'web/dist'), { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 cpSync(SRC, DIST, { recursive: true });
 cpSync(DADOS, resolve(DIST, 'data'), { recursive: true });
+const swDist = resolve(DIST, 'sw.js');
+if (existsSync(swDist)) {
+  const sw = readFileSync(swDist, 'utf8').replace(/\/\*__BUILD__\*\/\s*'dev'/, JSON.stringify(String(manifest.version).slice(0, 24)));
+  writeFileSync(swDist, sw);
+}
 console.log(`Build concluído -> web/dist/reforma-tributaria (pacote ${manifest.version})`);
