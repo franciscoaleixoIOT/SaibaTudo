@@ -1,0 +1,162 @@
+{
+  "versao": 1,
+  "atualizadoEm": "2026-12-08",
+  "marcosLegais": [
+    {
+      "id": "ec-132-2023",
+      "titulo": "Emenda Constitucional nº 132/2023",
+      "data": "2023-12-20",
+      "resumo": "Altera o Sistema Tributário Nacional, cria o IVA Dual (IBS e CBS), o Imposto Seletivo (IS) e estabelece a transição de 2026 a 2033.",
+      "url": "https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm"
+    },
+    {
+      "id": "lc-214-2025",
+      "titulo": "Lei Complementar nº 214/2025",
+      "data": "2025-01-16",
+      "resumo": "Institui o IBS, a CBS e o Imposto Seletivo; regulamenta não cumulatividade plena, Cesta Básica Nacional (alíquota zero), reduções de 30%/60%/100%, Cashback, Split Payment e regimes específicos.",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm"
+    },
+    {
+      "id": "lc-227-2026",
+      "titulo": "Lei Complementar nº 227/2026 (ex-PLP 108/2024)",
+      "data": "2026-01-13",
+      "resumo": "Institui o Comitê Gestor do IBS (CG-IBS), regulamenta o processo administrativo tributário do IBS, a distribuição de receitas e normas gerais do ITCMD progressivo.",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp227.htm"
+    },
+    {
+      "id": "portaria-cotec-342-2026",
+      "titulo": "Portaria COTEC/RFB nº 342/2026",
+      "data": "2026-11-12",
+      "resumo": "Disponibiliza em código aberto (licença MIT no GitHub) a Calculadora Oficial de Tributos (Regime Regular e Simples Nacional) e o gerador de DANFSe.",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular"
+    }
+  ],
+  "cronogramaTransicao": [
+    {
+      "ano": 2026,
+      "fase": "ANO_TESTE",
+      "cbsTestePct": 0.9,
+      "ibsTestePct": 0.1,
+      "fatorIcmsIssPct": 100,
+      "fatorIbsPct": 0,
+      "pisCofinsExtinto": false,
+      "impostoSeletivoAtivo": false,
+      "resumo": "Ano-teste: alíquota de 0,9% de CBS e 0,1% de IBS (compensáveis com PIS/Cofins ou dispensadas de recolhimento mediante cumprimento das obrigações acessórias nos DF-e, conforme LC 214/2025 art. 348)."
+    },
+    {
+      "ano": 2027,
+      "fase": "ENTRADA_CBS_IS",
+      "cbsTestePct": null,
+      "ibsTestePct": 0.1,
+      "fatorIcmsIssPct": 100,
+      "fatorIbsPct": 0,
+      "pisCofinsExtinto": true,
+      "impostoSeletivoAtivo": true,
+      "resumo": "Extinção de PIS e Cofins; entrada integral da CBS; início da cobrança do Imposto Seletivo (IS); redução a zero das alíquotas de IPI (exceto produtos concorrentes com a Zona Franca de Manaus); IBS em 0,05% estadual + 0,05% municipal."
+    },
+    {
+      "ano": 2028,
+      "fase": "CONSOLIDACAO_CBS",
+      "cbsTestePct": null,
+      "ibsTestePct": 0.1,
+      "fatorIcmsIssPct": 100,
+      "fatorIbsPct": 0,
+      "pisCofinsExtinto": true,
+      "impostoSeletivoAtivo": true,
+      "resumo": "Manutenção da CBS integral, Imposto Seletivo e alíquota-teste do IBS (0,05% estadual + 0,05% municipal) para calibragem federativa."
+    },
+    {
+      "ano": 2029,
+      "fase": "TRANSICAO_IBS_10",
+      "fatorIcmsIssPct": 90,
+      "fatorIbsPct": 10,
+      "pisCofinsExtinto": true,
+      "impostoSeletivoAtivo": true,
+      "resumo": "Início da migração gradual de ICMS e ISS para o IBS: ICMS/ISS caem para 90% e IBS sobe para 10% da alíquota cheia."
+    },
+    {
+      "ano": 2030,
+      "fase": "TRANSICAO_IBS_20",
+      "fatorIcmsIssPct": 80,
+      "fatorIbsPct": 20,
+      "pisCofinsExtinto": true,
+      "impostoSeletivoAtivo": true,
+      "resumo": "ICMS/ISS em 80% e IBS em 20% da alíquota cheia."
+    },
+    {
+      "ano": 2031,
+      "fase": "TRANSICAO_IBS_30",
+      "fatorIcmsIssPct": 70,
+      "fatorIbsPct": 30,
+      "pisCofinsExtinto": true,
+      "impostoSeletivoAtivo": true,
+      "resumo": "ICMS/ISS em 70% e IBS em 30% da alíquota cheia."
+    },
+    {
+      "ano": 2032,
+      "fase": "TRANSICAO_IBS_40",
+      "fatorIcmsIssPct": 60,
+      "fatorIbsPct": 40,
+      "pisCofinsExtinto": true,
+      "impostoSeletivoAtivo": true,
+      "resumo": "Último ano de convivência: ICMS/ISS em 60% e IBS em 40% da alíquota cheia."
+    },
+    {
+      "ano": 2033,
+      "fase": "VIGENCIA_PLENA",
+      "fatorIcmsIssPct": 0,
+      "fatorIbsPct": 100,
+      "pisCofinsExtinto": true,
+      "impostoSeletivoAtivo": true,
+      "resumo": "Vigência plena do novo sistema: extinção definitiva de ICMS e ISS; IBS e CBS em 100%."
+    }
+  ],
+  "aliquotaReferenciaEstimada": {
+    "nota": "As alíquotas definitivas serão fixadas por resolução do Senado Federal (EC 132/2023 e LC 214/2025, trava de 26,5%). Para simulações didáticas do ano pleno, o simulador usa a referência técnica padrão (CBS 8,8% + IBS 17,7% = 26,5%) e permite ao usuário ajustar livremente.",
+    "cbsPadraoPct": 8.8,
+    "ibsPadraoPct": 17.7,
+    "totalTravaPct": 26.5
+  },
+  "cashback": {
+    "baseLegal": "LC 214/2025, arts. 112 a 123",
+    "elegibilidade": "Famílias inscritas no CadÚnico com renda familiar mensal per capita de até meio salário mínimo.",
+    "percentuais": [
+      {
+        "categoria": "Energia elétrica, água, esgoto, gás encanado, botijão de gás (GLP 13 kg) e telecomunicações",
+        "cbsPct": 100,
+        "ibsPct": 20
+      },
+      {
+        "categoria": "Demais bens e serviços (exceto produtos sujeitos ao Imposto Seletivo)",
+        "cbsPct": 20,
+        "ibsPct": 20
+      }
+    ]
+  },
+  "notasTecnicasDfe": [
+    {
+      "codigo": "NT 2025.002",
+      "documento": "NF-e / NFC-e",
+      "tema": "Novos grupos XML de IBS, CBS e IS, CST, cClassTrib e regras de validação para a Reforma Tributária.",
+      "url": "https://www.nfe.fazenda.gov.br/portal/"
+    },
+    {
+      "codigo": "NT 2026.010",
+      "documento": "DANFE",
+      "tema": "Adaptação do leiaute visual do DANFE para exibição de IBS e CBS.",
+      "url": "https://www.nfe.fazenda.gov.br/portal/"
+    },
+    {
+      "codigo": "NT 2026.011",
+      "documento": "NF-e / NFC-e (Eventos)",
+      "tema": "Novos eventos eletrônicos para controle de créditos, pagamentos antecipados e operações específicas do IBS/CBS.",
+      "url": "https://www.nfe.fazenda.gov.br/portal/"
+    },
+    {
+      "codigo": "NFS-e Nacional (DPS)",
+      "documento": "NFS-e",
+      "tema": "Adaptação da Declaração de Prestação de Serviços (DPS) e APIs nacionais para IBS e CBS.",
+      "url": "https://www.gov.br/nfse/"
+    }
+  ]
+}

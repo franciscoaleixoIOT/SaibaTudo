@@ -1,0 +1,8 @@
+secrets/
+pipeline/.cache/
+web/dist/
+backend/retrain/out/
+ai_model/output/
+.vercel/
+*.pyc
+__pycache__/

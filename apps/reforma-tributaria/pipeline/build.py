@@ -1,0 +1,273 @@
+# -*- coding: utf-8 -*-
+"""Constrói, valida e assina (ECDSA P-256) o pacote oficial `data/reforma-tributaria/`."""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import coleta_normas as CN  # noqa: E402
+import coleta_rfb_mit as RFB  # noqa: E402
+import regras as R  # noqa: E402
+import sign as S  # noqa: E402
+
+RAIZ = Path(__file__).resolve().parent.parent
+OUT_PADRAO = RAIZ / "data" / "reforma-tributaria"
+CACHE_PADRAO = Path(__file__).resolve().parent / ".cache"
+PUB_PADRAO = Path(__file__).resolve().parent / "data_signing_public.pem"
+IDIOMAS = ["pt-BR", "en", "es", "de", "fr"]
+SCHEMA_VERSION = 1
+
+
+def sha256_file(p: Path) -> str:
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for blk in iter(lambda: f.read(65536), b""):
+            h.update(blk)
+    return h.hexdigest()
+
+
+def escrever_json(root: Path, rel: str, obj, indent=None) -> str:
+    p = root / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    txt = json.dumps(obj, ensure_ascii=False, indent=indent, separators=(",", ":") if indent is None else None) + "\n"
+    p.write_text(txt, encoding="utf-8")
+    return rel
+
+
+def fontes_oficiais(hoje: str) -> list:
+    return [
+        {
+            "id": "rfb-calculadora-mit",
+            "nome": "Receita Federal do Brasil — Calculadora RTC (Portaria COTEC 342/2026)",
+            "mantenedor": "Receita Federal do Brasil / Serpro",
+            "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+            "licenca": "MIT",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "planalto-legislacao",
+            "nome": "Legislação Oficial (EC 132/2023, LC 214/2025 e LC 227/2026)",
+            "mantenedor": "Presidência da República / Congresso Nacional",
+            "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm",
+            "licenca": "domínio público",
+            "uso": "textos",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "senado-dados-abertos",
+            "nome": "Senado Federal — Dados Abertos Legislativos",
+            "mantenedor": "Senado Federal",
+            "url": "https://legis.senado.leg.br/dadosabertos/",
+            "licenca": "domínio público",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "camara-dados-abertos",
+            "nome": "Câmara dos Deputados — Dados Abertos",
+            "mantenedor": "Câmara dos Deputados",
+            "url": "https://dadosabertos.camara.leg.br/",
+            "licenca": "domínio público",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "ibge-cnae",
+            "nome": "IBGE — Classificação Nacional de Atividades Econômicas (CNAE)",
+            "mantenedor": "IBGE",
+            "url": "https://servicodados.ibge.gov.br/api/v2/cnae/",
+            "licenca": "domínio público",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "portal-tributos-cgibs",
+            "nome": "Portal Nacional da Tributação sobre o Consumo & CG-IBS",
+            "mantenedor": "Ministério da Fazenda / RFB / CG-IBS",
+            "url": "https://consumo.tributos.gov.br/",
+            "licenca": "link oficial",
+            "uso": "link",
+            "acessadoEm": hoje,
+        },
+    ]
+
+
+def validar(out: Path) -> list:
+    erros = []
+    mp = out / "manifest.json"
+    if not mp.exists():
+        return ["manifest.json ausente"]
+    m = json.loads(mp.read_text(encoding="utf-8"))
+    for rel, info in m["files"].items():
+        p = out / rel
+        if not p.exists():
+            erros.append(f"arquivo ausente: {rel}")
+        elif sha256_file(p) != info["sha256"] or p.stat().st_size != info["bytes"]:
+            erros.append(f"checksum divergente: {rel}")
+    c = m.get("contagens") or {}
+    if c.get("csts", 0) < 10:
+        erros.append(f"poucos CSTs: {c.get('csts')}")
+    if c.get("cClassTrib", 0) < 50:
+        erros.append(f"poucos cClassTrib: {c.get('cClassTrib')}")
+    if c.get("anexos", 0) < 5:
+        erros.append(f"poucos anexos: {c.get('anexos')}")
+    if c.get("ncmBeneficios", 0) < 100:
+        erros.append(f"poucos NCMs com benefício: {c.get('ncmBeneficios')}")
+    if c.get("textos", 0) < 8:
+        erros.append(f"poucos textos oficiais: {c.get('textos')}")
+    return erros
+
+
+def trocar_atomicamente(novo: Path, destino: Path):
+    antigo = destino.with_name(destino.name + ".antigo")
+    if antigo.exists():
+        shutil.rmtree(antigo)
+    tinha = destino.exists()
+    if tinha:
+        os.replace(destino, antigo)
+    try:
+        os.replace(novo, destino)
+    except OSError:
+        if tinha:
+            os.replace(antigo, destino)
+        raise
+    if antigo.exists():
+        shutil.rmtree(antigo, ignore_errors=True)
+
+
+def construir(args):
+    t0 = time.time()
+    out = Path(args.out)
+    cache = Path(args.cache)
+    novo = out.with_name(out.name + ".novo")
+    if novo.exists():
+        shutil.rmtree(novo)
+    novo.mkdir(parents=True, exist_ok=True)
+    agora = datetime.now(timezone.utc)
+    hoje = agora.strftime("%Y-%m-%d")
+
+    try:
+        print("== 1/3 Coletando base oficial MIT da Receita Federal (sqlite3)", flush=True)
+        con, meta_rfb = RFB.montar_banco_rfb(cache, force=args.forcar, log=print)
+        tabelas = RFB.extrair_tabelas(con)
+        con.close()
+
+        print("== 2/3 Coletando APIs oficiais (Senado, Câmara, IBGE)", flush=True)
+        normas = CN.coletar_normas_e_cnae(cache, log=print)
+
+        print("== 3/3 Montando regras, textos oficiais e manifesto assinado", flush=True)
+        rels = []
+        rels.append(escrever_json(novo, "regras.json", R.montar_regras(hoje), indent=2))
+        rels.append(escrever_json(novo, "fontes.json", {"fontes": fontes_oficiais(hoje)}, indent=2))
+        rels.append(escrever_json(novo, "tabelas/csts.json", tabelas["csts"]))
+        rels.append(escrever_json(novo, "tabelas/cclasstrib.json", tabelas["cclasstrib"]))
+        rels.append(escrever_json(novo, "tabelas/anexos.json", tabelas["anexos"]))
+        rels.append(escrever_json(novo, "tabelas/ncm_beneficios.json", tabelas["ncm_beneficios"]))
+        rels.append(escrever_json(novo, "tabelas/imposto_seletivo_ncm.json", tabelas["imposto_seletivo_ncm"]))
+        rels.append(escrever_json(novo, "tabelas/nbs_servicos.json", tabelas["nbs_servicos"]))
+        rels.append(escrever_json(novo, "tabelas/simples_nacional.json", tabelas["simples_nacional"]))
+        rels.append(escrever_json(novo, "tabelas/dfe.json", tabelas["dfe"]))
+        rels.append(escrever_json(novo, "tabelas/aliquotas_referencia.json", tabelas["aliquotas_referencia"]))
+        rels.append(escrever_json(novo, "tabelas/cnae.json", normas["cnae"]))
+        rels.append(escrever_json(novo, "novidades.json", {
+            "atualizadoEm": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "normasPrincipais": normas["normasPrincipais"],
+            "itens": normas["novidades"],
+        }, indent=2))
+
+        textos = R.montar_textos_oficiais(hoje)
+        rels.append(escrever_json(novo, "textos/oficial/lote-001.json", textos))
+        rels.append(escrever_json(novo, "textos/index.json", {
+            "versao": 1,
+            "lotes": [{
+                "caminho": "textos/oficial/lote-001.json",
+                "fonte": "oficial",
+                "idioma": "pt-BR",
+                "trechos": [{"id": t["id"], "titulo": t["titulo"], "chave": t["id"], "palavrasChave": t["palavrasChave"]} for t in textos],
+            }],
+        }))
+
+        arquivos = {}
+        for rel in sorted(set(rels)):
+            p = novo / rel
+            arquivos[rel] = {"bytes": p.stat().st_size, "sha256": sha256_file(p)}
+        h = hashlib.sha256("".join(f"{k}:{v['sha256']}" for k, v in arquivos.items()).encode()).hexdigest()[:12]
+
+        contagens = {
+            "csts": len(tabelas["csts"]),
+            "cClassTrib": len(tabelas["cclasstrib"]),
+            "anexos": len(tabelas["anexos"]),
+            "anexosItens": sum(len(a["itens"]) for a in tabelas["anexos"]),
+            "ncmBeneficios": len(tabelas["ncm_beneficios"]),
+            "impostoSeletivoNcm": len(tabelas["imposto_seletivo_ncm"]),
+            "nbsServicos": len(tabelas["nbs_servicos"]),
+            "tiposDfe": len(tabelas["dfe"]["tipos"]),
+            "novidades": len(normas["novidades"]),
+            "cnaeSecoes": len(normas["cnae"]),
+            "textos": len(textos),
+        }
+        manifest = {
+            "version": f"{agora.strftime('%Y%m%dT%H%M%SZ')}-{h}",
+            "generatedAt": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "schemaVersion": SCHEMA_VERSION,
+            "idiomas": IDIOMAS,
+            "baseRfb": {
+                "versao": (tabelas["versaoRfb"] or {}).get("versao"),
+                "data": (tabelas["versaoRfb"] or {}).get("data"),
+                "ultimaMigracao": meta_rfb["ultimaMigracao"],
+            },
+            "contagens": contagens,
+            "files": arquivos,
+            "sources": fontes_oficiais(hoje),
+            "cliente": {
+                "pollIntervalMinutes": 1440,
+                "baseUrl": "https://saibatudo.net/reforma-tributaria/data/",
+                "ask": {"enabled": os.environ.get("SAIBATUDO_ASK_ENABLED", "1") == "1"},
+            },
+        }
+        escrever_json(novo, "manifest.json", manifest, indent=2)
+
+        if args.assinar_com:
+            S.assinar(novo / "manifest.json", Path(args.assinar_com))
+            if PUB_PADRAO.exists() and not S.verificar(novo / "manifest.json", PUB_PADRAO):
+                raise RuntimeError("Falha na verificação da assinatura ECDSA recém-gerada")
+
+        erros = validar(novo)
+        if erros:
+            print("VALIDAÇÃO FALHOU:", erros)
+            return 2
+
+        escrever_json(novo, "stats.json", {
+            "geradoEm": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "duracaoSegundos": round(time.time() - t0, 2),
+            "rfb": meta_rfb,
+            "contagens": contagens,
+        }, indent=2)
+
+        trocar_atomicamente(novo, out)
+        print(f"OK! Pacote Reforma Tributária assinado: {manifest['version']} | {contagens}")
+        return 0
+    finally:
+        if novo.exists():
+            shutil.rmtree(novo, ignore_errors=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default=str(OUT_PADRAO))
+    ap.add_argument("--cache", default=str(CACHE_PADRAO))
+    ap.add_argument("--assinar-com", default=str(RAIZ / "secrets" / "data_signing_key.pem"))
+    ap.add_argument("--forcar", action="store_true")
+    return construir(ap.parse_args())
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,109 @@
+{
+  "atualizadoEm": "2026-12-08T02:15:14Z",
+  "normasPrincipais": [
+    {
+      "id": "senado-40180341",
+      "titulo": "Lei Complementar nº 214/2025",
+      "sigla": "LCP",
+      "numero": "214",
+      "dataPublicacao": null,
+      "ementa": "Institui o Imposto sobre Bens e Serviços (IBS), a Contribuição Social sobre Bens e Serviços (CBS) e o Imposto Seletivo (IS); cria o Comitê Gestor do IBS e altera a legislação tributária.",
+      "atualizadoEm": "2026-08-28T11:40:32Z",
+      "urlOficial": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm",
+      "fonte": "Senado Federal — Dados Abertos"
+    },
+    {
+      "id": "senado-42042119",
+      "titulo": "Lei Complementar nº 227/2026",
+      "sigla": "LCP",
+      "numero": "227",
+      "dataPublicacao": null,
+      "ementa": "Institui o Comitê Gestor do Imposto sobre Bens e Serviços (CGIBS); dispõe sobre o processo administrativo tributário do Imposto sobre Bens e Serviços (IBS) e sobre a distribuição do produto da arrecadação do IBS aos entes federativos; institui normais gerais relativas ao Imposto sobre Transmissão Causa mortis e Doação de Quaisquer Bens ou Direitos (ITCMD); altera a Lei nº 5.172, de 25 de outubro de 1966 (Código Tributário Nacional), a Lei nº 1.079, de 10 de abril de 1950, a Lei nº 9.430, de 27 de dezembro de 1996, a Lei nº 10.893, de 13 julho de 2004, a Lei nº 14.113, de 25 de dezembro de 2020, a Lei Complementar nº 63, de 11 de janeiro de 1990, a Lei Complementar nº 87, de 13 de setembro de 1996 (Lei Kandir), a Lei Complementar nº 123, de 14 de dezembro de 2006, a Lei Complementar nº 141, de 13 de janeiro de 2012, a Lei Complementar nº 192, de 11 de março de 2022, a Lei Complementar nº 214, de 16 de janeiro de 2025, o Decreto-Lei nº 37, de 18 de novembro de 1966, e o Decreto nº 70.235, de 6 de março de 1972; e revoga dispositivos da Lei nº 10.833, de 29 de dezembro de 2003, e da Medida Provisória nº 2.158-35, de 24 de agosto de 2001.",
+      "atualizadoEm": "2026-01-15T22:43:34Z",
+      "urlOficial": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp227.htm",
+      "fonte": "Senado Federal — Dados Abertos"
+    }
+  ],
+  "itens": [
+    {
+      "id": "camara-2659011",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "PLP",
+      "identificacao": "PLP 317/2026",
+      "titulo": "PLP 317/2026",
+      "resumo": "Altera a Lei Complementar n.º 116, de 31 de julho de 2003, e a Lei Complementar n.º 214, de 16 de janeiro de 2025, para explicitar o alcance do subitem 1.03 da Lista de Serviços anexa à Lei Complementar nº 116, de 2003, e dispor sobre o critério espacial e o local da operação relativos aos serviços de Data Centers, colocation e computação em nuvem no âmbito ",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2659011"
+    },
+    {
+      "id": "camara-2653940",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "PLP",
+      "identificacao": "PLP 304/2026",
+      "titulo": "PLP 304/2026",
+      "resumo": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para instituir devolução geral progressiva da CBS e do IBS segundo a renda domiciliar per capita e ampliar os mecanismos de identificação das famílias beneficiárias e dá outras providências.",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2653940"
+    },
+    {
+      "id": "camara-2651183",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "MPV",
+      "identificacao": "MPV 1399/2026",
+      "titulo": "MPV 1399/2026",
+      "resumo": "Estabelece alíquotas e normas complementares aplicáveis ao Imposto Seletivo para o ano-calendário de 2027, em Regime de Implementação Gradual",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2651183"
+    },
+    {
+      "id": "camara-2651102",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "PEC",
+      "identificacao": "PEC 22/2026",
+      "titulo": "PEC 22/2026",
+      "resumo": "Altera o Ato das Disposições Constitucionais Transitórias para disciplinar a transição para a cobrança do Imposto Seletivo.",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2651102"
+    },
+    {
+      "id": "camara-2647322",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "PLP",
+      "identificacao": "PLP 266/2026",
+      "titulo": "PLP 266/2026",
+      "resumo": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para assegurar a redução a zero das alíquotas do Imposto sobre Bens e Serviços – IBS e da Contribuição Social sobre Bens e Serviços – CBS incidentes sobre a aquisição de automóveis de passageiros por pessoas com deficiência e pessoas com transtorno do espectro autista, sem condicionamento a grau mín",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2647322"
+    },
+    {
+      "id": "camara-2646371",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "PLP",
+      "identificacao": "PLP 256/2026",
+      "titulo": "PLP 256/2026",
+      "resumo": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para incluir o molho de tomate na relação de alimentos destinados ao consumo humano submetidos à redução de 60% (sessenta por cento) das alíquotas do Imposto sobre Bens e Serviços – IBS e da Contribuição sobre Bens e Serviços – CBS.",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2646371"
+    },
+    {
+      "id": "camara-2646347",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "PLP",
+      "identificacao": "PLP 252/2026",
+      "titulo": "PLP 252/2026",
+      "resumo": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para reduzir em 60% (sessenta por cento) as alíquotas do Imposto sobre Bens e Serviços – IBS e da Contribuição sobre Bens e Serviços – CBS incidentes sobre alimentos destinados à alimentação de cães e gatos.",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2646347"
+    },
+    {
+      "id": "camara-2631190",
+      "orgao": "Câmara dos Deputados",
+      "tipo": "PEC",
+      "identificacao": "PEC 13/2026",
+      "titulo": "PEC 13/2026",
+      "resumo": "Altera o art. 9º da Emenda Constitucional nº 132, de 20 de dezembro de 2023, para permitir a concessão de créditos do Imposto sobre Bens e Serviços através de fomento indireto a doadores e patrocinadores de projetos culturais e esportivos.",
+      "ano": 2026,
+      "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2631190"
+    }
+  ]
+}

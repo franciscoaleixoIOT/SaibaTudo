@@ -1,0 +1,58 @@
+{
+  "fontes": [
+    {
+      "id": "rfb-calculadora-mit",
+      "nome": "Receita Federal do Brasil — Calculadora RTC (Portaria COTEC 342/2026)",
+      "mantenedor": "Receita Federal do Brasil / Serpro",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+      "licenca": "MIT",
+      "uso": "dados",
+      "acessadoEm": "2026-12-08"
+    },
+    {
+      "id": "planalto-legislacao",
+      "nome": "Legislação Oficial (EC 132/2023, LC 214/2025 e LC 227/2026)",
+      "mantenedor": "Presidência da República / Congresso Nacional",
+      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm",
+      "licenca": "domínio público",
+      "uso": "textos",
+      "acessadoEm": "2026-12-08"
+    },
+    {
+      "id": "senado-dados-abertos",
+      "nome": "Senado Federal — Dados Abertos Legislativos",
+      "mantenedor": "Senado Federal",
+      "url": "https://legis.senado.leg.br/dadosabertos/",
+      "licenca": "domínio público",
+      "uso": "dados",
+      "acessadoEm": "2026-12-08"
+    },
+    {
+      "id": "camara-dados-abertos",
+      "nome": "Câmara dos Deputados — Dados Abertos",
+      "mantenedor": "Câmara dos Deputados",
+      "url": "https://dadosabertos.camara.leg.br/",
+      "licenca": "domínio público",
+      "uso": "dados",
+      "acessadoEm": "2026-12-08"
+    },
+    {
+      "id": "ibge-cnae",
+      "nome": "IBGE — Classificação Nacional de Atividades Econômicas (CNAE)",
+      "mantenedor": "IBGE",
+      "url": "https://servicodados.ibge.gov.br/api/v2/cnae/",
+      "licenca": "domínio público",
+      "uso": "dados",
+      "acessadoEm": "2026-12-08"
+    },
+    {
+      "id": "portal-tributos-cgibs",
+      "nome": "Portal Nacional da Tributação sobre o Consumo & CG-IBS",
+      "mantenedor": "Ministério da Fazenda / RFB / CG-IBS",
+      "url": "https://consumo.tributos.gov.br/",
+      "licenca": "link oficial",
+      "uso": "link",
+      "acessadoEm": "2026-12-08"
+    }
+  ]
+}

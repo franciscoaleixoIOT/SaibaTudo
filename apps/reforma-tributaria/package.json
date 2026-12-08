@@ -1,0 +1,12 @@
+{
+  "name": "saibatudo-reforma-tributaria",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node web/build.mjs",
+    "test:web": "node --test web/test/*.test.mjs",
+    "test:api": "node --test api/test/*.test.mjs",
+    "test": "node --test web/test/*.test.mjs api/test/*.test.mjs"
+  }
+}

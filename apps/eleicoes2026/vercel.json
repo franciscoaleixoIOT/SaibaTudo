@@ -125,6 +125,18 @@
       "destination": "https://saibatudo-llms.vercel.app/llms/:path*"
     },
     {
+      "source": "/reforma-tributaria",
+      "destination": "https://saibatudo-reforma-tributaria.vercel.app/reforma-tributaria/"
+    },
+    {
+      "source": "/reforma-tributaria/",
+      "destination": "https://saibatudo-reforma-tributaria.vercel.app/reforma-tributaria/"
+    },
+    {
+      "source": "/reforma-tributaria/:path*",
+      "destination": "https://saibatudo-reforma-tributaria.vercel.app/reforma-tributaria/:path*"
+    },
+    {
       "source": "/eleicoes2026/:path((?!.*\\.).*)",
       "destination": "/eleicoes2026/"
     }

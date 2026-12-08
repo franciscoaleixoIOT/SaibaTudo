@@ -1,0 +1,76 @@
+name: Reforma Tributária — Atualização contínua de dados oficiais
+
+# Roda diariamente às 06:00 BRT (09:00 UTC) + acionamento manual.
+# Eficiência: reaproveita cache das migrações MIT da Receita Federal e encerra em ~15s sem deploy
+# quando nenhum arquivo oficial (RFB GitHub MIT, Senado, Câmara, IBGE) mudou.
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      forcar:
+        description: "Ignorar cache e rebaixar todas as fontes oficiais"
+        type: boolean
+        default: false
+
+concurrency:
+  group: reforma-data-refresh
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: apps/reforma-tributaria
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install ecdsa
+      - uses: actions/cache@v4
+        with:
+          path: apps/reforma-tributaria/pipeline/.cache
+          key: reforma-cache-${{ github.run_id }}
+          restore-keys: reforma-cache-
+
+      - name: Construir, validar e assinar pacote oficial
+        id: build
+        run: |
+          HASH_ANTES=$(sha256sum data/reforma-tributaria/manifest.json 2>/dev/null | awk '{print $1}' || echo none)
+          mkdir -p secrets
+          printf '%s' "${{ secrets.REFORMA_DATA_SIGNING_KEY }}" > secrets/data_signing_key.pem
+          ARGS="--assinar-com secrets/data_signing_key.pem"
+          if [ "${{ inputs.forcar }}" = "true" ]; then ARGS="$ARGS --forcar"; fi
+          python pipeline/build.py $ARGS
+          python pipeline/sign.py verify data/reforma-tributaria/manifest.json --public pipeline/data_signing_public.pem
+          HASH_DEPOIS=$(sha256sum data/reforma-tributaria/manifest.json | awk '{print $1}')
+          echo "mudou=$([ "$HASH_ANTES" != "$HASH_DEPOIS" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Remover chave privada do runner
+        if: always()
+        run: rm -f secrets/data_signing_key.pem
+
+      - name: Gate de integridade, simulador e build
+        run: |
+          python -m unittest discover -s pipeline/tests -p "test_*.py"
+          npm test
+          npm run build
+
+      - name: Publicar na Vercel somente se houve mudança
+        if: steps.build.outputs.mudou == 'true' && secrets.VERCEL_TOKEN != '' && secrets.REFORMA_VERCEL_PROJECT_ID != ''
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.REFORMA_VERCEL_PROJECT_ID }}
+        run: |
+          npm i -g vercel@latest
+          vercel deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
