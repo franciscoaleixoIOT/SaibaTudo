@@ -3,7 +3,7 @@
 - **Pacote planejado:** `net.saibatudo.reformatributaria` · **Nome na loja:** `SaibaTudo Reforma Tributária` (28/30)
 - **Versão planejada:** `1.0.0` (`versionCode 1`) · **Alvo Android (a confirmar no AAB final):** `minSdk 24` · `targetSdk 36+` (mínimo Google Play vigente desde 31/08/2026) · compatível com páginas de 16 KB
 - **Site / PWA:** `https://saibatudo.net/reforma-tributaria/`
-- **Política de privacidade (própria, pública e sem login):** `https://saibatudo.net/reforma-tributaria/privacidade/`
+- **Política de privacidade (própria, pública e sem login):** `https://saibatudo.net/reforma-tributaria/privacidade`
 - **Código aberto (MIT):** `https://github.com/franciscoaleixoIOT/SaibaTudo`
 
 > **Política do Google Play para apps com informações governamentais (CRÍTICO):**
@@ -14,7 +14,7 @@
 | Item | Caminho / Status |
 | :--- | :--- |
 | App web / PWA (5 idiomas, Design System SaibaTudo, tema claro/escuro, offline-first) | `apps/reforma-tributaria/web/src/reforma-tributaria/` — publicado em `https://saibatudo.net/reforma-tributaria/` ✅ |
-| Política de privacidade dedicada (5 idiomas) | `apps/reforma-tributaria/web/src/reforma-tributaria/privacidade/index.html` → `https://saibatudo.net/reforma-tributaria/privacidade/` ✅ |
+| Política de privacidade dedicada (5 idiomas) | `apps/reforma-tributaria/web/src/reforma-tributaria/privacidade/index.html` → `https://saibatudo.net/reforma-tributaria/privacidade` ✅ |
 | Pacote de dados oficial empacotado e assinado pelo projeto (ECDSA P-256) | `apps/reforma-tributaria/data/reforma-tributaria/` (74 migrações MIT da Receita Federal + Senado + Câmara + IBGE) ✅ |
 | Ícone vetorial e PNG 512×512 | `apps/reforma-tributaria/web/src/reforma-tributaria/brand/reforma-tributaria-icon.svg` + `pwa-512.png` ✅ |
 | Gráfico de recursos 1024×500 + capturas de telefone (9:16) do app Android final | Pendente — gerar em `apps/reforma-tributaria/store/play/` a partir do build Android real (Assistente, Simulador 2026–2033, Tabelas CST/cClassTrib/NCM/NBS/Anexos, Cronograma, Normas & Fontes, Tema escuro) |
@@ -196,7 +196,7 @@ node apps/eleicoes2026/tools/play/publish.mjs `
 | Risco | Mitigação verificada |
 | :--- | :--- |
 | **Misleading Claims / Government Apps** | Aviso de independência no topo das 5 descrições + banner fixo dentro do app + links diretos `.gov.br`/`.leg.br` para EC 132, LC 214, LC 227, Piloto CBS e IBGE. |
-| **Política de privacidade genérica ou quebrada** | Página própria em `https://saibatudo.net/reforma-tributaria/privacidade/` (HTTP 200 sem login, 5 idiomas, acessível no rodapé do app). |
+| **Política de privacidade genérica ou quebrada** | Página própria em `https://saibatudo.net/reforma-tributaria/privacidade` (HTTP 200 sem login, 5 idiomas, acessível no rodapé do app). |
 | **IA generativa sem moderação/denúncia** | Botão "Relatar problema" visível na resposta de IA + aviso de consentimento + filtro de evasão fiscal + verificação server-side de percentuais/anos/artigos. |
 | **Desalinhamento Data safety × rede** | Payload real (`q`, `idioma`, `trechoIds`), provedores (Vercel/Modal/HF fallback) e retenção documentados exatamente como em `api/ask.js`. |
 | **Promessa de recurso ausente na UI** | Cashback CadÚnico, CST (25 códigos), paginação "Mostrar mais", 5 idiomas e Simples Híbrido todos presentes e testados na interface antes das capturas. |

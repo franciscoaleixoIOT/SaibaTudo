@@ -75,7 +75,7 @@
     },
     "api/ask.js": {
       "includeFiles": "data/reforma-tributaria/textos/oficial/lote-001.json",
-      "maxDuration": 50
+      "maxDuration": 60
     }
   }
 }
