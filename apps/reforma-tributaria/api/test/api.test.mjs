@@ -49,6 +49,11 @@ test('fidelidade: aceita resposta fiel e rejeita percentual, ano ou citação in
   const artInv = verificarFidelidade({ pergunta: 'Cashback', trechos: trechosArt, resposta: 'Conforme o art. 999 da LC 214/2025, há devolução de 100% da CBS [oficial-cashback-devolucao-001].' });
   assert.equal(artInv.ok, false);
   assert.equal(artInv.motivo, 'artigo_sem_fonte');
+
+  // Regressão Codex: sinal de percentual (-20% não pode casar com 20%)
+  const sinalInv = verificarFidelidade({ pergunta: 'Cashback', trechos: trechosArt, resposta: 'A devolução do IBS é de -20% [oficial-cashback-devolucao-001].' });
+  assert.equal(sinalInv.ok, false);
+  assert.equal(sinalInv.motivo, 'percentual_sem_fonte');
 });
 
 test('health e ask handlers: health 200 com resumo do pacote e ask bloqueia fraude (422) / disabled (503)', async () => {

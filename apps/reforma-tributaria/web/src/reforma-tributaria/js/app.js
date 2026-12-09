@@ -3,7 +3,7 @@
 import { responderLocal, selecionarTrechosAsk } from './answers.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { normalizar } from './seguranca.js';
-import { compararTransicao, porForaParaPorDentro, simularOperacao } from './simulador.js';
+import { compararTransicao, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
 
 const BASE = '/reforma-tributaria/data';
 const CHAVE_PREFS = 'strt:prefs';
@@ -13,11 +13,40 @@ const CICLO_FONTE = ['NORMAL', 'GRANDE', 'MUITO_GRANDE', 'PEQUENA'];
 const ESCALA_FONTE = { PEQUENA: 0.9, NORMAL: 1, GRANDE: 1.15, MUITO_GRANDE: 1.3 };
 const ABAS_VALIDAS = ['assistente', 'simulador', 'tabelas', 'transicao', 'novidades'];
 
-const dados = { manifest: null, regras: null, fontes: null, csts: [], cClassTrib: [], anexos: [], ncmBeneficios: [], impostoSeletivoNcm: [], nbsServicos: [], novidades: null, textos: [] };
+const dados = { manifest: null, regras: null, fontes: null, diff: null, csts: [], cClassTrib: [], anexos: [], ncmBeneficios: [], impostoSeletivoNcm: [], nbsServicos: [], novidades: null, textos: [] };
 let abaAtiva = 'assistente';
 let subTabela = 'ncm';
 let limiteTabela = 40;
 let ultimaResposta = null;
+
+const PERFIS = [
+  { id: 'geral', rotulo: 'Todos', regime: 'regular', cadUnico: false, sugestoes: null },
+  { id: 'consumidor', rotulo: 'Sou consumidor', regime: 'regular', cadUnico: true, sugestoes: ['Como funciona o Cashback do IBS e da CBS?', 'Quais alimentos estão na Cesta Básica com alíquota zero?', 'O que muda em 2026 e 2027?', 'Qual o imposto da laranja na reforma tributária?'] },
+  { id: 'mei', rotulo: 'Sou MEI', regime: 'simples', cadUnico: false, sugestoes: ['Como fica o MEI e o Simples Nacional?', 'Como funciona o Split Payment?', 'O que é NFS-e Nacional e cClassTrib?', 'O que muda em 2026 e 2027?'] },
+  { id: 'simples', rotulo: 'Simples Nacional', regime: 'simples_hibrido', cadUnico: false, sugestoes: ['Como fica o Simples Nacional e o regime híbrido?', 'Simular R$ 10 mil em 2027 no Simples Híbrido', 'Como funciona o Split Payment?', 'Como aproveitar saldos credores de ICMS e PIS/Cofins?'] },
+  { id: 'empresa', rotulo: 'Presumido / Real', regime: 'regular', cadUnico: false, sugestoes: ['Simular R$ 100 mil em 2033 com redução 60%', 'Como aproveitar saldos credores de ICMS?', 'Consultar NCM 1006', 'O que é o Imposto Seletivo?'] },
+  { id: 'contador', rotulo: 'Contador', regime: 'regular', cadUnico: false, sugestoes: ['cClassTrib 200001', 'Consultar NBS 1.0101.11.00', 'O que faz o Comitê Gestor do IBS (LC 227/2026)?', 'Como fica o ITCMD na reforma tributária?', 'Quais as Notas Técnicas de NF-e e NFS-e?'] },
+];
+
+const ROTULO_INTENT = {
+  CONSULTA_ANEXO: 'Anexo / Benefício Legal',
+  CONSULTA_NCM: 'Consulta NCM',
+  CONSULTA_NBS: 'Consulta NBS / Serviços',
+  CONSULTA_CCLASSTRIB: 'Classificação cClassTrib',
+  CONSULTA_CST: 'Código CST',
+  SIMULAR_CALCULO: 'Simulação Determinística',
+  CASHBACK: 'Cashback (CadÚnico)',
+  SPLIT_PAYMENT: 'Split Payment',
+  SIMPLES_NACIONAL: 'Simples Nacional & MEI',
+  IMPOSTO_SELETIVO: 'Imposto Seletivo (IS)',
+  CRONOGRAMA_TRANSICAO: 'Transição 2026–2033',
+  COMITE_GESTOR: 'CG-IBS (LC 227/2026)',
+  ITCMD: 'ITCMD Progressivo',
+  SALDOS_CREDORES: 'Saldos Credores',
+  NOTAS_TECNICAS: 'DF-e & Notas Técnicas',
+  GERAL: 'Base Oficial',
+  RECUSA_FRAUDE: 'Integridade Fiscal',
+};
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -44,6 +73,8 @@ let temaAtual = CICLO_TEMA.includes(prefsIniciais.tema) ? prefsIniciais.tema : '
 let fonteAtual = CICLO_FONTE.includes(prefsIniciais.tamanhoFonte) ? prefsIniciais.tamanhoFonte : 'NORMAL';
 let historico = Array.isArray(prefsIniciais.historico) ? prefsIniciais.historico.slice(0, 20) : [];
 let histIdx = historico.length ? 0 : -1;
+let perfilAtual = PERFIS.some((p) => p.id === prefsIniciais.perfil) ? prefsIniciais.perfil : 'geral';
+let favoritos = Array.isArray(prefsIniciais.favoritos) ? prefsIniciais.favoritos.slice(0, 80) : [];
 
 function aplicarTema(t) {
   const r = document.documentElement;
@@ -144,7 +175,8 @@ async function carregarPacote() {
     carregarJson('novidades.json'),
     carregarJson('textos/oficial/lote-001.json'),
   ]);
-  Object.assign(dados, { manifest, regras, fontes, csts, cClassTrib, anexos, ncmBeneficios, impostoSeletivoNcm, nbsServicos, novidades, textos });
+  const diff = await carregarJson('diff.json').catch(() => null);
+  Object.assign(dados, { manifest, regras, fontes, diff, csts, cClassTrib, anexos, ncmBeneficios, impostoSeletivoNcm, nbsServicos, novidades, textos });
   atualizarMetaPacote();
 }
 
@@ -214,16 +246,24 @@ function aplicarIdioma() {
     ['anexos', c.subTabelas.anexos, conts.anexos],
     ['nbs', c.subTabelas.nbs, conts.nbsServicos],
     ['is', c.subTabelas.is, conts.impostoSeletivoNcm],
+    ['favoritos', 'Favoritos', favoritos.length],
   ];
   $('sub-tabs-tabela').innerHTML = subDefs
     .map(([k, rot, n]) => `<button type="button" data-sub="${k}" aria-pressed="${k === subTabela}" class="chip ${k === subTabela ? 'ativo' : ''}">${esc(rot)}${n ? ` (${fmt.format(n)})` : ''}</button>`)
     .join('');
 
-  $('sugestoes').innerHTML = c.sugestoes.map((s) => `<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('');
+  const pBar = $('perfil-bar');
+  if (pBar) {
+    pBar.innerHTML = PERFIS.map((p) => `<button type="button" data-perfil="${p.id}" aria-pressed="${p.id === perfilAtual}" class="chip perfil-chip ${p.id === perfilAtual ? 'ativo' : ''}">${esc(p.rotulo)}</button>`).join('');
+  }
+  const perfilObj = PERFIS.find((p) => p.id === perfilAtual);
+  const sugs = (id === 'pt-BR' && perfilObj?.sugestoes) ? perfilObj.sugestoes : c.sugestoes;
+  $('sugestoes').innerHTML = sugs.map((s) => `<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('');
   ativarAba(abaAtiva);
   renderTransicao();
   renderTabelas();
   renderSimulador();
+  renderConversorECashback();
   renderNovidades();
   if (ultimaResposta) renderResposta(responderLocal(ultimaResposta.pergunta, dados, { idioma: id }));
 }
@@ -259,7 +299,7 @@ function renderResposta(r) {
 
   $('resultado-assistente').innerHTML = `
     <article class="resposta ${isRecusa ? 'recusa' : ''}">
-      <div class="tags-linha"><span class="tag ${isRecusa ? 'tag-no' : 'tag-verde'}">${esc(r.intent)}</span></div>
+      <div class="tags-linha"><span class="tag ${isRecusa ? 'tag-no' : 'tag-verde'}">${esc(ROTULO_INTENT[r.intent] || r.intent)}</span></div>
       <h2>${esc(r.titulo)}</h2>
       ${blocosHtml}
       ${acoesIa}
@@ -310,25 +350,63 @@ function renderTransicao() {
     </article>`).join('');
 }
 
+function maxReducao(redObj) {
+  const vals = Object.values(redObj || {}).map(Number).filter(Number.isFinite);
+  if (!vals.length) return 0;
+  const m = Math.max(...vals);
+  return [100, 60, 30, 0].reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a), 0);
+}
+
+function toggleFavorito(chave, titulo, redPct) {
+  const idx = favoritos.findIndex((f) => f.chave === chave);
+  if (idx >= 0) favoritos.splice(idx, 1);
+  else favoritos.unshift({ chave, titulo: titulo.slice(0, 140), redPct: Number(redPct) || 0 });
+  favoritos = favoritos.slice(0, 80);
+  salvarPrefs({ favoritos });
+  const btnFav = document.querySelector('#sub-tabs-tabela button[data-sub="favoritos"]');
+  if (btnFav) btnFav.textContent = favoritos.length ? `Favoritos (${favoritos.length})` : 'Favoritos';
+  renderTabelas();
+}
+
+function simularComCodigo(redPct) {
+  $('sim-reducao').value = String(redPct);
+  ativarAba('simulador');
+  renderSimulador();
+  $('painel-simulador').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function renderTabelas() {
   const c = catalogo();
   const q = normalizar($('input-tabela').value);
   let total = 0;
   let cards = '';
+  const favSet = new Set(favoritos.map((f) => f.chave));
+  const btnAcoes = (chave, titulo, redPct) => {
+    const on = favSet.has(chave);
+    return `<div class="card-acoes">
+      <button type="button" class="btn btn-contorno peq" data-sim-red="${redPct}">Simular (${redPct}% red.)</button>
+      <button type="button" class="btn btn-contorno peq ${on ? 'ativo-fav' : ''}" data-fav-key="${esc(chave)}" data-fav-title="${esc(titulo)}" data-fav-red="${redPct}" aria-pressed="${on}">${on ? 'Salvo' : 'Favoritar'}</button>
+    </div>`;
+  };
 
   if (subTabela === 'ncm') {
     const lista = dados.ncmBeneficios.filter((b) => !q || normalizar(`${b.ncm} ${b.descricao} ${b.tratamento} ${b.cClassTrib} anexo ${b.anexo || ''}`).includes(q));
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((b) => {
       const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
-      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NCM ${esc(b.ncm)}</span><span class="tag tag-verde">cClassTrib ${esc(b.cClassTrib)}</span>${b.anexo ? `<span class="tag tag-ouro">Anexo ${esc(b.anexo)}</span>` : ''}</div><h3>${esc(b.descricao || b.tratamento)}</h3><p>${esc(b.tratamento)}${reds ? ` — <strong>${esc(reds)}</strong>` : ''}</p></article>`;
+      const redNum = maxReducao(b.reducao);
+      const excHtml = b.excecoes?.length
+        ? `<p class="alerta-exc"><strong>Exceções RFB (não se aplica a):</strong> ${esc(b.excecoes.slice(0, 8).join(', '))}${b.excecoes.length > 8 ? ` (+${b.excecoes.length - 8})` : ''}</p>`
+        : '';
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NCM ${esc(b.ncm)}</span><span class="tag tag-verde">cClassTrib ${esc(b.cClassTrib)}</span>${b.anexo ? `<span class="tag tag-ouro">Anexo ${esc(b.anexo)}</span>` : ''}${b.excecoes?.length ? `<span class="tag tag-no">${b.excecoes.length} exceção(ões)</span>` : ''}</div><h3>${esc(b.descricao || b.tratamento)}</h3><p>${esc(b.tratamento)}${reds ? ` — <strong>${esc(reds)}</strong>` : ''}</p>${excHtml}${btnAcoes(`NCM ${b.ncm} (${b.cClassTrib})`, b.descricao || b.tratamento, redNum)}</article>`;
     }).join('');
   } else if (subTabela === 'cclasstrib') {
     const lista = dados.cClassTrib.filter((x) => !q || normalizar(`${x.codigo} ${x.cst} ${x.descricao}`).includes(q));
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((x) => {
       const reds = Object.entries(x.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
-      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">cClassTrib ${esc(x.codigo)}</span><span class="tag tag-neutro">CST ${esc(x.cst)}</span>${reds ? `<span class="tag tag-verde">${esc(reds)}</span>` : ''}</div><h3>${esc(x.descricao)}</h3><p class="mudo">${esc(x.memoriaCalculo || '')}</p></article>`;
+      const redNum = maxReducao(x.reducao);
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">cClassTrib ${esc(x.codigo)}</span><span class="tag tag-neutro">CST ${esc(x.cst)}</span>${reds ? `<span class="tag tag-verde">${esc(reds)}</span>` : ''}</div><h3>${esc(x.descricao)}</h3><p class="mudo">${esc(x.memoriaCalculo || '')}</p>${btnAcoes(`cClassTrib ${x.codigo}`, x.descricao, redNum)}</article>`;
     }).join('');
   } else if (subTabela === 'cst') {
     const lista = dados.csts.filter((x) => !q || normalizar(`${x.codigo} ${x.descricao}`).includes(q));
@@ -341,14 +419,23 @@ function renderTabelas() {
   } else if (subTabela === 'nbs') {
     const lista = dados.nbsServicos.filter((n) => !q || normalizar(`${n.nbs} ${n.descricao} ${n.lc116 || ''}`).includes(q));
     total = lista.length;
-    cards = lista.slice(0, limiteTabela).map((n) => `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NBS ${esc(n.nbs)}</span>${n.lc116 ? `<span class="tag tag-verde">LC 116: ${esc(n.lc116)}</span>` : ''}</div><h3>${esc(n.descricao)}</h3></article>`).join('');
+    cards = lista.slice(0, limiteTabela).map((n) => {
+      const redNum = n.beneficios?.length ? maxReducao(n.beneficios[0].reducao) : 0;
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NBS ${esc(n.nbs)}</span>${n.lc116 ? `<span class="tag tag-verde">LC 116: ${esc(n.lc116)}</span>` : ''}</div><h3>${esc(n.descricao)}</h3>${btnAcoes(`NBS ${n.nbs}`, n.descricao, redNum)}</article>`;
+    }).join('');
+  } else if (subTabela === 'favoritos') {
+    const lista = favoritos.filter((f) => !q || normalizar(`${f.chave} ${f.titulo}`).includes(q));
+    total = lista.length;
+    cards = lista.length
+      ? lista.map((f) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">${esc(f.chave)}</span></div><h3>${esc(f.titulo)}</h3>${btnAcoes(f.chave, f.titulo, f.redPct)}</article>`).join('')
+      : `<article class="card"><p class="mudo">Nenhum código favoritado ainda. Use "Favoritar" nos cartões de NCM, cClassTrib ou NBS para salvar localmente no seu aparelho.</p></article>`;
   } else {
     const lista = dados.impostoSeletivoNcm.filter((x) => !q || normalizar(`${x.ncm} ${x.descricao}`).includes(q));
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((x) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">NCM ${esc(x.ncm)}</span></div><h3>${esc(x.descricao || 'IS NCM')}</h3><p class="mudo">cClassTrib: ${esc(x.cClassTrib || '—')}</p></article>`).join('');
   }
 
-  const temMais = subTabela !== 'anexos' && total > limiteTabela;
+  const temMais = subTabela !== 'anexos' && subTabela !== 'favoritos' && total > limiteTabela;
   $('lista-tabelas').innerHTML = `
     <p class="contagem-tabela">${new Intl.NumberFormat(idiomaAtual()).format(total)} ${esc(c.registros)}</p>
     ${cards}
@@ -406,20 +493,56 @@ function renderSimulador() {
     </article>`;
 }
 
+function renderConversorECashback() {
+  const id = idiomaAtual();
+  const pct = Number($('conv-pct')?.value || 0);
+  const resConv = $('conv-res');
+  if (resConv) {
+    resConv.innerHTML = `<strong>${fmtPct(pct, id)} por dentro</strong> = ${fmtPct(porDentroParaPorFora(pct), id)} por fora · <strong>${fmtPct(pct, id)} por fora</strong> = ${fmtPct(porForaParaPorDentro(pct), id)} por dentro`;
+  }
+  const renda = Math.max(0, Number($('cb-renda')?.value || 0));
+  const pessoas = Math.max(1, Number($('cb-pessoas')?.value || 1));
+  const perCapita = renda / pessoas;
+  const meioSm = 810.5; // ½ salário mínimo referência 2026 (R$ 1.621)
+  const elegivel = perCapita <= meioSm;
+  const elCb = $('cb-eleg');
+  if (elCb) {
+    elCb.innerHTML = `Renda per capita: <strong>${fmtMoeda(perCapita, id)}</strong> — ${elegivel
+      ? '<span class="tag tag-verde">Potencialmente elegível (≤ ½ SM, CadÚnico ativo; CBS 2027+, IBS 2029+)</span>'
+      : '<span class="tag tag-neutro">Acima de ½ SM por pessoa (regra geral LC 214 art. 113)</span>'}`;
+  }
+}
+
 function renderNovidades() {
   const c = catalogo();
   const marcos = dados.regras?.marcosLegais || [];
   const nts = dados.regras?.notasTecnicasDfe || [];
+  const ests = dados.regras?.aliquotaReferenciaEstimada?.estimativasOficiais || [];
   const legis = dados.novidades?.itens || [];
   const fontes = dados.fontes?.fontes || [];
+  const diff = dados.diff;
+  const m = dados.manifest;
+
+  const diffCard = diff
+    ? `<article class="card">
+        <h2>O que mudou nesta versão (Sobre os dados)</h2>
+        <p class="mudo">Pacote <strong>${esc(m?.version || '')}</strong> · Assinado ECDSA P-256 · Base RFB: <strong>${esc(diff.ultimaMigracaoAtual || '')}</strong> (${esc(m?.baseRfb?.versao || '')}) · ${m?.contagens?.ncmComExcecoes || 0} NCMs com exceções oficiais · ${m?.contagens?.estadosIbge || 27} UFs IBGE.</p>
+        ${Object.keys(diff.alteracoesContagens || {}).length
+          ? `<ul class="lista-pontos">${Object.entries(diff.alteracoesContagens).map(([k, v]) => `<li>${esc(k)}: <strong>${v > 0 ? `+${v}` : v}</strong></li>`).join('')}</ul>`
+          : `<p class="mudo">Sem alteração de contagens frente à publicação imediatamente anterior.</p>`}
+        ${ests.length ? `<ul class="lista-pontos">${ests.map((e) => `<li><strong>${esc(e.orgao)} (${e.competencia}):</strong> ${esc(e.tributo)} ${e.valorPct}% — <a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">ver fonte</a></li>`).join('')}</ul>` : ''}
+      </article>`
+    : '';
+
   $('lista-novidades').innerHTML = `
+    ${diffCard}
     <article class="card">
       <h2>${esc(c.normasTitulos.marcos)}</h2>
-      <ul class="lista-pontos">${marcos.map((m) => `<li><strong><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.titulo)}</a></strong> (${esc(m.data)}): ${esc(m.resumo)}</li>`).join('')}</ul>
+      <ul class="lista-pontos">${marcos.map((mk) => `<li><strong><a href="${esc(mk.url)}" target="_blank" rel="noopener noreferrer">${esc(mk.titulo)}</a></strong> (${esc(mk.data)}): ${esc(mk.resumo)}</li>`).join('')}</ul>
     </article>
     <article class="card">
       <h2>${esc(c.normasTitulos.nts)}</h2>
-      <ul class="lista-pontos">${nts.map((n) => `<li><strong>${esc(n.codigo)} (${esc(n.documento)})</strong>: ${esc(n.tema)}</li>`).join('')}</ul>
+      <ul class="lista-pontos">${nts.map((n) => `<li><strong><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.codigo)} (${esc(n.documento)})</a></strong>${n.atoAprovacao ? ` · <em>${esc(n.atoAprovacao)}</em>` : ''}: ${esc(n.tema)}</li>`).join('')}</ul>
     </article>
     <article class="card">
       <h2>${esc(c.normasTitulos.legis)}</h2>
@@ -517,6 +640,41 @@ function ligarEventos() {
 
   $('form-simulador').addEventListener('submit', (e) => { e.preventDefault(); renderSimulador(); });
   $('form-simulador').addEventListener('change', renderSimulador);
+
+  $('perfil-bar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-perfil]');
+    if (!btn) return;
+    perfilAtual = btn.dataset.perfil;
+    salvarPrefs({ perfil: perfilAtual });
+    const p = PERFIS.find((x) => x.id === perfilAtual);
+    if (p) {
+      $('sim-regime').value = p.regime;
+      $('sim-cadunico').checked = Boolean(p.cadUnico);
+    }
+    aplicarIdioma();
+  });
+
+  $('lista-tabelas')?.addEventListener('click', (e) => {
+    const btnSim = e.target.closest('button[data-sim-red]');
+    if (btnSim) { simularComCodigo(btnSim.dataset.simRed); return; }
+    const btnFav = e.target.closest('button[data-fav-key]');
+    if (btnFav) { toggleFavorito(btnFav.dataset.favKey, btnFav.dataset.favTitle, btnFav.dataset.favRed); }
+  });
+
+  $('btn-preset-tcu')?.addEventListener('click', () => {
+    $('sim-ano').value = '2027';
+    $('sim-cbs').value = '11.3';
+    renderSimulador();
+  });
+  $('btn-preset-trava')?.addEventListener('click', () => {
+    $('sim-ano').value = '2033';
+    $('sim-cbs').value = '8.8';
+    $('sim-ibs').value = '17.7';
+    renderSimulador();
+  });
+  $('conv-pct')?.addEventListener('input', renderConversorECashback);
+  $('cb-renda')?.addEventListener('input', renderConversorECashback);
+  $('cb-pessoas')?.addEventListener('input', renderConversorECashback);
 }
 
 ligarEventos();

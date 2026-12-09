@@ -142,11 +142,20 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     });
   }
 
-  // 2. Consulta exata por NCM
+  // 2. Consulta hierárquica por NCM (código exato, subitem filho ou posição-pai — respeitando EXCECAO_NCM_APLICAVEL!)
   if (p.intent === 'CONSULTA_NCM') {
-    const cod = p.ncm;
-    const bens = (dados.ncmBeneficios || []).filter((x) => String(x.ncm).startsWith(cod));
-    const isMatch = (dados.impostoSeletivoNcm || []).filter((x) => String(x.ncm).startsWith(cod));
+    const cod = String(p.ncm || '').replace(/\D/g, '');
+    const bateNcm = (item) => {
+      const ref = String(item.ncm || '').replace(/\D/g, '');
+      if (!ref || !cod) return false;
+      const match = ref.startsWith(cod) || cod.startsWith(ref);
+      if (!match) return false;
+      const exs = (item.excecoes || []).map((e) => String(e).replace(/\D/g, '')).filter(Boolean);
+      if (exs.some((ex) => cod.startsWith(ex))) return false;
+      return true;
+    };
+    const bens = (dados.ncmBeneficios || []).filter(bateNcm);
+    const isMatch = (dados.impostoSeletivoNcm || []).filter(bateNcm);
     if (bens.length || isMatch.length) {
       const blocos = [];
       if (bens.length) {
@@ -155,14 +164,15 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
           titulo: `Benefícios / Reduções oficiais para NCM ${cod} (${bens.length} registro(s)):`,
           itens: bens.slice(0, 8).map((b) => {
             const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(', ');
-            return `NCM ${b.ncm} — ${b.descricao} | cClassTrib ${b.cClassTrib} (CST ${b.cst}): ${b.tratamento}${reds ? ` [${reds}]` : ''}${b.anexo ? ` (Anexo ${b.anexo})` : ''}`;
+            const excTxt = b.excecoes?.length ? ` [Exceções RFB: ${b.excecoes.slice(0, 4).join(', ')}]` : '';
+            return `NCM ${b.ncm} — ${b.descricao} | cClassTrib ${b.cClassTrib} (CST ${b.cst}): ${b.tratamento}${reds ? ` [${reds}]` : ''}${b.anexo ? ` (Anexo ${b.anexo})` : ''}${excTxt}`;
           }),
         });
       }
       if (isMatch.length) {
         blocos.push({
           tipo: 'aviso',
-          texto: `Imposto Seletivo (IS): encontrado(s) ${isMatch.length} registro(s) iniciando por ${cod} — ex.: NCM ${isMatch[0].ncm} (${isMatch[0].descricao || 'produto sujeito ao IS'}).`,
+          texto: `Imposto Seletivo (IS): encontrado(s) ${isMatch.length} registro(s) aplicáveis a ${cod} — ex.: NCM ${isMatch[0].ncm} (${isMatch[0].descricao || 'produto sujeito ao IS'}).`,
         });
       }
       return montar({ titulo: `Consulta Oficial NCM ${cod}`, blocos, fontes: [fonteRfb, fonteLc214] });

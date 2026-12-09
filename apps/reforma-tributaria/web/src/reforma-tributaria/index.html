@@ -95,6 +95,7 @@
           <h1 id="hero-titulo">SaibaTudo Reforma Tributária</h1>
           <p id="app-subtitulo"></p>
         </div>
+        <div id="perfil-bar" class="perfil-bar" role="group" aria-label="Perfil de consulta"></div>
         <form id="form-busca" class="busca-form">
           <label for="input-pergunta" class="sr-only">Pergunta sobre a Reforma Tributária</label>
           <input id="input-pergunta" type="search" maxlength="300" autocomplete="off" required>
@@ -164,10 +165,31 @@
               <input id="sim-cadunico" type="checkbox">
               <span id="lbl-cadunico"></span>
             </label>
-            <button type="submit" id="btn-simular" class="btn btn-primario"></button>
+            <div class="sim-presets">
+              <button type="button" id="btn-preset-tcu" class="btn btn-contorno peq">TCU 2027 (CBS 11,3%)</button>
+              <button type="button" id="btn-preset-trava" class="btn btn-contorno peq">Trava 26,5%</button>
+              <button type="submit" id="btn-simular" class="btn btn-primario"></button>
+            </div>
           </div>
         </form>
         <div id="resultado-simulador" aria-live="polite"></div>
+        <div class="sim-ferramentas">
+          <article class="card">
+            <h3>Conversor Por Dentro ↔ Por Fora</h3>
+            <div class="conv-row">
+              <label><span>Alíquota (%)</span><input id="conv-pct" type="number" step="0.1" min="0" max="90" value="18"></label>
+              <div id="conv-res" class="conv-res"></div>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Verificador rápido de Cashback (CadÚnico — sem CPF)</h3>
+            <div class="conv-row">
+              <label><span>Renda familiar mensal (R$)</span><input id="cb-renda" type="number" step="50" min="0" value="2400"></label>
+              <label><span>Pessoas na casa</span><input id="cb-pessoas" type="number" step="1" min="1" max="20" value="4"></label>
+              <div id="cb-eleg" class="conv-res"></div>
+            </div>
+          </article>
+        </div>
       </section>
 
       <section id="painel-tabelas" class="painel" role="tabpanel" aria-labelledby="tab-tabelas">

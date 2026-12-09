@@ -4,7 +4,7 @@ const CACHE_SHELL = `st-reforma-shell-${VERSAO}`;
 const CACHE_DATA = 'st-reforma-data-v1';
 const PRECACHE = [
   '/reforma-tributaria/',
-  '/reforma-tributaria/privacidade/',
+  '/reforma-tributaria/privacidade',
   '/reforma-tributaria/css/base.css',
   '/reforma-tributaria/css/app.css',
   '/reforma-tributaria/js/theme-init.js',
@@ -18,6 +18,20 @@ const PRECACHE = [
   '/reforma-tributaria/brand/reforma-tributaria-icon.svg',
   '/reforma-tributaria/manifest.webmanifest',
 ];
+const PRECACHE_DATA = [
+  '/reforma-tributaria/data/manifest.json',
+  '/reforma-tributaria/data/regras.json',
+  '/reforma-tributaria/data/fontes.json',
+  '/reforma-tributaria/data/diff.json',
+  '/reforma-tributaria/data/novidades.json',
+  '/reforma-tributaria/data/tabelas/csts.json',
+  '/reforma-tributaria/data/tabelas/cclasstrib.json',
+  '/reforma-tributaria/data/tabelas/anexos.json',
+  '/reforma-tributaria/data/tabelas/ncm_beneficios.json',
+  '/reforma-tributaria/data/tabelas/imposto_seletivo_ncm.json',
+  '/reforma-tributaria/data/tabelas/nbs_servicos.json',
+  '/reforma-tributaria/data/textos/oficial/lote-001.json',
+];
 
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
@@ -27,6 +41,8 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const c = await caches.open(CACHE_SHELL);
     await c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })));
+    const cd = await caches.open(CACHE_DATA);
+    await Promise.allSettled(PRECACHE_DATA.map((u) => cd.add(new Request(u, { cache: 'reload' }))));
     await self.skipWaiting();
   })());
 });

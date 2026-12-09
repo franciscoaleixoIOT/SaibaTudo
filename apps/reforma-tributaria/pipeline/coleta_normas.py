@@ -107,9 +107,21 @@ def coletar_normas_e_cnae(cache_dir: Path, log=print) -> dict:
                 "url": f"https://www25.senado.leg.br/web/atividade/materias/-/materia/{cod}",
             })
 
-    # 4. IBGE CNAE seções
+    # 4. IBGE CNAE seções + IBGE Localidades (27 UFs)
     cnae_raw = _get_json("https://servicodados.ibge.gov.br/api/v2/cnae/secoes", pasta / "ibge_cnae_secoes.json") or []
     cnae = [{"id": x.get("id"), "descricao": x.get("descricao")} for x in cnae_raw if isinstance(x, dict)]
 
-    log(f"  [apis-oficiais] normas={len(normas_principais)} | novidades={len(novidades)} | cnae={len(cnae)}")
-    return {"normasPrincipais": normas_principais, "novidades": novidades, "cnae": cnae}
+    ufs_raw = _get_json("https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome", pasta / "ibge_estados.json") or []
+    estados = [
+        {
+            "id": x.get("id"),
+            "sigla": x.get("sigla"),
+            "nome": x.get("nome"),
+            "regiao": ((x.get("regiao") or {}).get("sigla") or ""),
+        }
+        for x in ufs_raw
+        if isinstance(x, dict) and x.get("sigla")
+    ]
+
+    log(f"  [apis-oficiais] normas={len(normas_principais)} | novidades={len(novidades)} | cnae={len(cnae)} | estados={len(estados)}")
+    return {"normasPrincipais": normas_principais, "novidades": novidades, "cnae": cnae, "estados": estados}

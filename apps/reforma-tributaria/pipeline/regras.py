@@ -30,11 +30,25 @@ def montar_regras(hoje: str) -> dict:
                 "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp227.htm",
             },
             {
+                "id": "decreto-12955-2026",
+                "titulo": "Decreto nº 12.955/2026 (Regulamento da CBS)",
+                "data": "2026-04-29",
+                "resumo": "Regulamenta a Contribuição sobre Bens e Serviços (CBS), apuração assistida, créditos e obrigações acessórias federais.",
+                "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/D12955.htm",
+            },
+            {
                 "id": "portaria-cotec-342-2026",
                 "titulo": "Portaria COTEC/RFB nº 342/2026",
                 "data": "2026-11-12",
                 "resumo": "Disponibiliza em código aberto (licença MIT no GitHub) a Calculadora Oficial de Tributos (Regime Regular e Simples Nacional) e o gerador de DANFSe.",
                 "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+            },
+            {
+                "id": "atc-14-2026",
+                "titulo": "Ato Técnico Conjunto RFB/CG-IBS nº 14/2026",
+                "data": "2026-12-05",
+                "resumo": "Aprova especificações técnicas atualizadas dos Documentos Fiscais Eletrônicos (DF-e) e regras de validação integradas de IBS e CBS.",
+                "url": "https://cgibs.gov.br/",
             },
         ],
         "cronogramaTransicao": [
@@ -118,13 +132,34 @@ def montar_regras(hoje: str) -> dict:
             },
         ],
         "aliquotaReferenciaEstimada": {
-            "nota": "As alíquotas definitivas serão fixadas por resolução do Senado Federal (EC 132/2023 e LC 214/2025, trava de 26,5%). Para simulações didáticas do ano pleno, o simulador usa a referência técnica padrão (CBS 8,8% + IBS 17,7% = 26,5%) e permite ao usuário ajustar livremente.",
+            "nota": "As alíquotas de referência definitivas serão fixadas por resolução do Senado Federal (EC 132/2023 e LC 214/2025, teto/trava de 26,5%). Para cenários didáticos, o simulador usa o padrão editável (CBS 8,8% + IBS 17,7% = 26,5%) e informa o cálculo técnico entregue pelo TCU ao Senado para a CBS 2027 (11,3%), sempre permitindo ajuste livre pelo usuário.",
             "cbsPadraoPct": 8.8,
             "ibsPadraoPct": 17.7,
             "totalTravaPct": 26.5,
+            "statusFixacao": "estimativa_editavel_aguardando_resolucao_senado",
+            "estimativasOficiais": [
+                {
+                    "orgao": "TCU (Acórdão entregue ao Senado)",
+                    "tributo": "CBS",
+                    "competencia": 2027,
+                    "valorPct": 11.3,
+                    "status": "calculo_referencia_tcu",
+                    "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
+                },
+                {
+                    "orgao": "Ministério da Fazenda / LC 214 (trava legal)",
+                    "tributo": "CBS+IBS",
+                    "competencia": 2033,
+                    "valorPct": 26.5,
+                    "status": "referencia_legal_teto",
+                    "url": "https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria/estudos/capa-estudos",
+                },
+            ],
         },
         "cashback": {
             "baseLegal": "LC 214/2025, arts. 112 a 123",
+            "inicioCbs": "2027-01-01",
+            "inicioIbs": "2029-01-01",
             "elegibilidade": "Famílias inscritas no CadÚnico com renda familiar mensal per capita de até meio salário mínimo.",
             "percentuais": [
                 {"categoria": "Energia elétrica, água, esgoto, gás encanado, botijão de gás (GLP 13 kg) e telecomunicações", "cbsPct": 100, "ibsPct": 20},
@@ -132,10 +167,10 @@ def montar_regras(hoje: str) -> dict:
             ],
         },
         "notasTecnicasDfe": [
-            {"codigo": "NT 2025.002", "documento": "NF-e / NFC-e", "tema": "Novos grupos XML de IBS, CBS e IS, CST, cClassTrib e regras de validação para a Reforma Tributária.", "url": "https://www.nfe.fazenda.gov.br/portal/"},
-            {"codigo": "NT 2026.010", "documento": "DANFE", "tema": "Adaptação do leiaute visual do DANFE para exibição de IBS e CBS.", "url": "https://www.nfe.fazenda.gov.br/portal/"},
-            {"codigo": "NT 2026.011", "documento": "NF-e / NFC-e (Eventos)", "tema": "Novos eventos eletrônicos para controle de créditos, pagamentos antecipados e operações específicas do IBS/CBS.", "url": "https://www.nfe.fazenda.gov.br/portal/"},
-            {"codigo": "NFS-e Nacional (DPS)", "documento": "NFS-e", "tema": "Adaptação da Declaração de Prestação de Serviços (DPS) e APIs nacionais para IBS e CBS.", "url": "https://www.gov.br/nfse/"},
+            {"codigo": "NT 2025.002 v1.60", "documento": "NF-e / NFC-e", "atoAprovacao": "Ato Técnico Conjunto RFB/CG-IBS nº 14/2026", "tema": "Novos grupos XML de IBS, CBS e IS, CST, cClassTrib e regras de validação para a Reforma Tributária (homologação e produção 2026–2027).", "url": "https://www.nfe.fazenda.gov.br/portal/"},
+            {"codigo": "NT 2026.010", "documento": "DANFE", "atoAprovacao": "ENCAT / Portal NF-e", "tema": "Adaptação do leiaute visual do DANFE para exibição de IBS e CBS.", "url": "https://www.nfe.fazenda.gov.br/portal/"},
+            {"codigo": "NT 2026.011", "documento": "NF-e / NFC-e (Eventos)", "atoAprovacao": "ENCAT / Portal NF-e", "tema": "Novos eventos eletrônicos para controle de créditos, pagamentos antecipados e operações específicas do IBS/CBS.", "url": "https://www.nfe.fazenda.gov.br/portal/"},
+            {"codigo": "NFS-e Nacional (DPS + DANFSe MIT)", "documento": "NFS-e", "atoAprovacao": "CGNFS-e / Portaria COTEC 342/2026", "tema": "Adaptação da Declaração de Prestação de Serviços (DPS), APIs nacionais e gerador aberto de DANFSe.", "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse"},
         ],
     }
 
@@ -174,7 +209,7 @@ def montar_textos_oficiais(hoje: str) -> list:
             "reducoes-60-30-regimes",
             "Reduções de Alíquota (60% e 30%) e Regimes Diferenciados",
             ["reducao 60", "reducao 30", "saude", "educacao", "profissoes regulamentadas", "medicamentos", "transporte"],
-            "A LC 214/2025 prevê regimes diferenciados com redução de 60% nas alíquotas de IBS e CBS para serviços de educação (Anexo II), serviços de saúde (Anexo III), dispositivos médicos e de acessibilidade (Anexos IV e V), medicamentos (Anexo XIV), alimentos do Anexo VII, produtos de higiene pessoal e limpeza específicos, produções artísticas/culturais/jornalísticas e insumos agropecuários (Anexo IX). Profissões intelectuais de natureza científica, literária ou artística submetidas a fiscalização por conselho profissional (como advogados, médicos, engenheiros, contadores, arquitetos e economistas) têm redução de 30% (art. 127). Há ainda regimes específicos para combustíveis (monofásico), serviços financeiros, planos de saúde, imóveis, hotelaria, bares/restaurantes, transporte coletivo e cooperativas.",
+            "A LC 214/2025 prevê regimes diferenciados com redução de 60% nas alíquotas de IBS e CBS para serviços de educação (Anexo II), serviços de saúde (Anexo III), dispositivos médicos e de acessibilidade (Anexos IV e V), nutrição enteral/parenteral (Anexo VI), alimentos destinados ao consumo humano (Anexo VII), produtos de higiene pessoal e limpeza específicos (Anexo VIII), insumos agropecuários e aquícolas (Anexo IX), produções artísticas/culturais/jornalísticas (Anexo X) e soberania/segurança nacional (Anexo XI). Já medicamentos listados no Anexo XIV, dispositivos médicos do Anexo XII, acessibilidade do Anexo XIII e hortícolas/frutas/ovos do Anexo XV possuem alíquota zero (redução de 100%). Profissões intelectuais submetidas a conselho profissional (advogados, médicos, engenheiros, contadores, arquitetos e economistas) têm redução de 30% (art. 127). Há ainda regimes específicos para combustíveis (monofásico), serviços financeiros, planos de saúde, imóveis, hotelaria, bares/restaurantes, transporte coletivo e cooperativas.",
             base_url_214,
             "LC 214/2025, arts. 126–148 e Anexos",
         ),
@@ -224,7 +259,15 @@ def montar_textos_oficiais(hoje: str) -> list:
             ["nfe", "nf-e", "nfce", "nfse", "nota fiscal", "nota tecnica", "cst", "cclasstrib", "danfe", "nt 2025.002", "nt 2026.010", "nt 2026.011"],
             "Para operacionalizar o IBS, a CBS e o IS nos Documentos Fiscais Eletrônicos (NF-e, NFC-e, NFS-e, CT-e, BP-e), os portais oficiais publicaram Notas Técnicas (como a NT 2025.002 para novos grupos XML de IBS/CBS/IS, NT 2026.010 para adequação do DANFE e NT 2026.011 para eventos eletrônicos) e adotaram dois códigos centrais mantidos pela Receita Federal: o CST (Código de Situação Tributária, de 3 dígitos, indicando tributação regular, alíquota zero, redução, diferimento, imunidade etc.) e o cClassTrib (Código de Classificação Tributária, de 6 dígitos, que liga cada operação ao dispositivo específico da LC 214/2025 e define alíquota efetiva e direito a crédito).",
             "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
-            "Portaria COTEC 342/2026; Portal NF-e (NTs 2025.002 / 2026.010 / 2026.011)",
+            "Portaria COTEC 342/2026; Portal NF-e (NTs 2025.002 v1.60 / 2026.010 / 2026.011)",
+        ),
+        (
+            "saldos-credores-legados",
+            "Aproveitamento de Saldos Credores de ICMS e PIS/Cofins",
+            ["saldos credores", "saldo credor", "credito icms", "credito pis cofins", "240 parcelas", "homologacao"],
+            "A EC 132/2023, a LC 214/2025 (arts. 378 e seguintes) e a LC 227/2026 disciplinam o aproveitamento dos saldos credores acumulados dos tributos extintos. Os saldos credores de PIS e Cofins existentes na extinção (2027) podem ser utilizados para compensação com a CBS ou ressarcidos conforme requisitos legais. Os saldos credores homologados de ICMS existentes em 31/12/2032 são compensados com o IBS em até 240 parcelas mensais iguais e sucessivas (ou prazo remanescente para créditos de ativo imobilizado), corrigidos pelo IPCA, podendo também ser transferidos a terceiros ou ressarcidos segundo o cronograma do CG-IBS.",
+            base_url_227,
+            "EC 132/2023; LC 214/2025, arts. 378+; LC 227/2026",
         ),
     ]
     out = []

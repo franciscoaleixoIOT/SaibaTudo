@@ -45,11 +45,38 @@ def fontes_oficiais(hoje: str) -> list:
     return [
         {
             "id": "rfb-calculadora-mit",
-            "nome": "Receita Federal do Brasil — Calculadora RTC (Portaria COTEC 342/2026)",
+            "nome": "Receita Federal do Brasil — Calculadora RTC Regime Regular (Portaria COTEC 342/2026)",
             "mantenedor": "Receita Federal do Brasil / Serpro",
             "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
             "licenca": "MIT",
             "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "rfb-simples-mit",
+            "nome": "Receita Federal do Brasil — Calculadora RTC Simples Nacional (Portaria COTEC 342/2026)",
+            "mantenedor": "Receita Federal do Brasil / Serpro",
+            "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
+            "licenca": "MIT",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "rfb-danfse-mit",
+            "nome": "Receita Federal do Brasil — Gerador DANFSe (Portaria COTEC 342/2026)",
+            "mantenedor": "Receita Federal do Brasil / Serpro",
+            "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
+            "licenca": "MIT",
+            "uso": "link",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "tcu-aliquota-ref",
+            "nome": "Tribunal de Contas da União — Cálculo da Alíquota de Referência da CBS 2027",
+            "mantenedor": "TCU",
+            "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
+            "licenca": "domínio público",
+            "uso": "referencia",
             "acessadoEm": hoje,
         },
         {
@@ -81,9 +108,9 @@ def fontes_oficiais(hoje: str) -> list:
         },
         {
             "id": "ibge-cnae",
-            "nome": "IBGE — Classificação Nacional de Atividades Econômicas (CNAE)",
+            "nome": "IBGE — Classificação CNAE e Localidades (27 UFs)",
             "mantenedor": "IBGE",
-            "url": "https://servicodados.ibge.gov.br/api/v2/cnae/",
+            "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
             "licenca": "domínio público",
             "uso": "dados",
             "acessadoEm": hoje,
@@ -177,6 +204,7 @@ def construir(args):
         rels.append(escrever_json(novo, "tabelas/dfe.json", tabelas["dfe"]))
         rels.append(escrever_json(novo, "tabelas/aliquotas_referencia.json", tabelas["aliquotas_referencia"]))
         rels.append(escrever_json(novo, "tabelas/cnae.json", normas["cnae"]))
+        rels.append(escrever_json(novo, "tabelas/estados_ibge.json", normas["estados"]))
         rels.append(escrever_json(novo, "novidades.json", {
             "atualizadoEm": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "normasPrincipais": normas["normasPrincipais"],
@@ -207,13 +235,36 @@ def construir(args):
             "anexos": len(tabelas["anexos"]),
             "anexosItens": sum(len(a["itens"]) for a in tabelas["anexos"]),
             "ncmBeneficios": len(tabelas["ncm_beneficios"]),
+            "ncmComExcecoes": sum(1 for x in tabelas["ncm_beneficios"] if x.get("excecoes")),
             "impostoSeletivoNcm": len(tabelas["imposto_seletivo_ncm"]),
             "nbsServicos": len(tabelas["nbs_servicos"]),
             "tiposDfe": len(tabelas["dfe"]["tipos"]),
             "novidades": len(normas["novidades"]),
             "cnaeSecoes": len(normas["cnae"]),
+            "estadosIbge": len(normas["estados"]),
             "textos": len(textos),
         }
+
+        # Gera diff.json ("O que mudou nesta versão") comparando com o manifest.json anterior
+        anterior = None
+        if (out / "manifest.json").exists():
+            try:
+                anterior = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            except Exception:
+                anterior = None
+        ant_c = (anterior or {}).get("contagens") or {}
+        deltas = {k: contagens[k] - ant_c.get(k, contagens[k]) for k in contagens if contagens[k] != ant_c.get(k, contagens[k])}
+        diff_obj = {
+            "geradoEm": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "versaoAnterior": (anterior or {}).get("version"),
+            "ultimaMigracaoAnterior": ((anterior or {}).get("baseRfb") or {}).get("ultimaMigracao"),
+            "ultimaMigracaoAtual": meta_rfb["ultimaMigracao"],
+            "alteracoesContagens": deltas,
+            "repositoriosMit": meta_rfb.get("repositoriosMit") or [],
+        }
+        rels.append(escrever_json(novo, "diff.json", diff_obj, indent=2))
+        arquivos["diff.json"] = {"bytes": (novo / "diff.json").stat().st_size, "sha256": sha256_file(novo / "diff.json")}
+        h = hashlib.sha256("".join(f"{k}:{v['sha256']}" for k, v in sorted(arquivos.items())).encode()).hexdigest()[:12]
         manifest = {
             "version": f"{agora.strftime('%Y%m%dT%H%M%SZ')}-{h}",
             "generatedAt": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),

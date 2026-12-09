@@ -32,33 +32,39 @@ function lerSseGradio(sseText) {
   return ultimo;
 }
 
-async function fetchComTimeout(fetchFn, url, init, timeoutMs = 24000) {
+async function fetchJsonOuTextoComTimeout(fetchFn, url, init, timeoutMs = 20000, asText = false) {
   const ctrl = new AbortController();
   const id = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetchFn(url, { ...init, signal: ctrl.signal });
+    const r = await fetchFn(url, { ...init, signal: ctrl.signal });
+    if (!r.ok) throw new Error(`http_${r.status}`);
+    return asText ? await r.text() : await r.json();
   } finally {
     clearTimeout(id);
   }
 }
 
-export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch }) {
+export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch, timeoutMs = 18000 }) {
   const base = spaceUrl.replace(/\/+$/, '');
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-  const r1 = await fetchComTimeout(fetchFn, `${base}/gradio_api/call/ask`, {
+  const r1 = await fetchJsonOuTextoComTimeout(fetchFn, `${base}/gradio_api/call/ask`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ data: [q, context, JSON.stringify(trechos), idioma] }),
-  });
-  if (!r1.ok) throw new Error(`space_post_${r1.status}`);
-  const { event_id: eventId } = await r1.json();
+  }, Math.min(timeoutMs, 10000));
+  const eventId = r1?.event_id;
   if (!eventId) throw new Error('space_no_event_id');
-  const r2 = await fetchComTimeout(fetchFn, `${base}/gradio_api/call/ask/${eventId}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!r2.ok) throw new Error(`space_sse_${r2.status}`);
-  return lerSseGradio(await r2.text());
+  const sse = await fetchJsonOuTextoComTimeout(
+    fetchFn,
+    `${base}/gradio_api/call/ask/${eventId}`,
+    { headers: { Authorization: `Bearer ${token}` } },
+    timeoutMs,
+    true,
+  );
+  return lerSseGradio(sse);
 }
 
-export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch }) {
+export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch, timeoutMs = 48000 }) {
   const headers = { 'Content-Type': 'application/json' };
   if (modalBearer) {
     headers.Authorization = `Bearer ${modalBearer}`;
@@ -66,13 +72,11 @@ export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer
     headers['Modal-Key'] = modalKey;
     headers['Modal-Secret'] = modalSecret;
   }
-  const r = await fetchComTimeout(fetchFn, modalUrl, {
+  return fetchJsonOuTextoComTimeout(fetchFn, modalUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify({ q, context, trechos, idioma }),
-  }, 52000);
-  if (!r.ok) throw new Error(`modal_post_${r.status}`);
-  return r.json();
+  }, timeoutMs);
 }
 
 export default async function handler(req, res) {
@@ -124,6 +128,10 @@ export default async function handler(req, res) {
       .sort((a, b) => b.score - a.score);
     for (const r of ranked.slice(0, 2)) trechos.push({ id: r.id, texto: r.texto });
   }
+  if (trechos.length === 0) {
+    res.status(503).json({ ok: false, error: 'evidence_unavailable' });
+    return;
+  }
   const context = trechos.map((t) => `[${t.id}] ${t.texto}`).join('\n').slice(0, 3600);
 
   const spaceUrl = process.env.HF_ASK_SPACE_URL || '';
@@ -141,8 +149,9 @@ export default async function handler(req, res) {
   }
 
   const tentativas = [];
-  if (temModal) tentativas.push({ nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma }) });
-  if (temSpace) tentativas.push({ nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma }) });
+  const modalTimeout = temSpace ? 34000 : 50000;
+  if (temModal) tentativas.push({ nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma, timeoutMs: modalTimeout }) });
+  if (temSpace) tentativas.push({ nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma, timeoutMs: 18000 }) });
 
   let ultimoMotivo = 'upstream_failed';
   for (const t of tentativas) {

@@ -119,11 +119,20 @@ export function simularOperacao({
     const dasPct = numSeguro(aliquotaDasSimplesPct, 8.0, 0, 35);
     const parcelaPct = numSeguro(parcelaIbsCbsNoDasPct, 35.0, 0, 100);
     dasIntegradoEstimado = r2(base * (dasPct / 100));
-    const parcelaConsumoNoDas = r2(dasIntegradoEstimado * (parcelaPct / 100));
-    valorCBS = r2(parcelaConsumoNoDas * 0.35);
-    valorIBS = r2(parcelaConsumoNoDas * 0.65);
-    creditoTransferidoComprador = parcelaConsumoNoDas;
-    notaRegime = `Simples Nacional (recolhimento integrado no DAS — alíquota estimada ${dasPct}%): IBS/CBS são recolhidos dentro do DAS e o comprador B2B só aproveita crédito limitado ao valor efetivamente pago no DAS (${parcelaConsumoNoDas.toFixed(2)}). Para transferir crédito integral, é possível optar pelo Regime Híbrido (LC 214 art. 41).`;
+    if (anoVal === 2026 || red === 100) {
+      valorCBS = 0;
+      valorIBS = 0;
+      creditoTransferidoComprador = 0;
+      notaRegime = anoVal === 2026
+        ? `Simples Nacional em 2026 (LC 214 art. 348): optantes pelo Simples estão dispensados das alíquotas-teste de 0,9% CBS / 0,1% IBS; segue apenas o DAS estimado (${dasPct}% = R$ ${dasIntegradoEstimado.toFixed(2)}).`
+        : `Simples Nacional com redução de 100% (alíquota zero de IBS/CBS): parcela IBS/CBS zerada; demais tributos federais/previdenciários seguem no DAS (estimativa ${dasPct}%).`;
+    } else {
+      const parcelaConsumoNoDas = r2(dasIntegradoEstimado * (parcelaPct / 100) * fatorRed);
+      valorCBS = r2(parcelaConsumoNoDas * 0.35);
+      valorIBS = r2(parcelaConsumoNoDas * 0.65);
+      creditoTransferidoComprador = parcelaConsumoNoDas;
+      notaRegime = `Simples Nacional (recolhimento integrado no DAS — alíquota estimada ${dasPct}% = R$ ${dasIntegradoEstimado.toFixed(2)}): IBS/CBS estimados no DAS (${parcelaConsumoNoDas.toFixed(2)}) limitam o crédito transferido ao comprador B2B. Para transferir crédito integral, é possível optar pelo Regime Híbrido (LC 214 art. 41).`;
+    }
   } else if (regime === 'simples_hibrido') {
     notaRegime = 'Simples Nacional Híbrido (LC 214 art. 41): IBS e CBS são apurados por fora no regime regular (gerando crédito integral para clientes B2B), enquanto IRPJ, CSLL, CPP e IPI permanecem no DAS.';
   } else {
@@ -145,7 +154,9 @@ export function simularOperacao({
       : r2(base * (insumosPct / 100) * ((cbsAliq + ibsAliq) / 100));
 
   const totalIbsCbs = r2(valorCBS + valorIBS);
-  const totalTributosBruto = r2(totalIbsCbs + valorIS + valorLegadoRemanescente);
+  const totalTributosBruto = regime === 'simples'
+    ? r2(dasIntegradoEstimado + valorIS)
+    : r2(totalIbsCbs + valorIS + valorLegadoRemanescente);
   const totalTributosLiquido = r2(Math.max(0, totalTributosBruto - creditoInsumosB2B));
   const totalComTributos = regime === 'simples' ? base : r2(base + totalIbsCbs + valorIS);
 

@@ -3,12 +3,14 @@
 SaibaTudo Reforma Tributária — Endpoint Serverless de Inferência no Modal (`Qwen3-30B-A3B-Instruct-2507` + LoRA via vLLM).
 
 Características de eficiência e economia:
-  - Modelo base: `Qwen/Qwen3-30B-A3B-Instruct-2507` (MoE 30B totais / ~3B ativos por token) em `bfloat16` nativo
-    servido com **vLLM** (kernels Triton MoE fundidos: ~120 tok/s, resposta completa em ~2 s em vez de 55 s no loop Python!)
+  - Modelo base + LoRA treinado (`reforma-v1-20261208`) fundido em `bfloat16` (`merged_bf16`) e servido via **vLLM**
+    (kernels Triton MoE fundidos: ~130 tok/s → resposta completa em ~2 s em vez de 55 s no loop Python!)
     rodando numa única GPU `A100-80GB` com `scaledown_window=90` e `max_containers=1` (custo zero quando ocioso!).
-  - Carrega automaticamente o adaptador LoRA promovido em `/models/current.json` (Volume `SaibaTudoIA-Models-Reforma`)
-    via Multi-LoRA nativo do vLLM (`enable_lora=True`, `max_lora_rank=32`).
+  - Carrega automaticamente `merged_dir` (ou `base_model`) indicado em `/models/current.json` (Volume `SaibaTudoIA-Models-Reforma`).
   - Protegido por Bearer Secret (`saibatudo-reforma-ask` / `REFORMA_ASK_BEARER`) com comparação em tempo constante.
+
+Fundir LoRA uma única vez:
+  modal run apps/reforma-tributaria/backend/modal/ask_reforma_app.py::merge_lora
 
 Deploy:
   modal deploy apps/reforma-tributaria/backend/modal/ask_reforma_app.py
@@ -48,7 +50,8 @@ image = (
     modal.Image.debian_slim(python_version="3.12")
     .pip_install(
         "vllm==0.9.2",
-        "huggingface_hub>=0.30.0",
+        "transformers==4.53.2",
+        "huggingface_hub>=0.30.0,<1.0.0",
         "hf_transfer",
         "fastapi[standard]",
     )
@@ -62,9 +65,62 @@ image = (
     )
 )
 
+merge_image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install(
+        "torch==2.6.0",
+        "transformers==4.53.2",
+        "peft>=0.15.0",
+        "accelerate>=1.5.0",
+        "safetensors>=0.5.3",
+        "huggingface_hub>=0.30.0,<1.0.0",
+    )
+    .env({"HF_HOME": "/hf-cache", "TOKENIZERS_PARALLELISM": "false"})
+)
+
 app = modal.App(APP_NAME, image=image)
 hf_cache = modal.Volume.from_name(HF_CACHE_VOLUME, create_if_missing=True)
 models_vol = modal.Volume.from_name(MODELS_VOLUME, create_if_missing=True)
+
+
+@app.function(
+    image=merge_image,
+    gpu="A100-80GB",
+    memory=98304,
+    volumes={"/hf-cache": hf_cache, "/models": models_vol},
+    timeout=900,
+)
+def merge_lora_job():
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    t0 = time.time()
+    models_vol.reload()
+    hf_cache.reload()
+
+    ponteiro = Path("/models/current.json")
+    cfg = json.loads(ponteiro.read_text(encoding="utf-8"))
+    base_id = cfg["base_model"]
+    lora_dir = cfg["lora_dir"]
+    run_id = cfg.get("run", "reforma-v1")
+    out_dir = Path(f"/models/{run_id}/merged_bf16")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    print(f"Carregando base {base_id} + LoRA {lora_dir}...", flush=True)
+    tok = AutoTokenizer.from_pretrained(base_id)
+    base = AutoModelForCausalLM.from_pretrained(base_id, torch_dtype=torch.bfloat16, device_map="auto")
+    peft_m = PeftModel.from_pretrained(base, lora_dir)
+    merged = peft_m.merge_and_unload()
+    print(f"Salvando modelo fundido em {out_dir}...", flush=True)
+    merged.save_pretrained(str(out_dir), safe_serialization=True, max_shard_size="5GB")
+    tok.save_pretrained(str(out_dir))
+
+    cfg["merged_dir"] = str(out_dir)
+    ponteiro.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+    models_vol.commit()
+    print(json.dumps({"evt": "merge_ok", "merged_dir": str(out_dir), "s": round(time.time() - t0, 1)}), flush=True)
+    return str(out_dir)
 
 
 @app.cls(
@@ -79,34 +135,33 @@ class ReformaAsk:
     @modal.enter()
     def load(self):
         from vllm import LLM
-        from vllm.lora.request import LoRARequest
 
         t0 = time.time()
         models_vol.reload()
         hf_cache.reload()
 
         ponteiro = Path("/models/current.json")
-        base_id = BASE_MODEL
-        lora_dir = None
+        model_path = BASE_MODEL
         self.version = f"{BASE_MODEL.split('/')[-1]}-base"
-        self.lora_request = None
+        self.merged = False
 
         if ponteiro.exists():
             cfg = json.loads(ponteiro.read_text(encoding="utf-8"))
             base_id = cfg.get("base_model") or BASE_MODEL
-            cand = Path(cfg.get("lora_dir", ""))
-            if cand.exists():
-                lora_dir = str(cand)
+            cand_merged = Path(cfg.get("merged_dir", "")) if cfg.get("merged_dir") else None
+            if cand_merged and cand_merged.exists() and (cand_merged / "config.json").exists():
+                model_path = str(cand_merged)
+                self.merged = True
                 self.version = f"{cfg.get('run', 'reforma-v1')} ({base_id.split('/')[-1]})"
-                self.lora_request = LoRARequest("reforma_lora", 1, lora_dir)
+            else:
+                model_path = base_id
+                self.version = f"{base_id.split('/')[-1]}-base"
 
         self.llm = LLM(
-            model=base_id,
+            model=model_path,
             dtype="bfloat16",
             max_model_len=4096,
             gpu_memory_utilization=0.92,
-            enable_lora=bool(lora_dir),
-            max_lora_rank=32,
             enforce_eager=True,
             trust_remote_code=False,
         )
@@ -118,7 +173,7 @@ class ReformaAsk:
                 {
                     "evt": "model_loaded_vllm",
                     "version": self.version,
-                    "lora": bool(lora_dir),
+                    "merged": self.merged,
                     "s": round(time.time() - t0, 2),
                 }
             ),
@@ -162,7 +217,6 @@ class ReformaAsk:
             outputs = self.llm.generate(
                 [prompt],
                 params,
-                lora_request=self.lora_request,
                 use_tqdm=False,
             )
         out0 = outputs[0].outputs[0]
@@ -208,6 +262,12 @@ class ReformaAsk:
             return {"ok": True, "model": getattr(self, "version", BASE_MODEL)}
 
         return api
+
+
+@app.local_entrypoint()
+def merge_lora():
+    out = merge_lora_job.remote()
+    print(f"MERGED_OK: {out}")
 
 
 @app.local_entrypoint()

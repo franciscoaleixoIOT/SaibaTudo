@@ -12,8 +12,13 @@ from datetime import date
 from pathlib import Path
 
 REPO = "ReceitaFederal/calculadora-rtc-regime-regular"
+REPOS_OFICIAIS_MIT = [
+    ("regime-regular", "ReceitaFederal/calculadora-rtc-regime-regular"),
+    ("simples-nacional", "ReceitaFederal/calculadora-rtc-simples-nacional"),
+    ("gerador-danfse", "ReceitaFederal/calculadora-rtc-gerador-danfse"),
+]
 API_BASE = f"https://api.github.com/repos/{REPO}"
-USER_AGENT = "SaibaTudoReformaTributaria/0.2 (+https://saibatudo.net)"
+USER_AGENT = "SaibaTudoReformaTributaria/0.3 (+https://saibatudo.net)"
 LIST_TTL_SECONDS = 86400
 
 ROMANOS_ORDEM = {
@@ -88,8 +93,34 @@ def montar_banco_rfb(cache_dir: Path, force: bool = False, log=print):
             avisos.append({"arquivo": nome, "erro": str(exc)[:180]})
     if avisos:
         raise RuntimeError(f"Falha ao aplicar {len(avisos)} migração(ões) RFB MIT: {avisos[:3]}")
-    log(f"  [rfb-mit] {executados}/{len(arquivos)} migrações SQL oficiais aplicadas (última: {arquivos[-1][1]})")
-    return con, {"total": len(arquivos), "executados": executados, "ultimaMigracao": arquivos[-1][1], "avisos": avisos}
+    repos_meta = []
+    for slug, repo_slug in REPOS_OFICIAIS_MIT:
+        try:
+            raw = _get_cached(
+                f"https://api.github.com/repos/{repo_slug}",
+                sql_dir / f"_repo_{slug}.json",
+                force=force,
+                max_age_s=LIST_TTL_SECONDS,
+            )
+            info = json.loads(raw)
+            repos_meta.append({
+                "id": slug,
+                "repo": repo_slug,
+                "url": f"https://github.com/{repo_slug}",
+                "licenca": ((info.get("license") or {}).get("spdx_id") or "MIT"),
+                "pushedAt": info.get("pushed_at"),
+                "defaultBranch": info.get("default_branch") or "main",
+            })
+        except Exception:
+            repos_meta.append({"id": slug, "repo": repo_slug, "url": f"https://github.com/{repo_slug}", "licenca": "MIT"})
+    log(f"  [rfb-mit] {executados}/{len(arquivos)} migrações SQL oficiais aplicadas (última: {arquivos[-1][1]}) | repos MIT={len(repos_meta)}")
+    return con, {
+        "total": len(arquivos),
+        "executados": executados,
+        "ultimaMigracao": arquivos[-1][1],
+        "avisos": avisos,
+        "repositoriosMit": repos_meta,
+    }
 
 
 def _rows(con, sql, params=()):
@@ -186,24 +217,33 @@ def extrair_tabelas(con) -> dict:
         g["itens"].sort(key=lambda it: _item_sort_key(it["item"]))
     anexos = sorted(anexos_mapa.values(), key=lambda x: (ROMANOS_ORDEM.get(x["numero"], 999), x["numero"]))
 
-    # 5. NCMs com benefícios/reduções/alíquota zero + NCMs de Imposto Seletivo
+    # 5. NCMs com benefícios/reduções/alíquota zero + Exceções oficiais (EXCECAO_NCM_APLICAVEL) + Imposto Seletivo
     ncm_desc = {r["NCM_CD"]: r["NCM_DESCRICAO"] for r in _rows(con, "SELECT NCM_CD, NCM_DESCRICAO FROM NCM")}
+    excecoes_ncm_por_ncma = {}
+    for r in _rows(con, "SELECT ENCM_NCMA_ID AS ncma_id, ENCM_NCM_CD AS ncm_ex, ENCM_FIM_VIGENCIA AS fim FROM EXCECAO_NCM_APLICAVEL"):
+        if _ativo(r.get("fim")):
+            excecoes_ncm_por_ncma.setdefault(r["ncma_id"], []).append(r["ncm_ex"])
+
     ncm_beneficios = []
-    vistos_ncm = set()
+    vistos_ncm = {}
     for r in _rows(
         con,
-        """SELECT NCMA_NCM_CD AS ncm, NCMA_CLTR_ID AS cl_id, NCMA_ANXO_ID AS anxo_id
+        """SELECT NCMA_ID AS ncma_id, NCMA_NCM_CD AS ncm, NCMA_CLTR_ID AS cl_id, NCMA_ANXO_ID AS anxo_id,
+                  NCMA_INICIO_VIGENCIA AS inicio, NCMA_FIM_VIGENCIA AS fim
            FROM NCM_APLICAVEL
-           WHERE NCMA_FIM_VIGENCIA IS NULL OR NCMA_FIM_VIGENCIA >= '2026-01-01'
            ORDER BY NCMA_NCM_CD""",
     ):
-        chave = (r["ncm"], r["cl_id"])
-        if chave in vistos_ncm or r["cl_id"] not in cl_by_id:
+        if not _ativo(r.get("fim")) or r["cl_id"] not in cl_by_id:
             continue
-        vistos_ncm.add(chave)
+        exs = sorted(set(excecoes_ncm_por_ncma.get(r["ncma_id"], [])))
+        chave = (r["ncm"], r["cl_id"])
+        if chave in vistos_ncm:
+            if exs:
+                vistos_ncm[chave]["excecoes"] = sorted(set(vistos_ncm[chave].get("excecoes", []) + exs))
+            continue
         cl = cl_by_id[r["cl_id"]]
         anx = anexo_por_id.get(r["anxo_id"])
-        ncm_beneficios.append({
+        item_ncm = {
             "ncm": r["ncm"],
             "descricao": ncm_desc.get(r["ncm"]) or (anx["texto"] if anx else ""),
             "cClassTrib": cl["codigo"],
@@ -212,35 +252,61 @@ def extrair_tabelas(con) -> dict:
             "reducao": cl["reducao"],
             "anexo": anx["numero"] if anx else None,
             "anexoDescricao": anx["descricao"] if anx else None,
-        })
+            "inicioVigencia": r.get("inicio"),
+            "fimVigencia": r.get("fim"),
+        }
+        if exs:
+            item_ncm["excecoes"] = exs
+        vistos_ncm[chave] = item_ncm
+        ncm_beneficios.append(item_ncm)
 
-    # Imposto Seletivo (alíquotas ad valorem por NCM)
+    # Imposto Seletivo (alíquotas ad valorem por NCM + EXCECAO_AD_VALOREM_PRODUTO)
+    exc_is_por_aavp = {}
+    for r in _rows(con, "SELECT EAVP_AAVP_ID AS aavp_id, EAVP_NCM_CD AS ncm_ex, EAVP_FIM_VIGENCIA AS fim FROM EXCECAO_AD_VALOREM_PRODUTO"):
+        if _ativo(r.get("fim")):
+            exc_is_por_aavp.setdefault(r["aavp_id"], []).append(r["ncm_ex"])
+
     is_ncms = []
     for r in _rows(
         con,
-        """SELECT p.AAVP_NCM_CD AS ncm, a.AADV_VALOR AS aliquota, a.AADV_CLTR_ID AS cl_id
+        """SELECT p.AAVP_ID AS aavp_id, p.AAVP_NCM_CD AS ncm, p.AAVP_INICIO_VIGENCIA AS inicio, p.AAVP_FIM_VIGENCIA AS fim,
+                  a.AADV_VALOR AS aliquota, a.AADV_CLTR_ID AS cl_id
            FROM ALIQUOTA_AD_VALOREM_PRODUTO p
            JOIN ALIQUOTA_AD_VALOREM a ON a.AADV_ID = p.AAVP_AADV_ID
-           WHERE p.AAVP_FIM_VIGENCIA IS NULL OR p.AAVP_FIM_VIGENCIA >= '2026-01-01'
            ORDER BY p.AAVP_NCM_CD""",
     ):
-        is_ncms.append({
+        if not _ativo(r.get("fim")):
+            continue
+        item_is = {
             "ncm": r["ncm"],
             "descricao": ncm_desc.get(r["ncm"]) or "",
             "aliquota": float(r["aliquota"]) if r["aliquota"] is not None else None,
             "cClassTrib": cl_by_id[r["cl_id"]]["codigo"] if r["cl_id"] in cl_by_id else None,
-        })
+            "inicioVigencia": r.get("inicio"),
+        }
+        exs_is = sorted(set(exc_is_por_aavp.get(r["aavp_id"], [])))
+        if exs_is:
+            item_is["excecoes"] = exs_is
+        is_ncms.append(item_is)
 
-    # 6. NBS & LC 116 (Serviços)
+    # 6. NBS & LC 116 (Serviços) + EXCECAO_NBS_APLICAVEL
     lc116_desc = {r["LSLC_CD"]: r["LSLC_DESCRICAO"] for r in _rows(con, "SELECT LSLC_CD, LSLC_DESCRICAO FROM LISTA_SERVICOS_LC_116")}
+    exc_nbs_por_nbsa = {}
+    for r in _rows(con, "SELECT ENBS_NBSA_ID AS nbsa_id, ENBS_NBS_CD AS nbs_ex, ENBS_FIM_VIGENCIA AS fim FROM EXCECAO_NBS_APLICAVEL"):
+        if _ativo(r.get("fim")):
+            exc_nbs_por_nbsa.setdefault(r["nbsa_id"], []).append(r["nbs_ex"])
     nbs_cl = {}
-    for r in _rows(con, "SELECT NBSA_NBS_CD AS nbs, NBSA_CLTR_ID AS cl_id, NBSA_ANXO_ID AS anxo_id FROM NBS_APLICAVEL WHERE NBSA_FIM_VIGENCIA IS NULL OR NBSA_FIM_VIGENCIA >= '2026-01-01'"):
-        if r["cl_id"] in cl_by_id:
+    for r in _rows(con, "SELECT NBSA_ID AS nbsa_id, NBSA_NBS_CD AS nbs, NBSA_CLTR_ID AS cl_id, NBSA_ANXO_ID AS anxo_id, NBSA_FIM_VIGENCIA AS fim FROM NBS_APLICAVEL"):
+        if _ativo(r.get("fim")) and r["cl_id"] in cl_by_id:
             cl = cl_by_id[r["cl_id"]]
             anx = anexo_por_id.get(r["anxo_id"])
-            nbs_cl.setdefault(r["nbs"], []).append({
+            entry = {
                 "cClassTrib": cl["codigo"], "tratamento": cl["descricao"], "reducao": cl["reducao"], "anexo": anx["numero"] if anx else None
-            })
+            }
+            exs_nbs = sorted(set(exc_nbs_por_nbsa.get(r["nbsa_id"], [])))
+            if exs_nbs:
+                entry["excecoes"] = exs_nbs
+            nbs_cl.setdefault(r["nbs"], []).append(entry)
     nbs_servicos = [
         {
             "nbs": r["NBS_CD"],
@@ -253,10 +319,12 @@ def extrair_tabelas(con) -> dict:
         if _ativo(r.get("NBS_FIM_VIGENCIA"))
     ]
 
-    # 7. Simples Nacional + DF-e + Alíquotas de Referência
+    # 7. Simples Nacional (completo com enquadramento e receitas da base RFB) + DF-e + Alíquotas de Referência
     simples = {
         "atividades": _rows(con, "SELECT ATSN_ORDEM AS ordem, ATSN_ROTULO AS rotulo, ATSN_DESCRICAO AS descricao, ATSN_ANEXO_SEM_FATOR_R AS anexoSemFatorR, ATSN_ANEXO_COM_FATOR_R AS anexoComFatorR FROM ATIVIDADE_SIMPLES_NACIONAL ORDER BY ATSN_ORDEM"),
         "regimes": _rows(con, "SELECT RASN_CD AS codigo, RASN_DESCRICAO AS descricao, RASN_IN_CALCULA_TRIBUTOS AS calculaTributos, RASN_IN_GERA_IBS AS geraIbs FROM REGIME_APURACAO_SIMPLES_NACIONAL ORDER BY RASN_ID"),
+        "enquadramentos": _rows(con, "SELECT ERSN_VOCABULARIO_REGIME AS vocabulario, ERSN_CRT AS crt, ERSN_TPREGIMEIBSCBS AS tpRegimeIbsCbs, ERSN_OPSIMPNAC AS opSimpNac, ERSN_REGAPIBSCBSSN AS regApIbsCbsSn FROM ENQUADRAMENTO_REGIME_SIMPLES_NACIONAL ORDER BY ERSN_ID"),
+        "tiposReceitaBruta": _rows(con, "SELECT TRBS_CD AS codigo, TRBS_DESCRICAO AS descricao, TRBS_IN_COMPOE_RECEITA AS compoeReceita, TRBS_FATOR_RECEITA AS fatorReceita FROM TIPO_RECEITA_BRUTA_SIMPLES_NACIONAL ORDER BY TRBS_ID"),
     }
     dfe = {
         "tipos": [

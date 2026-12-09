@@ -3,7 +3,7 @@
 // (2) nenhuma citação [id] inventada, (3) recusa de qualquer conteúdo de fraude/sonegação fiscal.
 import { avaliarSegurancaFiscal } from '../../web/src/reforma-tributaria/js/seguranca.js';
 
-const RE_PCT = /\b(\d+(?:[.,]\d+)?)\s*%/g;
+const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*%/gi;
 const RE_ANO = /\b(20\d{2})\b/g;
 const RE_CITACAO = /\[([a-z0-9][a-z0-9._-]{2,60})\]/gi;
 const RE_ART = /\b(?:arts?\.?|artigos?)\s*(\d+[a-z-]*)\b/gi;

@@ -76,7 +76,12 @@ test('simulador determinístico: 2026 teste, 2033 pleno, reduções 60%/100%, IS
   // Regressão P0: Simples Nacional (DAS) vs Simples Híbrido + B2B + transição 2026-2033
   const das = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples', aliquotaDasSimplesPct: 6 });
   assert.equal(das.dasIntegradoEstimado, 60);
+  assert.equal(das.totalTributos, 60);
   assert.ok(das.creditoTransferidoComprador > 0);
+  const das26 = simularOperacao({ valor: 1000, ano: 2026, regime: 'simples', reducaoPct: 100 });
+  assert.equal(das26.valorCBS, 0);
+  assert.equal(das26.valorIBS, 0);
+  assert.equal(das26.creditoTransferidoComprador, 0);
   const hib = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples_hibrido', aliquotaDasSimplesPct: 6, percentualInsumosB2B: 40 });
   assert.ok(hib.valorCBS > 0 && hib.creditoInsumosB2B > 0);
   assert.equal(compararTransicao({ valor: 1000 }).length, 8);
@@ -126,6 +131,11 @@ test('regressões NLU, respostas locais e ordenação de Anexos (P0 auditorias)'
   const pSaldos = parsePergunta('Como aproveitar saldos credores de ICMS?');
   assert.equal(pSaldos.intent, 'SALDOS_CREDORES');
   assert.equal(responderLocal('Como aproveitar saldos credores de ICMS?', dados).resolvida, true);
+
+  // Regressão Codex: consulta NCM 8 dígitos (02071100) casa com posição-pai 0207 (Cesta Básica)
+  const rNcm8 = responderLocal('Consultar NCM 02071100', dados);
+  assert.equal(rNcm8.intent, 'CONSULTA_NCM');
+  assert.doesNotMatch(rNcm8.titulo, /Tributação Regular/);
 
   // Ordenação romana I..XV e numérica dos itens
   assert.deepEqual(
