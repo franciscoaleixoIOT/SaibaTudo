@@ -1,0 +1,26 @@
+[
+    {
+        "target":  {
+                       "sha256_cert_fingerprints":  [
+                                                        "3D:7C:B9:DF:EB:E7:0A:E9:EE:08:6B:23:33:99:EC:81:2A:C3:70:4F:35:99:F8:4C:EC:41:D9:F2:73:0A:28:E6"
+                                                    ],
+                       "namespace":  "android_app",
+                       "package_name":  "net.saibatudo.reformatributaria"
+                   },
+        "relation":  [
+                         "delegate_permission/common.handle_all_urls"
+                     ]
+    },
+    {
+        "target":  {
+                       "sha256_cert_fingerprints":  [
+                                                        "22:AA:48:8C:EB:EF:3C:4A:DE:BF:08:F9:F8:56:B3:68:AF:33:E7:65:3A:E5:0B:86:9D:01:04:40:57:78:CA:9E"
+                                                    ],
+                       "namespace":  "android_app",
+                       "package_name":  "net.saibatudo.llms"
+                   },
+        "relation":  [
+                         "delegate_permission/common.handle_all_urls"
+                     ]
+    }
+]

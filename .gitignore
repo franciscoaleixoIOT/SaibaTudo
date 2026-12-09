@@ -7,6 +7,15 @@ node_modules/
 .DS_Store
 Thumbs.db
 /secrets/
+**/secrets/
+**/keystore.properties
+**/local.properties
+**/*.p12
+**/*.jks
+**/*.keystore
+**/android/.gradle/
+**/android/build/
+**/android/app/build/
 /.saibatudo-local/
 /.agents/
 /.claude/
