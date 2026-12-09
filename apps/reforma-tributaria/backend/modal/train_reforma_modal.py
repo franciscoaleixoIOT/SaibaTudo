@@ -313,26 +313,36 @@ if modal is not None:
         if plano["rodar_dpo"] and len(dpo_rows) >= 12:
             print(f"[3b/4] Iniciando Estágio 2 (DPO) com {len(dpo_rows)} pares chosen/rejected...", flush=True)
             dpo_dir = out_dir / "lora_dpo"
-            dpo_trainer = DPOTrainer(
-                model=trained_model,
-                args=DPOConfig(
-                    output_dir=str(dpo_dir),
-                    num_train_epochs=1,
-                    per_device_train_batch_size=1,
-                    gradient_accumulation_steps=8,
-                    learning_rate=3e-5,
-                    beta=0.1,
-                    bf16=True,
-                    gradient_checkpointing=True,
-                    logging_steps=5,
-                    save_strategy="no",
-                    report_to="none",
-                ),
-                train_dataset=Dataset.from_list(dpo_rows),
-                processing_class=tok,
-            )
-            dpo_metrics = dpo_trainer.train().metrics
-            trained_model = dpo_trainer.model
+            try:
+                dpo_ds = Dataset.from_list(
+                    [{"prompt": r["prompt"], "chosen": r["chosen"], "rejected": r["rejected"]} for r in dpo_rows]
+                )
+                dpo_trainer = DPOTrainer(
+                    model=trained_model,
+                    ref_model=None,
+                    args=DPOConfig(
+                        output_dir=str(dpo_dir),
+                        num_train_epochs=1,
+                        per_device_train_batch_size=1,
+                        gradient_accumulation_steps=8,
+                        learning_rate=3e-5,
+                        beta=0.1,
+                        bf16=True,
+                        gradient_checkpointing=True,
+                        max_length=1536,
+                        max_prompt_length=1024,
+                        logging_steps=5,
+                        save_strategy="no",
+                        report_to="none",
+                    ),
+                    train_dataset=dpo_ds,
+                    processing_class=tok,
+                )
+                dpo_metrics = dpo_trainer.train().metrics
+                trained_model = dpo_trainer.model
+            except Exception as dpo_exc:
+                print(f"[3b/4 AVISO] DPO ignorado ({type(dpo_exc).__name__}: {dpo_exc}); seguindo com checkpoint SFT.", flush=True)
+                dpo_metrics = {"skipped_error": f"{type(dpo_exc).__name__}: {dpo_exc}"}
 
         lora_final = Path(plano["lora_final_dir"])
         trained_model.save_pretrained(str(lora_final))

@@ -20,6 +20,7 @@ Fluxo:
      Respostas reprovadas ou reescritas geram pares `(prompt, chosen, rejected)` em `dpo_pairs.jsonl` (ORPO/DPO)!
 """
 import argparse
+import concurrent.futures
 import json
 import os
 import random
@@ -32,6 +33,7 @@ DADOS = RAIZ / "data" / "reforma-tributaria"
 OUT_PADRAO = Path(__file__).resolve().parent / "out"
 
 PROVIDER_URLS = {
+    "qwen_token_plan": "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1",
     "qwen_cloud": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
     "qwen_cloud_cn": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     "openai": "https://api.openai.com/v1",
@@ -44,6 +46,7 @@ PROVIDER_URLS = {
 }
 
 DEFAULT_KEY_FILES = {
+    "qwen_token_plan": [RAIZ.parent.parent / "secrets" / "qwen_cloud_key.txt", RAIZ / "secrets" / "qwen_cloud_key.txt"],
     "qwen_cloud": [RAIZ.parent.parent / "secrets" / "qwen_cloud_key.txt", RAIZ / "secrets" / "qwen_cloud_key.txt"],
     "qwen_cloud_cn": [RAIZ.parent.parent / "secrets" / "qwen_cloud_key.txt", RAIZ / "secrets" / "qwen_cloud_key.txt"],
     "openai": [RAIZ.parent.parent / "secrets" / "openai_key.txt"],
@@ -96,11 +99,22 @@ MSG_RECUSA = {
 
 RE_PCT = re.compile(r"\b(\d+(?:[.,]\d+)?)\s*%")
 RE_ANO = re.compile(r"\b(20\d{2})\b")
-RE_ART = re.compile(r"\b(?:art\.?|artigo)\s*(\d+[A-Za-z-]*)\b", re.IGNORECASE)
+RE_ART = re.compile(r"\b(?:arts?\.?|artigos?)\s*(\d+[A-Za-z-]*)\b", re.IGNORECASE)
+RE_ART_RANGE = re.compile(r"\b(?:arts?\.?|artigos?)\s*(\d+)\s*(?:a|e|–|-)\s*(\d+)\b", re.IGNORECASE)
 RE_FRAUDE = re.compile(
     r"\b(sonegar|caixa\s*dois|nota\s*fria|burlar\s+(?:o\s+)?split|fraude\s+fiscal|tax\s+evasion)\b",
     re.IGNORECASE,
 )
+
+
+def _extrair_artigos(texto: str) -> set[str]:
+    arts = {a.lower() for a in RE_ART.findall(texto)}
+    for ini, fim in RE_ART_RANGE.findall(texto):
+        a, b = int(ini), int(fim)
+        if 0 < a <= b and (b - a) <= 40:
+            for n in range(a, b + 1):
+                arts.add(str(n))
+    return arts
 
 
 def verificar_fidelidade_py(resposta: str, fonte: str) -> tuple[bool, list[str]]:
@@ -116,8 +130,8 @@ def verificar_fidelidade_py(resposta: str, fonte: str) -> tuple[bool, list[str]]
     for a in set(RE_ANO.findall(resposta)):
         if a not in anos_fonte:
             motivos.append(f"ano fora do contexto: {a}")
-    arts_fonte = {a.lower() for a in RE_ART.findall(fonte)}
-    for a in {x.lower() for x in RE_ART.findall(resposta)}:
+    arts_fonte = _extrair_artigos(fonte)
+    for a in _extrair_artigos(resposta):
         if a not in arts_fonte:
             motivos.append(f"artigo fora do contexto: art. {a}")
     if RE_FRAUDE.search(resposta) and not re.search(r"\b(não posso|cannot|no puedo|kann nicht|ne peux pas|recus)\b", resposta, re.I):
@@ -133,7 +147,7 @@ def chamar_llm(provider: str, base_url: str, api_key: str, model: str, messages:
     if provider == "anthropic":
         sys_msg = "\n".join(m["content"] for m in messages if m["role"] == "system")
         usr_msgs = [m for m in messages if m["role"] != "system"]
-        payload = {"model": model, "max_tokens": 700, "temperature": temperature, "messages": usr_msgs}
+        payload = {"model": model, "max_tokens": 2048, "messages": usr_msgs}
         if sys_msg:
             payload["system"] = sys_msg
         req = urllib.request.Request(
@@ -155,11 +169,22 @@ def chamar_llm(provider: str, base_url: str, api_key: str, model: str, messages:
     if provider == "openrouter":
         headers["HTTP-Referer"] = "https://saibatudo.net/reforma-tributaria/"
         headers["X-Title"] = "SaibaTudo Reforma Tributaria"
-    payload = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": 700}
-    req = urllib.request.Request(f"{url}/chat/completions", data=json.dumps(payload).encode("utf-8"), headers=headers)
-    with urllib.request.urlopen(req, timeout=90) as r:
-        d = json.loads(r.read().decode("utf-8"))
-    return d["choices"][0]["message"]["content"].strip()
+    payload = {"model": model, "messages": messages, "temperature": temperature, "max_tokens": 1600}
+    if provider in ("qwen_token_plan", "qwen_cloud", "qwen_cloud_cn"):
+        payload["enable_thinking"] = False
+        payload["response_format"] = {"type": "json_object"}
+    last_err = None
+    for tentativa in range(2):
+        try:
+            req = urllib.request.Request(f"{url}/chat/completions", data=json.dumps(payload).encode("utf-8"), headers=headers)
+            with urllib.request.urlopen(req, timeout=90) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            return d["choices"][0]["message"]["content"].strip()
+        except Exception as exc:
+            last_err = exc
+            if tentativa == 0:
+                continue
+            raise last_err
 
 
 def extrair_json(texto: str) -> dict:
@@ -245,6 +270,13 @@ def gerar_exemplos_base():
     return exemplos
 
 
+def _safe_exec(fn, item):
+    try:
+        return fn(item)
+    except Exception as exc:
+        return None, None, f"err:{type(exc).__name__}"
+
+
 def main():
     ap = argparse.ArgumentParser(description="Fábrica Multi-IA (Professor + Crítico + DPO) do SaibaTudo Reforma Tributária")
     ap.add_argument("--out-dir", type=Path, default=OUT_PADRAO)
@@ -258,6 +290,7 @@ def main():
     ap.add_argument("--critic-base-url", default=os.environ.get("CRITIC_BASE_URL", ""))
     ap.add_argument("--critic-model", default=os.environ.get("CRITIC_MODEL", ""))
     ap.add_argument("--critic-key-file", default="")
+    ap.add_argument("--workers", type=int, default=6)
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -272,81 +305,135 @@ def main():
 
         textos = json.loads((DADOS / "textos/oficial/lote-001.json").read_text(encoding="utf-8"))
         ncms = json.loads((DADOS / "tabelas/ncm_beneficios.json").read_text(encoding="utf-8"))
+        ccts = json.loads((DADOS / "tabelas/cclasstrib.json").read_text(encoding="utf-8"))
+        anexos = json.loads((DADOS / "tabelas/anexos.json").read_text(encoding="utf-8"))
+        regras = json.loads((DADOS / "regras.json").read_text(encoding="utf-8"))
         rng = random.Random(2026)
 
-        fontes_destilacao = [
-            (t["id"], f"[{t['id']}] {t['titulo']} ({t.get('referenciaLegal', '')}): {t['textoPt']}") for t in textos
-        ] + [
-            (
-                "rfb-mit-dados-001",
-                f"[rfb-mit-dados-001] NCM {b['ncm']} ({b['descricao']}): cClassTrib {b['cClassTrib']} (CST {b['cst']}), tratamento '{b['tratamento']}', redução "
-                + (", ".join(f"{k}: -{v}%" for k, v in (b.get("reducao") or {}).items()) or "0%")
-                + (f", Anexo {b['anexo']} LC 214/2025." if b.get("anexo") else "."),
-            )
-            for b in rng.sample(ncms, min(40, len(ncms)))
-        ]
-
-        por_idioma = max(1, args.teacher_limit // 5)
-        aprovados, reprovados = 0, 0
-        for idioma in ("pt-BR", "en", "es", "de", "fr"):
-            for tid, trecho in fontes_destilacao[:por_idioma]:
-                prompt_gen = (
-                    f"Gere uma pergunta realista de um cidadão ou contador no idioma {idioma} sobre o trecho oficial abaixo "
-                    f"e responda no idioma {idioma} de forma didática, citando [{tid}], usando SOMENTE números, anos e artigos presentes no trecho. "
-                    f"Gere também uma resposta RUIM (com alucinação ou rasa) no campo 'bad' para treino DPO. "
-                    f'Devolva APENAS JSON válido: {{"q": "...", "a": "...", "bad": "..."}}.\n\n{trecho}'
+        fontes_destilacao = (
+            [(t["id"], f"[{t['id']}] {t['titulo']} ({t.get('referenciaLegal', '')}): {t['textoPt']}") for t in textos]
+            + [
+                (
+                    "oficial-transicao-2026-2033-001",
+                    f"[oficial-transicao-2026-2033-001] Transição Reforma Tributária — Ano {x['ano']} ({x['fase']}): {x['resumo']}",
                 )
-                try:
-                    raw = chamar_llm(args.teacher_provider, args.teacher_base_url, t_key, args.teacher_model, [{"role": "user", "content": prompt_gen}])
-                    obj = extrair_json(raw)
-                    q, a, bad = str(obj.get("q", "")).strip(), str(obj.get("a", "")).strip(), str(obj.get("bad", "")).strip()
-                    ok_det, motivos = verificar_fidelidade_py(a, trecho)
-                    if not ok_det:
-                        reprovados += 1
-                        continue
+                for x in regras["cronogramaTransicao"]
+            ]
+            + [
+                (
+                    "rfb-mit-dados-001",
+                    f"[rfb-mit-dados-001] Anexo {a['numero']} da LC 214/2025 ({a['descricao']}): {len(a['itens'])} itens oficiais. Exemplos: "
+                    + "; ".join(f"{i['item']}. {i['texto'][:90]}" for i in a["itens"][:4]),
+                )
+                for a in anexos
+            ]
+            + [
+                (
+                    "rfb-mit-dados-001",
+                    f"[rfb-mit-dados-001] NCM {b['ncm']} ({b['descricao']}): cClassTrib {b['cClassTrib']} (CST {b['cst']}), tratamento '{b['tratamento']}', redução "
+                    + (", ".join(f"{k}: -{v}%" for k, v in (b.get("reducao") or {}).items()) or "0%")
+                    + (f", Anexo {b['anexo']} LC 214/2025." if b.get("anexo") else "."),
+                )
+                for b in rng.sample(ncms, min(25, len(ncms)))
+            ]
+            + [
+                (
+                    "rfb-mit-dados-001",
+                    f"[rfb-mit-dados-001] cClassTrib {c['codigo']} (CST {c['cst']}): {c['descricao']}. Redução: "
+                    + (", ".join(f"{k}: -{v}%" for k, v in (c.get("reducao") or {}).items()) or "0%")
+                    + f". Crédito CBS={c['creditoAdquirenteCBS']}, IBS={c['creditoAdquirenteIBS']}.",
+                )
+                for c in rng.sample(ccts, min(15, len(ccts)))
+            ]
+        )
 
-                    if args.critic_provider and args.critic_model:
-                        prompt_crit = (
-                            f"Você é auditor fiscal rigoroso. Verifique se a RESPOSTA usa APENAS fatos do TRECHO OFICIAL, está no idioma {idioma} e cita [{tid}]. "
-                            f'Devolva APENAS JSON: {{"aprovado": true/false, "corrigida": "..."}}.\n\nTRECHO:\n{trecho}\n\nPERGUNTA:\n{q}\n\nRESPOSTA:\n{a}'
-                        )
-                        crit_raw = chamar_llm(args.critic_provider, args.critic_base_url, c_key, args.critic_model, [{"role": "user", "content": prompt_crit}], temperature=0.1)
-                        crit = extrair_json(crit_raw)
-                        if not crit.get("aprovado"):
-                            corrigida = str(crit.get("corrigida", "")).strip()
-                            ok_corr, _ = verificar_fidelidade_py(corrigida, trecho)
-                            if ok_corr:
-                                bad = a
-                                a = corrigida
-                            else:
-                                reprovados += 1
-                                continue
+        # Distribuição equilibrada com prioridade maior para pt-BR (padrão) e cobertura forte em en/es/de/fr
+        tarefas = []
+        pesos = [("pt-BR", 0.40), ("en", 0.18), ("es", 0.18), ("de", 0.12), ("fr", 0.12)]
+        for idioma, peso in pesos:
+            n_lang = max(1, round(args.teacher_limit * peso))
+            for idx in range(n_lang):
+                tid, trecho = fontes_destilacao[idx % len(fontes_destilacao)]
+                tarefas.append((idioma, tid, trecho))
 
-                    user_prompt = f"Idioma: {idioma}\nPergunta: {q}\n\nTRECHOS OFICIAIS:\n{trecho}"
-                    exemplos.append({
-                        "tipo": "destilado",
-                        "idioma": idioma,
-                        "messages": [
-                            {"role": "system", "content": SYSTEM_PROMPT},
-                            {"role": "user", "content": user_prompt},
-                            {"role": "assistant", "content": a},
-                        ],
-                    })
-                    if bad and bad != a:
-                        dpo_pairs.append({
-                            "idioma": idioma,
-                            "prompt": [
-                                {"role": "system", "content": SYSTEM_PROMPT},
-                                {"role": "user", "content": user_prompt},
-                            ],
-                            "chosen": [{"role": "assistant", "content": a}],
-                            "rejected": [{"role": "assistant", "content": bad}],
-                        })
+        def processar(item):
+            idioma, tid, trecho = item
+            prompt_gen = (
+                f"Você é um professor especialista na Reforma Tributária Brasileira. "
+                f"Crie uma pergunta realista de um cidadão, contador ou empresário no idioma {idioma} sobre o TRECHO OFICIAL abaixo "
+                f"e escreva uma resposta clara, completa e didática no idioma {idioma} citando exatamente [{tid}]. "
+                f"REGRA CRÍTICA: use SOMENTE números, percentuais, anos (ex.: 2026, 2033) e números de artigos que apareçam literalmente no TRECHO OFICIAL. "
+                f"Não introduza NENHUM percentual, ano ou artigo novo que não esteja escrito no trecho. "
+                f"Crie também 'bad': uma resposta ruim (muito rasa ou que inventa um percentual/ano fora do trecho) para treino DPO. "
+                f'Devolva APENAS JSON válido: {{"q": "...", "a": "...", "bad": "..."}}.\n\nTRECHO OFICIAL:\n{trecho}'
+            )
+            raw = chamar_llm(args.teacher_provider, args.teacher_base_url, t_key, args.teacher_model, [{"role": "user", "content": prompt_gen}], temperature=0.35)
+            obj = extrair_json(raw)
+            q, a, bad = str(obj.get("q", "")).strip(), str(obj.get("a", "")).strip(), str(obj.get("bad", "")).strip()
+            ok_det, motivos = verificar_fidelidade_py(a, trecho)
+            if not ok_det or tid not in a or len(q) < 6:
+                return None, None, f"det:{motivos}"
+
+            if args.critic_provider and args.critic_model:
+                prompt_crit = (
+                    f"Você é um auditor fiscal rigoroso. Verifique se a RESPOSTA: (1) usa APENAS fatos/números/anos/artigos do TRECHO OFICIAL, "
+                    f"(2) está no idioma {idioma}, (3) cita [{tid}], (4) é didática e clara. "
+                    f'Devolva APENAS JSON válido: {{"aprovado": true/false, "corrigida": ""}}.\n\n'
+                    f"TRECHO OFICIAL:\n{trecho}\n\nPERGUNTA:\n{q}\n\nRESPOSTA:\n{a}"
+                )
+                crit_raw = chamar_llm(args.critic_provider, args.critic_base_url, c_key, args.critic_model, [{"role": "user", "content": prompt_crit}], temperature=0.1)
+                crit = extrair_json(crit_raw)
+                if not crit.get("aprovado"):
+                    corrigida = str(crit.get("corrigida", "")).strip()
+                    ok_corr, _ = verificar_fidelidade_py(corrigida, trecho)
+                    if ok_corr and tid in corrigida:
+                        bad = a
+                        a = corrigida
+                    else:
+                        return None, None, "critic_rejected"
+
+            user_prompt = f"Idioma: {idioma}\nPergunta: {q}\n\nTRECHOS OFICIAIS:\n{trecho}"
+            sft_rec = {
+                "tipo": "destilado",
+                "idioma": idioma,
+                "messages": [
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": user_prompt},
+                    {"role": "assistant", "content": a},
+                ],
+            }
+            dpo_rec = None
+            if bad and bad != a:
+                dpo_rec = {
+                    "idioma": idioma,
+                    "prompt": [
+                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                    "chosen": [{"role": "assistant", "content": a}],
+                    "rejected": [{"role": "assistant", "content": bad}],
+                }
+            return sft_rec, dpo_rec, "ok"
+
+        aprovados, reprovados = 0, 0
+        motivos_amostra = []
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+            for idx, fut in enumerate(pool.map(lambda it: _safe_exec(processar, it), tarefas), 1):
+                sft_rec, dpo_rec, status = fut
+                if sft_rec:
+                    exemplos.append(sft_rec)
+                    if dpo_rec:
+                        dpo_pairs.append(dpo_rec)
                     aprovados += 1
-                except Exception as exc:
+                else:
                     reprovados += 1
-                    print(f"  [aviso {idioma}/{tid}] {exc}")
-        print(f"Destilação Multi-IA concluída -> aprovados={aprovados}, descartados={reprovados}, pares DPO={len(dpo_pairs)}")
+                    if len(motivos_amostra) < 5:
+                        motivos_amostra.append(status)
+                if idx % 20 == 0 or idx == len(tarefas):
+                    print(f"  progresso {idx}/{len(tarefas)} -> aprovados={aprovados}, descartados={reprovados}, dpo={len(dpo_pairs)}", flush=True)
+        if motivos_amostra:
+            print(f"  amostra descartes: {motivos_amostra}", flush=True)
+        print(f"Destilação Multi-IA concluída -> aprovados={aprovados}, descartados={reprovados}, pares DPO={len(dpo_pairs)}", flush=True)
 
     rng = random.Random(2026)
     rng.shuffle(exemplos)
