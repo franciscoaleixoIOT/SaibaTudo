@@ -1,4 +1,5 @@
 // POST /reforma-tributaria/api/ask — explicação por IA ancorada em trechos oficiais + verificador de fidelidade.
+// Suporta HF Space ZeroGPU (primário quando configurado) e Modal Serverless Qwen3-30B-A3B (fallback ou primário).
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
 import { verificarFidelidade } from './_lib/fidelidade.js';
 
@@ -31,6 +32,21 @@ export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma
   return lerSseGradio(await r2.text());
 }
 
+export async function chamarModal({ modalUrl, modalKey, modalSecret, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch }) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (modalKey && modalSecret) {
+    headers['Modal-Key'] = modalKey;
+    headers['Modal-Secret'] = modalSecret;
+  }
+  const r = await fetchFn(modalUrl, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ q, context, trechos, idioma }),
+  });
+  if (!r.ok) throw new Error(`modal_post_${r.status}`);
+  return r.json();
+}
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -50,31 +66,54 @@ export default async function handler(req, res) {
 
   const spaceUrl = process.env.HF_ASK_SPACE_URL || '';
   const token = process.env.HF_TOKEN || '';
-  if (process.env.ASK_ENABLED !== '1' || !spaceUrl || !token) {
+  const modalUrl = process.env.MODAL_ASK_URL || '';
+  const modalKey = process.env.MODAL_ASK_KEY || '';
+  const modalSecret = process.env.MODAL_ASK_SECRET || '';
+
+  const temSpace = Boolean(spaceUrl && token);
+  const temModal = Boolean(modalUrl);
+  if (process.env.ASK_ENABLED !== '1' || (!temSpace && !temModal)) {
     res.status(503).json({ ok: false, error: 'disabled' });
     return;
   }
 
-  try {
-    const out = await chamarSpace({ spaceUrl, token, q, context, trechos, idioma });
-    if (!out || out.ok !== true || typeof out.answer !== 'string') {
-      res.status(502).json({ ok: false, error: 'provider_error' });
-      return;
+  let out = null;
+  let provedor = '';
+  if (temSpace) {
+    try {
+      out = await chamarSpace({ spaceUrl, token, q, context, trechos, idioma });
+      provedor = 'hf_space';
+    } catch {
+      out = null;
     }
-    const ver = verificarFidelidade({ pergunta: q, contexto: context, trechos, resposta: out.answer });
-    if (!ver.ok) {
-      res.status(422).json({ ok: false, error: 'rejected', motivo: ver.motivo });
-      return;
-    }
-    res.status(200).json({
-      ok: true,
-      answer: out.answer.trim(),
-      model: out.model || process.env.ASK_MODEL_VERSION || 'SaibaTudo Reforma Tributária IA',
-      fontes: ver.fontes,
-    });
-  } catch {
-    res.status(502).json({ ok: false, error: 'upstream_failed' });
   }
+  if ((!out || out.ok !== true) && temModal) {
+    try {
+      out = await chamarModal({ modalUrl, modalKey, modalSecret, q, context, trechos, idioma });
+      provedor = 'modal';
+    } catch {
+      out = null;
+    }
+  }
+
+  if (!out || out.ok !== true || typeof out.answer !== 'string') {
+    res.status(502).json({ ok: false, error: 'upstream_failed' });
+    return;
+  }
+
+  const ver = verificarFidelidade({ pergunta: q, contexto: context, trechos, resposta: out.answer });
+  if (!ver.ok) {
+    res.status(422).json({ ok: false, error: 'rejected', motivo: ver.motivo });
+    return;
+  }
+
+  res.status(200).json({
+    ok: true,
+    answer: out.answer.trim(),
+    model: out.model || process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
+    provider: provedor,
+    fontes: ver.fontes,
+  });
 }
 
 export const config = { maxDuration: 50 };

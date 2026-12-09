@@ -27,13 +27,17 @@ export default async function handler(req, res) {
     res.status(405).json({ ok: false, error: 'method_not_allowed' });
     return;
   }
-  const askOn = process.env.ASK_ENABLED === '1' && Boolean(process.env.HF_ASK_SPACE_URL && process.env.HF_TOKEN);
+  const temSpace = Boolean(process.env.HF_ASK_SPACE_URL && process.env.HF_TOKEN);
+  const temModal = Boolean(process.env.MODAL_ASK_URL);
+  const askOn = process.env.ASK_ENABLED === '1' && (temSpace || temModal);
+  const provider = !askOn ? 'none' : temSpace && temModal ? 'hf_space+modal' : temSpace ? 'hf_space' : 'modal';
   res.status(200).json({
     ok: true,
     app: 'reforma-tributaria',
     version: (process.env.VERCEL_GIT_COMMIT_SHA || 'dev').slice(0, 7),
-    model: process.env.ASK_MODEL_VERSION || 'reforma-tributaria-v1',
+    model: process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
     ask: askOn ? 'on' : 'off',
+    provider,
     data: await lerResumoDados(),
     time: new Date().toISOString(),
   });

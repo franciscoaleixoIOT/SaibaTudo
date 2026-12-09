@@ -4,6 +4,16 @@ Este pipeline permite usar **qualquer combinação de modelos que você já tenh
 
 ## 1. Gerar Dataset Multi-IA (Professor + Crítico + Pares DPO)
 
+### Exemplo 0 — Qwen Cloud (DashScope / Model Studio — leitura automática de `secrets/qwen_cloud_key.txt`)
+Salve apenas o token (uma linha) em `C:\Users\franc\AndroidStudioProjects\SaibaTudo\secrets\qwen_cloud_key.txt` (pasta já ignorada no `.gitignore`):
+```powershell
+python gerar_dataset.py --modo professor `
+  --teacher-provider qwen_cloud --teacher-model qwen3-max `
+  --critic-provider qwen_cloud --critic-model qwen-plus `
+  --teacher-limit 250
+```
+*(Se sua conta DashScope for da região China/Beijing, troque `qwen_cloud` por `qwen_cloud_cn`.)*
+
 ### Exemplo A — Gemini como Professor + Claude como Crítico
 ```powershell
 $env:TEACHER_API_KEY = "<sua-chave-gemini>"

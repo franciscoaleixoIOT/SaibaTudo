@@ -32,6 +32,8 @@ DADOS = RAIZ / "data" / "reforma-tributaria"
 OUT_PADRAO = Path(__file__).resolve().parent / "out"
 
 PROVIDER_URLS = {
+    "qwen_cloud": "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    "qwen_cloud_cn": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     "openai": "https://api.openai.com/v1",
     "openrouter": "https://openrouter.ai/api/v1",
     "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -40,6 +42,30 @@ PROVIDER_URLS = {
     "ollama": "http://localhost:11434/v1",
     "anthropic": "https://api.anthropic.com/v1",
 }
+
+DEFAULT_KEY_FILES = {
+    "qwen_cloud": [RAIZ.parent.parent / "secrets" / "qwen_cloud_key.txt", RAIZ / "secrets" / "qwen_cloud_key.txt"],
+    "qwen_cloud_cn": [RAIZ.parent.parent / "secrets" / "qwen_cloud_key.txt", RAIZ / "secrets" / "qwen_cloud_key.txt"],
+    "openai": [RAIZ.parent.parent / "secrets" / "openai_key.txt"],
+    "gemini": [RAIZ.parent.parent / "secrets" / "gemini_key.txt"],
+    "anthropic": [RAIZ.parent.parent / "secrets" / "anthropic_key.txt"],
+    "openrouter": [RAIZ.parent.parent / "secrets" / "openrouter_key.txt"],
+    "deepseek": [RAIZ.parent.parent / "secrets" / "deepseek_key.txt"],
+}
+
+
+def ler_chave_provedor(provider: str, env_var: str, explicit_file: str = "") -> str:
+    val = os.environ.get(env_var, "").strip()
+    if val:
+        return val
+    cands = [Path(explicit_file)] if explicit_file else []
+    cands.extend(DEFAULT_KEY_FILES.get(provider, []))
+    for p in cands:
+        if p and p.is_file():
+            txt = p.read_text(encoding="utf-8").strip()
+            if txt:
+                return txt
+    return ""
 
 SYSTEM_PROMPT = (
     "Você é o assistente oficial de explicação do SaibaTudo Reforma Tributária. "
@@ -223,13 +249,15 @@ def main():
     ap = argparse.ArgumentParser(description="Fábrica Multi-IA (Professor + Crítico + DPO) do SaibaTudo Reforma Tributária")
     ap.add_argument("--out-dir", type=Path, default=OUT_PADRAO)
     ap.add_argument("--modo", choices=["local", "professor"], default="local")
-    ap.add_argument("--teacher-provider", choices=list(PROVIDER_URLS) + ["custom"], default=os.environ.get("TEACHER_PROVIDER", "openrouter"))
+    ap.add_argument("--teacher-provider", choices=list(PROVIDER_URLS) + ["custom"], default=os.environ.get("TEACHER_PROVIDER", "qwen_cloud"))
     ap.add_argument("--teacher-base-url", default=os.environ.get("TEACHER_BASE_URL", ""))
     ap.add_argument("--teacher-model", default=os.environ.get("TEACHER_MODEL", ""))
+    ap.add_argument("--teacher-key-file", default="")
     ap.add_argument("--teacher-limit", type=int, default=150)
     ap.add_argument("--critic-provider", choices=[""] + list(PROVIDER_URLS) + ["custom"], default=os.environ.get("CRITIC_PROVIDER", ""))
     ap.add_argument("--critic-base-url", default=os.environ.get("CRITIC_BASE_URL", ""))
     ap.add_argument("--critic-model", default=os.environ.get("CRITIC_MODEL", ""))
+    ap.add_argument("--critic-key-file", default="")
     args = ap.parse_args()
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -237,10 +265,10 @@ def main():
     dpo_pairs = []
 
     if args.modo == "professor":
-        t_key = os.environ.get("TEACHER_API_KEY", "").strip()
-        c_key = os.environ.get("CRITIC_API_KEY", t_key).strip()
+        t_key = ler_chave_provedor(args.teacher_provider, "TEACHER_API_KEY", args.teacher_key_file)
+        c_key = ler_chave_provedor(args.critic_provider or args.teacher_provider, "CRITIC_API_KEY", args.critic_key_file) or t_key
         if not args.teacher_model or (args.teacher_provider != "ollama" and not t_key):
-            raise SystemExit("Defina --teacher-model e TEACHER_API_KEY (exceto ollama local).")
+            raise SystemExit("Defina --teacher-model e salve a chave em secrets/qwen_cloud_key.txt (ou TEACHER_API_KEY).")
 
         textos = json.loads((DADOS / "textos/oficial/lote-001.json").read_text(encoding="utf-8"))
         ncms = json.loads((DADOS / "tabelas/ncm_beneficios.json").read_text(encoding="utf-8"))

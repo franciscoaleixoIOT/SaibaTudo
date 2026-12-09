@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verificarFidelidade } from '../_lib/fidelidade.js';
 import healthHandler from '../health.js';
-import askHandler from '../ask.js';
+import askHandler, { chamarModal } from '../ask.js';
 
 function fakeRes() {
   return {
@@ -59,4 +59,26 @@ test('health e ask handlers: health 200 com resumo do pacote e ask bloqueia frau
   const resOff = fakeRes();
   await askHandler({ method: 'POST', body: { q: 'Como funciona o Cashback do IBS?', v: 1 } }, resOff);
   assert.equal(resOff.statusCode, 503);
+});
+
+test('chamarModal envia headers Modal-Key/Modal-Secret e retorna resposta estruturada', async () => {
+  let capturado = null;
+  const fakeFetch = async (url, init) => {
+    capturado = { url, headers: init.headers, body: JSON.parse(init.body) };
+    return { ok: true, json: async () => ({ ok: true, answer: 'Em 2026 vigora 0,9% de CBS [t1].', model: 'Qwen3-30B-A3B' }) };
+  };
+  const r = await chamarModal({
+    modalUrl: 'https://example.modal.run/ask',
+    modalKey: 'mk_test',
+    modalSecret: 'ms_test',
+    q: 'O que muda em 2026?',
+    context: '2026 0,9% CBS',
+    trechos: [{ id: 't1', texto: 'Em 2026 vigora 0,9% de CBS.' }],
+    idioma: 'pt-BR',
+    fetchFn: fakeFetch,
+  });
+  assert.equal(r.ok, true);
+  assert.equal(capturado.headers['Modal-Key'], 'mk_test');
+  assert.equal(capturado.headers['Modal-Secret'], 'ms_test');
+  assert.equal(capturado.body.idioma, 'pt-BR');
 });
