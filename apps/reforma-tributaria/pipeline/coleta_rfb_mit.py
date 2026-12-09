@@ -6,23 +6,54 @@ NBS/LC 116, Simples Nacional, DF-e, Fundamentação Legal e Alíquotas de Refer�
 import json
 import re
 import sqlite3
+import time
 import urllib.request
+from datetime import date
 from pathlib import Path
 
 REPO = "ReceitaFederal/calculadora-rtc-regime-regular"
 API_BASE = f"https://api.github.com/repos/{REPO}"
-USER_AGENT = "SaibaTudoReformaTributaria/0.1 (+https://saibatudo.net)"
+USER_AGENT = "SaibaTudoReformaTributaria/0.2 (+https://saibatudo.net)"
+LIST_TTL_SECONDS = 86400
+
+ROMANOS_ORDEM = {
+    "I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8,
+    "IX": 9, "X": 10, "XI": 11, "XII": 12, "XIII": 13, "XIV": 14, "XV": 15,
+}
+NOMES_ANEXO_LC214 = {
+    "I": "Cesta Básica Nacional de Alimentos (Alíquota Zero)",
+    "II": "Serviços de Educação (Redução de 60%)",
+    "III": "Serviços de Saúde (Redução de 60%)",
+    "IV": "Dispositivos Médicos (Redução de 60%)",
+    "V": "Dispositivos de Acessibilidade para PCD (Redução de 60%)",
+    "VI": "Composições para Nutrição Enteral e Parenteral (Redução de 60%)",
+    "VII": "Alimentos Destinados ao Consumo Humano (Redução de 60%)",
+    "VIII": "Produtos de Higiene Pessoal e Limpeza (Redução de 60%)",
+    "IX": "Insumos Agropecuários e Aquícolas (Redução de 60%)",
+    "X": "Produções Artísticas, Culturais, Jornalísticas e Audiovisuais (Redução de 60%)",
+    "XI": "Bens e Serviços de Soberania e Segurança Nacional (Redução de 60%)",
+    "XII": "Dispositivos Médicos (Alíquota Zero)",
+    "XIII": "Dispositivos de Acessibilidade para PCD (Alíquota Zero)",
+    "XIV": "Medicamentos (Alíquota Zero)",
+    "XV": "Produtos Hortícolas, Frutas e Ovos (Alíquota Zero)",
+}
 
 
-def _get_cached(url: str, cache_path: Path, force: bool = False) -> str:
+def _get_cached(url: str, cache_path: Path, force: bool = False, max_age_s: int | None = None) -> str:
     if cache_path.exists() and not force:
-        return cache_path.read_text(encoding="utf-8", errors="replace")
+        if max_age_s is None or (time.time() - cache_path.stat().st_mtime) < max_age_s:
+            return cache_path.read_text(encoding="utf-8", errors="replace")
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json,*/*"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        txt = r.read().decode("utf-8", errors="replace")
-    cache_path.write_text(txt, encoding="utf-8")
-    return txt
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            txt = r.read().decode("utf-8", errors="replace")
+        cache_path.write_text(txt, encoding="utf-8")
+        return txt
+    except Exception:
+        if cache_path.exists():
+            return cache_path.read_text(encoding="utf-8", errors="replace")
+        raise
 
 
 def _ver_key(name: str) -> int:
@@ -34,8 +65,8 @@ def montar_banco_rfb(cache_dir: Path, force: bool = False, log=print):
     """Baixa as migrações MIT (apenas arquivos novos) e executa todas em sqlite3 em memória."""
     sql_dir = cache_dir / "rfb_mit_sql"
     sql_dir.mkdir(parents=True, exist_ok=True)
-    criacao = json.loads(_get_cached(f"{API_BASE}/contents/flyway/sql/criacao", sql_dir / "_criacao.json", force=force))
-    manutencao = json.loads(_get_cached(f"{API_BASE}/contents/flyway/sql/manutencao", sql_dir / "_manutencao.json", force=force))
+    criacao = json.loads(_get_cached(f"{API_BASE}/contents/flyway/sql/criacao", sql_dir / "_criacao.json", force=force, max_age_s=LIST_TTL_SECONDS))
+    manutencao = json.loads(_get_cached(f"{API_BASE}/contents/flyway/sql/manutencao", sql_dir / "_manutencao.json", force=force, max_age_s=LIST_TTL_SECONDS))
 
     arquivos = []
     for it in criacao:
@@ -55,6 +86,8 @@ def montar_banco_rfb(cache_dir: Path, force: bool = False, log=print):
             executados += 1
         except Exception as exc:
             avisos.append({"arquivo": nome, "erro": str(exc)[:180]})
+    if avisos:
+        raise RuntimeError(f"Falha ao aplicar {len(avisos)} migração(ões) RFB MIT: {avisos[:3]}")
     log(f"  [rfb-mit] {executados}/{len(arquivos)} migrações SQL oficiais aplicadas (última: {arquivos[-1][1]})")
     return con, {"total": len(arquivos), "executados": executados, "ultimaMigracao": arquivos[-1][1], "avisos": avisos}
 
@@ -63,8 +96,14 @@ def _rows(con, sql, params=()):
     return [dict(r) for r in con.execute(sql, params).fetchall()]
 
 
-def _ativo(fim):
-    return fim is None or str(fim).strip() == "" or str(fim) >= "2026-01-01"
+def _ativo(fim, ref_iso: str | None = None):
+    corte = ref_iso or date.today().isoformat()
+    return fim is None or str(fim).strip() == "" or str(fim)[:10] >= corte
+
+
+def _item_sort_key(item_str):
+    parts = [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(item_str or ""))]
+    return parts
 
 
 def extrair_tabelas(con) -> dict:
@@ -131,17 +170,21 @@ def extrair_tabelas(con) -> dict:
         cclasstrib.append(item)
         cl_by_id[r["CLTR_ID"]] = item
 
-    # 4. Anexos da LC 214/2025 (Cesta Básica, Saúde, Educação, etc.)
+    # 4. Anexos da LC 214/2025 (ordenados por romano I..XV e itens numericamente 1, 2, ..., 10)
     anexos_mapa = {}
     anexo_por_id = {}
-    for r in _rows(con, "SELECT * FROM ANEXO ORDER BY ANXO_NUMERO, ANXO_NUMERO_ITEM"):
+    for r in _rows(con, "SELECT * FROM ANEXO"):
         if not _ativo(r.get("ANXO_FIM_VIGENCIA")):
             continue
-        num = str(r["ANXO_NUMERO"])
-        anexo_por_id[r["ANXO_ID"]] = {"numero": num, "descricao": r["ANXO_DESCRICAO"], "item": r["ANXO_NUMERO_ITEM"], "texto": r["ANXO_TEXTO_ITEM"]}
-        g = anexos_mapa.setdefault(num, {"numero": num, "descricao": r["ANXO_DESCRICAO"], "itens": []})
-        g["itens"].append({"item": r["ANXO_NUMERO_ITEM"], "texto": r["ANXO_TEXTO_ITEM"]})
-    anexos = sorted(anexos_mapa.values(), key=lambda x: (int(x["numero"]) if x["numero"].isdigit() else 999, x["numero"]))
+        num = str(r["ANXO_NUMERO"]).strip().upper()
+        desc_raw = (r["ANXO_DESCRICAO"] or "").strip()
+        desc = NOMES_ANEXO_LC214.get(num) or (desc_raw if desc_raw.lower() != "descrição" else f"Anexo {num} (LC 214/2025)")
+        anexo_por_id[r["ANXO_ID"]] = {"numero": num, "descricao": desc, "item": r["ANXO_NUMERO_ITEM"], "texto": r["ANXO_TEXTO_ITEM"]}
+        g = anexos_mapa.setdefault(num, {"numero": num, "descricao": desc, "itens": []})
+        g["itens"].append({"item": str(r["ANXO_NUMERO_ITEM"]), "texto": r["ANXO_TEXTO_ITEM"]})
+    for g in anexos_mapa.values():
+        g["itens"].sort(key=lambda it: _item_sort_key(it["item"]))
+    anexos = sorted(anexos_mapa.values(), key=lambda x: (ROMANOS_ORDEM.get(x["numero"], 999), x["numero"]))
 
     # 5. NCMs com benefícios/reduções/alíquota zero + NCMs de Imposto Seletivo
     ncm_desc = {r["NCM_CD"]: r["NCM_DESCRICAO"] for r in _rows(con, "SELECT NCM_CD, NCM_DESCRICAO FROM NCM")}

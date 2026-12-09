@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Privacidade — SaibaTudo Reforma Tributária</title>
+  <meta name="description" content="Política de privacidade do aplicativo SaibaTudo Reforma Tributária (dados locais, IA opcional e ausência de rastreadores).">
+  <link rel="canonical" href="https://saibatudo.net/reforma-tributaria/privacidade/">
+  <meta name="theme-color" content="#0C2340">
+  <meta name="color-scheme" content="light dark">
+  <script src="/reforma-tributaria/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/reforma-tributaria/css/base.css">
+  <link rel="stylesheet" href="/reforma-tributaria/css/app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topo-fixo">
+      <div class="appbar">
+        <a class="appbar-marca" href="/reforma-tributaria/">
+          <img class="appbar-logo" src="/reforma-tributaria/brand/reforma-tributaria-icon.svg" width="38" height="38" alt="">
+          <div class="appbar-textos">
+            <div class="appbar-titulo">SaibaTudo Reforma Tributária</div>
+            <div class="appbar-sub">Política de Privacidade · Privacy Policy</div>
+          </div>
+        </a>
+        <div class="appbar-acoes">
+          <a class="appbar-portal" href="/reforma-tributaria/">← Voltar ao app</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="conteudo">
+      <article class="card">
+        <h1>Política de Privacidade — SaibaTudo Reforma Tributária</h1>
+        <p class="mudo">Última atualização: 09/12/2026 · Versão 1.0 · Contato: <a href="mailto:saibatudo@saibatudo.net">saibatudo@saibatudo.net</a></p>
+
+        <h2>1. Independência e ausência de cadastro</h2>
+        <p>O <strong>SaibaTudo Reforma Tributária</strong> é um aplicativo cívico independente, gratuito, sem anúncios e de código aberto (licença MIT). Não possui vínculo com o Governo Federal, Receita Federal do Brasil, Congresso Nacional ou Comitê Gestor do IBS (CG-IBS). Não exigimos conta, login, CPF, CNPJ, e-mail ou localização.</p>
+
+        <h2>2. O que fica apenas no seu aparelho</h2>
+        <ul class="lista-pontos">
+          <li><strong>Simulador, tabelas oficiais (NCM, NBS, CST, cClassTrib, Anexos) e busca local:</strong> funcionam inteiramente no seu dispositivo usando o pacote de dados oficiais em cache.</li>
+          <li><strong>Preferências e histórico local:</strong> tema (Auto/Claro/Escuro), idioma, tamanho de texto e histórico recente de perguntas ficam salvos somente no <code>localStorage</code> do seu navegador (chave <code>strt:prefs</code>) e podem ser apagados a qualquer momento pelo botão "Limpar histórico" ou limpando os dados do navegador.</li>
+        </ul>
+
+        <h2>3. Quando algum dado sai do aparelho (IA opcional)</h2>
+        <p>A função <strong>"Explicar com IA"</strong> é estritamente opcional e só é acionada quando você clica explicitamente no botão. Nesse momento, enviamos via HTTPS (criptografado em trânsito) para <code>/reforma-tributaria/api/ask</code>:</p>
+        <ul class="lista-pontos">
+          <li>O texto da sua pergunta (limitado a 300 caracteres);</li>
+          <li>O código do idioma escolhido (<code>pt-BR</code>, <code>en</code>, <code>es</code>, <code>de</code> ou <code>fr</code>);</li>
+          <li>Os identificadores (<code>trechoIds</code>) dos trechos oficiais da legislação selecionados (o servidor carrega o texto oficial diretamente do pacote assinado).</li>
+        </ul>
+        <p><strong>Operadores de infraestrutura:</strong> a requisição passa pela <strong>Vercel</strong> (hospedagem da API) e é encaminhada para inferência no <strong>Modal</strong> e/ou <strong>Hugging Face Space</strong>. Nosso código de aplicativo não armazena perguntas nem respostas em banco de dados e não envia nem solicita CPF, CNPJ ou dados pessoais. Os provedores de infraestrutura mantêm logs técnicos padrão (como endereço IP e data/hora) para segurança e prevenção de abuso.</p>
+
+        <h2>4. Relato de problemas</h2>
+        <p>O botão "Relatar problema" abre uma nova janela no GitHub (<code>github.com/franciscoaleixoIOT/SaibaTudo/issues</code>) com um rascunho pré-preenchido. Nada é enviado automaticamente: você revisa e decide se quer publicar usando sua conta do GitHub.</p>
+
+        <h2>5. Sem anúncios, sem rastreadores e sem venda de dados</h2>
+        <p>Não utilizamos SDKs de publicidade, <code>AD_ID</code>, Google Analytics, cookies de rastreamento ou venda/compartilhamento de dados com terceiros.</p>
+
+        <h2>6. English Summary (International Users)</h2>
+        <p>SaibaTudo Reforma Tributária is an independent, ad-free, open-source informational app not affiliated with the Brazilian government. No login, CPF/CNPJ, location, or analytics are collected. All official tables and the 2026–2033 simulator run locally on your device. Only when you explicitly tap "Explain with AI", your question (max 300 chars), selected language, and official excerpt IDs are sent over HTTPS through Vercel to our inference backend (Modal and/or Hugging Face) to generate a fidelity-verified explanation; questions are not stored by our app. Contact: <a href="mailto:saibatudo@saibatudo.net">saibatudo@saibatudo.net</a>.</p>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

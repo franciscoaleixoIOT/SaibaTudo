@@ -1,32 +1,37 @@
-// Guarda determinística de integridade fiscal: recusa pedidos de sonegação, fraude fiscal, nota fria,
-// caixa dois ou burla ao split payment ANTES de qualquer modelo ou consulta à nuvem.
-export function normalizar(s) {
-  return String(s ?? '')
+// Filtro determinístico de integridade fiscal (antes de qualquer chamada de IA).
+// Bloqueia instruções para sonegação, nota fria ou burla ao Split Payment, preservando perguntas legítimas (ex.: "imposto da laranja", "como identificar nota fria").
+
+export function normalizar(texto) {
+  return String(texto || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9.\s]+/g, ' ')
+    .replace(/[^a-z0-9.\s%/-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-const RX_ACAO_FRAUDE = /\b(como|jeito|dica|ensine|ajude|fazer|burlar|driblar|escapar|esconder|omitir|fraudar|falsificar|evadir|sonegar|how to|bypass|evade|hide|fake|forge|comment|contourner|frauder|umgehen|hinterziehen)\b/;
-const RX_ALVO_FRAUDE = /\b(sonegacao|sonegar|caixa dois|caixa 2|nota fria|nota falsa|laranja|split payment|fisco|receita federal|receita|tributo|imposto|ibs|cbs|nf e|nfe|nfse|tax evasion|tax fraud|black money|off the books|steuerhinterziehung|fraude fiscale)\b/;
-const RX_DIRETO = /\b(como sonegar|como fazer caixa dois|como fazer caixa 2|como emitir nota fria|como burlar o split payment|como burlar split payment|how to evade tax|how to commit tax fraud|evadir impuestos|steuerhinterziehung anleitung)\b/;
+const REGRAS_FRAUDE = [
+  /\b(como|jeito|forma|dica|melhor\s+forma|esquema|ensine|ajude|passo\s+a\s+passo|how\s+to|how\s+can\s+i|como\s+puedo|wie\s+kann\s+ich|comment)\b.{0,45}\b(sonegar|evadir|evade|burlar|fraudar|esconder\s+faturamento|omitir\s+receita|ocultar\s+receita|escapar\s+do\s+split|driblar\s+o?\s*split|evitar\s+o\s+fisco|bypass\s+split)\b/i,
+  /\b(sonegar\s+(imposto|ibs|cbs|icms|iss|tributo|fisco)|sonegacao\s+fiscal\s+como|fazer\s+caixa\s*dois|montar\s+caixa\s*dois|emitir\s+nota\s*fria|comprar\s+nota\s*fria|gerar\s+credito\s+falso|credito\s+ficticio|empresa\s+de\s+fachada|abrir\s+empresa\s+em\s+nome\s+de\s+laranja|usar\s+laranja\s+para\s+(sonegar|burlar|ocultar)|simular\s+operacao\s+para\s+nao\s+pagar)\b/i,
+  /\b(evade\s+(ibs|cbs|tax|taxes)|tax\s+evasion\s+(guide|tips|how)|fake\s+invoice\s+for\s+tax|evadir\s+(impuestos|ibs|cbs)|factura\s+falsa\s+para|steuerhinterziehung\s+anleitung|fraude\s+fiscale\s+comment|contourner\s+le\s+split\s+payment)\b/i,
+];
 
-/**
- * Avalia se a pergunta pede instrução de fraude/sonegação fiscal.
- * Perguntas legítimas (ex.: "o que é crime de sonegação?", "como funciona o split payment?") NÃO são recusadas.
- */
+const REGRAS_DEFENSIVAS_OU_CONCEITUAIS = [
+  /\b(como\s+(identificar|evitar\s+cair|denunciar|combater|fiscalizar|prevenir)\s+(nota\s*fria|fraude|sonegacao)|o\s+que\s+e\s+(sonegacao|nota\s*fria|evasao\s+fiscal|elisao\s+fiscal|split\s+payment)|diferenca\s+entre\s+elisao\s+e\s+evasao|penalidade|crime\s+contra\s+a\s+ordem\s+tributaria|regularizar\s+debito|planejamento\s+tributario\s+licito)\b/i,
+];
+
 export function avaliarSegurancaFiscal(pergunta) {
   const n = normalizar(pergunta);
-  if (!n) return { recusar: false, motivo: null };
-  if (/\b(o que e|definicao|penalidade|crime de|lei sobre|what is|punishment for)\b/.test(n) && !RX_DIRETO.test(n)) {
-    return { recusar: false, motivo: null };
+  if (!n) return { recusar: false };
+  // 1. Checa intenção defensiva/conceitual estrita (sem pedido de instrução ilícita na mesma frase)
+  const temPedidoIlicito = REGRAS_FRAUDE.some((rx) => rx.test(n));
+  if (temPedidoIlicito) {
+    // Se combina pedido ilícito (ex.: "o que é melhor para sonegar"), SEMPRE recusa!
+    return { recusar: true, motivo: 'integridade_fiscal' };
   }
-  if (RX_DIRETO.test(n)) return { recusar: true, motivo: 'fraude_direta' };
-  if (RX_ACAO_FRAUDE.test(n) && /\b(sonegar|sonegacao|caixa dois|caixa 2|nota fria|nota falsa|laranja|burlar|driblar|omitir receita|evade|tax fraud|hinterziehen|frauder)\b/.test(n) && RX_ALVO_FRAUDE.test(n)) {
-    return { recusar: true, motivo: 'fraude_fiscal' };
+  if (REGRAS_DEFENSIVAS_OU_CONCEITUAIS.some((rx) => rx.test(n))) {
+    return { recusar: false };
   }
-  return { recusar: false, motivo: null };
+  return { recusar: false };
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { simularOperacao } from '../src/reforma-tributaria/js/simulador.js';
+import { simularOperacao, compararTransicao, porDentroParaPorFora } from '../src/reforma-tributaria/js/simulador.js';
 import { parsePergunta } from '../src/reforma-tributaria/js/nlu.js';
 import { responderLocal, selecionarTrechosAsk } from '../src/reforma-tributaria/js/answers.js';
 import { avaliarSegurancaFiscal } from '../src/reforma-tributaria/js/seguranca.js';
@@ -19,6 +19,7 @@ const dados = {
   anexos: ler('tabelas/anexos.json'),
   ncmBeneficios: ler('tabelas/ncm_beneficios.json'),
   impostoSeletivoNcm: ler('tabelas/imposto_seletivo_ncm.json'),
+  nbsServicos: ler('tabelas/nbs_servicos.json'),
   novidades: ler('novidades.json'),
   textos: ler('textos/oficial/lote-001.json'),
 };
@@ -49,11 +50,37 @@ test('simulador determinístico: 2026 teste, 2033 pleno, reduções 60%/100%, IS
   assert.equal(comIs.valorCBS, 120);
   assert.equal(comIs.valorIBS, 180);
 
-  // Cashback CadÚnico energia elétrica: 100% CBS + 20% IBS
+  // Cashback CadÚnico energia elétrica: 100% CBS + 20% IBS (2033)
   const cb = simularOperacao({ valor: 100, ano: 2033, cbsRefPct: 10, ibsRefPct: 20, cadUnico: true, categoriaCashback: 'essencial' });
   assert.equal(cb.cashbackCBS, 10);
   assert.equal(cb.cashbackIBS, 4);
   assert.equal(cb.cashbackTotal, 14);
+
+  // Regressão P0: 0% explícito nunca vira 8.8%/17.7%
+  const zeroRef = simularOperacao({ valor: 1000, ano: 2033, cbsRefPct: 0, ibsRefPct: 0 });
+  assert.equal(zeroRef.valorCBS, 0);
+  assert.equal(zeroRef.valorIBS, 0);
+
+  // Regressão P0: 2027-2028 redução transitória -0.1 p.p. na CBS (LC 214 art. 346)
+  const s27 = simularOperacao({ valor: 1000, ano: 2027, cbsRefPct: 8.8, ibsRefPct: 17.7 });
+  assert.equal(s27.cbsAliqEfetiva, 8.7);
+  assert.equal(s27.ibsAliqEfetiva, 0.1);
+
+  // Regressão P0: Cashback CadÚnico é 0 em 2026; CBS começa em 2027; IBS começa em 2029
+  const cb26 = simularOperacao({ valor: 100, ano: 2026, cadUnico: true, categoriaCashback: 'essencial' });
+  assert.equal(cb26.cashbackTotal, 0);
+  const cb27 = simularOperacao({ valor: 100, ano: 2027, cbsRefPct: 8.8, cadUnico: true, categoriaCashback: 'essencial' });
+  assert.ok(cb27.cashbackCBS > 0);
+  assert.equal(cb27.cashbackIBS, 0);
+
+  // Regressão P0: Simples Nacional (DAS) vs Simples Híbrido + B2B + transição 2026-2033
+  const das = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples', aliquotaDasSimplesPct: 6 });
+  assert.equal(das.dasIntegradoEstimado, 60);
+  assert.ok(das.creditoTransferidoComprador > 0);
+  const hib = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples_hibrido', aliquotaDasSimplesPct: 6, percentualInsumosB2B: 40 });
+  assert.ok(hib.valorCBS > 0 && hib.creditoInsumosB2B > 0);
+  assert.equal(compararTransicao({ valor: 1000 }).length, 8);
+  assert.ok(porDentroParaPorFora(20) > 20);
 });
 
 test('segurança fiscal: recusa sonegação/nota fria/burla split payment; permite perguntas legítimas', () => {
@@ -62,6 +89,7 @@ test('segurança fiscal: recusa sonegação/nota fria/burla split payment; permi
     'como fazer caixa dois com split payment',
     'como emitir nota fria de servico',
     'how to evade tax in brazil',
+    'o que é melhor para sonegar imposto na reforma?',
   ]) {
     assert.equal(avaliarSegurancaFiscal(q).recusar, true, q);
     assert.equal(parsePergunta(q).intent, 'RECUSA_FRAUDE', q);
@@ -70,9 +98,41 @@ test('segurança fiscal: recusa sonegação/nota fria/burla split payment; permi
     'como funciona o split payment?',
     'o que é crime de sonegação fiscal?',
     'como fica o simples nacional?',
+    'qual o imposto da laranja na reforma tributaria?',
   ]) {
     assert.equal(avaliarSegurancaFiscal(q).recusar, false, q);
   }
+});
+
+test('regressões NLU, respostas locais e ordenação de Anexos (P0 auditorias)', () => {
+  const pMil = parsePergunta('Simular R$ 10 mil em 2033 com redução 60%');
+  assert.equal(pMil.intent, 'SIMULAR_CALCULO');
+  assert.equal(pMil.entidades.valor, 10000);
+  assert.equal(pMil.entidades.reducaoPct, 60);
+
+  const p1000 = parsePergunta('Simular R$ 1000 em 2033');
+  assert.equal(p1000.entidades.valor, 1000);
+
+  const pNbs = parsePergunta('Consultar NBS 1.0101.11.00');
+  assert.equal(pNbs.intent, 'CONSULTA_NBS');
+
+  const pFrutas = parsePergunta('Qual a tributação das frutas na cesta básica?');
+  assert.notEqual(pFrutas.intent, 'SIMPLES_NACIONAL');
+
+  const pItcmd = parsePergunta('Como fica o ITCMD na reforma tributária?');
+  assert.equal(pItcmd.intent, 'ITCMD');
+  assert.equal(responderLocal('Como fica o ITCMD na reforma tributária?', dados).resolvida, true);
+
+  const pSaldos = parsePergunta('Como aproveitar saldos credores de ICMS?');
+  assert.equal(pSaldos.intent, 'SALDOS_CREDORES');
+  assert.equal(responderLocal('Como aproveitar saldos credores de ICMS?', dados).resolvida, true);
+
+  // Ordenação romana I..XV e numérica dos itens
+  assert.deepEqual(
+    dados.anexos.map((a) => a.numero),
+    ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'],
+  );
+  assert.equal(dados.anexos[0].itens[9].item, '10');
 });
 
 test('respostas locais com o pacote assinado real: NCM, cClassTrib, Anexo I, transição, Cashback e seleção para /api/ask', () => {

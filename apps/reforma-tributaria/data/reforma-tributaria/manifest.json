@@ -1,6 +1,6 @@
 {
-  "version": "20261208T021514Z-75ed3a21e1f5",
-  "generatedAt": "2026-12-08T02:15:14Z",
+  "version": "20261209T043546Z-e54423c6f738",
+  "generatedAt": "2026-12-09T04:35:46Z",
   "schemaVersion": 1,
   "idiomas": [
     "pt-BR",
@@ -16,7 +16,7 @@
   },
   "contagens": {
     "csts": 25,
-    "cClassTrib": 202,
+    "cClassTrib": 199,
     "anexos": 15,
     "anexosItens": 821,
     "ncmBeneficios": 1135,
@@ -30,27 +30,27 @@
   "files": {
     "fontes.json": {
       "bytes": 2023,
-      "sha256": "ac7850ddc3ce8c2e46667630d7667fbbe6989231d722a6a4fff19b8ed19b2328"
+      "sha256": "69f18f4bd5d20032f56c382bfb4f58275e32c24a2a5f37f04711dda4df5602af"
     },
     "novidades.json": {
       "bytes": 6893,
-      "sha256": "8ecb816e7039cafc57cef704b103735f6af4cac9458c9af6e3fc3f230fc30a90"
+      "sha256": "5639da4b80efbbf69b2a73986050f4b536b344eb2de6c3e9d1f596431f2d5d3b"
     },
     "regras.json": {
       "bytes": 6552,
-      "sha256": "bf1996df0c4f115fc00219b287018ff43cf0dbd23e909545753639076e028dc8"
+      "sha256": "4c21c98e2fa8172228a994a1277dc96cc58c6c476eb08caaf69c32a48aa01af1"
     },
     "tabelas/aliquotas_referencia.json": {
       "bytes": 221,
       "sha256": "0b99287b690a4f076947cb42b35e40491991e0b88931e9d7e311c353ef819aa3"
     },
     "tabelas/anexos.json": {
-      "bytes": 62390,
-      "sha256": "ea9f521a1e2171eff106dd5bdd6b8286bd9c4dbe150b0cf76137d74e62fb3bf4"
+      "bytes": 63020,
+      "sha256": "9c4ce1c212428f84b28223669d911150efcc8513fe62b6e824c0c66a9a506983"
     },
     "tabelas/cclasstrib.json": {
-      "bytes": 172485,
-      "sha256": "4f3f3483e8e4d0eb3d5f2cc767abc6c080b255f5b068f2de3f3a5681230577a0"
+      "bytes": 169786,
+      "sha256": "d0993e04c3fcbb3562654aea87ac4bc9851de3afd7adb497350939340151296a"
     },
     "tabelas/cnae.json": {
       "bytes": 1352,
@@ -61,8 +61,8 @@
       "sha256": "6d296f212b390652740daa63f37881485828e4ba112267a700a4b48075f6e48a"
     },
     "tabelas/dfe.json": {
-      "bytes": 11141,
-      "sha256": "97fea3b98fe641b132e8abbd3556c05cc3b18865c93729c2c692b8bfb8a40850"
+      "bytes": 7258,
+      "sha256": "33a7224e29ba3d824b329985a257a3db536b37d21831fc90473885b7f3f6a64d"
     },
     "tabelas/imposto_seletivo_ncm.json": {
       "bytes": 34395,
@@ -73,8 +73,8 @@
       "sha256": "7020822b93053512ebaa62f21619c6f4b87e8078b95b1d532f7830a6a7810d84"
     },
     "tabelas/ncm_beneficios.json": {
-      "bytes": 344465,
-      "sha256": "653dfd2a4a81f26552edfe1d7e410e3b633c9e86c90e49ae126acf61470e2bec"
+      "bytes": 377005,
+      "sha256": "7dd46fbbff2245e8c95043807a6d92a0a1a59bbcc299af11b72f52ad9e35de1b"
     },
     "tabelas/simples_nacional.json": {
       "bytes": 3793,
@@ -86,7 +86,7 @@
     },
     "textos/oficial/lote-001.json": {
       "bytes": 21235,
-      "sha256": "2dc0b336628a0f4190d58d9ec309950e8b90dedbda805aff7640e04bab683edf"
+      "sha256": "e652022ddafc21c12c07f7169c7a5b201307d62baac7cc88ecc908287d3a82fa"
     }
   },
   "sources": [
@@ -97,7 +97,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "planalto-legislacao",
@@ -106,7 +106,7 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm",
       "licenca": "domínio público",
       "uso": "textos",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "senado-dados-abertos",
@@ -115,7 +115,7 @@
       "url": "https://legis.senado.leg.br/dadosabertos/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "camara-dados-abertos",
@@ -124,7 +124,7 @@
       "url": "https://dadosabertos.camara.leg.br/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "ibge-cnae",
@@ -133,7 +133,7 @@
       "url": "https://servicodados.ibge.gov.br/api/v2/cnae/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "portal-tributos-cgibs",
@@ -142,7 +142,7 @@
       "url": "https://consumo.tributos.gov.br/",
       "licenca": "link oficial",
       "uso": "link",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     }
   ],
   "cliente": {

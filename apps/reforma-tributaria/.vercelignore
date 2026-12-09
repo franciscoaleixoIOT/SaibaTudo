@@ -1,0 +1,13 @@
+secrets/
+.git/
+.github/
+.venv/
+backend/
+pipeline/
+docs/
+ai_model/
+store/
+web/test/
+api/test/
+*.pyc
+__pycache__/

@@ -1,7 +1,8 @@
 // Empacota `web/src/reforma-tributaria/` + cópia fiel byte-a-byte de `data/reforma-tributaria/` em `web/dist/reforma-tributaria/`.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+// Versiona `sw.js` pelo hash SHA-256 de TODOS os arquivos do frontend (CSS/JS/HTML/assets), garantindo atualização imediata de tema e UI.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -11,6 +12,14 @@ const DIST = resolve(RAIZ, 'web/dist/reforma-tributaria');
 
 function sha256(p) {
   return createHash('sha256').update(readFileSync(p)).digest('hex');
+}
+
+function* listarArquivos(dir) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) yield* listarArquivos(p);
+    else yield p;
+  }
 }
 
 // Gate de integridade antes de publicar (mesmo padrão de Eleições 2026 e Química)
@@ -30,9 +39,22 @@ rmSync(resolve(RAIZ, 'web/dist'), { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 cpSync(SRC, DIST, { recursive: true });
 cpSync(DADOS, resolve(DIST, 'data'), { recursive: true });
+
+// Hash reproduzível de TODOS os arquivos do frontend (exceto sw.js) + versão do manifesto de dados
+const hashShell = createHash('sha256');
+const arquivosFrontend = [...listarArquivos(SRC)]
+  .map((f) => relative(SRC, f).replace(/\\/g, '/'))
+  .filter((r) => r !== 'sw.js')
+  .sort();
+for (const r of arquivosFrontend) {
+  hashShell.update(r).update('\0').update(readFileSync(join(SRC, r))).update('\0');
+}
+hashShell.update(String(manifest.version || ''));
+const versaoSw = hashShell.digest('hex').slice(0, 12);
+
 const swDist = resolve(DIST, 'sw.js');
 if (existsSync(swDist)) {
-  const sw = readFileSync(swDist, 'utf8').replace(/\/\*__BUILD__\*\/\s*'dev'/, JSON.stringify(String(manifest.version).slice(0, 24)));
+  const sw = readFileSync(swDist, 'utf8').replace(/\/\*__BUILD__\*\/\s*'dev'/, JSON.stringify(versaoSw));
   writeFileSync(swDist, sw);
 }
-console.log(`Build concluído -> web/dist/reforma-tributaria (pacote ${manifest.version})`);
+console.log(`Build concluído -> web/dist/reforma-tributaria (shell ${versaoSw} · pacote ${manifest.version})`);

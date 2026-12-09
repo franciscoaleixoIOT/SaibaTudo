@@ -20,11 +20,15 @@ def _get_json(url: str, cache_file: Path):
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             txt = r.read().decode("utf-8", errors="replace")
+        parsed = json.loads(txt)  # valida JSON ANTES de sobrescrever o cache!
         cache_file.write_text(txt, encoding="utf-8")
-        return json.loads(txt)
+        return parsed
     except Exception:
         if cache_file.exists():
-            return json.loads(cache_file.read_text(encoding="utf-8"))
+            try:
+                return json.loads(cache_file.read_text(encoding="utf-8"))
+            except Exception:
+                return None
         return None
 
 

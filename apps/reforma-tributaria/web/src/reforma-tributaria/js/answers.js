@@ -33,11 +33,8 @@ export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
     out.push({ id: t.id, texto: `${t.titulo} (${t.referenciaLegal || t.fonte}): ${t.textoPt || t.textoOriginal}`.slice(0, 1150) });
   }
 
-  // 2. Se a resposta local trouxe blocos estruturados (ex.: NCM, cClassTrib, Anexo ou Simulação), injeta como trecho oficial
-  if (resposta?.resumoEstruturado && resposta.resumoEstruturado.length >= 25) {
-    out.unshift({ id: 'rfb-mit-dados-001', texto: resposta.resumoEstruturado.slice(0, 1150) });
-  }
-  return out.slice(0, 5);
+  // 2. Retorna apenas os IDs oficiais (o servidor carrega o texto oficial diretamente do pacote assinado)
+  return out.slice(0, 4);
 }
 
 /** Responde determinísticamente usando os dados oficiais do pacote assinado. */
@@ -59,7 +56,12 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     blocos,
     fontes,
     sugestoes,
-    resumoEstruturado: resumoEstruturado || [titulo, ...blocos.map((b) => b.texto || (b.itens || []).map((i) => `${i.rotulo}: ${i.valor}`).join('; '))].filter(Boolean).join('\n'),
+    resumoEstruturado: resumoEstruturado || [titulo, ...blocos.map((b) => {
+      if (b.texto) return b.texto;
+      if (b.tipo === 'kv') return (b.itens || []).map((i) => `${i.rotulo}: ${i.valor}`).join('; ');
+      if (b.tipo === 'lista') return [b.titulo, ...(b.itens || [])].filter(Boolean).join('\n');
+      return '';
+    })].filter(Boolean).join('\n'),
   });
 
   if (p.intent === 'RECUSA_FRAUDE') {
@@ -75,7 +77,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   // 1. Simulação determinística
   if (p.intent === 'SIMULAR_CALCULO') {
     const ano = p.ano || Math.min(2033, Math.max(2026, hoje.getUTCFullYear()));
-    const sim = simularOperacao({ valor: p.valor, ano, reducaoPct: p.reducao || 0 });
+    const sim = simularOperacao({ valor: p.valor ?? 1000, ano, reducaoPct: p.reducao || 0, regime: p.regime || 'regular' });
     return montar({
       titulo: `Simulação IBS/CBS (${sim.ano}) — ${fmtMoeda(sim.base, idioma)}`,
       blocos: [
@@ -84,16 +86,59 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
           itens: [
             { rotulo: 'Base de cálculo', valor: fmtMoeda(sim.base, idioma) },
             { rotulo: 'Ano da transição', valor: String(sim.ano) },
+            { rotulo: 'Regime', valor: sim.regime === 'simples' ? 'Simples Nacional (DAS)' : sim.regime === 'simples_hibrido' ? 'Simples Híbrido (LC 214 art. 41)' : 'Regime Regular' },
             { rotulo: 'Redução legal aplicada', valor: fmtPct(sim.reducaoPct, idioma) },
             { rotulo: `CBS (${fmtPct(sim.cbsAliqEfetiva, idioma)})`, valor: fmtMoeda(sim.valorCBS, idioma) },
             { rotulo: `IBS (${fmtPct(sim.ibsAliqEfetiva, idioma)})`, valor: fmtMoeda(sim.valorIBS, idioma) },
-            { rotulo: `Total IBS + CBS (${fmtPct(sim.aliquotaTotalEfetiva, idioma)})`, valor: fmtMoeda(sim.totalTributos, idioma), destaque: true },
+            { rotulo: `Total IBS + CBS (${fmtPct(sim.aliquotaIbsCbsEfetiva, idioma)})`, valor: fmtMoeda(sim.totalTributos, idioma), destaque: true },
             { rotulo: 'Valor total com tributos (por fora)', valor: fmtMoeda(sim.totalComTributos, idioma), destaque: true },
           ],
         },
         { tipo: 'texto', texto: `${sim.notaAno} ${sim.notaRegime}` },
       ],
       fontes: [fonteLc214, fonteRfb],
+    });
+  }
+
+  // 1b. Consulta por código NBS (serviços)
+  if (p.intent === 'CONSULTA_NBS') {
+    const cod = p.nbs;
+    const itens = (dados.nbsServicos || []).filter((x) => String(x.nbs).replace(/\./g, '').startsWith(cod));
+    if (itens.length) {
+      return montar({
+        titulo: `Consulta Oficial NBS ${cod}`,
+        blocos: [
+          {
+            tipo: 'lista',
+            titulo: `Serviços NBS encontrados (${itens.length}):`,
+            itens: itens.slice(0, 10).map((n) => `NBS ${n.nbs} — ${n.descricao}${n.lc116 ? ` (LC 116: ${n.lc116})` : ''}`),
+          },
+        ],
+        fontes: [fonteRfb, fonteLc214],
+      });
+    }
+  }
+
+  // 1c. Saldos credores legados (ICMS / PIS / COFINS)
+  if (p.intent === 'SALDOS_CREDORES') {
+    return montar({
+      titulo: 'Saldos Credores Legados (ICMS, PIS e COFINS)',
+      blocos: [
+        { tipo: 'texto', texto: 'Na transição da Reforma Tributária, saldos credores de ICMS existentes em 31/12/2032 seguem regras de homologação e aproveitamento parcelado previstas na EC 132/2023 e na LC 227/2026 (incluindo compensação com o IBS ou ressarcimento conforme a espécie do crédito). Créditos apropriados de PIS/COFINS existentes até 31/12/2026 podem ser utilizados para abater a CBS ou ressarcidos na forma dos arts. 378 e seguintes da LC 214/2025.' },
+      ],
+      fontes: [fonteLc227, fonteLc214],
+    });
+  }
+
+  // 1d. ITCMD progressivo (LC 227/2026)
+  if (p.intent === 'ITCMD') {
+    const t = (dados.textos || []).find((x) => x.id === 'oficial-comite-gestor-ibs-itcmd-001');
+    return montar({
+      titulo: 'ITCMD Progressivo — EC 132/2023 e LC 227/2026',
+      blocos: [
+        { tipo: 'texto', texto: t?.textoPt || 'A EC 132/2023 tornou obrigatória a progressividade das alíquotas do ITCMD em função do valor do quinhão/herança ou doação, regulamentada nacionalmente pela LC 227/2026 (respeitado o teto do Senado Federal e a lei específica de cada UF).' },
+      ],
+      fontes: [fonteLc227],
     });
   }
 
@@ -184,7 +229,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
       V: 'Dispositivos de Acessibilidade para PCD (Redução de 60%)',
       VII: 'Alimentos Destinados ao Consumo Humano (Redução de 60%)',
       IX: 'Insumos Agropecuários e Aquícolas (Redução de 60%)',
-      XIV: 'Medicamentos (Redução de 60% / Alíquota Zero)',
+      XIV: 'Medicamentos (Alíquota Zero — LC 214/2025)',
     };
     const rom = ROMANOS[String(p.anexo)] || String(p.anexo || 'I').toUpperCase();
     const anx = (dados.anexos || []).find((a) => String(a.numero).toUpperCase() === rom || String(a.numero) === String(p.anexo));

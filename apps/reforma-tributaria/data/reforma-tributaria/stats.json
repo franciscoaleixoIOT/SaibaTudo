@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-08T02:15:14Z",
-  "duracaoSegundos": 5.88,
+  "geradoEm": "2026-12-09T04:35:46Z",
+  "duracaoSegundos": 5.0,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -9,7 +9,7 @@
   },
   "contagens": {
     "csts": 25,
-    "cClassTrib": 202,
+    "cClassTrib": 199,
     "anexos": 15,
     "anexosItens": 821,
     "ncmBeneficios": 1135,

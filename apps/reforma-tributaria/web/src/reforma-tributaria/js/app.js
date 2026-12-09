@@ -1,47 +1,127 @@
-// Interface principal do SaibaTudo Reforma Tributária (design oficial SaibaTudo, 5 idiomas, simulador determinístico + Explicar com IA).
+// Interface principal do SaibaTudo Reforma Tributária (design oficial SaibaTudo, 5 idiomas completos,
+// tema Claro/Escuro/Auto com color-scheme sincronizado, escala de fonte, histórico local e IA verificada).
 import { responderLocal, selecionarTrechosAsk } from './answers.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { normalizar } from './seguranca.js';
-import { simularOperacao } from './simulador.js';
+import { compararTransicao, porForaParaPorDentro, simularOperacao } from './simulador.js';
 
 const BASE = '/reforma-tributaria/data';
-const CHAVE_PREFS = 'st26:prefs';
+const CHAVE_PREFS = 'strt:prefs';
+const CHAVE_PREFS_FALLBACK = 'st26:prefs';
 const CICLO_TEMA = ['SISTEMA', 'CLARO', 'ESCURO'];
-const ROTULO_TEMA = { SISTEMA: 'Auto', CLARO: 'Claro', ESCURO: 'Escuro' };
+const CICLO_FONTE = ['NORMAL', 'GRANDE', 'MUITO_GRANDE', 'PEQUENA'];
+const ESCALA_FONTE = { PEQUENA: 0.9, NORMAL: 1, GRANDE: 1.15, MUITO_GRANDE: 1.3 };
+const ABAS_VALIDAS = ['assistente', 'simulador', 'tabelas', 'transicao', 'novidades'];
 
 const dados = { manifest: null, regras: null, fontes: null, csts: [], cClassTrib: [], anexos: [], ncmBeneficios: [], impostoSeletivoNcm: [], nbsServicos: [], novidades: null, textos: [] };
 let abaAtiva = 'assistente';
 let subTabela = 'ncm';
+let limiteTabela = 40;
 let ultimaResposta = null;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function lerPrefs() {
-  try { return JSON.parse(localStorage.getItem(CHAVE_PREFS) || 'null') || {}; } catch { return {}; }
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_PREFS) || 'null')
+      || JSON.parse(localStorage.getItem(CHAVE_PREFS_FALLBACK) || 'null')
+      || {};
+  } catch {
+    return {};
+  }
 }
+
+function salvarPrefs(parcial) {
+  try {
+    const atual = JSON.parse(localStorage.getItem(CHAVE_PREFS) || 'null') || lerPrefs();
+    localStorage.setItem(CHAVE_PREFS, JSON.stringify({ ...atual, ...parcial }));
+  } catch { /* sem armazenamento */ }
+}
+
+const prefsIniciais = lerPrefs();
+let temaAtual = CICLO_TEMA.includes(prefsIniciais.tema) ? prefsIniciais.tema : 'SISTEMA';
+let fonteAtual = CICLO_FONTE.includes(prefsIniciais.tamanhoFonte) ? prefsIniciais.tamanhoFonte : 'NORMAL';
+let historico = Array.isArray(prefsIniciais.historico) ? prefsIniciais.historico.slice(0, 20) : [];
+let histIdx = historico.length ? 0 : -1;
 
 function aplicarTema(t) {
   const r = document.documentElement;
   if (t === 'CLARO') r.setAttribute('data-theme', 'light');
   else if (t === 'ESCURO') r.setAttribute('data-theme', 'dark');
   else r.removeAttribute('data-theme');
+  const c = catalogo();
+  const rotTexto = c.tema?.[t] || t;
   const btn = $('btn-tema');
   if (btn) {
     const rot = btn.querySelector('.tema-rot');
-    if (rot) rot.textContent = ROTULO_TEMA[t] || 'Auto';
-    btn.title = `Tema: ${ROTULO_TEMA[t] || 'Auto'}`;
+    if (rot) rot.textContent = rotTexto;
+    btn.title = `${c.temaAria}: ${rotTexto}`;
+    btn.setAttribute('aria-label', `${c.temaAria}: ${rotTexto}`);
   }
 }
 
-let temaAtual = CICLO_TEMA.includes(lerPrefs().tema) ? lerPrefs().tema : 'SISTEMA';
-aplicarTema(temaAtual);
+function aplicarFonte(f) {
+  document.documentElement.style.setProperty('--fs', String(ESCALA_FONTE[f] || 1));
+  const btn = $('btn-fonte');
+  if (btn) btn.title = `${catalogo().fonteAria} (${Math.round((ESCALA_FONTE[f] || 1) * 100)}%)`;
+}
 
-// Detecta idioma inicial via ?lang= (vindo do Portal em /en/, /es/, /de/, /fr/)
+// Detecta idioma inicial via ?lang= > strt:prefs.idioma > pt-BR
 const langParam = new URLSearchParams(location.search).get('lang');
-if (langParam && IDIOMAS.includes(langParam)) {
-  definirIdioma(langParam);
-  $('sel-idioma').value = langParam;
+const langInicial = (langParam && IDIOMAS.includes(langParam)) ? langParam : (IDIOMAS.includes(prefsIniciais.idioma) ? prefsIniciais.idioma : 'pt-BR');
+definirIdioma(langInicial);
+$('sel-idioma').value = langInicial;
+
+// Detecta aba via hash (#simulador, #tabelas, etc.)
+const hashIni = location.hash.replace(/^#/, '');
+if (ABAS_VALIDAS.includes(hashIni)) abaAtiva = hashIni;
+
+aplicarTema(temaAtual);
+aplicarFonte(fonteAtual);
+
+function urlPortalIdioma(id) {
+  return id === 'pt-BR' ? '/' : `/${id}/`;
+}
+
+function atualizarHistoricoUI() {
+  const box = $('box-historico');
+  if (!box) return;
+  if (!historico.length) { box.hidden = true; return; }
+  box.hidden = false;
+  $('lbl-historico').textContent = catalogo().historico;
+  $('btn-hist-limpar').textContent = catalogo().limparHist;
+  $('txt-historico').textContent = historico[histIdx] || historico[0];
+  $('btn-hist-ant').disabled = histIdx >= historico.length - 1;
+  $('btn-hist-prox').disabled = histIdx <= 0;
+}
+
+function registrarHistorico(q) {
+  const limpo = String(q || '').trim();
+  if (limpo.length < 3) return;
+  historico = [limpo, ...historico.filter((x) => x !== limpo)].slice(0, 20);
+  histIdx = 0;
+  salvarPrefs({ historico });
+  atualizarHistoricoUI();
+}
+
+function ativarAba(novaAba) {
+  if (!ABAS_VALIDAS.includes(novaAba)) return;
+  abaAtiva = novaAba;
+  document.querySelectorAll('.abas button').forEach((b) => {
+    const on = b.dataset.aba === abaAtiva;
+    b.classList.toggle('ativo', on);
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('.painel').forEach((p) => {
+    const on = p.id === `painel-${abaAtiva}`;
+    p.classList.toggle('ativo', on);
+    p.hidden = !on;
+  });
+  if (location.hash !== `#${abaAtiva}`) {
+    history.replaceState(null, '', `${location.pathname}${location.search}#${abaAtiva}`);
+  }
 }
 
 async function carregarJson(rel) {
@@ -65,17 +145,35 @@ async function carregarPacote() {
     carregarJson('textos/oficial/lote-001.json'),
   ]);
   Object.assign(dados, { manifest, regras, fontes, csts, cClassTrib, anexos, ncmBeneficios, impostoSeletivoNcm, nbsServicos, novidades, textos });
-  $('meta-pacote').textContent = `Pacote oficial assinado ${manifest.version} · Base Receita Federal (MIT): ${manifest.baseRfb?.ultimaMigracao || ''} · ${manifest.contagens?.ncmBeneficios || 0} NCMs, ${manifest.contagens?.cClassTrib || 0} cClassTrib, ${manifest.contagens?.nbsServicos || 0} NBS.`;
+  atualizarMetaPacote();
+}
+
+function atualizarMetaPacote() {
+  const m = dados.manifest;
+  if (!m) return;
+  const loc = idiomaAtual();
+  const fmt = new Intl.NumberFormat(loc);
+  $('meta-pacote').textContent = `${m.version} · RFB MIT ${m.baseRfb?.versao || ''} · ${fmt.format(m.contagens?.ncmBeneficios || 0)} NCM · ${fmt.format(m.contagens?.cClassTrib || 0)} cClassTrib · ${fmt.format(m.contagens?.csts || 0)} CST · ${fmt.format(m.contagens?.nbsServicos || 0)} NBS`;
 }
 
 function aplicarIdioma() {
   const c = catalogo();
-  document.documentElement.lang = idiomaAtual();
-  document.title = `${c.titulo} — IBS, CBS e Imposto Seletivo`;
+  const id = idiomaAtual();
+  document.documentElement.lang = id;
+  document.title = `${c.titulo} — IBS, CBS & IS`;
+  $('link-skip').textContent = c.pular;
   $('app-titulo').textContent = c.titulo;
+  $('appbar-sub').textContent = c.appbarSub;
   $('hero-titulo').textContent = c.titulo;
   $('app-subtitulo').textContent = c.subtitulo;
   $('aviso-legal').textContent = c.aviso;
+  $('link-portal-topo').textContent = `← ${c.portal}`;
+  $('link-portal-topo').href = urlPortalIdioma(id);
+  $('link-portal-rodape').textContent = c.portal;
+  $('link-portal-rodape').href = urlPortalIdioma(id);
+  $('link-privacidade').textContent = c.privacidade;
+  $('link-github').textContent = c.codigoAberto;
+  $('txt-instalar').textContent = c.instalar;
   $('input-pergunta').placeholder = c.placeholder;
   $('btn-buscar').textContent = c.perguntar;
   $('input-tabela').placeholder = c.buscaTabela;
@@ -85,21 +183,49 @@ function aplicarIdioma() {
   $('lbl-regime').textContent = c.sim.regime;
   $('opt-regular').textContent = c.sim.regular;
   $('opt-simples').textContent = c.sim.simples;
+  $('opt-simples-hibrido').textContent = c.sim.simplesHibrido;
   $('lbl-cbs').textContent = c.sim.cbsRef;
   $('lbl-ibs').textContent = c.sim.ibsRef;
   $('lbl-is').textContent = c.sim.isPct;
+  $('lbl-insumos').textContent = c.sim.insumosB2B;
+  $('lbl-legado').textContent = c.sim.icmsLegado;
+  $('lbl-cat-cashback').textContent = c.sim.catCashback;
+  $('opt-cat-geral').textContent = c.sim.catGeral;
+  $('opt-cat-gas').textContent = c.sim.catGas;
+  $('opt-cat-energia').textContent = c.sim.catEnergia;
+  $('lbl-cadunico').textContent = c.sim.cadUnico;
   $('btn-simular').textContent = c.sim.calcular;
 
+  aplicarTema(temaAtual);
+  aplicarFonte(fonteAtual);
+  atualizarHistoricoUI();
+  atualizarMetaPacote();
+
   $('abas').innerHTML = Object.entries(c.abas)
-    .map(([k, rot]) => `<button type="button" role="tab" aria-selected="${k === abaAtiva}" data-aba="${k}" class="${k === abaAtiva ? 'ativo' : ''}">${esc(rot)}</button>`)
+    .map(([k, rot]) => `<button type="button" id="tab-${k}" role="tab" aria-controls="painel-${k}" aria-selected="${k === abaAtiva}" tabindex="${k === abaAtiva ? 0 : -1}" data-aba="${k}" class="${k === abaAtiva ? 'ativo' : ''}">${esc(rot)}</button>`)
+    .join('');
+
+  const conts = dados.manifest?.contagens || {};
+  const fmt = new Intl.NumberFormat(id);
+  const subDefs = [
+    ['ncm', c.subTabelas.ncm, conts.ncmBeneficios],
+    ['cclasstrib', c.subTabelas.cclasstrib, conts.cClassTrib],
+    ['cst', c.subTabelas.cst, conts.csts],
+    ['anexos', c.subTabelas.anexos, conts.anexos],
+    ['nbs', c.subTabelas.nbs, conts.nbsServicos],
+    ['is', c.subTabelas.is, conts.impostoSeletivoNcm],
+  ];
+  $('sub-tabs-tabela').innerHTML = subDefs
+    .map(([k, rot, n]) => `<button type="button" data-sub="${k}" aria-pressed="${k === subTabela}" class="chip ${k === subTabela ? 'ativo' : ''}">${esc(rot)}${n ? ` (${fmt.format(n)})` : ''}</button>`)
     .join('');
 
   $('sugestoes').innerHTML = c.sugestoes.map((s) => `<button type="button" class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join('');
+  ativarAba(abaAtiva);
   renderTransicao();
   renderTabelas();
   renderSimulador();
   renderNovidades();
-  if (ultimaResposta) renderResposta(responderLocal(ultimaResposta.pergunta, dados, { idioma: idiomaAtual() }));
+  if (ultimaResposta) renderResposta(responderLocal(ultimaResposta.pergunta, dados, { idioma: id }));
 }
 
 function renderResposta(r) {
@@ -107,7 +233,7 @@ function renderResposta(r) {
   const c = catalogo();
   const isRecusa = r.intent === 'RECUSA_FRAUDE';
   const blocosHtml = (r.blocos || []).map((b) => {
-    if (b.tipo === 'aviso') return `<div class="bloco-aviso"><span class="bloco-aviso-ic" aria-hidden="true">ℹ️</span><span>${esc(b.texto)}</span></div>`;
+    if (b.tipo === 'aviso') return `<div class="bloco-aviso"><span>${esc(b.texto)}</span></div>`;
     if (b.tipo === 'texto') return `<p>${esc(b.texto)}</p>`;
     if (b.tipo === 'kv') {
       return `<div class="kv-bloco">${b.itens.map((i) => `<div class="kv ${i.destaque ? 'destaque' : ''}"><span class="rot">${esc(i.rotulo)}</span><span class="val">${esc(i.valor)}</span></div>`).join('')}</div>`;
@@ -119,14 +245,24 @@ function renderResposta(r) {
   }).join('');
 
   const fontesHtml = (r.fontes || []).map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.nome)}</a>` : esc(f.nome))).join(' · ');
-  const botaoIa = !isRecusa ? `<div class="resp-ia"><button type="button" id="btn-explicar-ia" class="btn btn-contorno peq">✨ ${esc(c.explicarIa)}</button><div id="area-ia"></div></div>` : '';
+  const issueUrl = `https://github.com/franciscoaleixoIOT/SaibaTudo/issues/new?labels=reforma-tributaria&title=${encodeURIComponent(`[Reforma Tributária] Relato: ${r.titulo.slice(0, 70)}`)}`;
+  const acoesIa = !isRecusa
+    ? `<div class="resp-ia">
+         <div class="resp-acoes-bar">
+           <button type="button" id="btn-explicar-ia" class="btn btn-contorno peq">${esc(c.explicarIa)}</button>
+           <a class="btn btn-contorno peq" href="${issueUrl}" target="_blank" rel="noopener noreferrer">${esc(c.relatar)}</a>
+         </div>
+         <p class="ia-consent">${esc(c.iaConsent)}</p>
+         <div id="area-ia"></div>
+       </div>`
+    : '';
 
   $('resultado-assistente').innerHTML = `
     <article class="resposta ${isRecusa ? 'recusa' : ''}">
       <div class="tags-linha"><span class="tag ${isRecusa ? 'tag-no' : 'tag-verde'}">${esc(r.intent)}</span></div>
       <h2>${esc(r.titulo)}</h2>
       ${blocosHtml}
-      ${botaoIa}
+      ${acoesIa}
       <div class="fontes-rodape"><strong>${esc(c.fontes)}:</strong> ${fontesHtml}</div>
     </article>`;
 
@@ -138,14 +274,15 @@ function renderResposta(r) {
       const area = $('area-ia');
       try {
         const trechos = selecionarTrechosAsk(dados, r.pergunta, r);
+        const trechoIds = trechos.map((t) => t.id);
         const resp = await fetch('/reforma-tributaria/api/ask', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ q: r.pergunta, context: r.resumoEstruturado.slice(0, 3200), trechos, idioma: idiomaAtual(), v: 1 }),
+          body: JSON.stringify({ q: r.pergunta, trechoIds, idioma: idiomaAtual(), v: 1 }),
         });
         const d = await resp.json().catch(() => null);
         if (resp.ok && d?.ok && d.answer) {
-          area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">✨ ${esc(d.model || 'SaibaTudo IA')}</div><p>${esc(d.answer)}</p><small>${esc(c.iaAviso)}</small></div>`;
+          area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">${esc(d.model || 'SaibaTudo IA')}</div><p>${esc(d.answer)}</p><small>${esc(c.iaAviso)}</small></div>`;
         } else {
           area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
         }
@@ -153,19 +290,20 @@ function renderResposta(r) {
         area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
       } finally {
         btnIa.disabled = false;
-        btnIa.textContent = `✨ ${c.explicarIa}`;
+        btnIa.textContent = c.explicarIa;
       }
     });
   }
 }
 
 function renderTransicao() {
+  const c = catalogo();
   const anoAtual = new Date().getUTCFullYear();
   const itens = dados.regras?.cronogramaTransicao || [];
   $('lista-transicao').innerHTML = itens.map((x) => `
     <article class="card">
       <div class="tags-linha">
-        <span class="tag ${x.ano === anoAtual ? 'tag-verde' : 'tag-neutro'}">${x.ano}${x.ano === anoAtual ? ' · ATUAL' : ''}</span>
+        <span class="tag ${x.ano === anoAtual ? 'tag-verde' : 'tag-neutro'}">${x.ano}${x.ano === anoAtual ? ` · ${esc(c.atual)}` : ''}</span>
         <span class="tag tag-ouro">${esc(x.fase)}</span>
       </div>
       <p>${esc(x.resumo)}</p>
@@ -173,146 +311,222 @@ function renderTransicao() {
 }
 
 function renderTabelas() {
+  const c = catalogo();
   const q = normalizar($('input-tabela').value);
-  let html = '';
+  let total = 0;
+  let cards = '';
+
   if (subTabela === 'ncm') {
     const lista = dados.ncmBeneficios.filter((b) => !q || normalizar(`${b.ncm} ${b.descricao} ${b.tratamento} ${b.cClassTrib} anexo ${b.anexo || ''}`).includes(q));
-    html = `<p class="contagem-tabela">${lista.length} registro(s) (mostrando até 40)</p>` + lista.slice(0, 40).map((b) => {
+    total = lista.length;
+    cards = lista.slice(0, limiteTabela).map((b) => {
       const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
       return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NCM ${esc(b.ncm)}</span><span class="tag tag-verde">cClassTrib ${esc(b.cClassTrib)}</span>${b.anexo ? `<span class="tag tag-ouro">Anexo ${esc(b.anexo)}</span>` : ''}</div><h3>${esc(b.descricao || b.tratamento)}</h3><p>${esc(b.tratamento)}${reds ? ` — <strong>${esc(reds)}</strong>` : ''}</p></article>`;
     }).join('');
   } else if (subTabela === 'cclasstrib') {
-    const lista = dados.cClassTrib.filter((c) => !q || normalizar(`${c.codigo} ${c.cst} ${c.descricao}`).includes(q));
-    html = `<p class="contagem-tabela">${lista.length} classificações oficiais</p>` + lista.slice(0, 40).map((c) => {
-      const reds = Object.entries(c.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
-      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">cClassTrib ${esc(c.codigo)}</span><span class="tag tag-neutro">CST ${esc(c.cst)}</span>${reds ? `<span class="tag tag-verde">${esc(reds)}</span>` : ''}</div><h3>${esc(c.descricao)}</h3><p class="mudo">${esc(c.memoriaCalculo || '')}</p></article>`;
+    const lista = dados.cClassTrib.filter((x) => !q || normalizar(`${x.codigo} ${x.cst} ${x.descricao}`).includes(q));
+    total = lista.length;
+    cards = lista.slice(0, limiteTabela).map((x) => {
+      const reds = Object.entries(x.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">cClassTrib ${esc(x.codigo)}</span><span class="tag tag-neutro">CST ${esc(x.cst)}</span>${reds ? `<span class="tag tag-verde">${esc(reds)}</span>` : ''}</div><h3>${esc(x.descricao)}</h3><p class="mudo">${esc(x.memoriaCalculo || '')}</p></article>`;
     }).join('');
+  } else if (subTabela === 'cst') {
+    const lista = dados.csts.filter((x) => !q || normalizar(`${x.codigo} ${x.descricao}`).includes(q));
+    total = lista.length;
+    cards = lista.slice(0, limiteTabela).map((x) => `<article class="card"><div class="tags-linha"><span class="tag tag-verde">CST ${esc(x.codigo)}</span></div><h3>${esc(x.descricao)}</h3></article>`).join('');
   } else if (subTabela === 'anexos') {
     const lista = dados.anexos.filter((a) => !q || normalizar(`anexo ${a.numero} ${a.descricao} ${a.itens.map((i) => i.texto).join(' ')}`).includes(q));
-    html = lista.map((a) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">Anexo ${esc(a.numero)}</span><span class="tag tag-neutro">${a.itens.length} itens oficiais</span></div><h3>${esc(a.descricao)}</h3><ul class="lista-pontos">${a.itens.slice(0, 12).map((i) => `<li>${esc(i.item)}. ${esc(i.texto)}</li>`).join('')}</ul></article>`).join('');
+    total = lista.length;
+    cards = lista.map((a) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">Anexo ${esc(a.numero)}</span><span class="tag tag-neutro">${a.itens.length} ${esc(c.itensOficiais)}</span></div><h3>${esc(a.descricao)}</h3><ul class="lista-pontos">${a.itens.slice(0, 20).map((i) => `<li>${esc(i.item)}. ${esc(i.texto)}</li>`).join('')}</ul></article>`).join('');
   } else if (subTabela === 'nbs') {
     const lista = dados.nbsServicos.filter((n) => !q || normalizar(`${n.nbs} ${n.descricao} ${n.lc116 || ''}`).includes(q));
-    html = `<p class="contagem-tabela">${lista.length} serviços NBS</p>` + lista.slice(0, 40).map((n) => `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NBS ${esc(n.nbs)}</span>${n.lc116 ? `<span class="tag tag-verde">LC 116: ${esc(n.lc116)}</span>` : ''}</div><h3>${esc(n.descricao)}</h3></article>`).join('');
+    total = lista.length;
+    cards = lista.slice(0, limiteTabela).map((n) => `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NBS ${esc(n.nbs)}</span>${n.lc116 ? `<span class="tag tag-verde">LC 116: ${esc(n.lc116)}</span>` : ''}</div><h3>${esc(n.descricao)}</h3></article>`).join('');
   } else {
     const lista = dados.impostoSeletivoNcm.filter((x) => !q || normalizar(`${x.ncm} ${x.descricao}`).includes(q));
-    html = `<p class="contagem-tabela">${lista.length} itens no Imposto Seletivo</p>` + lista.slice(0, 40).map((x) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">NCM ${esc(x.ncm)}</span></div><h3>${esc(x.descricao || 'Produto mapeado para IS')}</h3><p class="mudo">cClassTrib: ${esc(x.cClassTrib || '—')}</p></article>`).join('');
+    total = lista.length;
+    cards = lista.slice(0, limiteTabela).map((x) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">NCM ${esc(x.ncm)}</span></div><h3>${esc(x.descricao || 'IS NCM')}</h3><p class="mudo">cClassTrib: ${esc(x.cClassTrib || '—')}</p></article>`).join('');
   }
-  $('lista-tabelas').innerHTML = html;
+
+  const temMais = subTabela !== 'anexos' && total > limiteTabela;
+  $('lista-tabelas').innerHTML = `
+    <p class="contagem-tabela">${new Intl.NumberFormat(idiomaAtual()).format(total)} ${esc(c.registros)}</p>
+    ${cards}
+    ${temMais ? `<div class="paginacao-box"><button type="button" id="btn-mais-tabelas" class="btn btn-contorno peq">${esc(c.mostrarMais)}</button></div>` : ''}`;
+  $('btn-mais-tabelas')?.addEventListener('click', () => { limiteTabela += 40; renderTabelas(); });
 }
 
 function renderSimulador() {
-  const s = simularOperacao({
-    valor: Number($('sim-valor').value),
-    ano: Number($('sim-ano').value),
-    reducaoPct: Number($('sim-reducao').value),
-    regime: $('sim-regime').value,
-    cbsRefPct: Number($('sim-cbs').value),
-    ibsRefPct: Number($('sim-ibs').value),
-    isPct: Number($('sim-is').value),
-  });
+  const c = catalogo();
   const id = idiomaAtual();
+  const params = {
+    valor: $('sim-valor').value,
+    ano: $('sim-ano').value,
+    reducaoPct: $('sim-reducao').value,
+    regime: $('sim-regime').value,
+    cbsRefPct: $('sim-cbs').value,
+    ibsRefPct: $('sim-ibs').value,
+    isPct: $('sim-is').value,
+    percentualInsumosB2B: $('sim-insumos').value,
+    aliquotaIcmsIssLegadoPct: $('sim-legado').value,
+    cadUnico: $('sim-cadunico').checked,
+    categoriaCashback: $('sim-cat-cashback').value,
+  };
+  const s = simularOperacao(params);
+  const serie = compararTransicao(params);
+  const equivDentro = porForaParaPorDentro(s.aliquotaIbsCbsEfetiva);
+
   $('resultado-simulador').innerHTML = `
     <article class="res-calc">
-      <h3>Resultado Determinístico (${s.ano} · ${s.regime === 'simples' ? 'Simples Nacional' : 'Regime Regular'})</h3>
+      <h3>${esc(c.sim.resTitulo)} (${s.ano})</h3>
       <div class="kv-bloco">
-        <div class="kv"><span class="rot">Base de cálculo</span><span class="val">${fmtMoeda(s.base, id)}</span></div>
-        ${s.valorIS > 0 ? `<div class="kv"><span class="rot">Imposto Seletivo (${fmtPct(s.isAliq, id)})</span><span class="val">${fmtMoeda(s.valorIS, id)}</span></div>` : ''}
+        <div class="kv"><span class="rot">${esc(c.sim.base)}</span><span class="val">${fmtMoeda(s.base, id)}</span></div>
+        ${s.valorIS > 0 ? `<div class="kv"><span class="rot">IS (${fmtPct(s.isAliq, id)})</span><span class="val">${fmtMoeda(s.valorIS, id)}</span></div>` : ''}
         <div class="kv"><span class="rot">CBS (${fmtPct(s.cbsAliqEfetiva, id)})</span><span class="val">${fmtMoeda(s.valorCBS, id)}</span></div>
-        <div class="kv"><span class="rot">IBS (${fmtPct(s.ibsAliqEfetiva, id)})</span><span class="val">${fmtMoeda(s.valorIBS, id)}</span></div>
-        <div class="kv destaque"><span class="rot">Total de Tributos (${fmtPct(s.aliquotaTotalEfetiva, id)})</span><span class="val">${fmtMoeda(s.totalTributos, id)}</span></div>
-        <div class="kv destaque"><span class="rot">Total da Operação (por fora)</span><span class="val">${fmtMoeda(s.totalComTributos, id)}</span></div>
+        <div class="kv"><span class="rot">IBS (${fmtPct(s.ibsAliqEfetiva, id)} · UF ${fmtPct(s.ibsUfAliqEfetiva, id)} + Mun ${fmtPct(s.ibsMunAliqEfetiva, id)})</span><span class="val">${fmtMoeda(s.valorIBS, id)}</span></div>
+        ${s.valorLegadoRemanescente > 0 ? `<div class="kv"><span class="rot">${esc(c.sim.legado)}</span><span class="val">${fmtMoeda(s.valorLegadoRemanescente, id)}</span></div>` : ''}
+        ${s.creditoInsumosB2B > 0 ? `<div class="kv"><span class="rot">${esc(c.sim.creditoB2B)}</span><span class="val">-${fmtMoeda(s.creditoInsumosB2B, id)}</span></div>` : ''}
+        <div class="kv destaque"><span class="rot">${esc(c.sim.totalBruto)} (${fmtPct(s.aliquotaTotalEfetiva, id)})</span><span class="val">${fmtMoeda(s.totalTributos, id)}</span></div>
+        ${s.creditoInsumosB2B > 0 ? `<div class="kv destaque"><span class="rot">${esc(c.sim.totalLiquido)}</span><span class="val">${fmtMoeda(s.totalTributosLiquido, id)}</span></div>` : ''}
+        <div class="kv destaque"><span class="rot">${esc(c.sim.totalOp)}</span><span class="val">${fmtMoeda(s.totalComTributos, id)}</span></div>
+        <div class="kv"><span class="rot">${esc(c.sim.equivDentro)}</span><span class="val">${fmtPct(equivDentro, id)}</span></div>
+        ${s.cashbackTotal > 0 ? `<div class="kv destaque"><span class="rot">${esc(c.sim.cashback)} (CBS ${fmtMoeda(s.cashbackCBS, id)} + IBS ${fmtMoeda(s.cashbackIBS, id)})</span><span class="val">-${fmtMoeda(s.cashbackTotal, id)}</span></div>` : ''}
       </div>
       <p class="sim-nota">${esc(s.notaAno)}</p>
       <p class="sim-nota">${esc(s.notaRegime)}</p>
+      <div class="tabela-rolagem">
+        <table class="comparativo-tabela">
+          <caption>${esc(c.sim.compTitulo)}</caption>
+          <thead><tr><th>Ano</th><th>CBS</th><th>IBS</th><th>IS / Legado</th><th>Total</th></tr></thead>
+          <tbody>
+            ${serie.map((x) => `<tr><td>${x.ano}</td><td>${fmtMoeda(x.valorCBS, id)}</td><td>${fmtMoeda(x.valorIBS, id)}</td><td>${fmtMoeda(x.valorIS + x.valorLegadoRemanescente, id)}</td><td><strong>${fmtMoeda(x.totalTributosLiquido, id)}</strong></td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
     </article>`;
 }
 
 function renderNovidades() {
+  const c = catalogo();
   const marcos = dados.regras?.marcosLegais || [];
   const nts = dados.regras?.notasTecnicasDfe || [];
   const legis = dados.novidades?.itens || [];
   const fontes = dados.fontes?.fontes || [];
   $('lista-novidades').innerHTML = `
     <article class="card">
-      <h2>Marcos Legais Vigentes</h2>
+      <h2>${esc(c.normasTitulos.marcos)}</h2>
       <ul class="lista-pontos">${marcos.map((m) => `<li><strong><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.titulo)}</a></strong> (${esc(m.data)}): ${esc(m.resumo)}</li>`).join('')}</ul>
     </article>
     <article class="card">
-      <h2>Notas Técnicas DF-e (NF-e / NFC-e / NFS-e)</h2>
+      <h2>${esc(c.normasTitulos.nts)}</h2>
       <ul class="lista-pontos">${nts.map((n) => `<li><strong>${esc(n.codigo)} (${esc(n.documento)})</strong>: ${esc(n.tema)}</li>`).join('')}</ul>
     </article>
     <article class="card">
-      <h2>Tramitação Recente (Câmara dos Deputados & Senado Federal)</h2>
+      <h2>${esc(c.normasTitulos.legis)}</h2>
       <ul class="lista-pontos">${legis.map((i) => `<li><span class="tag tag-neutro">${esc(i.orgao)}</span> <a href="${esc(i.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(i.identificacao)}</strong></a>: ${esc(i.resumo)}</li>`).join('')}</ul>
     </article>
     <article class="card">
-      <h2>Fontes Oficiais e Licenças</h2>
-      <ul class="lista-pontos">${fontes.map((f) => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(f.nome)}</strong></a> — ${esc(f.licenca)} (atualizado em ${esc(f.acessadoEm)})</li>`).join('')}</ul>
+      <h2>${esc(c.normasTitulos.fontes)}</h2>
+      <ul class="lista-pontos">${fontes.map((f) => `<li><a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer"><strong>${esc(f.nome)}</strong></a> — ${esc(f.licenca)} (${esc(f.acessadoEm)})</li>`).join('')}</ul>
     </article>`;
 }
 
 function ligarEventos() {
-  $('sel-idioma').addEventListener('change', (e) => { definirIdioma(e.target.value); aplicarIdioma(); });
+  $('sel-idioma').addEventListener('change', (e) => {
+    const novo = definirIdioma(e.target.value);
+    salvarPrefs({ idioma: novo });
+    const u = new URL(location.href);
+    if (novo === 'pt-BR') u.searchParams.delete('lang');
+    else u.searchParams.set('lang', novo);
+    history.replaceState(null, '', u.toString());
+    aplicarIdioma();
+  });
+
   $('btn-tema')?.addEventListener('click', () => {
     temaAtual = CICLO_TEMA[(CICLO_TEMA.indexOf(temaAtual) + 1) % CICLO_TEMA.length];
-    try { localStorage.setItem(CHAVE_PREFS, JSON.stringify({ ...lerPrefs(), tema: temaAtual })); } catch { /* sem armazenamento */ }
+    salvarPrefs({ tema: temaAtual });
     aplicarTema(temaAtual);
   });
+
+  $('btn-fonte')?.addEventListener('click', () => {
+    fonteAtual = CICLO_FONTE[(CICLO_FONTE.indexOf(fonteAtual) + 1) % CICLO_FONTE.length];
+    salvarPrefs({ tamanhoFonte: fonteAtual });
+    aplicarFonte(fonteAtual);
+  });
+
   $('abas').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-aba]');
-    if (!btn) return;
-    abaAtiva = btn.dataset.aba;
-    document.querySelectorAll('.abas button').forEach((b) => {
-      const on = b.dataset.aba === abaAtiva;
-      b.classList.toggle('ativo', on);
-      b.setAttribute('aria-selected', String(on));
-    });
-    document.querySelectorAll('.painel').forEach((p) => p.classList.toggle('ativo', p.id === `painel-${abaAtiva}`));
+    if (btn) ativarAba(btn.dataset.aba);
   });
+
+  $('abas').addEventListener('keydown', (e) => {
+    const botoes = [...document.querySelectorAll('.abas button[data-aba]')];
+    const i = botoes.indexOf(document.activeElement);
+    if (i < 0) return;
+    let prox = i;
+    if (e.key === 'ArrowRight') prox = (i + 1) % botoes.length;
+    else if (e.key === 'ArrowLeft') prox = (i - 1 + botoes.length) % botoes.length;
+    else if (e.key === 'Home') prox = 0;
+    else if (e.key === 'End') prox = botoes.length - 1;
+    else return;
+    e.preventDefault();
+    botoes[prox].focus();
+    ativarAba(botoes[prox].dataset.aba);
+  });
+
   $('form-busca').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = $('input-pergunta').value.trim();
-    if (q) renderResposta(responderLocal(q, dados, { idioma: idiomaAtual() }));
+    if (q) {
+      registrarHistorico(q);
+      renderResposta(responderLocal(q, dados, { idioma: idiomaAtual() }));
+    }
   });
+
+  $('btn-hist-ant')?.addEventListener('click', () => {
+    if (histIdx < historico.length - 1) { histIdx++; $('input-pergunta').value = historico[histIdx]; atualizarHistoricoUI(); }
+  });
+  $('btn-hist-prox')?.addEventListener('click', () => {
+    if (histIdx > 0) { histIdx--; $('input-pergunta').value = historico[histIdx]; atualizarHistoricoUI(); }
+  });
+  $('btn-hist-limpar')?.addEventListener('click', () => {
+    historico = []; histIdx = -1; salvarPrefs({ historico: [] }); atualizarHistoricoUI();
+  });
+
   $('sugestoes').addEventListener('click', (e) => {
     const chip = e.target.closest('button[data-q]');
     if (!chip) return;
     $('input-pergunta').value = chip.dataset.q;
+    registrarHistorico(chip.dataset.q);
     renderResposta(responderLocal(chip.dataset.q, dados, { idioma: idiomaAtual() }));
   });
-  $('input-tabela').addEventListener('input', renderTabelas);
+
+  $('input-tabela').addEventListener('input', () => { limiteTabela = 40; renderTabelas(); });
   $('sub-tabs-tabela').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-sub]');
     if (!btn) return;
     subTabela = btn.dataset.sub;
-    document.querySelectorAll('#sub-tabs-tabela button').forEach((b) => b.classList.toggle('ativo', b.dataset.sub === subTabela));
+    limiteTabela = 40;
+    document.querySelectorAll('#sub-tabs-tabela button').forEach((b) => {
+      const on = b.dataset.sub === subTabela;
+      b.classList.toggle('ativo', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
     renderTabelas();
   });
+
   $('form-simulador').addEventListener('submit', (e) => { e.preventDefault(); renderSimulador(); });
   $('form-simulador').addEventListener('change', renderSimulador);
 }
 
 ligarEventos();
+aplicarIdioma();
 
-// Instalação PWA + Service Worker offline-first
 let eventoInstalar = null;
 const btnInstalar = $('btn-instalar');
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  eventoInstalar = e;
-  if (btnInstalar) btnInstalar.hidden = false;
-});
-window.addEventListener('appinstalled', () => {
-  eventoInstalar = null;
-  if (btnInstalar) btnInstalar.hidden = true;
-});
-btnInstalar?.addEventListener('click', async () => {
-  if (!eventoInstalar) return;
-  const e = eventoInstalar;
-  eventoInstalar = null;
-  btnInstalar.hidden = true;
-  await e.prompt();
-});
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); eventoInstalar = e; if (btnInstalar) btnInstalar.hidden = false; });
+window.addEventListener('appinstalled', () => { eventoInstalar = null; if (btnInstalar) btnInstalar.hidden = true; });
+btnInstalar?.addEventListener('click', async () => { if (!eventoInstalar) return; const e = eventoInstalar; eventoInstalar = null; btnInstalar.hidden = true; await e.prompt(); });
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/reforma-tributaria/sw.js', { scope: '/reforma-tributaria/' }).catch(() => {});
@@ -320,5 +534,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
 }
 
 carregarPacote().then(aplicarIdioma).catch((err) => {
-  $('resultado-assistente').innerHTML = `<div class="bloco-aviso">Erro ao carregar pacote oficial: ${esc(err.message)}</div>`;
+  $('resultado-assistente').innerHTML = `<div class="bloco-aviso">${esc(err.message)}</div>`;
 });

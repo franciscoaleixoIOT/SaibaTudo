@@ -7,7 +7,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "planalto-legislacao",
@@ -16,7 +16,7 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm",
       "licenca": "domínio público",
       "uso": "textos",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "senado-dados-abertos",
@@ -25,7 +25,7 @@
       "url": "https://legis.senado.leg.br/dadosabertos/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "camara-dados-abertos",
@@ -34,7 +34,7 @@
       "url": "https://dadosabertos.camara.leg.br/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "ibge-cnae",
@@ -43,7 +43,7 @@
       "url": "https://servicodados.ibge.gov.br/api/v2/cnae/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     },
     {
       "id": "portal-tributos-cgibs",
@@ -52,7 +52,7 @@
       "url": "https://consumo.tributos.gov.br/",
       "licenca": "link oficial",
       "uso": "link",
-      "acessadoEm": "2026-12-08"
+      "acessadoEm": "2026-12-09"
     }
   ]
 }

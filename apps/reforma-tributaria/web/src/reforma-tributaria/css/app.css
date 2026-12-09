@@ -22,9 +22,9 @@
 .appbar-portal:hover { background: rgb(255 255 255 / .12); color: #fff; }
 .appbar-select {
   max-width: 8.5rem; min-height: 36px; padding: 2px 8px; border: 1px solid rgb(255 255 255 / .35);
-  border-radius: 8px; background: transparent; color: #fff; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer;
+  border-radius: 8px; background: var(--navy-2); color: #fff; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer;
 }
-.appbar-select option { color: #0C2340; background: #fff; }
+.appbar-select option { color: var(--txt); background-color: var(--surface); }
 .appbar-select:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .btn-tema {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
@@ -82,6 +82,33 @@
 }
 .busca-form input::placeholder { color: var(--txt2); opacity: 1; }
 .sugestoes { margin-bottom: 16px; }
+.busca-historico {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 10px 6px 12px; border-radius: 12px; background: var(--surface-v); margin-bottom: 10px;
+}
+.busca-historico-txt { flex: 1; min-width: 0; }
+.busca-historico-rotulo { font-size: .7rem; font-weight: 700; color: var(--txt2); display: block; }
+.busca-historico-pergunta { font-size: .875rem; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.busca-historico-acoes { display: flex; align-items: center; gap: 4px; flex: none; }
+.btn-hist {
+  width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--outline);
+  background: var(--surface); color: var(--txt); font-weight: 700; cursor: pointer;
+}
+.btn-hist:disabled { opacity: .45; cursor: default; }
+.btn-hist-txt {
+  min-height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--outline);
+  background: transparent; color: var(--txt2); font-size: .78rem; font-weight: 600; cursor: pointer;
+}
+.resp-acoes-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.ia-consent { font-size: .75rem; color: var(--txt2); margin-top: 6px; }
+.sim-extras { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--outline-v); }
+.checkbox-inline { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 600; cursor: pointer; }
+.checkbox-inline input { width: 18px; height: 18px; accent-color: var(--primary); }
+.tabela-rolagem { overflow-x: auto; margin-top: 12px; }
+.comparativo-tabela { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+.comparativo-tabela th, .comparativo-tabela td { padding: 7px 8px; border-bottom: 1px solid var(--outline-v); text-align: right; font-variant-numeric: tabular-nums; }
+.comparativo-tabela th:first-child, .comparativo-tabela td:first-child { text-align: left; font-weight: 700; }
+.paginacao-box { margin-top: 12px; text-align: center; }
 
 /* ---- cartões e respostas ---- */
 .card {

@@ -49,7 +49,11 @@
     --sombra: 0 0 0 1px rgb(255 255 255 / .06);
   }
 }
+:root[data-theme="light"] {
+  color-scheme: light;
+}
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0B132B; --surface: #1C2541; --surface-v: #3A4765; --txt: #FFFFFF; --txt2: #CBD5E1;
   --outline: #475569; --outline-v: #334155; --borda-campo: #94A3B8; --primary: #22C55E; --on-primary: #052E16;
   --primary-c: #14532D; --on-primary-c: #BBF7D0; --sec: #FBBF24; --on-sec: #451A03; --sec-c: #78350F;

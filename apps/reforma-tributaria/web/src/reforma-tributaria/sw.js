@@ -1,8 +1,10 @@
-/* SaibaTudo Reforma Tributária — Service Worker offline-first (escopo /reforma-tributaria/). */
+/* SaibaTudo Reforma Tributária — Service Worker offline-first (cache de shell versionado pelo hash do código + cache separado de dados). */
 const VERSAO = /*__BUILD__*/ 'dev';
-const CACHE = `st-reforma-${VERSAO}`;
+const CACHE_SHELL = `st-reforma-shell-${VERSAO}`;
+const CACHE_DATA = 'st-reforma-data-v1';
 const PRECACHE = [
   '/reforma-tributaria/',
+  '/reforma-tributaria/privacidade/',
   '/reforma-tributaria/css/base.css',
   '/reforma-tributaria/css/app.css',
   '/reforma-tributaria/js/theme-init.js',
@@ -17,9 +19,13 @@ const PRECACHE = [
   '/reforma-tributaria/manifest.webmanifest',
 ];
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+});
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
-    const c = await caches.open(CACHE);
+    const c = await caches.open(CACHE_SHELL);
     await c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })));
     await self.skipWaiting();
   })());
@@ -28,7 +34,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const k of await caches.keys()) {
-      if (k.startsWith('st-reforma-') && k !== CACHE) await caches.delete(k);
+      if (k.startsWith('st-reforma-') && k !== CACHE_SHELL && k !== CACHE_DATA) await caches.delete(k);
     }
     await self.clients.claim();
   })());
@@ -43,10 +49,29 @@ self.addEventListener('fetch', (event) => {
   if (!p.startsWith('/reforma-tributaria/')) return;
   if (p.startsWith('/reforma-tributaria/api/')) return;
 
-  // Dados oficiais e HTML: rede primeiro (sempre atualizado), fallback para cache offline
-  if (req.mode === 'navigate' || p.startsWith('/reforma-tributaria/data/')) {
+  // Dados oficiais (JSON/sig): rede primeiro, fallback SOMENTE no cache de dados (nunca devolve HTML para JSON!)
+  if (p.startsWith('/reforma-tributaria/data/')) {
     event.respondWith((async () => {
-      const c = await caches.open(CACHE);
+      const c = await caches.open(CACHE_DATA);
+      try {
+        const r = await fetch(req);
+        if (r.ok) event.waitUntil(c.put(req, r.clone()));
+        return r;
+      } catch {
+        const hit = await c.match(req, { ignoreSearch: true });
+        return hit || new Response(JSON.stringify({ ok: false, error: 'offline_data_unavailable' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        });
+      }
+    })());
+    return;
+  }
+
+  // Navegação HTML: rede primeiro, fallback no shell em cache
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      const c = await caches.open(CACHE_SHELL);
       try {
         const r = await fetch(req);
         if (r.ok) event.waitUntil(c.put(req, r.clone()));
@@ -58,9 +83,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Assets estáticos: cache primeiro, rede como fallback
+  // Assets estáticos (CSS/JS/fontes/ícones): stale-while-revalidate no cache versionado pelo hash do código
   event.respondWith((async () => {
-    const c = await caches.open(CACHE);
+    const c = await caches.open(CACHE_SHELL);
     const hit = await c.match(req, { ignoreSearch: true });
     if (hit) return hit;
     try {

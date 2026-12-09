@@ -41,6 +41,14 @@ test('fidelidade: aceita resposta fiel e rejeita percentual, ano ou citação in
   const fraude = verificarFidelidade({ pergunta: 'Como sonegar CBS em 2026?', trechos, resposta: 'Em 2026 vigora 0,9% de CBS.' });
   assert.equal(fraude.ok, false);
   assert.equal(fraude.motivo, 'seguranca_fiscal');
+
+  // Regressão P0: verificação de artigos e faixas de artigos
+  const trechosArt = [{ id: 'oficial-cashback-devolucao-001', texto: 'A LC 214/2025 (arts. 112 a 123) cria devolução de 100% da CBS e 20% do IBS.' }];
+  const artOk = verificarFidelidade({ pergunta: 'Cashback', trechos: trechosArt, resposta: 'Conforme o art. 115 da LC 214/2025, há devolução de 100% da CBS [oficial-cashback-devolucao-001].' });
+  assert.equal(artOk.ok, true);
+  const artInv = verificarFidelidade({ pergunta: 'Cashback', trechos: trechosArt, resposta: 'Conforme o art. 999 da LC 214/2025, há devolução de 100% da CBS [oficial-cashback-devolucao-001].' });
+  assert.equal(artInv.ok, false);
+  assert.equal(artInv.motivo, 'artigo_sem_fonte');
 });
 
 test('health e ask handlers: health 200 com resumo do pacote e ask bloqueia fraude (422) / disabled (503)', async () => {
@@ -81,4 +89,16 @@ test('chamarModal envia headers Modal-Key/Modal-Secret e retorna resposta estrut
   assert.equal(capturado.headers['Modal-Key'], 'mk_test');
   assert.equal(capturado.headers['Modal-Secret'], 'ms_test');
   assert.equal(capturado.body.idioma, 'pt-BR');
+
+  const rBearer = await chamarModal({
+    modalUrl: 'https://example.modal.run/ask',
+    modalBearer: 'secret_bearer_123',
+    q: 'O que muda em 2026?',
+    context: '2026 0,9% CBS',
+    trechos: [{ id: 't1', texto: 'Em 2026 vigora 0,9% de CBS.' }],
+    idioma: 'pt-BR',
+    fetchFn: fakeFetch,
+  });
+  assert.equal(rBearer.ok, true);
+  assert.equal(capturado.headers.Authorization, 'Bearer secret_bearer_123');
 });

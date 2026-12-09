@@ -3,14 +3,14 @@
 SaibaTudo Reforma Tributária — Endpoint Serverless de Inferência no Modal (`Qwen3-30B-A3B-Instruct-2507` + LoRA).
 
 Características de eficiência e economia:
-  - Modelo base: `Qwen/Qwen3-30B-A3B-Instruct-2507` (MoE 30B totais / ~3B ativos por token) em 4-bit NF4 (~19 GB VRAM)
-    rodando numa única GPU `L40S` (48 GB) com `scaledown_window=60` e `max_containers=1` (custo zero quando ocioso!).
+  - Modelo base: `Qwen/Qwen3-30B-A3B-Instruct-2507` (MoE 30B totais / ~3B ativos por token) em `bfloat16` nativo
+    rodando numa única GPU `A100-80GB` com `scaledown_window=60` e `max_containers=1` (custo zero quando ocioso!).
   - Carrega automaticamente o adaptador LoRA promovido em `/models/current.json` (Volume `SaibaTudoIA-Models-Reforma`);
     se ainda não houver adaptador promovido, serve o modelo base `Qwen3-30B-A3B-Instruct-2507` diretamente com o prompt
     estrito de ancoragem em trechos oficiais!
   - Arquitetura preparada para **Multi-LoRA** (`adapter` opcional no payload), permitindo servir Reforma Tributária,
     Química, LLMs, Eleições e AchaVagaAI compartilhando a mesma instância de GPU quando desejado.
-  - Protegido por Proxy Auth Token do Modal (`Modal-Key` / `Modal-Secret`): chamado exclusivamente por `api/ask.js` na Vercel.
+  - Protegido por Bearer Secret (`saibatudo-reforma-ask` / `REFORMA_ASK_BEARER`): chamado exclusivamente por `api/ask.js` na Vercel.
 
 Deploy:
   modal deploy apps/reforma-tributaria/backend/modal/ask_reforma_app.py
@@ -18,8 +18,7 @@ Deploy:
 Teste rápido:
   modal run apps/reforma-tributaria/backend/modal/ask_reforma_app.py::bench
 """
-from __future__ import annotations
-
+import hmac
 import json
 import os
 import threading
@@ -32,7 +31,7 @@ APP_NAME = os.environ.get("REFORMA_MODAL_APP", "SaibaTudoIA-Explica-Reforma")
 BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen3-30B-A3B-Instruct-2507")
 HF_CACHE_VOLUME = "saibatudo-hf-cache"
 MODELS_VOLUME = "SaibaTudoIA-Models-Reforma"
-GPU = os.environ.get("REFORMA_MODAL_GPU", "L40S")
+GPU = os.environ.get("REFORMA_MODAL_GPU", "A100-80GB")
 SCALEDOWN_SECONDS = 60
 MAX_CONTAINERS = 1
 
@@ -71,6 +70,7 @@ models_vol = modal.Volume.from_name(MODELS_VOLUME, create_if_missing=True)
 @app.cls(
     gpu=GPU,
     volumes={"/hf-cache": hf_cache, "/models": models_vol},
+    secrets=[modal.Secret.from_name("saibatudo-reforma-ask")],
     scaledown_window=SCALEDOWN_SECONDS,
     max_containers=MAX_CONTAINERS,
     timeout=180,
@@ -80,7 +80,7 @@ class ReformaAsk:
     def load(self):
         import torch
         from peft import PeftModel
-        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
         t0 = time.time()
         models_vol.reload()
@@ -99,20 +99,14 @@ class ReformaAsk:
                 lora_dir = str(cand)
                 self.version = f"{cfg.get('run', 'reforma-v1')} ({base_id.split('/')[-1]})"
 
-        bnb = BitsAndBytesConfig(
-            load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_use_double_quant=True,
-            bnb_4bit_compute_dtype=torch.bfloat16,
-        )
         self.tok = AutoTokenizer.from_pretrained(base_id)
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
         model = AutoModelForCausalLM.from_pretrained(
             base_id,
-            quantization_config=bnb,
-            device_map="auto",
-            torch_dtype=torch.bfloat16,
+            device_map={"": 0},
+            dtype=torch.bfloat16,
+            attn_implementation="sdpa",
         )
         if lora_dir:
             model = PeftModel.from_pretrained(model, lora_dir)
@@ -173,14 +167,36 @@ class ReformaAsk:
     def generate(self, item: dict) -> dict:
         return self._responder(item)
 
-    @modal.fastapi_endpoint(method="POST", requires_proxy_auth=True)
-    def ask(self, item: dict):
-        from fastapi import HTTPException
+    @modal.asgi_app()
+    def ask(self):
+        from fastapi import FastAPI, HTTPException, Request
 
-        try:
-            return self._responder(item)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from None
+        api = FastAPI()
+
+        @api.post("/")
+        @api.post("/ask")
+        async def _post_ask(request: Request):
+            esperado = (os.environ.get("REFORMA_ASK_BEARER") or "").strip()
+            if esperado:
+                recebido = (request.headers.get("authorization") or "").strip()
+                if recebido.lower().startswith("bearer "):
+                    recebido = recebido[7:].strip()
+                if not recebido or not hmac.compare_digest(recebido, esperado):
+                    raise HTTPException(status_code=401, detail="unauthorized")
+            try:
+                item = await request.json()
+            except Exception:
+                raise HTTPException(status_code=400, detail="invalid_json") from None
+            try:
+                return self._responder(item)
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from None
+
+        @api.get("/health")
+        def _health():
+            return {"ok": True, "model": getattr(self, "version", BASE_MODEL)}
+
+        return api
 
 
 @app.local_entrypoint()

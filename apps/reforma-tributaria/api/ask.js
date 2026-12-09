@@ -1,7 +1,23 @@
-// POST /reforma-tributaria/api/ask — explicação por IA ancorada em trechos oficiais + verificador de fidelidade.
-// Suporta HF Space ZeroGPU (primário quando configurado) e Modal Serverless Qwen3-30B-A3B (fallback ou primário).
+// POST /reforma-tributaria/api/ask — explicação por IA ancorada EXCLUSIVAMENTE no pacote oficial assinado no servidor.
+// O cliente envia pergunta + idioma + IDs dos trechos oficiais; o servidor carrega o texto oficial do pacote assinado
+// (nunca confia em texto arbitrário forjado pelo cliente) e valida a resposta no verificador de fidelidade.
+import { readFile } from 'node:fs/promises';
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
 import { verificarFidelidade } from './_lib/fidelidade.js';
+
+const TEXTOS_OFICIAIS_PATH = new URL('../data/reforma-tributaria/textos/oficial/lote-001.json', import.meta.url);
+let cacheTextosOficiais = null;
+
+async function carregarMapaTrechosOficiais() {
+  if (cacheTextosOficiais) return cacheTextosOficiais;
+  try {
+    const arr = JSON.parse(await readFile(TEXTOS_OFICIAIS_PATH, 'utf8'));
+    cacheTextosOficiais = new Map(arr.map((t) => [String(t.id), `${t.titulo} (${t.referenciaLegal || ''}): ${t.textoPt}`]));
+  } catch {
+    cacheTextosOficiais = new Map();
+  }
+  return cacheTextosOficiais;
+}
 
 function lerSseGradio(sseText) {
   let ultimo = null;
@@ -16,10 +32,20 @@ function lerSseGradio(sseText) {
   return ultimo;
 }
 
+async function fetchComTimeout(fetchFn, url, init, timeoutMs = 24000) {
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetchFn(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(id);
+  }
+}
+
 export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch }) {
   const base = spaceUrl.replace(/\/+$/, '');
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
-  const r1 = await fetchFn(`${base}/gradio_api/call/ask`, {
+  const r1 = await fetchComTimeout(fetchFn, `${base}/gradio_api/call/ask`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ data: [q, context, JSON.stringify(trechos), idioma] }),
@@ -27,22 +53,24 @@ export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma
   if (!r1.ok) throw new Error(`space_post_${r1.status}`);
   const { event_id: eventId } = await r1.json();
   if (!eventId) throw new Error('space_no_event_id');
-  const r2 = await fetchFn(`${base}/gradio_api/call/ask/${eventId}`, { headers: { Authorization: `Bearer ${token}` } });
+  const r2 = await fetchComTimeout(fetchFn, `${base}/gradio_api/call/ask/${eventId}`, { headers: { Authorization: `Bearer ${token}` } });
   if (!r2.ok) throw new Error(`space_sse_${r2.status}`);
   return lerSseGradio(await r2.text());
 }
 
-export async function chamarModal({ modalUrl, modalKey, modalSecret, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch }) {
+export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch }) {
   const headers = { 'Content-Type': 'application/json' };
-  if (modalKey && modalSecret) {
+  if (modalBearer) {
+    headers.Authorization = `Bearer ${modalBearer}`;
+  } else if (modalKey && modalSecret) {
     headers['Modal-Key'] = modalKey;
     headers['Modal-Secret'] = modalSecret;
   }
-  const r = await fetchFn(modalUrl, {
+  const r = await fetchComTimeout(fetchFn, modalUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify({ q, context, trechos, idioma }),
-  });
+  }, 52000);
   if (!r.ok) throw new Error(`modal_post_${r.status}`);
   return r.json();
 }
@@ -53,22 +81,57 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (req.method !== 'POST') { res.status(405).json({ ok: false, error: 'method_not_allowed' }); return; }
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-  const q = String(body.q || '').trim().slice(0, 300);
-  const context = String(body.context || '').trim().slice(0, 3600);
-  const idioma = ['pt-BR', 'en', 'es', 'de', 'fr'].includes(body.idioma) ? body.idioma : 'pt-BR';
-  const trechos = Array.isArray(body.trechos)
-    ? body.trechos.slice(0, 6).filter((t) => t && typeof t.id === 'string' && typeof t.texto === 'string').map((t) => ({ id: t.id.slice(0, 80), texto: t.texto.slice(0, 1200) }))
-    : [];
+  let body;
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body;
+  } catch {
+    res.status(400).json({ ok: false, error: 'invalid_json' });
+    return;
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    res.status(400).json({ ok: false, error: 'bad_request' });
+    return;
+  }
 
+  const q = String(body.q || '').trim().slice(0, 300);
+  const idioma = ['pt-BR', 'en', 'es', 'de', 'fr'].includes(body.idioma) ? body.idioma : 'pt-BR';
   if (q.length < 3 || body.v !== 1) { res.status(400).json({ ok: false, error: 'bad_request' }); return; }
   if (avaliarSegurancaFiscal(q).recusar) { res.status(422).json({ ok: false, error: 'seguranca_fiscal' }); return; }
+
+  // Resolve trechos EXCLUSIVAMENTE a partir do pacote oficial assinado no servidor (impede injeção de evidência forjada pelo cliente!)
+  const mapaOficial = await carregarMapaTrechosOficiais();
+  const idsSolicitados = Array.isArray(body.trechoIds)
+    ? body.trechoIds.map((x) => String(x || '').trim()).filter(Boolean)
+    : Array.isArray(body.trechos)
+      ? body.trechos.map((t) => String(t?.id || '').trim()).filter(Boolean)
+      : [];
+
+  const trechos = [];
+  for (const id of idsSolicitados.slice(0, 6)) {
+    if (mapaOficial.has(id)) {
+      trechos.push({ id, texto: mapaOficial.get(id) });
+    }
+  }
+  // Fallback seguro: se nenhum ID oficial casou, seleciona os 2 trechos mais relevantes do pacote no servidor
+  if (trechos.length === 0 && mapaOficial.size > 0) {
+    const qLow = q.toLowerCase();
+    const ranked = [...mapaOficial.entries()]
+      .map(([id, texto]) => ({
+        id,
+        texto,
+        score: qLow.split(/\s+/).filter((w) => w.length >= 3 && texto.toLowerCase().includes(w)).length,
+      }))
+      .sort((a, b) => b.score - a.score);
+    for (const r of ranked.slice(0, 2)) trechos.push({ id: r.id, texto: r.texto });
+  }
+  const context = trechos.map((t) => `[${t.id}] ${t.texto}`).join('\n').slice(0, 3600);
 
   const spaceUrl = process.env.HF_ASK_SPACE_URL || '';
   const token = process.env.HF_TOKEN || '';
   const modalUrl = process.env.MODAL_ASK_URL || '';
   const modalKey = process.env.MODAL_ASK_KEY || '';
   const modalSecret = process.env.MODAL_ASK_SECRET || '';
+  const modalBearer = process.env.MODAL_ASK_BEARER || '';
 
   const temSpace = Boolean(spaceUrl && token);
   const temModal = Boolean(modalUrl);
@@ -77,43 +140,34 @@ export default async function handler(req, res) {
     return;
   }
 
-  let out = null;
-  let provedor = '';
-  if (temSpace) {
+  const tentativas = [];
+  if (temModal) tentativas.push({ nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma }) });
+  if (temSpace) tentativas.push({ nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma }) });
+
+  let ultimoMotivo = 'upstream_failed';
+  for (const t of tentativas) {
     try {
-      out = await chamarSpace({ spaceUrl, token, q, context, trechos, idioma });
-      provedor = 'hf_space';
+      const out = await t.fn();
+      if (!out || out.ok !== true || typeof out.answer !== 'string') continue;
+      const ver = verificarFidelidade({ pergunta: q, contexto: context, trechos, resposta: out.answer });
+      if (ver.ok) {
+        res.status(200).json({
+          ok: true,
+          answer: out.answer.trim(),
+          model: out.model || process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
+          provider: t.nome,
+          fontes: ver.fontes,
+        });
+        return;
+      }
+      ultimoMotivo = ver.motivo || 'rejected';
     } catch {
-      out = null;
+      /* tenta próximo provedor se disponível */
     }
   }
-  if ((!out || out.ok !== true) && temModal) {
-    try {
-      out = await chamarModal({ modalUrl, modalKey, modalSecret, q, context, trechos, idioma });
-      provedor = 'modal';
-    } catch {
-      out = null;
-    }
-  }
 
-  if (!out || out.ok !== true || typeof out.answer !== 'string') {
-    res.status(502).json({ ok: false, error: 'upstream_failed' });
-    return;
-  }
-
-  const ver = verificarFidelidade({ pergunta: q, contexto: context, trechos, resposta: out.answer });
-  if (!ver.ok) {
-    res.status(422).json({ ok: false, error: 'rejected', motivo: ver.motivo });
-    return;
-  }
-
-  res.status(200).json({
-    ok: true,
-    answer: out.answer.trim(),
-    model: out.model || process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
-    provider: provedor,
-    fontes: ver.fontes,
-  });
+  const status = ultimoMotivo === 'upstream_failed' ? 502 : 422;
+  res.status(status).json({ ok: false, error: status === 422 ? 'rejected' : 'upstream_failed', motivo: ultimoMotivo });
 }
 
-export const config = { maxDuration: 50 };
+export const config = { maxDuration: 60 };

@@ -116,7 +116,7 @@ if modal is not None:
     models_vol = modal.Volume.from_name(MODELS_VOLUME, create_if_missing=True)
 
     @app.function(
-        gpu="H100",
+        gpu="H200",
         timeout=3600,
         volumes={"/hf-cache": hf_cache, "/models": models_vol},
         max_containers=1,
@@ -151,22 +151,16 @@ if modal is not None:
         ds_dir.mkdir(parents=True, exist_ok=True)
 
         base_model = plano["base_model"]
-        print(f"[1/4] Carregando tokenizer + modelo base 4-bit NF4: {base_model}", flush=True)
+        print(f"[1/4] Carregando tokenizer + modelo base em bfloat16 nativo (H200 141GB — sem gargalo NF4 em MoE 128 experts): {base_model}", flush=True)
         tok = AutoTokenizer.from_pretrained(base_model)
         if tok.pad_token is None:
             tok.pad_token = tok.eos_token
 
-        bnb = BitsAndBytesConfig(
-            load_in_4bit=True,
-            bnb_4bit_quant_type="nf4",
-            bnb_4bit_use_double_quant=True,
-            bnb_4bit_compute_dtype=torch.bfloat16,
-        )
         model = AutoModelForCausalLM.from_pretrained(
             base_model,
-            quantization_config=bnb,
-            device_map="auto",
-            torch_dtype=torch.bfloat16,
+            device_map={"": 0},
+            dtype=torch.bfloat16,
+            attn_implementation="sdpa",
         )
         hf_cache.commit()
 
@@ -285,14 +279,16 @@ if modal is not None:
             args=SFTConfig(
                 output_dir=str(sft_dir),
                 num_train_epochs=int(plano["epochs_sft"]),
-                per_device_train_batch_size=2,
-                gradient_accumulation_steps=8,
+                per_device_train_batch_size=4,
+                gradient_accumulation_steps=4,
                 learning_rate=1.5e-4,
                 lr_scheduler_type="cosine",
-                warmup_ratio=0.08,
+                warmup_steps=5,
                 bf16=True,
+                optim="adamw_torch_fused",
                 gradient_checkpointing=True,
-                logging_steps=10,
+                gradient_checkpointing_kwargs={"use_reentrant": False},
+                logging_steps=5,
                 eval_strategy="epoch",
                 save_strategy="no",
                 max_length=1536,
@@ -323,12 +319,14 @@ if modal is not None:
                     args=DPOConfig(
                         output_dir=str(dpo_dir),
                         num_train_epochs=1,
-                        per_device_train_batch_size=1,
-                        gradient_accumulation_steps=8,
+                        per_device_train_batch_size=2,
+                        gradient_accumulation_steps=4,
                         learning_rate=3e-5,
                         beta=0.1,
                         bf16=True,
+                        optim="adamw_torch_fused",
                         gradient_checkpointing=True,
+                        gradient_checkpointing_kwargs={"use_reentrant": False},
                         max_length=1536,
                         max_prompt_length=1024,
                         logging_steps=5,

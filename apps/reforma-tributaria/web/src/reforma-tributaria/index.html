@@ -39,13 +39,13 @@
   <meta name="apple-mobile-web-app-title" content="SaibaTudo Reforma">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
+  <script src="/reforma-tributaria/js/theme-init.js"></script>
   <link rel="preload" href="/reforma-tributaria/fonts/poppins-semibold.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/reforma-tributaria/css/base.css">
   <link rel="stylesheet" href="/reforma-tributaria/css/app.css">
-  <script src="/reforma-tributaria/js/theme-init.js"></script>
 </head>
 <body>
-  <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+  <a id="link-skip" class="skip" href="#conteudo">Ir para o conteúdo</a>
   <div class="app">
     <header class="topo-fixo">
       <div class="appbar">
@@ -53,11 +53,11 @@
           <img class="appbar-logo" src="/reforma-tributaria/brand/reforma-tributaria-icon.svg" width="38" height="38" alt="">
           <div class="appbar-textos">
             <div id="app-titulo" class="appbar-titulo">SaibaTudo Reforma Tributária</div>
-            <div class="appbar-sub">IBS · CBS · Imposto Seletivo · Dados Oficiais</div>
+            <div id="appbar-sub" class="appbar-sub">IBS · CBS · Imposto Seletivo · Dados Oficiais</div>
           </div>
         </a>
         <div class="appbar-acoes">
-          <a class="appbar-portal" href="/">← Portal</a>
+          <a id="link-portal-topo" class="appbar-portal" href="/">Portal</a>
           <label for="sel-idioma" class="sr-only">Idioma</label>
           <select id="sel-idioma" class="appbar-select" aria-label="Idioma">
             <option value="pt-BR">Português (BR)</option>
@@ -66,11 +66,16 @@
             <option value="de">Deutsch</option>
             <option value="fr">Français</option>
           </select>
-          <button type="button" id="btn-instalar" class="btn-tema" hidden>
-            <span aria-hidden="true">⬇</span><span class="tema-rot">Instalar</span>
+          <button type="button" id="btn-fonte" class="btn-tema" aria-label="Alternar tamanho do texto" title="Tamanho do texto">
+            <span aria-hidden="true">Aa</span>
+          </button>
+          <button type="button" id="btn-instalar" class="btn-tema" aria-label="Instalar aplicativo" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span id="txt-instalar" class="tema-rot">Instalar</span>
           </button>
           <button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">
-            <span aria-hidden="true">◐</span><span class="tema-rot">Auto</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+            <span class="tema-rot">Auto</span>
           </button>
         </div>
       </div>
@@ -81,79 +86,104 @@
 
     <main id="conteudo" class="conteudo" tabindex="-1">
       <div class="bloco-aviso" role="note">
-        <span class="bloco-aviso-ic" aria-hidden="true">⚖️</span>
+        <svg class="bloco-aviso-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span id="aviso-legal"></span>
       </div>
 
-      <section id="painel-assistente" class="painel ativo">
+      <section id="painel-assistente" class="painel ativo" role="tabpanel" aria-labelledby="tab-assistente">
         <div class="hero">
           <h1 id="hero-titulo">SaibaTudo Reforma Tributária</h1>
           <p id="app-subtitulo"></p>
         </div>
         <form id="form-busca" class="busca-form">
+          <label for="input-pergunta" class="sr-only">Pergunta sobre a Reforma Tributária</label>
           <input id="input-pergunta" type="search" maxlength="300" autocomplete="off" required>
           <button id="btn-buscar" type="submit" class="btn btn-primario"></button>
         </form>
+        <div id="box-historico" class="busca-historico" hidden>
+          <div class="busca-historico-txt">
+            <span id="lbl-historico" class="busca-historico-rotulo">Histórico local</span>
+            <span id="txt-historico" class="busca-historico-pergunta"></span>
+          </div>
+          <div class="busca-historico-acoes">
+            <button type="button" id="btn-hist-ant" class="btn-hist" aria-label="Pergunta anterior">‹</button>
+            <button type="button" id="btn-hist-prox" class="btn-hist" aria-label="Próxima pergunta">›</button>
+            <button type="button" id="btn-hist-limpar" class="btn-hist-txt">Limpar</button>
+          </div>
+        </div>
         <div id="sugestoes" class="chips sugestoes"></div>
-        <div id="resultado-assistente" class="resultado"></div>
+        <div id="resultado-assistente" class="resultado" aria-live="polite"></div>
       </section>
 
-      <section id="painel-transicao" class="painel">
+      <section id="painel-simulador" class="painel" role="tabpanel" aria-labelledby="tab-simulador">
+        <form id="form-simulador" class="form-calc">
+          <div class="form-grid">
+            <label><span id="lbl-valor"></span><input id="sim-valor" type="number" step="0.01" min="0" value="10000"></label>
+            <label><span id="lbl-ano"></span>
+              <select id="sim-ano">
+                <option value="2026">2026 (0,9% CBS + 0,1% IBS)</option>
+                <option value="2027">2027 (CBS -0,1pp + IS)</option>
+                <option value="2028">2028 (CBS -0,1pp + 0,1% IBS)</option>
+                <option value="2029">2029 (IBS 10% / ICMS-ISS 90%)</option>
+                <option value="2030">2030 (IBS 20% / ICMS-ISS 80%)</option>
+                <option value="2031">2031 (IBS 30% / ICMS-ISS 70%)</option>
+                <option value="2032">2032 (IBS 40% / ICMS-ISS 60%)</option>
+                <option value="2033" selected>2033 (100%)</option>
+              </select>
+            </label>
+            <label><span id="lbl-reducao"></span>
+              <select id="sim-reducao">
+                <option value="0">0%</option>
+                <option value="30">30%</option>
+                <option value="60">60%</option>
+                <option value="100">100%</option>
+              </select>
+            </label>
+            <label><span id="lbl-regime"></span>
+              <select id="sim-regime">
+                <option value="regular" id="opt-regular"></option>
+                <option value="simples" id="opt-simples"></option>
+                <option value="simples_hibrido" id="opt-simples-hibrido"></option>
+              </select>
+            </label>
+            <label><span id="lbl-cbs"></span><input id="sim-cbs" type="number" step="0.1" min="0" max="50" value="8.8"></label>
+            <label><span id="lbl-ibs"></span><input id="sim-ibs" type="number" step="0.1" min="0" max="50" value="17.7"></label>
+            <label><span id="lbl-is"></span><input id="sim-is" type="number" step="0.1" min="0" max="100" value="0"></label>
+            <label><span id="lbl-insumos"></span><input id="sim-insumos" type="number" step="1" min="0" max="100" value="0"></label>
+            <label><span id="lbl-legado"></span><input id="sim-legado" type="number" step="0.5" min="0" max="40" value="0"></label>
+            <label><span id="lbl-cat-cashback"></span>
+              <select id="sim-cat-cashback">
+                <option value="geral" id="opt-cat-geral"></option>
+                <option value="gas" id="opt-cat-gas"></option>
+                <option value="energia_agua" id="opt-cat-energia"></option>
+              </select>
+            </label>
+          </div>
+          <div class="sim-extras">
+            <label class="checkbox-inline">
+              <input id="sim-cadunico" type="checkbox">
+              <span id="lbl-cadunico"></span>
+            </label>
+            <button type="submit" id="btn-simular" class="btn btn-primario"></button>
+          </div>
+        </form>
+        <div id="resultado-simulador" aria-live="polite"></div>
+      </section>
+
+      <section id="painel-tabelas" class="painel" role="tabpanel" aria-labelledby="tab-tabelas">
+        <div class="filtro-bar">
+          <label for="input-tabela" class="sr-only">Filtrar tabelas oficiais</label>
+          <input id="input-tabela" type="search" autocomplete="off">
+          <div class="sub-tabs" id="sub-tabs-tabela" role="group" aria-label="Categorias de tabelas"></div>
+        </div>
+        <div id="lista-tabelas" aria-live="polite"></div>
+      </section>
+
+      <section id="painel-transicao" class="painel" role="tabpanel" aria-labelledby="tab-transicao">
         <div id="lista-transicao" class="grid-cards"></div>
       </section>
 
-      <section id="painel-tabelas" class="painel">
-        <div class="filtro-bar">
-          <input id="input-tabela" type="search" autocomplete="off">
-          <div class="sub-tabs" id="sub-tabs-tabela">
-            <button type="button" data-sub="ncm" class="chip ativo">NCM Benefícios (1.135)</button>
-            <button type="button" data-sub="cclasstrib" class="chip">cClassTrib (202)</button>
-            <button type="button" data-sub="anexos" class="chip">Anexos LC 214 (15)</button>
-            <button type="button" data-sub="nbs" class="chip">NBS / Serviços (1.237)</button>
-            <button type="button" data-sub="is" class="chip">Imposto Seletivo (331)</button>
-          </div>
-        </div>
-        <div id="lista-tabelas"></div>
-      </section>
-
-      <section id="painel-simulador" class="painel">
-        <form id="form-simulador" class="form-calc form-grid">
-          <label><span id="lbl-valor"></span><input id="sim-valor" type="number" step="0.01" min="0" value="10000"></label>
-          <label><span id="lbl-ano"></span>
-            <select id="sim-ano">
-              <option value="2026">2026 (Ano-teste: 0,9% CBS + 0,1% IBS)</option>
-              <option value="2027">2027 (CBS integral + IS)</option>
-              <option value="2028">2028 (CBS integral + IBS 0,1%)</option>
-              <option value="2029">2029 (IBS 10% / ICMS-ISS 90%)</option>
-              <option value="2030">2030 (IBS 20% / ICMS-ISS 80%)</option>
-              <option value="2031">2031 (IBS 30% / ICMS-ISS 70%)</option>
-              <option value="2032">2032 (IBS 40% / ICMS-ISS 60%)</option>
-              <option value="2033" selected>2033 (Vigência plena 100%)</option>
-            </select>
-          </label>
-          <label><span id="lbl-reducao"></span>
-            <select id="sim-reducao">
-              <option value="0">0% — Tributação regular</option>
-              <option value="30">30% — Profissões regulamentadas (art. 127)</option>
-              <option value="60">60% — Saúde, Educação, Agro, Medicamentos</option>
-              <option value="100">100% — Cesta Básica Nacional / Alíquota Zero</option>
-            </select>
-          </label>
-          <label><span id="lbl-regime"></span>
-            <select id="sim-regime">
-              <option value="regular" id="opt-regular"></option>
-              <option value="simples" id="opt-simples"></option>
-            </select>
-          </label>
-          <label><span id="lbl-cbs"></span><input id="sim-cbs" type="number" step="0.1" min="0" max="50" value="8.8"></label>
-          <label><span id="lbl-ibs"></span><input id="sim-ibs" type="number" step="0.1" min="0" max="50" value="17.7"></label>
-          <label><span id="lbl-is"></span><input id="sim-is" type="number" step="0.1" min="0" max="100" value="0"></label>
-          <div class="sim-acoes"><button type="submit" id="btn-simular" class="btn btn-primario"></button></div>
-        </form>
-        <div id="resultado-simulador"></div>
-      </section>
-
-      <section id="painel-novidades" class="painel">
+      <section id="painel-novidades" class="painel" role="tabpanel" aria-labelledby="tab-novidades">
         <div id="lista-novidades"></div>
       </section>
     </main>
@@ -162,9 +192,9 @@
       <div class="rodape-in">
         <p id="meta-pacote"></p>
         <nav class="rodape-links" aria-label="Rodapé">
-          <a href="/">Portal SaibaTudo</a>
-          <a href="/privacidade">Privacidade</a>
-          <a href="https://github.com/franciscoaleixoIOT/SaibaTudo" target="_blank" rel="noopener noreferrer">Código aberto (MIT)</a>
+          <a id="link-portal-rodape" href="/">Portal SaibaTudo</a>
+          <a id="link-privacidade" href="/reforma-tributaria/privacidade/">Privacidade</a>
+          <a id="link-github" href="https://github.com/franciscoaleixoIOT/SaibaTudo" target="_blank" rel="noopener noreferrer">Código aberto (MIT)</a>
         </nav>
       </div>
     </footer>
