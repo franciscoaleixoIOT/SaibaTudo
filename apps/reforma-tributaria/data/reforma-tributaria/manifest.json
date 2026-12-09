@@ -1,6 +1,6 @@
 {
-  "version": "20261209T043546Z-e54423c6f738",
-  "generatedAt": "2026-12-09T04:35:46Z",
+  "version": "20261209T050251Z-2af2d8fc7c8b",
+  "generatedAt": "2026-12-09T05:02:51Z",
   "schemaVersion": 1,
   "idiomas": [
     "pt-BR",
@@ -20,25 +20,27 @@
     "anexos": 15,
     "anexosItens": 821,
     "ncmBeneficios": 1135,
+    "ncmComExcecoes": 17,
     "impostoSeletivoNcm": 331,
     "nbsServicos": 1237,
     "tiposDfe": 18,
     "novidades": 8,
     "cnaeSecoes": 21,
-    "textos": 10
+    "estadosIbge": 27,
+    "textos": 11
   },
   "files": {
     "fontes.json": {
-      "bytes": 2023,
-      "sha256": "69f18f4bd5d20032f56c382bfb4f58275e32c24a2a5f37f04711dda4df5602af"
+      "bytes": 3132,
+      "sha256": "4fb63cdf84aeb8e551858ec6dc0e17082cca01521b4252e4fd9642cc1c8f189d"
     },
     "novidades.json": {
       "bytes": 6893,
-      "sha256": "5639da4b80efbbf69b2a73986050f4b536b344eb2de6c3e9d1f596431f2d5d3b"
+      "sha256": "bd1a534038e1c39ffa93461cf9db27a8c57cabfa403f8c8d2e879a0cabe697e0"
     },
     "regras.json": {
-      "bytes": 6552,
-      "sha256": "4c21c98e2fa8172228a994a1277dc96cc58c6c476eb08caaf69c32a48aa01af1"
+      "bytes": 8490,
+      "sha256": "ca1e79dea46e0da0f0fe53a5ba839a81c7853a9245d0d4929710ec31120b0c25"
     },
     "tabelas/aliquotas_referencia.json": {
       "bytes": 221,
@@ -64,39 +66,74 @@
       "bytes": 7258,
       "sha256": "33a7224e29ba3d824b329985a257a3db536b37d21831fc90473885b7f3f6a64d"
     },
+    "tabelas/estados_ibge.json": {
+      "bytes": 1527,
+      "sha256": "ee0901e4b29b8f99ad25e7f5f18c396100a935473610ad0e1836ccf3eb05a037"
+    },
     "tabelas/imposto_seletivo_ncm.json": {
-      "bytes": 34395,
-      "sha256": "64c44d4eab06fc232371f84331f156bdbaaa97c81e79e22ebfd5fd99a1320ef9"
+      "bytes": 44349,
+      "sha256": "ebc5929d961f198a7a0564f38e4a18c4c117c854c18af6712971fb6995606165"
     },
     "tabelas/nbs_servicos.json": {
       "bytes": 210973,
       "sha256": "7020822b93053512ebaa62f21619c6f4b87e8078b95b1d532f7830a6a7810d84"
     },
     "tabelas/ncm_beneficios.json": {
-      "bytes": 377005,
-      "sha256": "7dd46fbbff2245e8c95043807a6d92a0a1a59bbcc299af11b72f52ad9e35de1b"
+      "bytes": 433512,
+      "sha256": "2a5fb46f9e529362a2bfa4617e9aaf92d23a9ae3dd5670fd32b2e1823caed649"
     },
     "tabelas/simples_nacional.json": {
-      "bytes": 3793,
-      "sha256": "d36b333e4a7589da182b81747788c2db2cadd4cef7e629ae00a6c57cc74b7ab6"
+      "bytes": 6201,
+      "sha256": "66bbe10342e98172e1aa2d530c01303ab6db1d7422e70ecf0c2121d735754954"
     },
     "textos/index.json": {
-      "bytes": 2689,
-      "sha256": "ce8536c159430a999957311255d86b79754222ad6ee5490c15c5500b02b59be3"
+      "bytes": 2962,
+      "sha256": "43e331d0e033d684be3b32f9c4d877d752cd60a35515ec8db8dd7b3957a313e2"
     },
     "textos/oficial/lote-001.json": {
-      "bytes": 21235,
-      "sha256": "e652022ddafc21c12c07f7169c7a5b201307d62baac7cc88ecc908287d3a82fa"
+      "bytes": 23803,
+      "sha256": "d0e6932297aaefc728aaf1353e558657e3231f9e9d8af6531e5c955d3c70cac9"
+    },
+    "diff.json": {
+      "bytes": 1188,
+      "sha256": "6b749ab73b655f276227e5d02a18725c5b6ad49a6b987453d7f8b846261fbe12"
     }
   },
   "sources": [
     {
       "id": "rfb-calculadora-mit",
-      "nome": "Receita Federal do Brasil — Calculadora RTC (Portaria COTEC 342/2026)",
+      "nome": "Receita Federal do Brasil — Calculadora RTC Regime Regular (Portaria COTEC 342/2026)",
       "mantenedor": "Receita Federal do Brasil / Serpro",
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
       "licenca": "MIT",
       "uso": "dados",
+      "acessadoEm": "2026-12-09"
+    },
+    {
+      "id": "rfb-simples-mit",
+      "nome": "Receita Federal do Brasil — Calculadora RTC Simples Nacional (Portaria COTEC 342/2026)",
+      "mantenedor": "Receita Federal do Brasil / Serpro",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
+      "licenca": "MIT",
+      "uso": "dados",
+      "acessadoEm": "2026-12-09"
+    },
+    {
+      "id": "rfb-danfse-mit",
+      "nome": "Receita Federal do Brasil — Gerador DANFSe (Portaria COTEC 342/2026)",
+      "mantenedor": "Receita Federal do Brasil / Serpro",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
+      "licenca": "MIT",
+      "uso": "link",
+      "acessadoEm": "2026-12-09"
+    },
+    {
+      "id": "tcu-aliquota-ref",
+      "nome": "Tribunal de Contas da União — Cálculo da Alíquota de Referência da CBS 2027",
+      "mantenedor": "TCU",
+      "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
+      "licenca": "domínio público",
+      "uso": "referencia",
       "acessadoEm": "2026-12-09"
     },
     {
@@ -128,9 +165,9 @@
     },
     {
       "id": "ibge-cnae",
-      "nome": "IBGE — Classificação Nacional de Atividades Econômicas (CNAE)",
+      "nome": "IBGE — Classificação CNAE e Localidades (27 UFs)",
       "mantenedor": "IBGE",
-      "url": "https://servicodados.ibge.gov.br/api/v2/cnae/",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
       "licenca": "domínio público",
       "uso": "dados",
       "acessadoEm": "2026-12-09"

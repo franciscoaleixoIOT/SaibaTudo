@@ -1,0 +1,35 @@
+{
+  "geradoEm": "2026-12-09T05:02:51Z",
+  "versaoAnterior": "20261209T043546Z-e54423c6f738",
+  "ultimaMigracaoAnterior": "V0074__ajustes_vigencia_cindop.sql",
+  "ultimaMigracaoAtual": "V0074__ajustes_vigencia_cindop.sql",
+  "alteracoesContagens": {
+    "textos": 1
+  },
+  "repositoriosMit": [
+    {
+      "id": "regime-regular",
+      "repo": "ReceitaFederal/calculadora-rtc-regime-regular",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+      "licenca": "MIT",
+      "pushedAt": "2026-11-26T23:01:47Z",
+      "defaultBranch": "main"
+    },
+    {
+      "id": "simples-nacional",
+      "repo": "ReceitaFederal/calculadora-rtc-simples-nacional",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
+      "licenca": "MIT",
+      "pushedAt": "2026-11-25T14:07:38Z",
+      "defaultBranch": "main"
+    },
+    {
+      "id": "gerador-danfse",
+      "repo": "ReceitaFederal/calculadora-rtc-gerador-danfse",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
+      "licenca": "MIT",
+      "pushedAt": "2026-10-27T19:21:55Z",
+      "defaultBranch": "main"
+    }
+  ]
+}

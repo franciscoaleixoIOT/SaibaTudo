@@ -24,11 +24,25 @@
       "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp227.htm"
     },
     {
+      "id": "decreto-12955-2026",
+      "titulo": "Decreto nº 12.955/2026 (Regulamento da CBS)",
+      "data": "2026-04-29",
+      "resumo": "Regulamenta a Contribuição sobre Bens e Serviços (CBS), apuração assistida, créditos e obrigações acessórias federais.",
+      "url": "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2026/decreto/D12955.htm"
+    },
+    {
       "id": "portaria-cotec-342-2026",
       "titulo": "Portaria COTEC/RFB nº 342/2026",
       "data": "2026-11-12",
       "resumo": "Disponibiliza em código aberto (licença MIT no GitHub) a Calculadora Oficial de Tributos (Regime Regular e Simples Nacional) e o gerador de DANFSe.",
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular"
+    },
+    {
+      "id": "atc-14-2026",
+      "titulo": "Ato Técnico Conjunto RFB/CG-IBS nº 14/2026",
+      "data": "2026-12-05",
+      "resumo": "Aprova especificações técnicas atualizadas dos Documentos Fiscais Eletrônicos (DF-e) e regras de validação integradas de IBS e CBS.",
+      "url": "https://cgibs.gov.br/"
     }
   ],
   "cronogramaTransicao": [
@@ -112,13 +126,34 @@
     }
   ],
   "aliquotaReferenciaEstimada": {
-    "nota": "As alíquotas definitivas serão fixadas por resolução do Senado Federal (EC 132/2023 e LC 214/2025, trava de 26,5%). Para simulações didáticas do ano pleno, o simulador usa a referência técnica padrão (CBS 8,8% + IBS 17,7% = 26,5%) e permite ao usuário ajustar livremente.",
+    "nota": "As alíquotas de referência definitivas serão fixadas por resolução do Senado Federal (EC 132/2023 e LC 214/2025, teto/trava de 26,5%). Para cenários didáticos, o simulador usa o padrão editável (CBS 8,8% + IBS 17,7% = 26,5%) e informa o cálculo técnico entregue pelo TCU ao Senado para a CBS 2027 (11,3%), sempre permitindo ajuste livre pelo usuário.",
     "cbsPadraoPct": 8.8,
     "ibsPadraoPct": 17.7,
-    "totalTravaPct": 26.5
+    "totalTravaPct": 26.5,
+    "statusFixacao": "estimativa_editavel_aguardando_resolucao_senado",
+    "estimativasOficiais": [
+      {
+        "orgao": "TCU (Acórdão entregue ao Senado)",
+        "tributo": "CBS",
+        "competencia": 2027,
+        "valorPct": 11.3,
+        "status": "calculo_referencia_tcu",
+        "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html"
+      },
+      {
+        "orgao": "Ministério da Fazenda / LC 214 (trava legal)",
+        "tributo": "CBS+IBS",
+        "competencia": 2033,
+        "valorPct": 26.5,
+        "status": "referencia_legal_teto",
+        "url": "https://www.gov.br/fazenda/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria/estudos/capa-estudos"
+      }
+    ]
   },
   "cashback": {
     "baseLegal": "LC 214/2025, arts. 112 a 123",
+    "inicioCbs": "2027-01-01",
+    "inicioIbs": "2029-01-01",
     "elegibilidade": "Famílias inscritas no CadÚnico com renda familiar mensal per capita de até meio salário mínimo.",
     "percentuais": [
       {
@@ -135,28 +170,32 @@
   },
   "notasTecnicasDfe": [
     {
-      "codigo": "NT 2025.002",
+      "codigo": "NT 2025.002 v1.60",
       "documento": "NF-e / NFC-e",
-      "tema": "Novos grupos XML de IBS, CBS e IS, CST, cClassTrib e regras de validação para a Reforma Tributária.",
+      "atoAprovacao": "Ato Técnico Conjunto RFB/CG-IBS nº 14/2026",
+      "tema": "Novos grupos XML de IBS, CBS e IS, CST, cClassTrib e regras de validação para a Reforma Tributária (homologação e produção 2026–2027).",
       "url": "https://www.nfe.fazenda.gov.br/portal/"
     },
     {
       "codigo": "NT 2026.010",
       "documento": "DANFE",
+      "atoAprovacao": "ENCAT / Portal NF-e",
       "tema": "Adaptação do leiaute visual do DANFE para exibição de IBS e CBS.",
       "url": "https://www.nfe.fazenda.gov.br/portal/"
     },
     {
       "codigo": "NT 2026.011",
       "documento": "NF-e / NFC-e (Eventos)",
+      "atoAprovacao": "ENCAT / Portal NF-e",
       "tema": "Novos eventos eletrônicos para controle de créditos, pagamentos antecipados e operações específicas do IBS/CBS.",
       "url": "https://www.nfe.fazenda.gov.br/portal/"
     },
     {
-      "codigo": "NFS-e Nacional (DPS)",
+      "codigo": "NFS-e Nacional (DPS + DANFSe MIT)",
       "documento": "NFS-e",
-      "tema": "Adaptação da Declaração de Prestação de Serviços (DPS) e APIs nacionais para IBS e CBS.",
-      "url": "https://www.gov.br/nfse/"
+      "atoAprovacao": "CGNFS-e / Portaria COTEC 342/2026",
+      "tema": "Adaptação da Declaração de Prestação de Serviços (DPS), APIs nacionais e gerador aberto de DANFSe.",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse"
     }
   ]
 }

@@ -1,11 +1,37 @@
 {
-  "geradoEm": "2026-12-09T04:35:46Z",
-  "duracaoSegundos": 5.0,
+  "geradoEm": "2026-12-09T05:02:51Z",
+  "duracaoSegundos": 4.45,
   "rfb": {
     "total": 74,
     "executados": 74,
     "ultimaMigracao": "V0074__ajustes_vigencia_cindop.sql",
-    "avisos": []
+    "avisos": [],
+    "repositoriosMit": [
+      {
+        "id": "regime-regular",
+        "repo": "ReceitaFederal/calculadora-rtc-regime-regular",
+        "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+        "licenca": "MIT",
+        "pushedAt": "2026-11-26T23:01:47Z",
+        "defaultBranch": "main"
+      },
+      {
+        "id": "simples-nacional",
+        "repo": "ReceitaFederal/calculadora-rtc-simples-nacional",
+        "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
+        "licenca": "MIT",
+        "pushedAt": "2026-11-25T14:07:38Z",
+        "defaultBranch": "main"
+      },
+      {
+        "id": "gerador-danfse",
+        "repo": "ReceitaFederal/calculadora-rtc-gerador-danfse",
+        "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
+        "licenca": "MIT",
+        "pushedAt": "2026-10-27T19:21:55Z",
+        "defaultBranch": "main"
+      }
+    ]
   },
   "contagens": {
     "csts": 25,
@@ -13,11 +39,13 @@
     "anexos": 15,
     "anexosItens": 821,
     "ncmBeneficios": 1135,
+    "ncmComExcecoes": 17,
     "impostoSeletivoNcm": 331,
     "nbsServicos": 1237,
     "tiposDfe": 18,
     "novidades": 8,
     "cnaeSecoes": 21,
-    "textos": 10
+    "estadosIbge": 27,
+    "textos": 11
   }
 }

@@ -2,11 +2,38 @@
   "fontes": [
     {
       "id": "rfb-calculadora-mit",
-      "nome": "Receita Federal do Brasil — Calculadora RTC (Portaria COTEC 342/2026)",
+      "nome": "Receita Federal do Brasil — Calculadora RTC Regime Regular (Portaria COTEC 342/2026)",
       "mantenedor": "Receita Federal do Brasil / Serpro",
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
       "licenca": "MIT",
       "uso": "dados",
+      "acessadoEm": "2026-12-09"
+    },
+    {
+      "id": "rfb-simples-mit",
+      "nome": "Receita Federal do Brasil — Calculadora RTC Simples Nacional (Portaria COTEC 342/2026)",
+      "mantenedor": "Receita Federal do Brasil / Serpro",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
+      "licenca": "MIT",
+      "uso": "dados",
+      "acessadoEm": "2026-12-09"
+    },
+    {
+      "id": "rfb-danfse-mit",
+      "nome": "Receita Federal do Brasil — Gerador DANFSe (Portaria COTEC 342/2026)",
+      "mantenedor": "Receita Federal do Brasil / Serpro",
+      "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
+      "licenca": "MIT",
+      "uso": "link",
+      "acessadoEm": "2026-12-09"
+    },
+    {
+      "id": "tcu-aliquota-ref",
+      "nome": "Tribunal de Contas da União — Cálculo da Alíquota de Referência da CBS 2027",
+      "mantenedor": "TCU",
+      "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
+      "licenca": "domínio público",
+      "uso": "referencia",
       "acessadoEm": "2026-12-09"
     },
     {
@@ -38,9 +65,9 @@
     },
     {
       "id": "ibge-cnae",
-      "nome": "IBGE — Classificação Nacional de Atividades Econômicas (CNAE)",
+      "nome": "IBGE — Classificação CNAE e Localidades (27 UFs)",
       "mantenedor": "IBGE",
-      "url": "https://servicodados.ibge.gov.br/api/v2/cnae/",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
       "licenca": "domínio público",
       "uso": "dados",
       "acessadoEm": "2026-12-09"
