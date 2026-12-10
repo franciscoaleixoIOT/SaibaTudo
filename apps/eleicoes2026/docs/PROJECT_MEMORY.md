@@ -15,6 +15,8 @@
 > O refresh e o alerta de frescor passam a manuais. O refresh manual publica o snapshot assinado versionado por padrão. Coleta de 2026 exige `-f atualizar_dados=true`.
 > As rotas dos outros apps continuam dependendo da publicação manual do proxy de Eleições quando `vercel.json` for alterado.
 
+> **Android (10/12/2026).** O Gradle em `app/build.gradle.kts` declara versão **1.0.7** (`versionCode 8`), pelo commit `0a42d776`. O envio à Play segue como pendência após o teste do release em aparelho. Teste e envio desta versão **não verificados**.
+
 ## 1. Em uma página — estado em 26/10/2026
 
 | Peça | Estado |

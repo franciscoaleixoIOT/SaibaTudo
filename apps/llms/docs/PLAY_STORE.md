@@ -1,7 +1,9 @@
 # Publicação na Google Play — SaibaTudo LLMs
 
-- **Pacote planejado:** `net.saibatudo.llms` · **Nome na loja:** `SaibaTudo LLMs` (14/30)
-- **Versão planejada:** `1.0.0` (`versionCode 1`) · **Alvo Android (a confirmar no AAB final):** `minSdk 24` · `targetSdk 36+` (mínimo Google Play vigente desde 31/08/2026) · compatível com páginas de 16 KB
+> **Baseline de 10/12/2026.** O commit `0a42d776` criou o projeto Android TWA em `android/` e adicionou as artes da loja.
+
+- **Pacote Android:** `net.saibatudo.llms` · **Nome na loja:** `SaibaTudo LLMs` (14/30)
+- **Versão no Gradle:** `1.0.0` (`versionCode 1`) · **Alvo Android:** `minSdk 24` · `targetSdk 37` · compatibilidade com páginas de 16 KB a confirmar no AAB final
 - **Site / PWA:** `https://saibatudo.net/llms/`
 - **Política de privacidade (única e dedicada, sem login):** `https://saibatudo.net/llms/privacidade`
 - **Código aberto (MIT):** `https://github.com/franciscoaleixoIOT/SaibaTudo`
@@ -13,9 +15,9 @@
 | App web / PWA (6 idiomas: `pt-BR`, `en`, `es`, `de`, `fr`, `zh`) | `apps/llms/web/src/llms/` — publicado em `https://saibatudo.net/llms/` ✅ |
 | Política de privacidade dedicada (6 idiomas) | `apps/llms/web/src/llms/privacidade/` → `https://saibatudo.net/llms/privacidade` ✅ |
 | Ícone Play 512×512 (quadrado, sem cantos arredondados) | `apps/llms/brand/png/play-icon-512.png` ✅ pronto *(nota: `og-llms-1200.png` é ativo web Open Graph, não substituto de arte da Play Store)* |
-| Gráfico de recursos 1024×500 | Pendente — gerar em `apps/llms/store/play/feature-graphic-1024x500*.png` |
-| Capturas de telefone (1080×1920, 9:16) | Pendente — capturar 6–8 telas do app Android final (Explorador 3D, Analogias vetoriais, Lições, Assistente, Tema escuro, Sobre os dados) |
-| Projeto Android e `.aab` assinado | **Planejado (não criado ainda)** — definir arquitetura (TWA verificado via `https://saibatudo.net/.well-known/assetlinks.json` com SHA-256 do Play App Signing ou app nativo Compose), medir `minSdk`/`targetSdk`, manifesto mesclado e compatibilidade 16 KB |
+| Artes Play | Gráficos de recursos 1024×500 em seis idiomas e ícone 512×512 em `store/play/`. Há 4 capturas em `store/play/screenshots/`. |
+| Capturas de telefone (1080×1920, 9:16) | Completar a seleção de 6–8 telas do Android final (Explorador 3D, Analogias vetoriais, Lições, Assistente, Tema escuro, Sobre os dados). |
+| Projeto Android e AAB | TWA em `android/`. Há um `app-release.aab` local de 09/12 com assinatura de upload em `android/app/build/outputs/bundle/release/`. Validação do AAB para envio à Play **não verificada**. |
 | Conta de serviço Play API | `secrets/play-service-account.json` (`play-publisher@play-deploy-1796783721.iam.gserviceaccount.com`) — validar permissão específica no pacote `net.saibatudo.llms` após criação no Console |
 
 ## 2. Dados gerais da ficha
@@ -154,11 +156,11 @@ Comprenez le fonctionnement d’un modèle de langage (LLM) dans un graphique 3D
 ## 7. Roteiro de publicação, pré-requisitos e comando API
 
 ### Pré-requisitos obrigatórios
-1. Criar o projeto Android (`net.saibatudo.llms`), gerar `.aab` assinado (upload key + Play App Signing), validar `targetSdk >= 36`, páginas de 16 KB e manifesto mesclado. Se TWA, publicar `https://saibatudo.net/.well-known/assetlinks.json`.
-2. Gerar gráfico 1024×500 e capturas reais 1080×1920 do build Android em `apps/llms/store/play/`.
-3. Criar a entrada `net.saibatudo.llms` na Play Console e fazer o **1º upload manual do `.aab`**.
+1. Validar o AAB local, o alinhamento de 16 KB e o manifesto mesclado. O único SHA-256 versionado para o pacote no `assetlinks.json` coincide com o certificado de upload do AAB local. Confirmar no Play Console o SHA-256 do Play App Signing e incluí-lo em `https://saibatudo.net/.well-known/assetlinks.json` se for distinto. Certificado do Play App Signing **não verificado**.
+2. Completar as 6–8 capturas do Android final e disponibilizar denúncia in-app para a resposta gerada. O fluxo de relato existente abre uma issue pública do GitHub.
+3. Criar a entrada `net.saibatudo.llms` na Play Console e fazer o **1º upload manual do `.aab`**. Status da entrada, do primeiro upload e da permissão da conta de serviço no novo pacote **não verificado**.
 4. Completar *App content* (Privacidade `https://saibatudo.net/llms/privacidade`, Data safety, IARC, IA generativa).
-5. Se conta pessoal criada após 13/11/2023: cumprir **teste fechado com 12 testadores por 14 dias contínuos**.
+5. Se conta pessoal criada após 13/11/2023: cumprir **teste fechado com 12 testadores por 14 dias contínuos**. Tipo e data da conta e execução do teste **não verificados**. [Requisitos de teste do Google Play](https://support.google.com/googleplay/android-developer/answer/14151465)
 
 ### Publicação subsequente via API (`secrets/play-service-account.json`)
 ```powershell

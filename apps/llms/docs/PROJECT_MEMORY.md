@@ -3,6 +3,13 @@
 Memória viva do app (o que não está no código nem no histórico do Git): decisões, estado, pendências. Atualizar a cada mudança de estado.
 Guia do app: `../CLAUDE.md`. Plano e spec do S1 na raiz do repositório (`docs/superpowers/`).
 
+## Atualização de 10/12/2026
+
+- O pipeline QLoRA do S4 entrou em `ad4e1f94`. O `backend/treino/output/llms-lora-v1/train_meta.json` local, com data de modificação de 04/12/2026, registra 161 exemplos, loss de treino 0,4045 e uma NVIDIA GeForce RTX 4060 Laptop GPU.
+- O health público de 10/12/2026 ficou **não verificado**. A publicação da LoRA v1 no Space `franciscoaleixo/saibatudo-llms` e os valores informados (`model=llms-lora-v1-20261205`, `ask=on`, `shared=on`) aguardam confirmação pelo endpoint.
+- `backend/treino/avaliar_gate.py` existe. Resultado **não verificado** e sem registro localizado. **Pendência:** registrar o resultado do gate da LoRA v1.
+- O código do bot Telegram `@SaibaTudoLLMNetBot` entrou em `4267d8d7`, com ajustes de apresentação e botões em `98734131`.
+
 ## 1. Decisões do mantenedor
 - **25/10/2026:** criar o SaibaTudo LLMs, código aberto, padrão da química, com as mesmas traduções **mais chinês** (também na home). Objetivo:
   projeções 3D interativas dos vetores do `glove-wiki-gigaword-50`, escolhendo as 3 dimensões mais informativas das palavras selecionadas.

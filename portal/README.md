@@ -1,16 +1,15 @@
 # Portal — a home de saibatudo.net
 
+> **Baseline de 10/12/2026.** A home tem seis idiomas e cinco cartões fixos. O AchaVagaAI tem link no topo e no cartão (histórico em `35247e9c` e `ad4e1f94`). `GOOGLE_PLAY_URL` em `src/portal/apps.js` está vazio até a primeira publicação.
+
 Projeto próprio (Vercel `saibatudo-portal`, https://saibatudo-portal.vercel.app), servido em **https://saibatudo.net/**
 pelo proxy do projeto de eleições (`apps/eleicoes2026/vercel.json`: `/`, `/sw.js`, `/manifest.webmanifest`, `/portal/*` e
-as páginas por idioma `/en`, `/en/`, `/en/*`, idem `es`, `de`, `fr`). Os apps: `/eleicoes2026/` é do próprio projeto de eleições; `/quimica`, `/quimica/`, `/quimica/*`
-(`saibatudo-quimica`) e `/achavagaia`, `/achavagaia/`, `/achavagaia/*` (`saibatudo-achavagaia`, repositório privado: a home
-não o linka) vão por proxy, no mesmo `vercel.json`.
+as páginas por idioma `/en`, `/en/`, `/en/*`, idem `es`, `de`, `fr`, `zh`). Os apps em `/quimica/`, `/llms/`, `/reforma-tributaria/` e `/achavagaia/` (projeto `saibatudo-achavagaia`) vão por proxy no mesmo `vercel.json`. `/eleicoes2026/` é do próprio projeto de eleições.
 
 - `src/index.html` — o **molde** da página (não é servido tal qual): `{{chave}}` recebe o texto do catálogo do idioma,
   `{{?chave}}…{{/chave}}` só entra se a chave não for vazia, `{{pagina.*}}` é calculado no build (lang, canônica, hreflang,
-  seletor de idiomas) e `href="/quimica/"` ganha `?lang=<idioma>` fora do português (`/achavagaia/` **não** ganha: o app é só em
-  português por enquanto; o `build.mjs` só reescreve `/quimica/`).
-- `src/portal/i18n/` — `index.js` (lista de idiomas `pt-BR`, `en`, `es`, `de`, `fr` e caminhos) e um catálogo por idioma
+  seletor de idiomas) e o build acrescenta `?lang=` aos links de Química, Reforma Tributária e LLMs fora do português. Em `zh`, Química e Reforma apontam para `en`. AchaVagaAI e Eleições mantêm o link sem parâmetro.
+- `src/portal/i18n/` — `index.js` (lista de idiomas `pt-BR`, `en`, `es`, `de`, `fr`, `zh` e caminhos) e um catálogo por idioma
   (`pt-BR.js` é a referência; os outros têm as mesmas chaves, conferidas por teste). **Só de build**: não vão para `dist/`.
 - `src/portal/` — tudo o que a home usa, com cópias próprias (CSS, tema, ícones, marca, fonte Poppins com a licença OFL).
   `apps.js` é a configuração (Google Play, "Em breve" com traduções, `NUMEROS_QUIMICA` citados no cartão de química);
@@ -19,7 +18,7 @@ não o linka) vão por proxy, no mesmo `vercel.json`.
 - `src/manifest.webmanifest` e `src/sw.js` (service worker de escopo `/`; as páginas por idioma seguem a regra da home:
   rede primeiro, cache se offline).
 - `build.mjs` — copia `src/` para `dist/`, gera uma página por idioma (`dist/index.html` = pt-BR, `dist/en/index.html`, …)
-  e preenche o service worker (versão = hash do conteúdo, lista de pré-cache com as cinco páginas, páginas por idioma).
+  e preenche o service worker (versão = hash do conteúdo, lista de pré-cache com as seis páginas, páginas por idioma).
 
 ```bash
 node build.mjs                    # gera dist/
@@ -29,8 +28,8 @@ vercel deploy --prod --yes        # publicação manual (normalmente: push na ma
 
 ## Idiomas
 Uma página por idioma, gerada no build (contrato: `apps/quimica/docs/I18N.md` §2 e §5): `/` (pt-BR, padrão e `x-default`),
-`/en/`, `/es/`, `/de/`, `/fr/`. Cada página tem `<html lang>`, título/descrição/Open Graph no idioma, `<link rel="alternate"
-hreflang>` para as cinco + `x-default`, canônica própria, seletor de idiomas no topo (links simples, sem JS; idioma atual com
+`/en/`, `/es/`, `/de/`, `/fr/`, `/zh/`. Cada página tem `<html lang>`, título/descrição/Open Graph no idioma, `<link rel="alternate"
+hreflang>` para as seis + `x-default`, canônica própria, seletor de idiomas no topo (links simples, sem JS; idioma atual com
 `aria-current`), o cartão de Química apontando para `/quimica/?lang=<idioma>`, o cartão de Eleições com o selo
 "só em português" (o app de Eleições é só em português) e o cartão do AchaVagaAI com os selos "primeira versão em construção"
 (todos os idiomas) e "só em português" (fora do português), apontando para `/achavagaia/` sem `?lang=`. Os números do cartão de química saem no formato do idioma
@@ -56,8 +55,8 @@ para `'humana'`.
 4. `node --test test/*.test.mjs` aqui e `node --test "tests/*.test.mjs"` na raiz conferem catálogo, páginas, rotas e SW.
 
 ## Como adicionar um novo app à home
-1. Cartão: os apps principais no ar (Eleições, Química e AchaVagaAI) são cartões fixos no `src/index.html`, com textos nos
-   cinco catálogos (`src/portal/i18n/*.js`, mesmas chaves, conferidas por teste) e ícone em `src/portal/brand/svg/`. Outros
+1. Cartão: os apps principais no ar (Eleições, Química, AchaVagaAI, LLMs e Reforma Tributária) são cartões fixos no `src/index.html`, com textos nos
+   seis catálogos (`src/portal/i18n/*.js`, mesmas chaves, conferidas por teste) e ícone em `src/portal/brand/svg/`. Outros
    apps: `src/portal/apps.js` (`APPS` para apps no ar, `EM_BREVE` para planejados, com `traducoes`).
 2. Rota: se o app é outro projeto da Vercel, acrescente em `apps/eleicoes2026/vercel.json` as três regras de proxy
    (`/<app>`, `/<app>/` e `/<app>/:path*` — a barra final é literal) fora do congelamento de eleições.
@@ -65,6 +64,6 @@ para `'humana'`.
 4. `node --test "tests/*.test.mjs"` na raiz do repositório confere as três coisas juntas.
 5. Destaque igual para todos os apps no ar: no `index.html`, um botão no hero com a mesma classe (`btn btn-ouro grande`) e um
    cartão `card app-principal` com o mesmo botão `btn btn-primario grande` (decisão do mantenedor, 12/10/2026: nenhum app
-   com cor ou destaque diferente dos outros). O teste da home confere os botões do topo e dos cartões nas cinco páginas.
+   com cor ou destaque diferente dos outros). O teste da home confere os botões do topo e dos cartões nas seis páginas.
 6. App só em português (como Eleições e AchaVagaAI): selo "só em português" nos idiomas que não são pt-BR e link **sem**
-   `?lang=` (só o `/quimica/` é reescrito pelo `build.mjs`).
+   `?lang=`.

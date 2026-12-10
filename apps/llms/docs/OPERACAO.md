@@ -1,5 +1,12 @@
 # Operação — SaibaTudo LLMs
 
+## Atualização de 10/12/2026
+
+- O pipeline QLoRA do S4 entrou em `ad4e1f94`. O `backend/treino/output/llms-lora-v1/train_meta.json` local, com data de modificação de 04/12/2026, registra 161 exemplos, loss de treino 0,4045 e uma NVIDIA GeForce RTX 4060 Laptop GPU.
+- O health público de 10/12/2026 ficou **não verificado**. A publicação da LoRA v1 no Space `franciscoaleixo/saibatudo-llms` e os valores informados (`model=llms-lora-v1-20261205`, `ask=on`, `shared=on`) aguardam confirmação pelo endpoint.
+- `backend/treino/avaliar_gate.py` existe. Resultado **não verificado** e sem registro localizado. **Pendência:** registrar o resultado do gate da LoRA v1.
+- O código do bot Telegram `@SaibaTudoLLMNetBot` entrou em `4267d8d7`, com ajustes de apresentação e botões em `98734131`.
+
 ## 1. Publicar o site
 1. Pacote de dados versionado em `data/llms/` (gerado localmente: `python pipeline/gerar_pacote.py --saida data/llms --fonte gensim --limite 100000
    --chave secrets/data_signing_key.pem`; `--fonte hf` ou `--fonte pipeline/.cache/zenodo/glove.6B.50d.zip` se o GitHub estiver fora). Commit de dados
