@@ -49,14 +49,17 @@ jobs:
       - name: Construir, validar e assinar pacote oficial
         id: build
         run: |
-          HASH_ANTES=$(sha256sum data/reforma-tributaria/manifest.json 2>/dev/null | awk '{print $1}' || echo none)
+          # Compara o CONTEÚDO dos dados oficiais, ignorando manifesto/assinatura/stats/diff (carregam generatedAt/pushedAt
+          # e mudariam a cada build, causando deploy diário e gasto de cota sem mudança real de dados).
+          hash_dados() { find data/reforma-tributaria -type f ! -name manifest.json ! -name manifest.sig ! -name stats.json ! -name diff.json -print0 2>/dev/null | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum | awk '{print $1}'; }
+          HASH_ANTES=$(hash_dados)
           mkdir -p secrets
           printf '%s' "${{ secrets.REFORMA_DATA_SIGNING_KEY }}" > secrets/data_signing_key.pem
           ARGS="--assinar-com secrets/data_signing_key.pem"
           if [ "${{ inputs.forcar }}" = "true" ]; then ARGS="$ARGS --forcar"; fi
           python pipeline/build.py $ARGS
           python pipeline/sign.py verify data/reforma-tributaria/manifest.json --public pipeline/data_signing_public.pem
-          HASH_DEPOIS=$(sha256sum data/reforma-tributaria/manifest.json | awk '{print $1}')
+          HASH_DEPOIS=$(hash_dados)
           echo "mudou=$([ "$HASH_ANTES" != "$HASH_DEPOIS" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
       - name: Remover chave privada do runner
