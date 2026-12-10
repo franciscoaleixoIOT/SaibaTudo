@@ -49,7 +49,10 @@ internal object LexicoFr {
         "nox" to "\\b(?:nombres? d oxydation|degres? d oxydation|etats? d oxydation)\\b",
         "entalpia" to "\\b(?:enthalpies?|variation d enthalpie|delta h|chaleur (?:de reaction|de la reaction|de combustion|liberee|degagee|absorbee)|energie (?:liberee|degagee|absorbee)|loi de hess|hess|reaction (?:exothermique|endothermique)|exothermiques?|endothermiques?)\\b",
         "equilibrio" to "\\b(?:kc|kp|constantes? d equilibre|expression (?:de|du|de la) (?:kc|kp|constante)|loi d action de masse|loi d action des masses|a l equilibre|equilibre chimique|quotient de reaction)\\b",
-        "ligacao" to "\\b(?:types? de liaisons?|liaisons? (?:chimiques?|ioniques?|covalentes?|metalliques?|polaires?|apolaires?)|(?:quel|quelle|quels|quelles) (?:type de )?liaisons?|liaisons? (?:entre|dans|du|de la|des))\\b"
+        "ligacao" to "\\b(?:types? de liaisons?|liaisons? (?:chimiques?|ioniques?|covalentes?|metalliques?|polaires?|apolaires?)|(?:quel|quelle|quels|quelles) (?:type de )?liaisons?|liaisons? (?:entre|dans|du|de la|des))\\b",
+        "cinetica" to "\\b(?:cinetique(?: chimique)?|demi[- ]vie|demi vie|temps de demi vie|arrhenius|loi de vitesse|vitesse de (?:la |une )?reaction|constante de vitesse|energie d activation|ordre (?:zero|un|deux|0|1|2)(?: de reaction)?|ordre de (?:la )?reaction|loi integratee)\\b",
+        "eletroquimica" to "\\b(?:electrochimie|nernst|electrolyse|faraday|pile(?: electrique| galvanique| voltaique)?|fem|force electromotrice|potentiel (?:de la |d une )?(?:cellule|pile)|potentiel de (?:reduction|oxydation|electrode)|potentiel standard|cathode|anode|cellule (?:electrochimique|galvanique|voltaique)|equation de nernst)\\b",
+        "coligativas" to "\\b(?:proprietes? colligatives?|colligativ\\w*|ebullioscop\\w*|cryoscop\\w*|osmotique\\w*|pression osmotique|osmose|elevation (?:du|de) point d ebullition|abaissement (?:du|de) point de fusion|abaissement cryoscopique|elevation ebullioscopique|facteur (?:de )?van ?t hoff|facteur i|vant hoff|delta t[bf])\\b"
     )
 
     private fun n_pistas_limparConceito(): List<Any?> = listOf<Any?>(
@@ -109,7 +112,16 @@ internal object LexicoFr {
         "ligacaoPolaridade" to "\\b(?:ioniques?|covalentes?|polaires?|apolaires?|metalliques?)\\b",
         "deFormacao" to "\\bde formation\\b",
         "constanteEquilibrio" to "\\b(?:kc|kp|constantes? d equilibre|expression (?:de|du|de la) (?:kc|kp|constante))\\b",
-        "ionRomano" to "\\b(?:ions?|cations?) (?:de |du )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b"
+        "ionRomano" to "\\b(?:ions?|cations?) (?:de |du )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b",
+        "meiaVida" to "\\b(?:demi[- ]vie|demi vie|temps de demi vie)\\b",
+        "arrhenius" to "\\b(?:arrhenius|energie d activation|facteur pre[- ]exponentiel|pre exponentiel)\\b",
+        "nernst" to "\\b(?:nernst|equation de nernst)\\b",
+        "eletrodo" to "\\b(?:cathode|anode)\\b",
+        "coligativasI" to "\\b(?:facteur (?:de )?van ?t hoff|facteur i|vant hoff|coefficient de vant hoff)\\b",
+        "coligativasOsmotica" to "\\b(?:osmotique\\w*|pression osmotique|osmose)\\b",
+        "coligativasEbulicao" to "\\b(?:ebullition|ebullioscop\\w*|point d ebullition|bout)\\b",
+        "coligativasFusao" to "\\b(?:fusion|congelation|cryoscop\\w*|point de fusion|gele)\\b",
+        "cineticaOrdem" to "\\bordre\\s+([012]|zero|un|deux|premier|premiere|second|seconde)\\b|\\b([012]|zero|un|deux|premier|premiere|second|seconde)\\s+ordre\\b"
     )
 
     private fun n_nivel(): Map<String, Any?> = linkedMapOf<String, Any?>(

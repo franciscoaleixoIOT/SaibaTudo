@@ -25,7 +25,10 @@
     "nox": "\\b(?:oxidation (?:number|state)s?|ox(?:idation)? numbers?)\\b",
     "entalpia": "\\b(?:enthalp(?:y|ies)|heats? of (?:reaction|combustion)|reaction heat|heat (?:released|absorbed|given off|evolved)|energy (?:released|absorbed)|hess s law|hess law|hess|delta h|exothermic|endothermic)\\b",
     "equilibrio": "\\b(?:kc|kp|equilibrium constants?|equilibrium expression|expression for (?:kc|kp|the equilibrium constant)|law of mass action|at equilibrium|reaction quotient|chemical equilibrium)\\b",
-    "ligacao": "\\b(?:(?:type|kind)s? of (?:chemical )?bonds?|bond types?|(?:ionic|covalent|metallic|polar|nonpolar|non polar|apolar) bonds?|(?:what|which) (?:type of |kind of )?bonds?|bonds? (?:between|in|of)|bonding (?:between|in)|nature of the bond)\\b"
+    "ligacao": "\\b(?:(?:type|kind)s? of (?:chemical )?bonds?|bond types?|(?:ionic|covalent|metallic|polar|nonpolar|non polar|apolar) bonds?|(?:what|which) (?:type of |kind of )?bonds?|bonds? (?:between|in|of)|bonding (?:between|in)|nature of the bond)\\b",
+    "cinetica": "\\b(?:kinetics|chemical kinetics|half[- ]life|half life|arrhenius|rate law|rate constant|reaction rate|activation energy|reaction order|zero order|first order|second order|integrated rate)\\b",
+    "eletroquimica": "\\b(?:electrochemistry|nernst|electrolysis|faraday|cell|galvanic cell|voltaic cell|battery|emf|electromotive force|cell potential|electrode potential|reduction potential|standard potential|cathode|anode|electrochemical cell|nernst equation)\\b",
+    "coligativas": "\\b(?:colligative propert\\w*|ebullioscop\\w*|cryoscop\\w*|osmotic\\w*|osmotic pressure|osmosis|boiling point elevation|freezing point depression|van ?t hoff factor|vant hoff|factor i|delta t[bf])\\b"
   },
   "pistas": {
     "querCalcular": "\\b(?:limiting|yield|how many|how much|mass of|grams?|moles?|mols?|produc\\w*|form\\w*|obtain\\w*|react\\w*|consum\\w+|left over|remain\\w*|excess|volume|lit(?:er|re)s?)\\b",
@@ -82,7 +85,16 @@
     "ligacaoPolaridade": "\\b(?:ionic|covalent|polar|nonpolar|non polar|apolar|metallic)\\b",
     "deFormacao": "\\b(?:of formation|formation)\\b",
     "constanteEquilibrio": "\\b(?:kc|kp|equilibrium constants?|equilibrium expression|expression for (?:kc|kp|the equilibrium constant))\\b",
-    "ionRomano": "\\b(?:ions?|cations?) (?:of )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b|\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) (?:ions?|cations?)\\b"
+    "ionRomano": "\\b(?:ions?|cations?) (?:of )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b|\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) (?:ions?|cations?)\\b",
+    "meiaVida": "\\b(?:half[- ]life|half life)\\b",
+    "arrhenius": "\\b(?:arrhenius|activation energy|pre[- ]exponential factor|frequency factor)\\b",
+    "nernst": "\\b(?:nernst|nernst equation)\\b",
+    "eletrodo": "\\b(?:cathode|anode)\\b",
+    "coligativasI": "\\b(?:van ?t hoff factor|vant hoff|factor i)\\b",
+    "coligativasOsmotica": "\\b(?:osmotic\\w*|osmotic pressure|osmosis)\\b",
+    "coligativasEbulicao": "\\b(?:boiling|ebullioscop\\w*|boiling point)\\b",
+    "coligativasFusao": "\\b(?:freezing|fusion|cryoscop\\w*|freezing point|melting)\\b",
+    "cineticaOrdem": "\\border\\s+(?:of\\s+)?([012]|zero|one|two|first|second)\\b|\\b([012]|zero|one|two|first|second)\\s+order\\b"
   },
   "nivel": {
     "fundamental": "\\b(?:elementary school|primary school|middle school|for kids|for children|simple|very simple|easy to understand|for beginners|layman)\\b",

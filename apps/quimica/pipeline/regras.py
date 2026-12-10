@@ -568,6 +568,22 @@ def montar(hoje=None, idiomas=None):
         "acidosFortes": ACIDOS_FORTES,
         "basesFortes": BASES_FORTES,
         "nomenclatura": NOMENCLATURA,
+        "coligativas": {"agua": {
+            "kbKkgMol": 0.512, "kfKkgMol": 1.86,
+            "nota": "Constantes ebulioscópica (Kb) e crioscópica (Kf) da água: ΔTb = Kb·m·i e ΔTf = Kf·m·i, com m em mol/kg e i o fator de van't Hoff. "
+                    "Kf é o módulo do abaixamento do ponto de fusão (a fonte em português o escreve como −1,86 °C·kg/mol na convenção ΔTf = Tf(solução) − Tf(solvente)).",
+            "fontes": [
+                {"nome": "Wikipedia (en): \"Ebullioscopic constant\" (revisão 1344148227) — água: Kb = 0,512 K·kg/mol (tabela de solventes)",
+                 "url": "https://en.wikipedia.org/w/index.php?title=Ebullioscopic_constant&oldid=1344148227", "licenca": "CC BY-SA 4.0", "acessadoEm": hoje},
+                {"nome": "Wikipedia (pt): \"Propriedades coligativas\" (revisão 70112714) — Kf da água: 1,86 °C·kg/mol (ΔTf = molalidade × Kf × i)",
+                 "url": "https://pt.wikipedia.org/w/index.php?title=Propriedades_coligativas&oldid=70112714", "licenca": "CC BY-SA 4.0", "acessadoEm": hoje},
+            ]}},
+        "eletroquimica": {
+            "faradayCmol": 96485,
+            "nota": "Constante de Faraday em valor didático arredondado (5 algarismos significativos de 96485,33212 C/mol); o valor exato CODATA 2022 "
+                    "(F = N_A·e) está em constantes.json (id F). Eletrólise: Q = I·t e m = M·I·t/(n·F).",
+            "fonte": {"nome": "Wikipedia (en): \"Faraday constant\" (revisão 1386614998); CODATA 2022 (NIST) — F = 96485,33212 C/mol (exata, N_A·e)",
+                      "url": "https://en.wikipedia.org/w/index.php?title=Faraday_constant&oldid=1386614998", "licenca": "CC BY-SA 4.0", "acessadoEm": hoje}},
         "propriedades": propriedades(idiomas),
         "propriedadesRevisao": {"pt-BR": "humana", **{i: "pendente" for i in IDIOMAS if i != "pt-BR" and i in (idiomas or IDIOMAS)}},
         "fontes": fontes,

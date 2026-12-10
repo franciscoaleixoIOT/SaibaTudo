@@ -69,6 +69,38 @@ FONTES = [
      "atribuicao": "Resumos de artigos em português sob licença explícita CC BY 4.0 verificada no registro, "
                    "com crédito aos autores, título, revista e link DOI oficial.",
      "exibir": "sim", "dataset": "sim", "treino": "sim"},
+    {"id": "scielo-jbcs", "nome": "Journal of the Brazilian Chemical Society (SBQ / SciELO)",
+     "mantenedor": "Sociedade Brasileira de Química / SciELO",
+     "url": "https://www.scielo.br/j/jbchs/", "licenca": "CC BY 4.0", "uso": "textos", "idioma": "pt-BR",
+     "atribuicao": "Resumos de artigos em português sob licença explícita CC BY 4.0 verificada no registro "
+                   "(a revista é CC BY a partir do fascículo 26-9, 2015; a coleta usa só anos inteiros sob CC BY), "
+                   "com crédito aos autores, título, revista e link DOI oficial.",
+     "exibir": "sim", "dataset": "sim", "treino": "sim"},
+    {"id": "livros-unila", "nome": "EDUNILA — Química geral no laboratório e Química analítica no laboratório (Boroski, 2022)",
+     "mantenedor": "Editora da Universidade Federal da Integração Latino-Americana (EDUNILA)",
+     "url": "https://editora.unila.edu.br/", "licenca": "CC BY 4.0", "uso": "textos", "idioma": "pt-BR",
+     "atribuicao": "Trechos por seção dos livros abertos 73 e 67 da EDUNILA, com crédito ao autor, título, página e link da obra; "
+                   "licença CC BY 4.0 conferida na ficha catalográfica dentro do PDF antes do uso; o PDF nunca é re-hospedado.",
+     "exibir": "sim", "dataset": "sim", "treino": "sim"},
+    {"id": "livros-usp-by", "nome": "Livros Abertos USP — Ensinando físico-química na prática (1584) e Métodos analíticos… águas residuárias (625)",
+     "mantenedor": "Universidade de São Paulo (portal de livros abertos, ABCD)",
+     "url": "https://www.livrosabertos.abcd.usp.br/", "licenca": "CC BY 4.0", "uso": "textos", "idioma": "pt-BR",
+     "atribuicao": "Trechos por seção com crédito, título, página e link da obra (1584: DOI 10.11606/9786587156101); "
+                   "licença conferida na ficha catalográfica do PDF; o portal proíbe re-hospedar o PDF — só trechos com atribuição.",
+     "exibir": "sim", "dataset": "sim", "treino": "sim"},
+    {"id": "livros-usp-sa", "nome": "Livros Abertos USP — Conservação da massa e energia em processos físicos e químicos (1010)",
+     "mantenedor": "Universidade de São Paulo (portal de livros abertos, ABCD)",
+     "url": "https://www.livrosabertos.abcd.usp.br/", "licenca": "CC BY-SA 4.0", "uso": "textos", "idioma": "pt-BR",
+     "atribuicao": "Trechos por seção com crédito, título, página e link da obra; licença conferida na ficha catalográfica do PDF; "
+                   "derivados (dataset) ficam sob CC BY-SA 4.0 em pasta separada (cc-by-sa); o PDF nunca é re-hospedado.",
+     "exibir": "sim", "dataset": "sim", "treino": "sim"},
+    {"id": "educapes-203562", "nome": "eduCAPES — Prática Pedagógica em Química (UFPA, 2015)",
+     "mantenedor": "CAPES / Universidade Federal do Pará",
+     "url": "http://educapes.capes.gov.br/handle/capes/203562", "licenca": "CC BY 3.0 BR", "uso": "link",
+     "atribuicao": "Somente link e citação com crédito. CC BY 3.0 BR tem compatibilidade unidirecional com CC BY 4.0 para "
+                   "adaptações, mas o gate de textos do build só aceita CC BY 4.0 / CC BY-SA 4.0 / domínio público: nenhum "
+                   "trecho entra até decisão do mantenedor sobre relicenciar os derivados como CC BY 4.0.",
+     "exibir": "cond.", "dataset": "nao", "treino": "nao"},
     {"id": "gutenberg-14474", "nome": "Project Gutenberg #14474 — The Chemical History of a Candle (Faraday, 1861)",
      "mantenedor": "Project Gutenberg", "url": "https://www.gutenberg.org/ebooks/14474", "licenca": "domínio público",
      "uso": "textos", "idioma": "en", "atribuicao": "Michael Faraday (1861), editado por William Crookes. Texto histórico em inglês; tradução "

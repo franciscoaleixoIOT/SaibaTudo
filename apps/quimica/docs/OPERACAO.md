@@ -2,7 +2,13 @@
 
 > **Este é o documento de estado atual da operação** (molde: [`apps/eleicoes2026/docs/OPERACAO.md`](../../eleicoes2026/docs/OPERACAO.md)).
 > [`PROJECT_MEMORY.md`](PROJECT_MEMORY.md) é a memória completa do projeto (decisões, medidas, histórico), [`PENDENCIAS.md`](PENDENCIAS.md) a lista do que falta e
-> [`MODELO.md`](MODELO.md) o ciclo local dos modelos. Atualizado em **16/10/2026**. Só **nomes** de variáveis aparecem aqui; valores ficam em `secrets/`, na Vercel e no GitHub.
+> [`MODELO.md`](MODELO.md) o ciclo local dos modelos. Baseline inicial de **16/10/2026**, com atualização abaixo. Só **nomes** de variáveis aparecem aqui; valores ficam em `secrets/`, na Vercel e no GitHub.
+
+## Atualização de 10/12/2026
+
+- NLU v3.10 promovido em 30/11 (`fb8a8f4f`). O pipeline da LoRA v1 do explicador (`/quimica/api/ask`) entrou em 06/12 (`f16e50db`).
+- O pacote versionado de 07/12 tem **10.210 trechos** no manifesto e **499 compostos com artigo** segundo `33352ce4`. O `data/quimica/stats.json` ainda é do build de 20/10. O catálogo QA versionado (`dataset/CATALOGO.md` e `dataset/CATALOGO.jsonl`) segue no estado de outubro, sem regeneração registrada após os trechos de dezembro.
+- Health público de 10/12/2026 **não verificado**. Os valores informados (`nlu=on`, `ask=on`, `melhoria=on`, `shared=on`, `version=d149b2a`) aguardam confirmação pelo endpoint.
 
 ## 1. O que roda, onde e com que cadência
 
@@ -14,14 +20,14 @@
 | Alerta de divergência de números | passo do `quimica-data-refresh.yml` + `tools/comparar_pacotes.py` | em toda execução que chegaria a publicar | issue `divergencia-dados-quimica` e a execução fica vermelha (§2.1) |
 | Snapshot versionado do pacote | passo final do `data_refresh` | depois de cada publicação feita pelo workflow | — |
 | Site/PWA e API | Vercel, projeto `saibatudo-quimica` (Hobby), servido em `saibatudo.net/quimica/` por proxy da home | a cada publicação de dados (o push na `main` **não** publica este app) | `GET /quimica/api/health` |
-| IA de interpretação (NLU) | Modal, CPU, app `SaibaTudoIA-NLU-Quimica` (Volume `SaibaTudoIA-Models-Quimica`, ponteiro `current.json`); modelo em produção em 16/10/2026: `nlu-v3.3-20261013` | só quando a pessoa pede "Perguntar à IA na nuvem" ou liga a nuvem automática (opt-in, só pergunta não entendida) | `GET /quimica/api/health` (`nlu`, `model`) |
-| IA generativa (`/api/ask`, explicador) | ainda não existe (Space do Hugging Face + reserva no Modal, `MODELO.md`) | **desligada** (`ASK_ENABLED` ausente) | `GET /quimica/api/health` (`ask`) |
-| Captura "Ajudar a melhorar o app" (`POST /quimica/api/melhoria`) | Vercel + Upstash Redis, lista `quimica:melhoria:<AAAA-MM>` | **desligada por padrão** (§3 e §6) | `GET /quimica/api/health` (`melhoria`) |
+| IA de interpretação (NLU) | Modal, CPU, app `SaibaTudoIA-NLU-Quimica` (Volume `SaibaTudoIA-Models-Quimica`, ponteiro `current.json`); v3.10 promovido em 30/11/2026 (`fb8a8f4f`), após `nlu-v3.3-20261013` registrado em 16/10 | só quando a pessoa pede "Perguntar à IA na nuvem" ou liga a nuvem automática (opt-in, só pergunta não entendida) | `GET /quimica/api/health` (`nlu`, `model`) |
+| IA generativa (`/api/ask`, explicador) | Endpoint versionado desde outubro (`cd02d251`), com pipeline LoRA v1 e atualização do Space Hugging Face em dezembro | Opt-in. Estado em produção em 10/12: **não verificado** | `GET /quimica/api/health` (`ask`) |
+| Captura "Ajudar a melhorar o app" (`POST /quimica/api/melhoria`) | Vercel + Upstash Redis, lista `quimica:melhoria:<AAAA-MM>` | Opt-in no cliente (§3 e §6). Estado do servidor em 10/12: **não verificado** | `GET /quimica/api/health` (`melhoria`) |
 | CI do site, da API, dos dados, do dataset e das ferramentas | `quimica-web-ci.yml` | push e PR em `apps/quimica/**` | job vermelho |
 | CI do Android | `quimica-android-ci.yml` | push e PR nas pastas do app, dos contratos e dos dados | job vermelho |
 | Avaliação noturna do modelo | **não existe** (o de eleições é `eleicoes-nightly-eval.yml`) | — | pendência (`PENDENCIAS.md` §7 e §8.2). Enquanto isso: `eval_golden.py --endpoint` à mão (`MODELO.md` §5) |
 
-`GET https://saibatudo.net/quimica/api/health` resume o que está ligado: `nlu`, `ask`, `melhoria` e `shared` (`on`/`off`), `model` (versão do NLU) e `data`
+`GET https://saibatudo.net/quimica/api/health` resume o que está ligado: `nlu`, `ask`, `melhoria` e `shared` (`on`/`off`), `version` (versão da API), `model` (versão do NLU) e `data`
 (versão do pacote, `generatedAt` e idade em dias; `null` se o manifesto não puder ser lido, o que nunca derruba o health).
 
 ### Testes de dados: o que bloqueia e o que só avisa
@@ -92,7 +98,7 @@ No Git Bash grave sempre com `printf '%s' "$VALOR" | vercel env add NOME product
 | :-- | :-- | :-- |
 | IA de interpretação na nuvem | `vercel env rm MODAL_ENDPOINT production -y` (ou esvaziar) + redeploy | `/quimica/api/nlu` 503 `disabled`; `health.nlu = "off"`; o site e o Android usam só o NLU local por regras; o botão da nuvem mostra a falha com o motivo (serviço fora) |
 | Captura "Ajudar a melhorar o app" | `MELHORIA_ENABLED` ausente ou diferente de `1` na Vercel (ou remover `UPSTASH_REDIS_REST_*`) + redeploy; apague também a variável do repositório `QUIMICA_MELHORIA_ENABLED` e rode o `data_refresh` para a opção sumir dos clientes | `/quimica/api/melhoria` 503 `disabled`; os clientes guardam a fila local sem mostrar erro. **Limites finos:** `MELHORIA_PER_HOUR` (6 por IP), `MELHORIA_PER_DAY` (20 por instalação), `MELHORIA_MAX_POR_MES` (5.000 itens por lista mensal) |
-| IA generativa (explicador, futuro) | remover `ASK_ENABLED` na Vercel **e** `QUIMICA_ASK_ENABLED` no repositório, e publicar. Só o servidor: esvaziar `HF_TOKEN` e `MODAL_ASK_ENDPOINT` | `/quimica/api/ask` 503 `disabled`; o próximo pacote assinado esconde o botão. **Hoje já está desligada** |
+| IA generativa (explicador) | remover `ASK_ENABLED` na Vercel **e** `QUIMICA_ASK_ENABLED` no repositório, e publicar. Só o servidor: esvaziar `HF_TOKEN` e `MODAL_ASK_ENDPOINT` | `/quimica/api/ask` 503 `disabled`; o próximo pacote assinado esconde o botão. |
 | Contadores globais de limite | remover `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` (ou `KV_REST_API_*`) | volta ao limite por instância; **a captura também desliga** (ela exige o Redis) |
 | Gastar menos na nuvem | `DAILY_BUDGET` menor (0 = esgotado) | 503 `budget`; o app segue com o NLU local |
 | Modelo ruim em produção | `python backend/modal/promover.py --version <anterior> --target nlu --rollback` + `MODEL_VERSION=<anterior>` na Vercel + redeploy (`MODELO.md` §9) | volta ao modelo anterior; a chave do cache muda com `MODEL_VERSION` |

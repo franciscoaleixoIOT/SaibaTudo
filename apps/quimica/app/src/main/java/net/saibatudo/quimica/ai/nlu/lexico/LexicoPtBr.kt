@@ -49,7 +49,10 @@ internal object LexicoPtBr {
         "nox" to "\\b(?:nox|numeros? de oxidacao|estados? de oxidacao|graus? de oxidacao)\\b",
         "entalpia" to "\\b(?:entalpias?|variacao de entalpia|delta h|calor (?:de reacao|da reacao|de combustao|da combustao|liberado|absorvido|envolvido|desprendido)|energia (?:liberada|absorvida)|lei de hess|reacao (?:exotermica|endotermica)|exotermic[oa]s?|endotermic[oa]s?)\\b",
         "equilibrio" to "\\b(?:kc|kp|constantes? de equilibrio|equilibrio quimico|expressao (?:do|de|da) (?:kc|kp|constante)|lei (?:da acao das massas|de guldberg)|no equilibrio|em equilibrio|quociente de reacao)\\b",
-        "ligacao" to "\\b(?:tipos? de ligac(?:ao|oes)|ligac(?:ao|oes) (?:quimicas?|ionicas?|covalentes?|metalicas?|polar(?:es)?|apolar(?:es)?)|(?:que|qual|quais) (?:tipo de )?ligac(?:ao|oes)|ligac(?:ao|oes) (?:entre|no|na|nos|nas|do|da|dos|das|em)|natureza da ligacao)\\b"
+        "ligacao" to "\\b(?:tipos? de ligac(?:ao|oes)|ligac(?:ao|oes) (?:quimicas?|ionicas?|covalentes?|metalicas?|polar(?:es)?|apolar(?:es)?)|(?:que|qual|quais) (?:tipo de )?ligac(?:ao|oes)|ligac(?:ao|oes) (?:entre|no|na|nos|nas|do|da|dos|das|em)|natureza da ligacao)\\b",
+        "cinetica" to "\\b(?:cinetica(?: quimica)?|meia[- ]vida|meia vida|tempo de meia vida|arrhenius|lei de velocidade|velocidade (?:da|de uma?) reacao|constante de velocidade|energia de ativacao|ordem (?:zero|um|dois|0|1|2)(?: de reacao)?|ordem da reacao|lei integrada)\\b",
+        "eletroquimica" to "\\b(?:eletroquimica|nernst|eletrolise|faraday|pilha(?: de| eletrica| galvanica| voltaica)?|fem|forca eletromotriz|potencial (?:da|de uma?) (?:celula|pilha)|potencial de (?:reducao|oxidacao|eletrodo)|potencial padrao|catodo|anodo|celula (?:eletroquimica|galvanica|voltaica)|equacao de nernst)\\b",
+        "coligativas" to "\\b(?:propriedades? coligativas?|coligativ\\w*|ebulioscop\\w*|crioscop\\w*|osmotic\\w*|pressao osmotica|osmose|elevacao (?:do|de) ponto de ebulicao|abaixamento (?:do|de) ponto de fusao|abaixamento crioscopico|elevacao ebulioscopica|fator (?:de )?van ?t hoff|fator i|vant hoff|delta t[bf])\\b"
     )
 
     private fun n_pistas_limparConceito(): List<Any?> = listOf<Any?>(
@@ -109,7 +112,16 @@ internal object LexicoPtBr {
         "ligacaoPolaridade" to "\\b(?:ionic[oa]s?|covalentes?|polar(?:es)?|apolar(?:es)?|metalic[oa]s?)\\b",
         "deFormacao" to "\\b(?:de formacao|padrao de formacao)\\b",
         "constanteEquilibrio" to "\\b(?:kc|kp|constantes? de equilibrio|expressao (?:do|de|da) (?:kc|kp|constante))\\b",
-        "ionRomano" to "\\b(?:ions?|cations?) (?:de |do |da )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b"
+        "ionRomano" to "\\b(?:ions?|cations?) (?:de |do |da )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b",
+        "meiaVida" to "\\b(?:meia[- ]vida|meia vida|tempo de meia vida)\\b",
+        "arrhenius" to "\\b(?:arrhenius|energia de ativacao|fator pre[- ]exponencial|pre exponencial)\\b",
+        "nernst" to "\\b(?:nernst|equacao de nernst)\\b",
+        "eletrodo" to "\\b(?:catodo|anodo)\\b",
+        "coligativasI" to "\\b(?:fator (?:de )?van ?t hoff|fator i|vant hoff|coeficiente de vant hoff)\\b",
+        "coligativasOsmotica" to "\\b(?:osmotic\\w*|pressao osmotica|osmose)\\b",
+        "coligativasEbulicao" to "\\b(?:ebulicao|ebulioscop\\w*|ponto de ebulicao|ferve)\\b",
+        "coligativasFusao" to "\\b(?:fusao|congelamento|crioscop\\w*|ponto de fusao|congela)\\b",
+        "cineticaOrdem" to "\\bordem\\s+(?:de\\s+)?([012]|zero|um|dois|primeira|segunda)\\b|\\b([012]|zero|um|dois|primeira|segunda)\\s+ordem\\b"
     )
 
     private fun n_nivel(): Map<String, Any?> = linkedMapOf<String, Any?>(

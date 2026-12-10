@@ -3,6 +3,7 @@
 // Intenções (docs/DATA_CONTRACT.md §8): ELEMENTO, COMPOSTO, PROPRIEDADE, MASSA_MOLAR, BALANCEAR, ESTEQUIOMETRIA, CONCENTRACAO, PH, GAS_IDEAL,
 // CONVERSAO_UNIDADE, NOMENCLATURA, DESENHAR, COMPARAR, TABELA_PERIODICA, SEGURANCA, CONCEITO, NOX, ENTALPIA, EQUILIBRIO, LIGACAO, RECUSA_PERIGO,
 // SOBRE_DADOS, FONTES, AJUDA, DESCONHECIDA. NOX, ENTALPIA, EQUILIBRIO e LIGACAO (17/10/2026): contrato em docs/CALCULADORAS_2026-10-17.md §1.
+// Q2: CINETICA, ELETROQUIMICA e COLIGATIVAS são intenções SÓ DO CLIENTE (INTENTS_CALC), fora do contrato da nuvem.
 // Todo texto em língua natural (gatilhos, unidades por extenso, categorias…) vem do LÉXICO do idioma (contracts/lexico/<idioma>.json → js/nlu/lex/),
 // recebido em `parse(pergunta, dic, contexto, lex)`; o padrão é o léxico do idioma ativo. Nada de português fixo aqui.
 import { extrairEquacao, RX_SETA, RX_SETA_DUPLA } from './calc/extrairequacao.js';
@@ -20,6 +21,14 @@ export const INTENTS = [
   'NOMENCLATURA', 'DESENHAR', 'COMPARAR', 'TABELA_PERIODICA', 'SEGURANCA', 'CONCEITO', 'NOX', 'ENTALPIA',
   'EQUILIBRIO', 'LIGACAO', 'RECUSA_PERIGO', 'SOBRE_DADOS', 'FONTES', 'AJUDA', 'DESCONHECIDA'
 ];
+
+/**
+ * Intenções SÓ DO CLIENTE (Q2): cinética, eletroquímica e coligativas. Não entram no contrato compartilhado com a nuvem
+ * (INTENTS acima, api/_lib/vocab.js e nlu_core.py): o serviço não as emite; o NLU local as reconhece pelo léxico
+ * (intencoes.cinetica/eletroquimica/coligativas) e a resposta é montada dos dados + cálculo local. Golden próprio:
+ * contracts/nlu_calc_golden_cases.json (web/test/calculadoras-q2-respostas.test.mjs).
+ */
+export const INTENTS_CALC = ['CINETICA', 'ELETROQUIMICA', 'COLIGATIVAS'];
 
 export const TAMANHO_MAXIMO = 300;
 
@@ -180,6 +189,8 @@ const RX_DELTA_HF = /[Δ∆]\s*H\s*°?\s*f(?![a-z])/;
 // 18/10/2026 (§7): "ΔGf", "ΔG°f", "ΔGf°" e "ΔG de formação" (a palavra "formação" vem do léxico: `pistas.deFormacao`)
 const RX_DELTA_G = /[Δ∆]\s*G\s*°?(?![a-z])/;
 const RX_DELTA_GF = /[Δ∆]\s*G\s*°?\s*f(?![a-z])/;
+// Q2: "ΔTb" (ebulioscopia) e "ΔTf" (crioscopia) — o símbolo Δ some na normalização; a regra olha o texto original.
+const RX_DELTA_COLIG = /[Δ∆]\s*T\s*[bf](?![a-z])/;
 /** Assunto de CONCEITO de "Kc/Kp" sem equação na pergunta (a resposta oferece a calculadora de equilíbrio). */
 export const CONCEITO_CONSTANTE_EQUILIBRIO = 'constante de equilibrio';
 /** Propriedades termoquímicas de formação de um composto (a pergunta de uma delas não é ENTALPIA de reação). */
@@ -493,6 +504,17 @@ export function parse(pergunta, dic, contexto = null, lex = dic?.lex ?? lexico()
     const soFormacao = (P.entalpiaFormacao.test(n) || PROPRIEDADES_TERMO.has(p.propriedade)) && temComposto && !combustao && !hess && !equacao;
     const definicao = !equacao && !temComposto && (P.prefixoDefinicao.test(n) || I.conceitoCue.test(n));
     if (!soFormacao && !definicao && (equacao || temComposto || combustao || hess)) return fim('ENTALPIA', { equacao });
+  }
+
+  // 2c) calculadoras Q2 (intenções SÓ DO CLIENTE: INTENTS_CALC): cinética, eletroquímica e coligativas. Com dados
+  // (quantidade, composto, elementos) ou pedido explícito (meia-vida, Arrhenius, Nernst, osmótica, eletrodos); pergunta
+  // de definição/explicação ("o que é meia-vida?", "como funciona uma pilha?") continua CONCEITO. Vêm antes da equação
+  // química (senão "2 N2O5 -> 4 NO2 + O2, k = ..." viraria BALANCEAR) e antes de concentração ("solução de ... mol/kg").
+  if (!P.prefixoExplicacao.test(n)) {
+    const pistaQ2 = P.meiaVida.test(n) || P.arrhenius.test(n) || P.nernst.test(n) || P.coligativasOsmotica.test(n) || P.querCalcular.test(n);
+    if (I.cinetica.test(n) && (temQuant || temComposto || pistaQ2)) return fim('CINETICA', { equacao });
+    if (I.eletroquimica.test(n) && (temQuant || temComposto || p.elementos.length >= 1 || pistaQ2 || P.eletrodo.test(n))) return fim('ELETROQUIMICA');
+    if ((I.coligativas.test(n) || RX_DELTA_COLIG.test(original)) && (temQuant || temComposto || pistaQ2)) return fim('COLIGATIVAS');
   }
 
   // 3) equação química

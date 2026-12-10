@@ -49,7 +49,10 @@ internal object LexicoDe {
         "nox" to "\\b(?:oxidationszahl\\w*|oxidationsstufe\\w*)\\b",
         "entalpia" to "\\b(?:\\w*enthalpie\\w*|reaktionswarme|verbrennungswarme|(?:freigesetzte|frei werdende|abgegebene|aufgenommene) (?:warme|energie)|satz von hess|hess\\w*|delta h|exotherm\\w*|endotherm\\w*)\\b",
         "equilibrio" to "\\b(?:kc|kp|gleichgewichtskonstante\\w*|massenwirkungsgesetz\\w*|im gleichgewicht|chemisch\\w* gleichgewicht\\w*|reaktionsquotient\\w*)\\b",
-        "ligacao" to "\\b(?:bindungsart\\w*|bindungstyp\\w*|art der bindung|ionenbindung\\w*|atombindung\\w*|metallbindung\\w*|elektronenpaarbindung\\w*|kovalente bindung\\w*|polare bindung\\w*|unpolare bindung\\w*|welche bindung\\w*|bindung\\w* (?:zwischen|in|im))\\b"
+        "ligacao" to "\\b(?:bindungsart\\w*|bindungstyp\\w*|art der bindung|ionenbindung\\w*|atombindung\\w*|metallbindung\\w*|elektronenpaarbindung\\w*|kovalente bindung\\w*|polare bindung\\w*|unpolare bindung\\w*|welche bindung\\w*|bindung\\w* (?:zwischen|in|im))\\b",
+        "cinetica" to "\\b(?:kinetik|chemische kinetik|halbwertszeit|arrhenius|geschwindigkeitsgesetz|reaktionsgeschwindigkeit|geschwindigkeitskonstante|aktivierungsenergie|reaktionsordnung|ordnung (?:null|eins|zwei|0|1|2)|zeitgesetz)\\b",
+        "eletroquimica" to "\\b(?:elektrochemie|nernst|elektrolyse|faraday|zelle|galvanische zelle|volta zelle|batterie|emk|elektromotorische kraft|zellpotential|elektrodenpotential|reduktionspotential|standardpotential|kathode|anode|elektrochemische zelle|nernst gleichung)\\b",
+        "coligativas" to "\\b(?:kolligative eigenschaften?|kolligativ\\w*|ebullioskop\\w*|kryoskop\\w*|osmotisch\\w*|osmotischer druck|osmose|siedepunktserhohung|gefrierpunktserniedrigung|van ?t hoff faktor|vant hoff|faktor i|delta t[bf])\\b"
     )
 
     private fun n_pistas_limparConceito(): List<Any?> = listOf<Any?>(
@@ -112,7 +115,16 @@ internal object LexicoDe {
         "ligacaoPolaridade" to "\\b(?:ionisch\\w*|kovalent\\w*|polar\\w*|unpolar\\w*|metallisch\\w*)\\b",
         "deFormacao" to "\\b(?:der bildung|bildung\\w*)\\b",
         "constanteEquilibrio" to "\\b(?:kc|kp|gleichgewichtskonstante\\w*)\\b",
-        "ionRomano" to "\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) ?-?(?:ions?|ionen|kations?|kationen)\\b|\\b(?:ions?|kations?) (?:des |von )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b"
+        "ionRomano" to "\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) ?-?(?:ions?|ionen|kations?|kationen)\\b|\\b(?:ions?|kations?) (?:des |von )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b",
+        "meiaVida" to "\\b(?:halbwertszeit|halbwertzeit)\\b",
+        "arrhenius" to "\\b(?:arrhenius|aktivierungsenergie|praeexponentieller faktor|frequenzfaktor)\\b",
+        "nernst" to "\\b(?:nernst|nernst gleichung)\\b",
+        "eletrodo" to "\\b(?:kathode|anode)\\b",
+        "coligativasI" to "\\b(?:van ?t hoff faktor|vant hoff|faktor i)\\b",
+        "coligativasOsmotica" to "\\b(?:osmotisch\\w*|osmotischer druck|osmose)\\b",
+        "coligativasEbulicao" to "\\b(?:sieden|siedepunkt|siedepunktserhohung|ebullioskop\\w*)\\b",
+        "coligativasFusao" to "\\b(?:gefrieren|schmelzen|gefrierpunkt|schmelzpunkt|gefrierpunktserniedrigung|kryoskop\\w*)\\b",
+        "cineticaOrdem" to "\\bordnung\\s+([012]|null|eins|zwei|erste|zweite)\\b|\\b([012]|null|eins|zwei|erste|zweite)\\s+ordnung\\b"
     )
 
     private fun n_nivel(): Map<String, Any?> = linkedMapOf<String, Any?>(

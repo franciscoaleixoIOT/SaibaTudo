@@ -1074,3 +1074,5 @@ def gerar(ctx: Ctx):
     _gerar_ph(ctx)
     _gerar_gas(ctx)
     _gerar_conversoes(ctx)
+    import fam_calculos_q2
+    fam_calculos_q2.gerar(ctx)

@@ -1,5 +1,5 @@
 // Calculadoras com passo a passo (KaTeX): massa molar, balanceamento, estequiometria, concentração, pH, gás ideal, unidades, entalpia (formação e Hess),
-// configuração eletrônica, NOX, equilíbrio (Kc e Kp) e tipo de ligação.
+// configuração eletrônica, NOX, equilíbrio (Kc e Kp), tipo de ligação, cinética, eletroquímica e coligativas (Q2).
 // Todos os cálculos são determinísticos e rodam no aparelho (js/calc/); os números das constantes e massas vêm do pacote de dados. Rótulos pelo catálogo.
 import { balancear, lerEquacao } from '../calc/balancear.js';
 import { calcularConcentracao, modosConcentracao } from '../calc/concentracao.js';
@@ -434,6 +434,118 @@ function calcLigacao({ store, query, mostrar }) {
   return { form, autoexecutar: !!f.valor(), executar };
 }
 
+// ------------------------------------------------------------------------------------------------ calculadoras Q2 (cinética, eletroquímica, coligativas)
+// Intenções só do cliente (nlu.js, INTENTS_CALC); o texto é o das respostas do assistente (AnswerBuilder.resposta*).
+const numOuNull = (c) => { const v = c.numero(); return Number.isFinite(v) ? v : null; };
+
+function calcCinetica({ store, query, mostrar }) {
+  const K = (k, p) => C(`cinetica.${k}`, p);
+  const modo = selecao({ rotulo: K('modo'), opcoes: [['meia-vida', K('meiaVida')], ['integrada', K('integrada')], ['arrhenius', K('arrhenius')], ['dois-pontos', K('doisPontos')], ['k2', K('k2modo')]], valor: 'meia-vida' });
+  const area = h('div');
+  let executarAtual = () => {};
+  const ordemSel = () => selecao({ rotulo: K('ordem'), opcoes: [['0', '0'], ['1', '1'], ['2', '2']], valor: '1' });
+  function montar() {
+    const m = modo.valor();
+    const ab = construtor(store);
+    if (m === 'meia-vida' || m === 'integrada') {
+      const ordem = ordemSel();
+      const k = campo({ rotulo: K('k'), inputmode: 'decimal', placeholder: K('placeholderK'), ajuda: K('ajudaK') });
+      const C0 = campo({ rotulo: K('C0'), inputmode: 'decimal' });
+      const extras = m === 'integrada' ? [campo({ rotulo: K('t'), inputmode: 'decimal' }), campo({ rotulo: K('C'), inputmode: 'decimal' })] : [];
+      area.replaceChildren(ordem.raiz, k.raiz, C0.raiz, ...extras.map((c) => c.raiz), m === 'integrada' ? h('p', { class: 'ajuda-campo' }, K('ajudaIntegrada')) : h('p', { class: 'ajuda-campo' }, K('ajudaOrdem')));
+      return () => mostrar(respostaEl(ab.respostaCinetica({ modo: m, ordem: Number(ordem.valor()), k: numOuNull(k), C0: numOuNull(C0), t: extras[0] ? numOuNull(extras[0]) : null, C: extras[1] ? numOuNull(extras[1]) : null })));
+    }
+    if (m === 'arrhenius') {
+      const A = campo({ rotulo: K('A'), inputmode: 'decimal', placeholder: K('placeholderA') });
+      const Ea = campo({ rotulo: K('Ea'), inputmode: 'decimal', ajuda: K('ajudaEa') });
+      const T = campo({ rotulo: K('T'), inputmode: 'decimal' });
+      area.replaceChildren(A.raiz, Ea.raiz, T.raiz);
+      return () => { const ea = numOuNull(Ea); mostrar(respostaEl(ab.respostaCinetica({ modo: 'arrhenius', A: numOuNull(A), Ea: ea == null ? null : ea * 1000, T: numOuNull(T) }))); };
+    }
+    const k1 = campo({ rotulo: K('k1'), inputmode: 'decimal' });
+    const T1 = campo({ rotulo: K('T1'), inputmode: 'decimal' });
+    const T2 = campo({ rotulo: K('T2'), inputmode: 'decimal' });
+    const alvo = m === 'dois-pontos' ? campo({ rotulo: K('k2'), inputmode: 'decimal' }) : campo({ rotulo: K('Ea'), inputmode: 'decimal', ajuda: K('ajudaEa') });
+    area.replaceChildren(k1.raiz, T1.raiz, alvo.raiz, T2.raiz);
+    return () => {
+      if (m === 'dois-pontos') return mostrar(respostaEl(ab.respostaCinetica({ modo: 'dois-pontos', k1: numOuNull(k1), T1: numOuNull(T1), k2: numOuNull(alvo), T2: numOuNull(T2) })));
+      const ea = numOuNull(alvo);
+      return mostrar(respostaEl(ab.respostaCinetica({ modo: 'k2', k1: numOuNull(k1), T1: numOuNull(T1), T2: numOuNull(T2), Ea: ea == null ? null : ea * 1000 })));
+    };
+  }
+  function trocar() { executarAtual = montar(); mostrar(null); }
+  modo.select.addEventListener('change', trocar);
+  trocar();
+  const form = h('form', { class: 'form-calc', onSubmit: (e) => { e.preventDefault(); executarAtual(); } }, modo.raiz, area,
+    h('div', { class: 'form-acoes' }, h('button', { class: 'btn btn-primario', type: 'submit' }, K('calcular'))));
+  return { form, autoexecutar: false, executar: () => executarAtual() };
+}
+
+function calcEletroquimica({ store, query, mostrar }) {
+  const E = (k, p) => C(`eletroquimica.${k}`, p);
+  const modo = selecao({ rotulo: E('modo'), opcoes: [['celula', E('celula')], ['nernst', E('nernst')], ['faraday', E('faraday')]], valor: 'celula' });
+  const area = h('div');
+  let executarAtual = () => {};
+  function montar() {
+    const m = modo.valor();
+    const ab = construtor(store);
+    if (m === 'celula') {
+      const a = campo({ rotulo: E('a'), valor: query.get('a') ?? '', placeholder: E('placeholderEletrodo') });
+      const b = campo({ rotulo: E('b'), valor: query.get('b') ?? '', placeholder: E('placeholderEletrodo') });
+      area.replaceChildren(h('div', { class: 'grade-campos' }, a.raiz, b.raiz), h('p', { class: 'ajuda-campo' }, E('ajudaCelula')));
+      return () => mostrar(respostaEl(ab.respostaEletroquimica({ modo: 'celula', a: simboloDe(store, a.valor()), b: simboloDe(store, b.valor()) })));
+    }
+    if (m === 'nernst') {
+      const E0 = campo({ rotulo: E('E0'), inputmode: 'decimal' });
+      const n = campo({ rotulo: E('n'), inputmode: 'numeric' });
+      const Q = campo({ rotulo: E('Q'), inputmode: 'decimal' });
+      const T = campo({ rotulo: E('T'), inputmode: 'decimal', ajuda: E('ajudaNernst') });
+      area.replaceChildren(h('div', { class: 'grade-campos' }, E0.raiz, n.raiz, Q.raiz, T.raiz));
+      return () => mostrar(respostaEl(ab.respostaEletroquimica({ modo: 'nernst', E0: numOuNull(E0), n: numOuNull(n), Q: numOuNull(Q), T: numOuNull(T) })));
+    }
+    const M = campo({ rotulo: E('M'), inputmode: 'decimal' });
+    const n = campo({ rotulo: E('n'), inputmode: 'numeric' });
+    const I = campo({ rotulo: E('I'), inputmode: 'decimal' });
+    const t = campo({ rotulo: E('t'), inputmode: 'decimal' });
+    const massa = campo({ rotulo: E('m'), inputmode: 'decimal' });
+    area.replaceChildren(h('div', { class: 'grade-campos' }, M.raiz, n.raiz, I.raiz, t.raiz, massa.raiz), h('p', { class: 'ajuda-campo' }, E('ajudaFaraday')));
+    return () => mostrar(respostaEl(ab.respostaEletroquimica({ modo: 'faraday', M: numOuNull(M), n: numOuNull(n), I: numOuNull(I), t: numOuNull(t), m: numOuNull(massa) })));
+  }
+  function trocar() { executarAtual = montar(); mostrar(null); }
+  modo.select.addEventListener('change', trocar);
+  trocar();
+  const form = h('form', { class: 'form-calc', onSubmit: (e) => { e.preventDefault(); executarAtual(); } }, modo.raiz, area,
+    h('div', { class: 'form-acoes' }, h('button', { class: 'btn btn-primario', type: 'submit' }, E('calcular'))));
+  return { form, autoexecutar: false, executar: () => executarAtual() };
+}
+
+function calcColigativas({ store, query, mostrar }) {
+  const L = (k, p) => C(`coligativas.${k}`, p);
+  const efeito = selecao({ rotulo: L('efeito'), opcoes: [['tb', L('tb')], ['tf', L('tf')], ['pi', L('pi')]], valor: 'tb' });
+  const area = h('div');
+  let executarAtual = () => {};
+  function montar() {
+    const ef = efeito.valor();
+    const ab = construtor(store);
+    const i = campo({ rotulo: L('i'), inputmode: 'decimal', valor: '1', ajuda: L('ajudaI') });
+    if (ef === 'pi') {
+      const M = campo({ rotulo: L('M'), inputmode: 'decimal', placeholder: L('placeholderM'), ajuda: L('ajudaM') });
+      const T = campo({ rotulo: L('T'), inputmode: 'decimal', ajuda: L('ajudaT') });
+      area.replaceChildren(h('div', { class: 'grade-campos' }, M.raiz, i.raiz, T.raiz));
+      return () => mostrar(respostaEl(ab.respostaColigativas({ efeito: 'pi', M: numOuNull(M), i: numOuNull(i), T: numOuNull(T) })));
+    }
+    const m = campo({ rotulo: L('m'), inputmode: 'decimal', placeholder: L('placeholderM'), ajuda: L('ajudaM') });
+    area.replaceChildren(h('div', { class: 'grade-campos' }, m.raiz, i.raiz));
+    return () => mostrar(respostaEl(ab.respostaColigativas({ efeito: ef, m: numOuNull(m), i: numOuNull(i) })));
+  }
+  function trocar() { executarAtual = montar(); mostrar(null); }
+  efeito.select.addEventListener('change', trocar);
+  trocar();
+  const form = h('form', { class: 'form-calc', onSubmit: (e) => { e.preventDefault(); executarAtual(); } }, efeito.raiz, area,
+    h('div', { class: 'form-acoes' }, h('button', { class: 'btn btn-primario', type: 'submit' }, L('calcular'))));
+  return { form, autoexecutar: false, executar: () => executarAtual() };
+}
+
 /** Ids e ícones das calculadoras (títulos e descrições no catálogo: ui.calculadoras.lista). */
 export const CALCULADORAS = [
   { id: 'massa-molar', icone: 'flask', montar: calcMassaMolar },
@@ -447,7 +559,10 @@ export const CALCULADORAS = [
   { id: 'configuracao-eletronica', icone: 'molecule', montar: calcEletronica },
   { id: 'nox', icone: 'calculator', montar: calcNox },
   { id: 'equilibrio', icone: 'swap', montar: calcEquilibrio },
-  { id: 'ligacao', icone: 'flask', montar: calcLigacao }
+  { id: 'ligacao', icone: 'flask', montar: calcLigacao },
+  { id: 'cinetica', icone: 'sparkles', montar: calcCinetica },
+  { id: 'eletroquimica', icone: 'swap', montar: calcEletroquimica },
+  { id: 'coligativas', icone: 'molecule', montar: calcColigativas }
 ];
 const tituloDe = (c) => C(`lista.${c.id}.titulo`);
 const descricaoDe = (c) => C(`lista.${c.id}.descricao`);

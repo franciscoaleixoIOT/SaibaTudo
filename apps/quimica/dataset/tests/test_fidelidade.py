@@ -194,6 +194,13 @@ class TestCalculosRecomputados(unittest.TestCase):
         c = cls.pac.const("R", "gases")
         cls.R = dec(c.get("valor", c.get("value"))) if c else None
         cls.bases = fam_calculos.listas_fortes(_base.qa())[1]
+        cf = cls.pac.const("F")
+        cls.F = dec(cf.get("valor", cf.get("value"))) if cf else None
+        agua = (cls.pac.regras.get("coligativas") or {}).get("agua") or {}
+        cls.kb = dec(agua["kbKkgMol"]) if agua.get("kbKkgMol") is not None else None
+        cls.kf = dec(agua["kfKkgMol"]) if agua.get("kfKkgMol") is not None else None
+        serie = (cls.pac.regras.get("serieReatividadeMetais") or {}).get("potenciais") or []
+        cls.E0 = {p["simbolo"]: dec(p["E0V"]) for p in serie if p.get("E0V") is not None}
 
     def mm(self, formula):
         cont = C.parse_formula(formula)
@@ -303,6 +310,21 @@ class TestCalculosRecomputados(unittest.TestCase):
                 self._est(r, t, e, res)
             elif t in ("massa_molar", "balanceamento"):
                 pass
+            elif t == "cinetica_meia_vida":
+                self.assertRel(D("2").ln() / D(e["k"]), num(res), 0.002, r["id"])
+            elif t == "cinetica_arrhenius":
+                ea = self.R * (D(e["k2"]) / D(e["k1"])).ln() * D(str(e["T1"])) * D(str(e["T2"])) / (D(str(e["T2"])) - D(str(e["T1"]))) / 1000
+                self.assertRel(ea, num(res), 0.02, r["id"])
+            elif t == "eletroquimica_faraday":
+                self.assertRel(D(e["M"]) * D(e["I"]) * D(e["t"]) / (D(str(e["n"])) * self.F), num(res), 0.01, r["id"])
+            elif t == "eletroquimica_celula":
+                self.assertLessEqual(abs(self.E0[e["catodo"]] - self.E0[e["anodo"]] - num(res)), Decimal("0.002"), r["id"])
+            elif t == "coligativas_tb":
+                self.assertRel(self.kb * D(e["m"]) * D(str(e["i"])), num(res), 0.01, r["id"])
+            elif t == "coligativas_tf":
+                self.assertRel(self.kf * D(e["m"]) * D(str(e["i"])), num(res), 0.01, r["id"])
+            elif t == "coligativas_pi":
+                self.assertRel(D(e["M"]) * 1000 * self.R * D(e["T"]) * D(str(e["i"])), num(res), 0.01, r["id"])
             else:
                 self.fail(f"tipo de cálculo sem verificação independente: {t} ({r['id']})")
         self.assertGreater(sum(cont.values()), 0)

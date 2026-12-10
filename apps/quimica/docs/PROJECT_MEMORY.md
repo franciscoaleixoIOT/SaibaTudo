@@ -10,6 +10,12 @@
 > [`PENDENCIAS.md`](PENDENCIAS.md). Guia curto para agentes: [`../CLAUDE.md`](../CLAUDE.md). Arquitetura: [`ARCHITECTURE.md`](ARCHITECTURE.md). Contrato de dados:
 > [`DATA_CONTRACT.md`](DATA_CONTRACT.md). Fontes e licenças: [`FONTES_E_LICENCAS.md`](FONTES_E_LICENCAS.md). Modelo: [`MODELO.md`](MODELO.md). Plano por fases: [`PLANO.md`](PLANO.md).
 
+## Atualização de 10/12/2026
+
+- NLU v3.10 promovido em 30/11 (`fb8a8f4f`). O pipeline da LoRA v1 do explicador (`/quimica/api/ask`) entrou em 06/12 (`f16e50db`).
+- O pacote versionado de 07/12 tem **10.210 trechos** no manifesto e **499 compostos com artigo** segundo `33352ce4`. O `data/quimica/stats.json` ainda é do build de 20/10. O catálogo QA versionado (`dataset/CATALOGO.md` e `dataset/CATALOGO.jsonl`) segue no estado de outubro, sem regeneração registrada após os trechos de dezembro.
+- Health público de 10/12/2026 **não verificado**. Os valores informados (`nlu=on`, `ask=on`, `melhoria=on`, `shared=on`, `version=d149b2a`) aguardam confirmação pelo endpoint.
+
 ## 1. Em uma página
 
 | Peça | Estado em 10/10/2026 |

@@ -81,16 +81,16 @@ FIXOS_CONCEITOS = [
     "Camada de ozônio", "Bateria de íon-lítio", "Célula a combustível", "Coloide", "Emulsão", "Suspensão (química)",
     "Liga metálica", "Aço", "Catálise", "Equação de Nernst", "Lei de Hess",
     # química orgânica avançada e mecanismos (currículo Clayden / Solomons / March -> Wikipédia CC BY-SA 4.0)
-    "Carbocátion", "Carbânion", "Radical livre", "Carbeno", "Rearranjo molecular",
+    "Carbocátion", "Carbânion", "Radical livre", "Carbeno", "Reação de transposição",
     "Reação de Diels-Alder", "Reação de Friedel-Crafts", "Reação de Wittig", "Reação de Cannizzaro",
     "Condensação aldólica", "Ozonólise", "Hidrogenação", "Halogenação", "Nitração", "Sulfonação",
-    "Tautomeria", "Hiperconjugação", "Impedimento estérico", "Retrossíntese", "Quiralidade (química)",
+    "Tautomeria", "Hiperconjugação", "Impedimento estérico", "Análise retrossintética", "Quiralidade (química)",
     "Enantiômero", "Diastereoisómero", "Aromaticidade", "Regra de Hückel",
     # físico-química, termodinâmica e espectroscopia (currículo Atkins / Levine / Green Book -> Wikipédia CC BY-SA 4.0)
     "Gás real", "Equação de van der Waals", "Energia livre de Helmholtz", "Ciclo de Carnot",
     "Equação de Clausius-Clapeyron", "Fugacidade", "Atividade (química)", "Efeito Joule-Thomson",
     "Termodinâmica estatística", "Distribuição de Maxwell-Boltzmann", "Tensão superficial", "Adsorção",
-    "Isoterma de Langmuir", "Difusão", "Viscosidade", "Fotoquímica", "Fluorescência", "Fosforescência",
+    "Modelo de adsorção de Langmuir", "Difusão", "Viscosidade", "Fotoquímica", "Fluorescência", "Fosforescência",
     "Espectroscopia Raman", "Espectroscopia no infravermelho", "Espectroscopia ultravioleta-visível",
     "Lei de Beer-Lambert", "Função de onda", "Equação de Schrödinger", "Princípio da incerteza de Heisenberg",
     # inorgânica, estado sólido, analítica e bioquímica (currículo Miessler / Weller / CRC -> Wikipédia CC BY-SA 4.0)
@@ -103,7 +103,7 @@ FIXOS_CONCEITOS = [
     # química analítica clássica e instrumental (currículo Skoog / Vogel -> Wikipédia CC BY-SA 4.0)
     "Espectroscopia de absorção atômica", "Espectrometria de emissão óptica", "Plasma acoplado indutivamente",
     "Cromatografia em camada delgada", "Cromatografia de exclusão por tamanho", "Cromatografia de troca iônica",
-    "Eletroforese capilar", "Voltametria", "Polarografia", "Coulometria", "Condutimetria",
+    "Eletroforese capilar", "Voltamperometria", "Polarografia", "Coulometria", "Condutimetria",
     "Titulação ácido-base", "Titulação de complexação", "Ácido etilenodiaminotetracético", "Titulação de oxirredução",
     "Titulação de precipitação", "Teste de chama", "Análise qualitativa", "Análise quantitativa",
     "Curva de calibração", "Limite de detecção", "Padrão primário", "Eletrodo de vidro", "Eletrodo padrão de hidrogênio",
@@ -114,32 +114,48 @@ FIXOS_CONCEITOS = [
     "Cinética de Michaelis-Menten", "Inibição enzimática", "Coenzima", "Vitamina", "Nucleotídeo",
     "Ácido desoxirribonucleico", "Ácido ribonucleico", "Membrana plasmática", "Fosfolipídio",
     "Gliconeogênese", "Via das pentoses-fosfato", "Glicogênio", "Beta-oxidação", "Ciclo da ureia",
-    "Fosforilação oxidativa", "Cadeia de transporte de elétrons", "ATP sintase", "Hemoglobina", "Clorofila",
+    "Fosforilação oxidativa", "Cadeia respiratória", "ATP sintase", "Hemoglobina", "Clorofila",
     "Química bioinorgânica",
     # química ambiental e energia (currículo Colin Baird -> Wikipédia CC BY-SA 4.0)
-    "Química ambiental", "Química atmosférica", "Smog fotoquímico", "Clorofluorocarbono", "Aquecimento global",
+    "Química ambiental", "Química atmosférica", "Smog fotoquímico", "Clorofluorocarboneto", "Aquecimento global",
     "Sequestro de carbono", "Economia do hidrogênio", "Biocombustível", "Biodiesel", "Célula solar",
-    "Pesticida", "Dioxina", "Bifenila policlorada", "Poluente orgânico persistente", "Metal pesado",
+    "Pesticida", "Dibenzodioxinas policloradas", "Bifenilpoliclorado", "Poluentes orgânicos persistentes", "Metal pesado",
     "Eutrofização", "Demanda bioquímica de oxigênio", "Dureza da água", "Dessalinização", "Osmose reversa",
     "Tratamento de água", "Tratamento de esgoto", "Microplástico", "Radônio",
     # polímeros e materiais (currículo Rudin / Weller -> Wikipédia CC BY-SA 4.0)
-    "Copolímero", "Termoplástico", "Termofixo", "Elastômero", "Fibra sintética", "Transição vítrea",
+    "Copolímero", "Termoplástico", "Termofixos", "Elastômero", "Fibra sintética", "Transição vítrea",
     "Polietileno", "Polipropileno", "Poliestireno", "Policloreto de vinila", "Politetrafluoretileno",
     "Politereftalato de etileno", "Poliamida", "Poliuretano", "Silicone", "Biopolímero",
     "Nanomaterial", "Nanotubo de carbono", "Cimento", "Vidro", "Cerâmica", "Fibra óptica",
     # processos químicos industriais e segurança laboratorial (currículo Shreve / Prudent Practices -> Wikipédia CC BY-SA 4.0)
     "Processo Hall-Héroult", "Processo cloro-álcali", "Indústria petroquímica", "Refino de petróleo",
     "Fertilizante", "Corante", "Pigmento", "Surfactante", "Sabão", "Detergente", "Celulose",
-    "Capela de exaustão", "Equipamento de proteção individual",
+    "Capela de laboratório", "Equipamento de proteção individual",
     "Sistema Globalmente Harmonizado de Classificação e Rotulagem de Produtos Químicos",
-    "Ficha de informações de segurança de produtos químicos",
+    "FISPQ",
     # ciência e engenharia dos materiais (currículo Callister -> Wikipédia CC BY-SA 4.0)
-    "Ciência dos materiais", "Defeito cristalino", "Leis de Fick", "Ensaio de tração", "Módulo de Young",
-    "Dureza", "Tenacidade", "Ductilidade", "Fadiga de materiais", "Fluência (materiais)",
+    "Ciência dos materiais", "Defeito cristalino", "Lei de Fick", "Ensaio de tração", "Módulo de Young",
+    "Dureza", "Tenacidade", "Ductilidade", "Fadiga de materiais", "Fluência",
     "Tratamento térmico", "Têmpera", "Recozimento", "Revenimento", "Aço inoxidável", "Ferro fundido",
     "Bronze", "Latão", "Material compósito", "Fibra de carbono", "Proteção catódica", "Passivação",
     "Corrosão galvânica", "Dopagem eletrônica", "Condutividade térmica", "Dilatação térmica",
     "Ferromagnetismo", "Paramagnetismo", "Diamagnetismo", "Piezoeletricidade", "Biomaterial", "Luminescência",
+    # química nuclear e radioquímica
+    "Química nuclear", "Radioquímica", "Datação radiométrica", "Ciclo do combustível nuclear", "Resíduo radioativo",
+    "Radiofármaco", "Radiofarmácia", "Actinídeo", "Terras-raras", "Elemento transurânico", "Ilha de estabilidade",
+    # físico-química computacional, organometálica e catálise
+    "Teoria do funcional da densidade", "Química computacional", "Quimioinformática", "Ferroceno", "Reação de acoplamento",
+    "Metátese de olefina", "Catálise heterogênea", "Metaloproteína", "Centro de ferro-enxofre",
+    # química verde, energia e materiais avançados
+    "Eficiência atômica", "Líquido iônico", "Fluido supercrítico", "Bateria de estado sólido", "Supercapacitor",
+    "Nanopartícula", "Ponto quântico", "Estrutura metalorgânica", "Cristal líquido", "Aerogel", "Hidrogel", "Micela",
+    "Potencial zeta", "Reologia", "Polímero condutor", "Deposição química em fase vapor", "Litografia", "Galvanoplastia",
+    "Biogás", "Biomassa", "Gás de síntese",
+    # química aplicada
+    "Química supramolecular", "Química medicinal", "Química alimentar", "Reação de Maillard", "Química forense",
+    "Toxicologia", "Produto natural", "Alcaloide", "Terpeno", "Flavonoide", "Óleo essencial", "Química do solo",
+    "Argila", "Geoquímica", "Astroquímica", "Operação unitária", "Balanço de massa", "Reator químico", "Luminol",
+    "Ciência arqueológica", "Microfluido", "Biossensores",
 ]
 
 _STOP = {"para", "como", "entre", "sobre", "pela", "pelo", "dos", "das", "com", "uma", "que"}
@@ -218,6 +234,21 @@ def tem_vocabulario_quimica(pg):
     return sum(1 for v in _VOCAB_QUIMICA if v in texto) >= 2
 
 
+def buscar_artigo(http, chave):
+    """Busca de reserva: só aceita resultado com vocabulário de química e todas as palavras da chave."""
+    achados = []
+    for consulta in (f"{chave} química", chave):
+        achados += [t for t in pesquisar(http, consulta, 4) if t not in achados]
+    if not achados:
+        return None
+    cand_pg = paginas_intro(http, achados)
+    for t in achados:
+        pg = cand_pg.get(t)
+        if pg and not e_desambiguacao(pg) and relevante(chave, pg, todas=True) and tem_vocabulario_quimica(pg):
+            return pg
+    return None
+
+
 # Chaves de dataset/topicos.json cujo artigo certo não é o primeiro resultado da busca (títulos conferidos na API).
 SOBRESCRITAS = {
     "thomson": ["Joseph John Thomson"], "grupo": ["Grupo (química)"], "periodo": ["Período (química)"],
@@ -239,7 +270,7 @@ SOBRESCRITAS = {
     "produto ionico da agua": ["Autoionização da água"], "acidos e bases duros e moles": ["Teoria HSAB"],
     "e1": ["Reação de eliminação"], "e2": ["Reação de eliminação"],
     "nomenclatura de acidos": ["Nomenclatura de compostos inorgânicos"],
-    "ficha de seguranca": ["Ficha de informações de segurança de produtos químicos"],
+    "ficha de seguranca": ["FISPQ"],
     "pureza": ["Substância pura"], "isomeria em complexos": ["Composto de coordenação"],
     "solvente nao aquoso": ["Solvente"], "temperatura de fusao de polimero": ["Ponto de fusão"],
 }
@@ -392,18 +423,10 @@ def coletar_wikipedia(http, elementos, compostos, meta, topicos_json, hoje, limi
         if pg and not e_desambiguacao(pg) and relevante(chave, pg):
             resolvidos[chave] = pg
     pendentes = [c for c in chaves_lista if c not in resolvidos and c not in ignoradas and c not in sobre]
-    for chave in pendentes:  # busca: só aceita resultado com vocabulário de química e todas as palavras da chave
-        achados = []
-        for consulta in (f"{chave} química", chave):
-            achados += [t for t in pesquisar(http, consulta, 4) if t not in achados]
-        if not achados:
-            continue
-        cand_pg = paginas_intro(http, achados)
-        for t in achados:
-            pg = cand_pg.get(t)
-            if pg and not e_desambiguacao(pg) and relevante(chave, pg, todas=True) and tem_vocabulario_quimica(pg):
-                resolvidos[chave] = pg
-                break
+    for chave in pendentes:
+        pg = buscar_artigo(http, chave)
+        if pg:
+            resolvidos[chave] = pg
     temas_pagina, paginas_conceito, conceitos = {}, {}, []
     for chave in chaves_lista:
         pg = resolvidos.get(chave)
@@ -435,7 +458,9 @@ def coletar_wikipedia(http, elementos, compostos, meta, topicos_json, hoje, limi
     paginas = paginas_intro(http, fixos)
     for t in fixos:
         pg = paginas.get(t)
-        if pg and not e_desambiguacao(pg):
+        if not pg or e_desambiguacao(pg):
+            pg = buscar_artigo(http, t)
+        if pg:
             if emitir(pg, palavras=[pg["title"].lower()], extra={"tipo": "conceito"}):
                 stats["conceitos"] += 1
             if qid_da_pagina(pg) and pg["pageid"] not in paginas_conceito and qid_da_pagina(pg) not in {c["qid"] for c in conceitos}:

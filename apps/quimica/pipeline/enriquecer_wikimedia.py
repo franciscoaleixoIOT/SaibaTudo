@@ -136,7 +136,9 @@ def main():
         vistos_pid = set()
         for t in faltando:
             pg = paginas.get(t)
-            if not pg or WM.e_desambiguacao(pg) or pg["pageid"] in vistos_pid:
+            if not pg or WM.e_desambiguacao(pg):
+                pg = WM.buscar_artigo(http, t)
+            if not pg or pg["pageid"] in vistos_pid:
                 continue
             if WM.slug(pg["title"]) in titulos_existentes:
                 continue

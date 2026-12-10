@@ -1,0 +1,1121 @@
+{
+  "descricao": "Golden numérico das calculadoras Q2 (cinética, eletroquímica, coligativas): os MESMOS casos rodam no site (web/test/calc-q2.test.mjs) e no Android (app/src/test/.../CalculadorasQ2Test.kt), conferindo a paridade dos resultados (tolerância relativa). Constantes: R = 8,314462618 J·mol⁻¹·K⁻¹ (CODATA 2022, constantes.json); F = 96485 C/mol (regras.eletroquimica.faradayCmol, valor didático citado); Kb/Kf da água = 0,512/1,86 K·kg/mol (regras.coligativas.agua, citados). E° da série de reatividade do pacote (regras.serieReatividadeMetais.potenciais, Wikipedia/CRC). `categorias` vira a função categoriaDe nos dois clientes.",
+  "tolerancia": 1e-9,
+  "casos": [
+    {
+      "id": "cin-mv-1a",
+      "calc": "cinetica",
+      "funcao": "meiaVida",
+      "entrada": {
+        "ordem": 1,
+        "k": 0.05
+      },
+      "esperado": {
+        "ok": true,
+        "t12": 13.862943611198904
+      }
+    },
+    {
+      "id": "cin-mv-1b",
+      "calc": "cinetica",
+      "funcao": "meiaVida",
+      "entrada": {
+        "ordem": 1,
+        "k": 0.1
+      },
+      "esperado": {
+        "ok": true,
+        "t12": 6.931471805599452
+      }
+    },
+    {
+      "id": "cin-mv-0",
+      "calc": "cinetica",
+      "funcao": "meiaVida",
+      "entrada": {
+        "ordem": 0,
+        "k": 0.02,
+        "C0": 0.5
+      },
+      "esperado": {
+        "ok": true,
+        "t12": 12.5
+      }
+    },
+    {
+      "id": "cin-mv-2",
+      "calc": "cinetica",
+      "funcao": "meiaVida",
+      "entrada": {
+        "ordem": 2,
+        "k": 0.03,
+        "C0": 0.2
+      },
+      "esperado": {
+        "ok": true,
+        "t12": 166.66666666666666
+      }
+    },
+    {
+      "id": "cin-mv-ordem",
+      "calc": "cinetica",
+      "funcao": "meiaVida",
+      "entrada": {
+        "ordem": 3,
+        "k": 0.05
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "ordem"
+      }
+    },
+    {
+      "id": "cin-mv-k",
+      "calc": "cinetica",
+      "funcao": "meiaVida",
+      "entrada": {
+        "ordem": 1,
+        "k": 0
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "k"
+      }
+    },
+    {
+      "id": "cin-ct-1",
+      "calc": "cinetica",
+      "funcao": "concentracaoAposTempo",
+      "entrada": {
+        "ordem": 1,
+        "k": 0.05,
+        "C0": 0.8,
+        "t": 20
+      },
+      "esperado": {
+        "ok": true,
+        "C": 0.2943035529371539
+      }
+    },
+    {
+      "id": "cin-ct-0",
+      "calc": "cinetica",
+      "funcao": "concentracaoAposTempo",
+      "entrada": {
+        "ordem": 0,
+        "k": 0.02,
+        "C0": 0.5,
+        "t": 10
+      },
+      "esperado": {
+        "ok": true,
+        "C": 0.3
+      }
+    },
+    {
+      "id": "cin-ct-2",
+      "calc": "cinetica",
+      "funcao": "concentracaoAposTempo",
+      "entrada": {
+        "ordem": 2,
+        "k": 0.03,
+        "C0": 0.2,
+        "t": 50
+      },
+      "esperado": {
+        "ok": true,
+        "C": 0.15384615384615385
+      }
+    },
+    {
+      "id": "cin-ct-esgota",
+      "calc": "cinetica",
+      "funcao": "concentracaoAposTempo",
+      "entrada": {
+        "ordem": 0,
+        "k": 0.02,
+        "C0": 0.5,
+        "t": 100
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "tempoEsgota"
+      }
+    },
+    {
+      "id": "cin-tc-1",
+      "calc": "cinetica",
+      "funcao": "tempoParaConcentracao",
+      "entrada": {
+        "ordem": 1,
+        "k": 0.05,
+        "C0": 0.8,
+        "C": 0.4
+      },
+      "esperado": {
+        "ok": true,
+        "t": 13.862943611198904
+      }
+    },
+    {
+      "id": "cin-tc-2",
+      "calc": "cinetica",
+      "funcao": "tempoParaConcentracao",
+      "entrada": {
+        "ordem": 2,
+        "k": 0.03,
+        "C0": 0.2,
+        "C": 0.1
+      },
+      "esperado": {
+        "ok": true,
+        "t": 166.66666666666669
+      }
+    },
+    {
+      "id": "cin-tc-sobe",
+      "calc": "cinetica",
+      "funcao": "tempoParaConcentracao",
+      "entrada": {
+        "ordem": 1,
+        "k": 0.05,
+        "C0": 0.4,
+        "C": 0.8
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "CnaoDecresce"
+      }
+    },
+    {
+      "id": "cin-v-2",
+      "calc": "cinetica",
+      "funcao": "velocidade",
+      "entrada": {
+        "ordem": 2,
+        "k": 0.03,
+        "C": 0.2
+      },
+      "esperado": {
+        "ok": true,
+        "v": 0.0012000000000000001
+      }
+    },
+    {
+      "id": "cin-v-0",
+      "calc": "cinetica",
+      "funcao": "velocidade",
+      "entrada": {
+        "ordem": 0,
+        "k": 0.02,
+        "C": 0.5
+      },
+      "esperado": {
+        "ok": true,
+        "v": 0.02
+      }
+    },
+    {
+      "id": "cin-arr",
+      "calc": "cinetica",
+      "funcao": "arrhenius",
+      "entrada": {
+        "A": 10000000000000,
+        "Ea": 75000,
+        "T": 298.15,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": true,
+        "k": 0.7253848405103343
+      }
+    },
+    {
+      "id": "cin-arr-T",
+      "calc": "cinetica",
+      "funcao": "arrhenius",
+      "entrada": {
+        "A": 10000000000000,
+        "Ea": 75000,
+        "T": 0,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "T"
+      }
+    },
+    {
+      "id": "cin-arr-2pt",
+      "calc": "cinetica",
+      "funcao": "arrheniusDoisPontos",
+      "entrada": {
+        "k1": 0.001,
+        "T1": 300,
+        "k2": 0.002,
+        "T2": 310,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": true,
+        "Ea": 53597.26079030107
+      }
+    },
+    {
+      "id": "cin-arr-2pt-igual",
+      "calc": "cinetica",
+      "funcao": "arrheniusDoisPontos",
+      "entrada": {
+        "k1": 0.001,
+        "T1": 300,
+        "k2": 0.002,
+        "T2": 300,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "temperaturasIguais"
+      }
+    },
+    {
+      "id": "cin-arr-k2",
+      "calc": "cinetica",
+      "funcao": "k2DeArrhenius",
+      "entrada": {
+        "k1": 0.001,
+        "T1": 300,
+        "T2": 310,
+        "Ea": 53597.26079030107,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": true,
+        "k2": 0.0019999999999999996
+      }
+    },
+    {
+      "id": "cin-arr-k2b",
+      "calc": "cinetica",
+      "funcao": "k2DeArrhenius",
+      "entrada": {
+        "k1": 0.02,
+        "T1": 300,
+        "T2": 320,
+        "Ea": 50000,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": true,
+        "k2": 0.07000518461758737
+      }
+    },
+    {
+      "id": "ele-cel-daniell",
+      "calc": "eletroquimica",
+      "funcao": "potencialCelula",
+      "entrada": {
+        "catodo": "Cu",
+        "anodo": "Zn",
+        "potenciais": [
+          {
+            "simbolo": "Zn",
+            "par": "Zn²⁺/Zn",
+            "E0V": -0.7618
+          },
+          {
+            "simbolo": "Cu",
+            "par": "Cu²⁺/Cu",
+            "E0V": 0.337
+          },
+          {
+            "simbolo": "Ag",
+            "par": "Ag⁺/Ag",
+            "E0V": 0.7996
+          },
+          {
+            "simbolo": "H",
+            "par": "2H⁺/H₂",
+            "E0V": 0
+          },
+          {
+            "simbolo": "Fe",
+            "par": "Fe²⁺/Fe",
+            "E0V": -0.44
+          },
+          {
+            "simbolo": "Al",
+            "par": "Al³⁺/Al",
+            "E0V": -1.662
+          }
+        ]
+      },
+      "esperado": {
+        "ok": true,
+        "E0cel": 1.0988,
+        "espontanea": true
+      }
+    },
+    {
+      "id": "ele-cel-inversa",
+      "calc": "eletroquimica",
+      "funcao": "potencialCelula",
+      "entrada": {
+        "catodo": "Zn",
+        "anodo": "Cu",
+        "potenciais": [
+          {
+            "simbolo": "Zn",
+            "par": "Zn²⁺/Zn",
+            "E0V": -0.7618
+          },
+          {
+            "simbolo": "Cu",
+            "par": "Cu²⁺/Cu",
+            "E0V": 0.337
+          },
+          {
+            "simbolo": "Ag",
+            "par": "Ag⁺/Ag",
+            "E0V": 0.7996
+          },
+          {
+            "simbolo": "H",
+            "par": "2H⁺/H₂",
+            "E0V": 0
+          },
+          {
+            "simbolo": "Fe",
+            "par": "Fe²⁺/Fe",
+            "E0V": -0.44
+          },
+          {
+            "simbolo": "Al",
+            "par": "Al³⁺/Al",
+            "E0V": -1.662
+          }
+        ]
+      },
+      "esperado": {
+        "ok": true,
+        "E0cel": -1.0988,
+        "espontanea": false
+      }
+    },
+    {
+      "id": "ele-cel-ag-fe",
+      "calc": "eletroquimica",
+      "funcao": "potencialCelula",
+      "entrada": {
+        "catodo": "Ag",
+        "anodo": "Fe",
+        "potenciais": [
+          {
+            "simbolo": "Zn",
+            "par": "Zn²⁺/Zn",
+            "E0V": -0.7618
+          },
+          {
+            "simbolo": "Cu",
+            "par": "Cu²⁺/Cu",
+            "E0V": 0.337
+          },
+          {
+            "simbolo": "Ag",
+            "par": "Ag⁺/Ag",
+            "E0V": 0.7996
+          },
+          {
+            "simbolo": "H",
+            "par": "2H⁺/H₂",
+            "E0V": 0
+          },
+          {
+            "simbolo": "Fe",
+            "par": "Fe²⁺/Fe",
+            "E0V": -0.44
+          },
+          {
+            "simbolo": "Al",
+            "par": "Al³⁺/Al",
+            "E0V": -1.662
+          }
+        ]
+      },
+      "esperado": {
+        "ok": true,
+        "E0cel": 1.2396,
+        "espontanea": true
+      }
+    },
+    {
+      "id": "ele-cel-sem",
+      "calc": "eletroquimica",
+      "funcao": "potencialCelula",
+      "entrada": {
+        "catodo": "Cu",
+        "anodo": "Xx",
+        "potenciais": [
+          {
+            "simbolo": "Zn",
+            "par": "Zn²⁺/Zn",
+            "E0V": -0.7618
+          },
+          {
+            "simbolo": "Cu",
+            "par": "Cu²⁺/Cu",
+            "E0V": 0.337
+          },
+          {
+            "simbolo": "Ag",
+            "par": "Ag⁺/Ag",
+            "E0V": 0.7996
+          },
+          {
+            "simbolo": "H",
+            "par": "2H⁺/H₂",
+            "E0V": 0
+          },
+          {
+            "simbolo": "Fe",
+            "par": "Fe²⁺/Fe",
+            "E0V": -0.44
+          },
+          {
+            "simbolo": "Al",
+            "par": "Al³⁺/Al",
+            "E0V": -1.662
+          }
+        ]
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "semPotencial",
+        "faltam": [
+          "Xx"
+        ]
+      }
+    },
+    {
+      "id": "ele-esp",
+      "calc": "eletroquimica",
+      "funcao": "eletrodosEspontaneos",
+      "entrada": {
+        "a": "Zn",
+        "b": "Cu",
+        "potenciais": [
+          {
+            "simbolo": "Zn",
+            "par": "Zn²⁺/Zn",
+            "E0V": -0.7618
+          },
+          {
+            "simbolo": "Cu",
+            "par": "Cu²⁺/Cu",
+            "E0V": 0.337
+          },
+          {
+            "simbolo": "Ag",
+            "par": "Ag⁺/Ag",
+            "E0V": 0.7996
+          },
+          {
+            "simbolo": "H",
+            "par": "2H⁺/H₂",
+            "E0V": 0
+          },
+          {
+            "simbolo": "Fe",
+            "par": "Fe²⁺/Fe",
+            "E0V": -0.44
+          },
+          {
+            "simbolo": "Al",
+            "par": "Al³⁺/Al",
+            "E0V": -1.662
+          }
+        ]
+      },
+      "esperado": {
+        "ok": true,
+        "catodo": "Cu",
+        "anodo": "Zn"
+      }
+    },
+    {
+      "id": "ele-esp2",
+      "calc": "eletroquimica",
+      "funcao": "eletrodosEspontaneos",
+      "entrada": {
+        "a": "Ag",
+        "b": "Al",
+        "potenciais": [
+          {
+            "simbolo": "Zn",
+            "par": "Zn²⁺/Zn",
+            "E0V": -0.7618
+          },
+          {
+            "simbolo": "Cu",
+            "par": "Cu²⁺/Cu",
+            "E0V": 0.337
+          },
+          {
+            "simbolo": "Ag",
+            "par": "Ag⁺/Ag",
+            "E0V": 0.7996
+          },
+          {
+            "simbolo": "H",
+            "par": "2H⁺/H₂",
+            "E0V": 0
+          },
+          {
+            "simbolo": "Fe",
+            "par": "Fe²⁺/Fe",
+            "E0V": -0.44
+          },
+          {
+            "simbolo": "Al",
+            "par": "Al³⁺/Al",
+            "E0V": -1.662
+          }
+        ]
+      },
+      "esperado": {
+        "ok": true,
+        "catodo": "Ag",
+        "anodo": "Al"
+      }
+    },
+    {
+      "id": "ele-nernst",
+      "calc": "eletroquimica",
+      "funcao": "nernst",
+      "entrada": {
+        "E0": 1.1048,
+        "n": 2,
+        "Q": 0.1,
+        "T": 298.15,
+        "R": 8.314462618,
+        "F": 96485
+      },
+      "esperado": {
+        "ok": true,
+        "E": 1.134379776661813,
+        "fatorLog10": 0.05915955332362604
+      }
+    },
+    {
+      "id": "ele-nernst-q1",
+      "calc": "eletroquimica",
+      "funcao": "nernst",
+      "entrada": {
+        "E0": 0.7996,
+        "n": 1,
+        "Q": 1,
+        "T": 298.15,
+        "R": 8.314462618,
+        "F": 96485
+      },
+      "esperado": {
+        "ok": true,
+        "E": 0.7996
+      }
+    },
+    {
+      "id": "ele-nernst-q0",
+      "calc": "eletroquimica",
+      "funcao": "nernst",
+      "entrada": {
+        "E0": 1.1,
+        "n": 2,
+        "Q": 0,
+        "T": 298.15,
+        "R": 8.314462618,
+        "F": 96485
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "Q"
+      }
+    },
+    {
+      "id": "ele-nernst-n",
+      "calc": "eletroquimica",
+      "funcao": "nernst",
+      "entrada": {
+        "E0": 1.1,
+        "n": 0,
+        "Q": 1,
+        "T": 298.15,
+        "R": 8.314462618,
+        "F": 96485
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "n"
+      }
+    },
+    {
+      "id": "ele-fator",
+      "calc": "eletroquimica",
+      "funcao": "fatorNernst",
+      "entrada": {
+        "T": 298.15,
+        "R": 8.314462618,
+        "F": 96485
+      },
+      "esperado": {
+        "ok": true,
+        "ln": 0.025692667560311966,
+        "log10": 0.05915955332362604
+      }
+    },
+    {
+      "id": "ele-far-m",
+      "calc": "eletroquimica",
+      "funcao": "faraday",
+      "entrada": {
+        "M": 63.546,
+        "n": 2,
+        "F": 96485,
+        "I": 2,
+        "t": 1800
+      },
+      "esperado": {
+        "ok": true,
+        "Q": 3600,
+        "m": 1.185498263978857,
+        "molEletrons": 0.03731149919676634,
+        "mol": 0.01865574959838317
+      }
+    },
+    {
+      "id": "ele-far-t",
+      "calc": "eletroquimica",
+      "funcao": "faraday",
+      "entrada": {
+        "M": 63.546,
+        "n": 2,
+        "F": 96485,
+        "I": 2,
+        "m": 1.185498263978857
+      },
+      "esperado": {
+        "ok": true,
+        "t": 1800.0000000000002,
+        "Q": 3600.0000000000005
+      }
+    },
+    {
+      "id": "ele-far-I",
+      "calc": "eletroquimica",
+      "funcao": "faraday",
+      "entrada": {
+        "M": 63.546,
+        "n": 2,
+        "F": 96485,
+        "t": 1800,
+        "m": 1.185498263978857
+      },
+      "esperado": {
+        "ok": true,
+        "I": 2.0000000000000004,
+        "Q": 3600.000000000001
+      }
+    },
+    {
+      "id": "ele-far-ag",
+      "calc": "eletroquimica",
+      "funcao": "faraday",
+      "entrada": {
+        "M": 107.8682,
+        "n": 1,
+        "F": 96485,
+        "I": 0.5,
+        "t": 3600
+      },
+      "esperado": {
+        "ok": true,
+        "Q": 1800,
+        "m": 2.0123621288283156
+      }
+    },
+    {
+      "id": "ele-far-2inc",
+      "calc": "eletroquimica",
+      "funcao": "faraday",
+      "entrada": {
+        "M": 63.546,
+        "n": 2,
+        "F": 96485,
+        "I": 2
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "umaIncognita"
+      }
+    },
+    {
+      "id": "ele-far-n",
+      "calc": "eletroquimica",
+      "funcao": "faraday",
+      "entrada": {
+        "M": 63.546,
+        "n": 1.5,
+        "F": 96485,
+        "I": 2,
+        "t": 1800
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "n"
+      }
+    },
+    {
+      "id": "col-dtb",
+      "calc": "coligativas",
+      "funcao": "deltaTb",
+      "entrada": {
+        "kb": 0.512,
+        "m": 0.5,
+        "i": 1
+      },
+      "esperado": {
+        "ok": true,
+        "dTb": 0.256
+      }
+    },
+    {
+      "id": "col-dtb-nacl",
+      "calc": "coligativas",
+      "funcao": "deltaTb",
+      "entrada": {
+        "kb": 0.512,
+        "m": 0.5,
+        "i": 2
+      },
+      "esperado": {
+        "ok": true,
+        "dTb": 0.512
+      }
+    },
+    {
+      "id": "col-dtf",
+      "calc": "coligativas",
+      "funcao": "deltaTf",
+      "entrada": {
+        "kf": 1.86,
+        "m": 0.5,
+        "i": 1
+      },
+      "esperado": {
+        "ok": true,
+        "dTf": 0.93
+      }
+    },
+    {
+      "id": "col-dtf-cacl2",
+      "calc": "coligativas",
+      "funcao": "deltaTf",
+      "entrada": {
+        "kf": 1.86,
+        "m": 0.5,
+        "i": 3
+      },
+      "esperado": {
+        "ok": true,
+        "dTf": 2.79
+      }
+    },
+    {
+      "id": "col-dtb-i0",
+      "calc": "coligativas",
+      "funcao": "deltaTb",
+      "entrada": {
+        "kb": 0.512,
+        "m": 0.5,
+        "i": 0
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "i"
+      }
+    },
+    {
+      "id": "col-pi",
+      "calc": "coligativas",
+      "funcao": "pressaoOsmotica",
+      "entrada": {
+        "M": 0.1,
+        "T": 298.15,
+        "i": 1,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": true,
+        "piPa": 247895.70295566999
+      }
+    },
+    {
+      "id": "col-pi-nacl",
+      "calc": "coligativas",
+      "funcao": "pressaoOsmotica",
+      "entrada": {
+        "M": 0.1,
+        "T": 298.15,
+        "i": 2,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": true,
+        "piPa": 495791.40591133997
+      }
+    },
+    {
+      "id": "col-pi-T0",
+      "calc": "coligativas",
+      "funcao": "pressaoOsmotica",
+      "entrada": {
+        "M": 0.1,
+        "T": 0,
+        "i": 1,
+        "R": 8.314462618
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "T"
+      }
+    },
+    {
+      "id": "col-molal",
+      "calc": "coligativas",
+      "funcao": "molalidade",
+      "entrada": {
+        "n": 0.2,
+        "massaSolventeKg": 0.5
+      },
+      "esperado": {
+        "ok": true,
+        "m": 0.4
+      }
+    },
+    {
+      "id": "col-molal-massa",
+      "calc": "coligativas",
+      "funcao": "molalidadeDeMassa",
+      "entrada": {
+        "massaG": 18.015,
+        "M": 18.015,
+        "massaSolventeKg": 0.5
+      },
+      "esperado": {
+        "ok": true,
+        "m": 2,
+        "n": 1
+      }
+    },
+    {
+      "id": "col-M-crio",
+      "calc": "coligativas",
+      "funcao": "massaMolarPorCrioscopia",
+      "entrada": {
+        "kf": 1.86,
+        "massaSolutoG": 6.84,
+        "massaSolventeKg": 0.1,
+        "dTf": 0.372,
+        "i": 1
+      },
+      "esperado": {
+        "ok": true,
+        "M": 342
+      }
+    },
+    {
+      "id": "col-i-nacl",
+      "calc": "coligativas",
+      "funcao": "iIdeal",
+      "entrada": {
+        "formula": "NaCl",
+        "categorias": {
+          "Na": "metal_alcalino",
+          "Cl": "halogenio",
+          "Ca": "metal_alcalino_terroso",
+          "H": "nao_metal",
+          "C": "nao_metal",
+          "O": "nao_metal",
+          "K": "metal_alcalino",
+          "Br": "halogenio",
+          "Fe": "metal_transicao",
+          "S": "nao_metal",
+          "Al": "metal_pos_transicao",
+          "N": "nao_metal"
+        }
+      },
+      "esperado": {
+        "ok": true,
+        "i": 2,
+        "origem": "binariaIonica"
+      }
+    },
+    {
+      "id": "col-i-cacl2",
+      "calc": "coligativas",
+      "funcao": "iIdeal",
+      "entrada": {
+        "formula": "CaCl2",
+        "categorias": {
+          "Na": "metal_alcalino",
+          "Cl": "halogenio",
+          "Ca": "metal_alcalino_terroso",
+          "H": "nao_metal",
+          "C": "nao_metal",
+          "O": "nao_metal",
+          "K": "metal_alcalino",
+          "Br": "halogenio",
+          "Fe": "metal_transicao",
+          "S": "nao_metal",
+          "Al": "metal_pos_transicao",
+          "N": "nao_metal"
+        }
+      },
+      "esperado": {
+        "ok": true,
+        "i": 3,
+        "origem": "binariaIonica"
+      }
+    },
+    {
+      "id": "col-i-kbr",
+      "calc": "coligativas",
+      "funcao": "iIdeal",
+      "entrada": {
+        "formula": "KBr",
+        "categorias": {
+          "Na": "metal_alcalino",
+          "Cl": "halogenio",
+          "Ca": "metal_alcalino_terroso",
+          "H": "nao_metal",
+          "C": "nao_metal",
+          "O": "nao_metal",
+          "K": "metal_alcalino",
+          "Br": "halogenio",
+          "Fe": "metal_transicao",
+          "S": "nao_metal",
+          "Al": "metal_pos_transicao",
+          "N": "nao_metal"
+        }
+      },
+      "esperado": {
+        "ok": true,
+        "i": 2,
+        "origem": "binariaIonica"
+      }
+    },
+    {
+      "id": "col-i-h2o",
+      "calc": "coligativas",
+      "funcao": "iIdeal",
+      "entrada": {
+        "formula": "H2O",
+        "categorias": {
+          "Na": "metal_alcalino",
+          "Cl": "halogenio",
+          "Ca": "metal_alcalino_terroso",
+          "H": "nao_metal",
+          "C": "nao_metal",
+          "O": "nao_metal",
+          "K": "metal_alcalino",
+          "Br": "halogenio",
+          "Fe": "metal_transicao",
+          "S": "nao_metal",
+          "Al": "metal_pos_transicao",
+          "N": "nao_metal"
+        }
+      },
+      "esperado": {
+        "ok": true,
+        "i": 1,
+        "origem": "molecular"
+      }
+    },
+    {
+      "id": "col-i-hcl",
+      "calc": "coligativas",
+      "funcao": "iIdeal",
+      "entrada": {
+        "formula": "HCl",
+        "categorias": {
+          "Na": "metal_alcalino",
+          "Cl": "halogenio",
+          "Ca": "metal_alcalino_terroso",
+          "H": "nao_metal",
+          "C": "nao_metal",
+          "O": "nao_metal",
+          "K": "metal_alcalino",
+          "Br": "halogenio",
+          "Fe": "metal_transicao",
+          "S": "nao_metal",
+          "Al": "metal_pos_transicao",
+          "N": "nao_metal"
+        }
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "naoBinaria"
+      }
+    },
+    {
+      "id": "col-i-glicose",
+      "calc": "coligativas",
+      "funcao": "iIdeal",
+      "entrada": {
+        "formula": "C6H12O6",
+        "categorias": {
+          "Na": "metal_alcalino",
+          "Cl": "halogenio",
+          "Ca": "metal_alcalino_terroso",
+          "H": "nao_metal",
+          "C": "nao_metal",
+          "O": "nao_metal",
+          "K": "metal_alcalino",
+          "Br": "halogenio",
+          "Fe": "metal_transicao",
+          "S": "nao_metal",
+          "Al": "metal_pos_transicao",
+          "N": "nao_metal"
+        }
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "naoBinaria"
+      }
+    },
+    {
+      "id": "col-i-hidrato",
+      "calc": "coligativas",
+      "funcao": "iIdeal",
+      "entrada": {
+        "formula": "CuSO4·5H2O",
+        "categorias": {
+          "Na": "metal_alcalino",
+          "Cl": "halogenio",
+          "Ca": "metal_alcalino_terroso",
+          "H": "nao_metal",
+          "C": "nao_metal",
+          "O": "nao_metal",
+          "K": "metal_alcalino",
+          "Br": "halogenio",
+          "Fe": "metal_transicao",
+          "S": "nao_metal",
+          "Al": "metal_pos_transicao",
+          "N": "nao_metal"
+        }
+      },
+      "esperado": {
+        "ok": false,
+        "erro": "hidrato"
+      }
+    }
+  ]
+}

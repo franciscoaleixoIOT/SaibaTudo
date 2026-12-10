@@ -17,7 +17,7 @@
       "id": "atomo", "nome": "Estrutura atômica e tabela periódica", "nivel": "medio",
       "temas": [
         {"id": "modelos-atomicos", "nome": "Modelos atômicos (Dalton, Thomson, Rutherford, Bohr, quântico)", "chaves": ["modelo atômico", "Dalton", "Thomson", "Rutherford", "Bohr", "orbital atômico"]},
-        {"id": "particulas", "nome": "Prótons, nêutrons, elétrons; número atômico e de massa; isótopos", "chaves": ["número atômico", "número de massa", "isótopo", "isóbaro", "isótono", "íon"]},
+        {"id": "particulas", "nome": "Prótons, nêutrons, elétrons; número atômico e de massa; isótopos", "chaves": ["número atômico", "número de massa", "isótopo", "isóbaro", "isótono", "íon", "isótopos", "abundância isotópica"]},
         {"id": "distribuicao-eletronica", "nome": "Distribuição eletrônica (Linus Pauling), níveis e subníveis", "chaves": ["configuração eletrônica", "diagrama de Pauling", "número quântico", "camada de valência"]},
         {"id": "tabela-periodica", "nome": "Tabela periódica: grupos, períodos, blocos e famílias", "chaves": ["tabela periódica", "grupo", "período", "metal alcalino", "halogênio", "gás nobre", "metal de transição"]},
         {"id": "propriedades-periodicas", "nome": "Propriedades periódicas (raio, eletronegatividade, energia de ionização, afinidade eletrônica)", "chaves": ["raio atômico", "eletronegatividade", "energia de ionização", "afinidade eletrônica", "eletropositividade"]},
@@ -58,7 +58,7 @@
         {"id": "dispersoes", "nome": "Dispersões: soluções, coloides e suspensões; solubilidade", "chaves": ["dispersão", "coloide", "suspensão", "solubilidade", "curva de solubilidade", "solução saturada"]},
         {"id": "concentracao", "nome": "Concentração: g/L, mol/L, título, ppm, fração molar", "chaves": ["concentração", "molaridade", "concentração comum", "título", "partes por milhão", "fração molar"]},
         {"id": "diluicao-mistura", "nome": "Diluição, mistura de soluções e titulação", "chaves": ["diluição", "mistura de soluções", "titulação", "volumetria", "indicador ácido-base"]},
-        {"id": "coligativas", "nome": "Propriedades coligativas: tonoscopia, ebulioscopia, crioscopia, osmose", "chaves": ["propriedade coligativa", "pressão de vapor", "ebulioscopia", "crioscopia", "pressão osmótica"]}
+        {"id": "coligativas", "nome": "Propriedades coligativas: tonoscopia, ebulioscopia, crioscopia, osmose", "chaves": ["propriedade coligativa", "pressão de vapor", "ebulioscopia", "crioscopia", "pressão osmótica", "abaixamento da pressão de vapor", "elevação do ponto de ebulição"]}
       ]
     },
     {
@@ -67,7 +67,7 @@
         {"id": "termoquimica", "nome": "Termoquímica: entalpia, reações exo e endotérmicas, lei de Hess, energia de ligação", "chaves": ["termoquímica", "entalpia", "reação exotérmica", "reação endotérmica", "lei de Hess", "entalpia de formação", "energia de ligação"]},
         {"id": "cinetica", "nome": "Cinética: velocidade, fatores, energia de ativação, catalisadores", "chaves": ["cinética química", "velocidade de reação", "energia de ativação", "catalisador", "teoria das colisões"]},
         {"id": "equilibrio", "nome": "Equilíbrio químico: Kc, Kp, princípio de Le Chatelier", "chaves": ["equilíbrio químico", "constante de equilíbrio", "princípio de Le Chatelier", "deslocamento de equilíbrio"]},
-        {"id": "equilibrio-ionico", "nome": "Equilíbrio iônico: pH, pOH, Ka, Kb, hidrólise, tampão, Kps", "chaves": ["pH", "pOH", "constante de acidez", "hidrólise salina", "solução tampão", "produto de solubilidade", "produto iônico da água"]},
+        {"id": "equilibrio-ionico", "nome": "Equilíbrio iônico: pH, pOH, Ka, Kb, hidrólise, tampão, Kps", "chaves": ["pH", "pOH", "constante de acidez", "hidrólise salina", "solução tampão", "produto de solubilidade", "produto iônico da água", "Kps"]},
         {"id": "oxirreducao", "nome": "Oxirredução: número de oxidação, agentes oxidante e redutor, balanceamento redox", "chaves": ["oxirredução", "número de oxidação", "agente oxidante", "agente redutor", "balanceamento redox"]},
         {"id": "eletroquimica", "nome": "Eletroquímica: pilhas, potencial padrão, eletrólise, corrosão", "chaves": ["pilha", "pilha de Daniell", "potencial de redução", "eletrólise", "corrosão", "lei de Faraday da eletrólise"]}
       ]
@@ -92,7 +92,7 @@
       "temas": [
         {"id": "agua-ar", "nome": "Água, tratamento de água, ar e poluição atmosférica", "chaves": ["tratamento de água", "poluição do ar", "chuva ácida", "efeito estufa", "camada de ozônio", "monóxido de carbono"]},
         {"id": "produtos-domesticos", "nome": "Produtos domésticos: sabão, detergente, água sanitária, misturas perigosas", "chaves": ["sabão", "detergente", "hipoclorito de sódio", "amoníaco", "misturar produtos de limpeza"]},
-        {"id": "seguranca-laboratorio", "nome": "Segurança em laboratório: EPI, pictogramas GHS, armazenamento, primeiros socorros", "chaves": ["segurança em laboratório", "equipamento de proteção individual", "GHS", "pictograma de perigo", "ficha de segurança", "primeiros socorros"]},
+        {"id": "seguranca-laboratorio", "nome": "Segurança em laboratório: EPI, pictogramas GHS, armazenamento, primeiros socorros", "chaves": ["segurança em laboratório", "equipamento de proteção individual", "GHS", "pictograma de perigo", "ficha de segurança", "primeiros socorros", "FISPQ", "frases de perigo", "frases de precaução", "segurança de processo"]},
         {"id": "alimentos-saude", "nome": "Química dos alimentos e dos medicamentos", "chaves": ["aditivo alimentar", "conservante", "vitamina", "medicamento", "princípio ativo"]},
         {"id": "energia-combustiveis", "nome": "Combustíveis, combustão e energia", "chaves": ["combustão", "etanol combustível", "gasolina", "biodiesel", "poder calorífico", "pilha e bateria"]}
       ]
@@ -102,9 +102,9 @@
       "temas": [
         {"id": "termodinamica", "nome": "Termodinâmica: primeira, segunda e terceira leis; entropia; energia de Gibbs", "chaves": ["primeira lei da termodinâmica", "entropia", "energia livre de Gibbs", "espontaneidade", "potencial químico"]},
         {"id": "equilibrio-fases", "nome": "Equilíbrio de fases, diagramas e misturas", "chaves": ["diagrama de fases", "regra das fases", "lei de Raoult", "lei de Henry", "destilação fracionada"]},
-        {"id": "cinetica-avancada", "nome": "Cinética: leis de velocidade, ordem de reação, Arrhenius, mecanismos", "chaves": ["lei de velocidade", "ordem de reação", "equação de Arrhenius", "mecanismo de reação", "estado de transição"]},
+        {"id": "cinetica-avancada", "nome": "Cinética: leis de velocidade, ordem de reação, Arrhenius, mecanismos", "chaves": ["lei de velocidade", "ordem de reação", "equação de Arrhenius", "mecanismo de reação", "estado de transição", "cinética de reação", "constante de velocidade"]},
         {"id": "quantica", "nome": "Introdução à química quântica e espectroscopia", "chaves": ["equação de Schrödinger", "orbital molecular", "espectroscopia", "absorção", "emissão"]},
-        {"id": "eletroquimica-avancada", "nome": "Eletroquímica: equação de Nernst, células, condutividade", "chaves": ["equação de Nernst", "potencial de eletrodo", "célula eletroquímica", "condutividade"]}
+        {"id": "eletroquimica-avancada", "nome": "Eletroquímica: equação de Nernst, células, condutividade", "chaves": ["equação de Nernst", "potencial de eletrodo", "célula eletroquímica", "condutividade", "potencial de célula"]}
       ]
     },
     {
@@ -127,7 +127,55 @@
         {"id": "espectroscopia-organica", "nome": "Identificação de compostos: RMN, IV, espectrometria de massas (conceitos)", "chaves": ["ressonância magnética nuclear", "espectroscopia no infravermelho", "espectrometria de massas"]},
         {"id": "polimeros-avancado", "nome": "Polímeros: massa molar, Tg, Tm, cristalinidade, processamento, normas de ensaio (citação)", "chaves": ["transição vítrea", "temperatura de fusão de polímero", "cristalinidade", "índice de fluidez", "ensaio de tração", "extrusão", "moldagem por injeção"]}
       ]
+    },
+    {
+      "id": "superior-analitica", "nome": "Química analítica (superior)", "nivel": "superior",
+      "temas": [
+        {"id": "analitica-classica", "nome": "Análise clássica: gravimetria, titulometria e análise qualitativa", "chaves": ["gravimetria", "titulação de complexação", "titulação de precipitação", "titulação de oxirredução", "padrão primário", "análise qualitativa"]},
+        {"id": "analitica-instrumental", "nome": "Análise instrumental: espectrofotometria, absorção atômica, emissão e calibração", "chaves": ["espectrofotometria", "lei de Beer-Lambert", "espectroscopia de absorção atômica", "plasma acoplado indutivamente", "curva de calibração", "limite de detecção"]},
+        {"id": "eletroanalitica", "nome": "Eletroanalítica: potenciometria, voltamperometria, coulometria e condutimetria", "chaves": ["potenciometria", "voltamperometria", "polarografia", "coulometria", "condutimetria", "eletrodo de vidro"]},
+        {"id": "cromatografia-avancada", "nome": "Cromatografia e técnicas de separação instrumentais", "chaves": ["cromatografia gasosa", "cromatografia líquida de alta eficiência", "cromatografia de troca iônica", "cromatografia de exclusão por tamanho", "eletroforese capilar"]},
+        {"id": "analise-termica", "nome": "Análise térmica: termogravimetria e calorimetria", "chaves": ["termogravimetria", "análise térmica", "calorimetria exploratória diferencial", "calorimetria"]}
+      ]
+    },
+    {
+      "id": "superior-materiais-energia", "nome": "Materiais e energia (superior)", "nivel": "superior",
+      "temas": [
+        {"id": "estado-solido-avancado", "nome": "Estado sólido: bandas, defeitos, supercondutividade e difração", "chaves": ["teoria de bandas", "supercondutividade", "zeólita", "difração de raios X", "piezoeletricidade"]},
+        {"id": "nanoquimica", "nome": "Nanoquímica e nanomateriais", "chaves": ["nanomaterial", "nanopartícula", "ponto quântico", "nanotubo de carbono", "grafeno", "estrutura metalorgânica"]},
+        {"id": "materiais-energeticos", "nome": "Materiais energéticos e armazenamento de energia (conceitos e segurança)", "chaves": ["bateria de estado sólido", "supercapacitor", "célula a combustível", "armazenamento de hidrogênio", "decomposição térmica", "comburente"]},
+        {"id": "superficies-coloides", "nome": "Superfícies, coloides e matéria mole", "chaves": ["tensão superficial", "adsorção", "surfactante", "micela", "potencial zeta", "reologia", "hidrogel", "aerogel"]}
+      ]
+    },
+    {
+      "id": "superior-organica-avancada", "nome": "Química orgânica avançada e interfaces", "nivel": "superior",
+      "temas": [
+        {"id": "organometalica-catalise", "nome": "Organometálicos e catálise", "chaves": ["química organometálica", "ferroceno", "regra dos 18 elétrons", "reação de acoplamento", "metátese de olefina", "catálise homogênea", "catálise heterogênea"]},
+        {"id": "supramolecular", "nome": "Química supramolecular", "chaves": ["química supramolecular", "reconhecimento molecular", "éter de coroa", "ciclodextrina"]},
+        {"id": "produtos-naturais", "nome": "Produtos naturais: alcaloides, terpenos e flavonoides", "chaves": ["produto natural", "alcaloide", "terpeno", "flavonoide", "óleo essencial", "metabólito secundário"]},
+        {"id": "fotoquimica", "nome": "Fotoquímica e luminescência", "chaves": ["fotoquímica", "fluorescência", "fosforescência", "luminescência", "quimiluminescência"]}
+      ]
+    },
+    {
+      "id": "quimica-aplicada", "nome": "Química aplicada", "nivel": "superior",
+      "temas": [
+        {"id": "medicinal", "nome": "Química medicinal", "chaves": ["química medicinal", "fármaco", "farmacóforo", "relação estrutura-atividade"]},
+        {"id": "alimentos", "nome": "Química de alimentos", "chaves": ["química alimentar", "reação de Maillard", "caramelização", "antioxidante", "emulsificante"]},
+        {"id": "ambiental-solo-pesticidas", "nome": "Química ambiental, do solo e dos pesticidas", "chaves": ["química do solo", "argila", "pesticida", "poluentes orgânicos persistentes", "eutrofização", "metal pesado"]},
+        {"id": "toxicologia", "nome": "Toxicologia: exposição, dose e efeitos", "chaves": ["toxicologia", "toxicidade", "DL50", "bioacumulação", "limite de exposição"]},
+        {"id": "industrial-cotidiano", "nome": "Processos industriais e produtos do cotidiano", "chaves": ["processo Haber-Bosch", "processo Solvay", "fertilizante", "corante", "pigmento", "cimento", "vidro"]},
+        {"id": "forense", "nome": "Química forense", "chaves": ["química forense", "luminol", "impressão digital", "ciência arqueológica"]},
+        {"id": "engenharia-quimica", "nome": "Fundamentos de engenharia química e segurança de processo", "chaves": ["operação unitária", "balanço de massa", "reator químico", "segurança de processo", "HAZOP", "capela de laboratório"]}
+      ]
+    },
+    {
+      "id": "quimica-nuclear", "nome": "Química nuclear e radioquímica", "nivel": "superior",
+      "temas": [
+        {"id": "nuclear-avancado", "nome": "Química nuclear: decaimento, reações e ciclo do combustível", "chaves": ["química nuclear", "radioquímica", "série de decaimento", "ciclo do combustível nuclear", "resíduo radioativo"]},
+        {"id": "radiofarmacia-datacao", "nome": "Radiofármacos e datação radiométrica", "chaves": ["radiofármaco", "radiofarmácia", "datação radiométrica", "carbono-14"]},
+        {"id": "actinideos-lantanideos-superpesados", "nome": "Actinídeos, terras-raras e elementos superpesados", "chaves": ["actinídeo", "lantanídeo", "terras-raras", "elemento transurânico", "ilha de estabilidade"]}
+      ]
     }
   ],
-  "foraDeEscopo": ["rotas de síntese de substâncias controladas ou perigosas", "dosagens e uso de drogas", "fabricação de explosivos e armas químicas"]
+  "foraDeEscopo": ["rotas de síntese de substâncias controladas ou perigosas", "dosagens e uso de drogas", "fabricação de explosivos e armas químicas", "rotas de síntese de explosivos/propelentes/pirotecnia"]
 }

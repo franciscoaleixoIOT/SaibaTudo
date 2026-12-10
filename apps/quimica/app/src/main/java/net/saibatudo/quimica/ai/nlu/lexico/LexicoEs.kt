@@ -49,7 +49,10 @@ internal object LexicoEs {
         "nox" to "\\b(?:nox|numeros? de oxidacion|estados? de oxidacion|grados? de oxidacion)\\b",
         "entalpia" to "\\b(?:entalpias?|variacion de entalpia|delta h|calor (?:de reaccion|de la reaccion|de combustion|liberado|absorbido|desprendido)|energia (?:liberada|absorbida)|ley de hess|hess|reaccion (?:exotermica|endotermica)|exotermic[oa]s?|endotermic[oa]s?)\\b",
         "equilibrio" to "\\b(?:kc|kp|constantes? de equilibrio|equilibrio quimico|expresion (?:de|del|de la) (?:kc|kp|constante)|ley de (?:accion de masas|accion de las masas)|en (?:el )?equilibrio|cociente de reaccion)\\b",
-        "ligacao" to "\\b(?:tipos? de enlaces?|enlaces? (?:quimicos?|ionicos?|covalentes?|metalicos?|polar(?:es)?|apolar(?:es)?)|(?:que|cual|cuales) (?:tipo de )?enlaces?|enlaces? (?:entre|en|del|de la|de los))\\b"
+        "ligacao" to "\\b(?:tipos? de enlaces?|enlaces? (?:quimicos?|ionicos?|covalentes?|metalicos?|polar(?:es)?|apolar(?:es)?)|(?:que|cual|cuales) (?:tipo de )?enlaces?|enlaces? (?:entre|en|del|de la|de los))\\b",
+        "cinetica" to "\\b(?:cinetica(?: quimica)?|vida media|semivida|tiempo de vida media|arrhenius|ley de velocidad|velocidad de (?:la |una )?reaccion|constante de velocidad|energia de activacion|orden (?:cero|uno|dos|0|1|2)(?: de reaccion)?|orden de (?:la )?reaccion|ley integrada)\\b",
+        "eletroquimica" to "\\b(?:electroquimica|nernst|electrolisis|faraday|pila(?: de| electrica| galvanica| voltaica)?|fem|fuerza electromotriz|potencial (?:de la |de una )?(?:celda|pila)|potencial de (?:reduccion|oxidacion|electrodo)|potencial estandar|catodo|anodo|celda (?:electroquimica|galvanica|voltaica)|ecuacion de nernst)\\b",
+        "coligativas" to "\\b(?:propiedades? coligativas?|coligativ\\w*|ebulioscop\\w*|crioscop\\w*|osmotic\\w*|presion osmotica|osmosis|elevacion (?:del|de) punto de ebullicion|descenso (?:del|de) punto de fusion|descenso crioscopico|elevacion ebulioscopica|factor (?:de )?van ?t hoff|factor i|vant hoff|delta t[bf])\\b"
     )
 
     private fun n_pistas_limparConceito(): List<Any?> = listOf<Any?>(
@@ -109,7 +112,16 @@ internal object LexicoEs {
         "ligacaoPolaridade" to "\\b(?:ionic[oa]s?|covalentes?|polar(?:es)?|apolar(?:es)?|metalic[oa]s?)\\b",
         "deFormacao" to "\\bde formacion\\b",
         "constanteEquilibrio" to "\\b(?:kc|kp|constantes? de equilibrio|expresion (?:de|del|de la) (?:kc|kp|constante))\\b",
-        "ionRomano" to "\\b(?:ion(?:es)?|cation(?:es)?) (?:de |del )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b"
+        "ionRomano" to "\\b(?:ion(?:es)?|cation(?:es)?) (?:de |del )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b",
+        "meiaVida" to "\\b(?:vida media|semivida|tiempo de vida media)\\b",
+        "arrhenius" to "\\b(?:arrhenius|energia de activacion|factor pre[- ]exponencial|pre exponencial)\\b",
+        "nernst" to "\\b(?:nernst|ecuacion de nernst)\\b",
+        "eletrodo" to "\\b(?:catodo|anodo)\\b",
+        "coligativasI" to "\\b(?:factor (?:de )?van ?t hoff|factor i|vant hoff|coeficiente de vant hoff)\\b",
+        "coligativasOsmotica" to "\\b(?:osmotic\\w*|presion osmotica|osmosis)\\b",
+        "coligativasEbulicao" to "\\b(?:ebullicion|ebulioscop\\w*|punto de ebullicion|hierve)\\b",
+        "coligativasFusao" to "\\b(?:fusion|congelacion|crioscop\\w*|punto de fusion|congela)\\b",
+        "cineticaOrdem" to "\\borden\\s+(?:de\\s+)?([012]|cero|uno|dos|primera|segunda)\\b|\\b([012]|cero|uno|dos|primera|segunda)\\s+orden\\b"
     )
 
     private fun n_nivel(): Map<String, Any?> = linkedMapOf<String, Any?>(

@@ -13,11 +13,15 @@ import { distribuicaoEletronica, textoSubniveis } from './calc/eletronica.js';
 import { calcularNox, dadosElementosDoContexto } from './calc/nox.js';
 import { ligacoesDe } from './calc/ligacao.js';
 import { calcularKc, estadoNaTemperatura, expressaoEquilibrio, kpDeKc, lerEquacaoComEstados, rLitroAtm, temperaturaEmK } from './calc/equilibrio.js';
+import { arrhenius, arrheniusDoisPontos, concentracaoAposTempo, k2DeArrhenius, meiaVida, tempoParaConcentracao } from './calc/cinetica.js';
+import { eletrodosEspontaneos, faraday, fatorNernst, nernst, potencialCelula } from './calc/eletroquimica.js';
+import { deltaTb, deltaTf, iIdeal, molalidadeDeMassa, pressaoOsmotica } from './calc/coligativas.js';
+import { CATEGORIAS_METAL } from './calc/nox.js';
 import { calorDaAmostra, combinarHess, ehSubstanciaSimplesPadrao, equacaoDeCombustao, especiesDaEquacao, somaPorFormacao } from './calc/entalpia.js';
 import { respostaRecusa } from './seguranca.js';
-import { fmt, fmtTex } from './formato.js';
+import { fmt, fmtTex, lerNumero } from './formato.js';
 import { fmtData, idiomaAtual, nomeDoIdioma, t, tl } from './i18n/index.js';
-import { CONCEITO_CONSTANTE_EQUILIBRIO, ligarQuantidades, termosDeBusca } from './nlu.js';
+import { CONCEITO_CONSTANTE_EQUILIBRIO, lerQuantidades, ligarQuantidades, termosDeBusca } from './nlu.js';
 import { exibirNome, minusNoMeio, nomeComposto as infoNomeComposto, nomeElemento as infoNomeElemento } from './nomes.js';
 import { fonteGhs, descreverGhs, urlSegura } from './perigos.js';
 import { avisoDoValor, categoriaPlural, categoriaRotulo, classeRotulo, escoposDe, estadoChave, estadoRotulo, fontesDoCampo, formatarValor, lerValor, MEDIDAS_COMPOSTO, MEDIDAS_TERMO, medidaDoComposto, medidasDoComposto, notaEletronegatividade, simboloDaPropriedade, TERMO_ENERGIA, temEscopo, valorBruto } from './propriedades.js';
@@ -43,6 +47,14 @@ const REGRAS_ACIDOS_BASES_PADRAO = [
 ];
 
 const minus = (s) => minusNoMeio(s);
+// Q2 (cinética, eletroquímica, coligativas): número com vírgula/ponto e notação científica ("1,8e-5", "2,5 x 10^-3"),
+// como o NUM do nlu.js; e o mapa multilíngue de ordens por extenso (a pista cineticaOrdem do léxico captura a palavra).
+const NUM_Q2 = String.raw`(\d+(?:[.,]\d+)?(?:\s*(?:[x×*·]\s*10\s*(?:\^|\*\*)?\s*\{?[-−]?\d+\}?|e[+-]?\d+))?)`;
+const ORDENS_Q2 = {
+  zero: 0, null: 0, cero: 0,
+  um: 1, one: 1, un: 1, uno: 1, eins: 1, primeira: 1, primera: 1, first: 1, erste: 1, premier: 1, premiere: 1,
+  dois: 2, dos: 2, deux: 2, two: 2, zwei: 2, segunda: 2, second: 2, seconde: 2, zweite: 2
+};
 const fonteDe = (f) => (typeof f === 'string' ? { nome: f } : f && typeof f === 'object' ? { nome: f.nome ?? t('respostas.fontes.pacote'), url: f.url, licenca: f.licenca, ...(f.detalhe ? { detalhe: f.detalhe } : {}) } : fonteApp());
 const dado = (...fontes) => fontes.filter(Boolean).map(fonteDe);
 const origemUnidades = (tabela) => t(`respostas.unidades.origem.${tabela?.origemChave ?? 'padrao'}`);
@@ -134,6 +146,9 @@ export class AnswerBuilder {
         case 'ENTALPIA': return await this.entalpia(p);
         case 'EQUILIBRIO': return await this.equilibrio(p);
         case 'LIGACAO': return await this.ligacao(p);
+        case 'CINETICA': return await this.cinetica(p);
+        case 'ELETROQUIMICA': return await this.eletroquimica(p);
+        case 'COLIGATIVAS': return await this.coligativas(p);
         default: return this.naoEntendi(p);
       }
     } catch (e) {
@@ -1476,6 +1491,425 @@ export class AnswerBuilder {
 
   /** Resposta da calculadora por formação (equação digitada). */
   async respostaFormacao(equacao) { return this.respostaEntalpiaReacao(equacao); }
+
+  // ------------------------------------------------------------------------------------------------ calculadoras Q2 (cinética, eletroquímica, coligativas)
+  // Intenções SÓ DO CLIENTE (nlu.js, INTENTS_CALC). Os métodos `resposta*` recebem as entradas já separadas e também
+  // servem à tela Calculadoras (ui/calculadoras.js); os de intenção leem o ParsedQuery e a pergunta original.
+  // Nenhum número vem de modelo: entradas da pergunta, constantes e E° do pacote, cálculo local testado (js/calc/).
+
+  /** Número (com notação científica) capturado por `rx` (grupo 1) no texto; null se não houver ou não for finito. */
+  numQ2(rx, texto) {
+    const m = rx.exec(String(texto ?? ''));
+    if (!m) return null;
+    const v = lerNumero(m[1], this.idioma);
+    return Number.isFinite(v) ? v : null;
+  }
+
+  /** Quantidades da pergunta sem os valores já atribuídos a símbolos (k = ..., Ea = ..., T1 = ...). */
+  quantSemSimbolos(original) {
+    const limpo = String(original).replace(new RegExp(String.raw`\b(?:k|k1|k2|Ea|A|T1|T2|E|Q|M|n|i)\s*°?\s*[=:]\s*${NUM_Q2}(?:\s*[A-Za-z0-9µμ°º/³²⁻¹·^{}-]+)?`, 'gi'), ' ');
+    return lerQuantidades(limpo, this.ctx.unidades, this.dic.lex);
+  }
+
+  /** Temperatura em K da primeira quantidade de temperatura; null se não houver. */
+  temperaturaDa(quant) {
+    const q = (quant ?? []).find((x) => x.unidade && temperaturaEmK(x, this.ctx) != null);
+    return q ? temperaturaEmK(q, this.ctx) : null;
+  }
+
+  /** Tempo em s da primeira quantidade de tempo (s, min, h); null se não houver. */
+  tempoDa(quant) {
+    const q = (quant ?? []).find((x) => ['s', 'min', 'h'].includes(x.unidade));
+    if (!q) return null;
+    try { return paraBase(this.ctx.unidades, q.unidade, 'tempo', q.valor); } catch { return null; }
+  }
+
+  /** F (C/mol): o valor didático citado de regras.eletroquimica; senão a constante F do pacote (CODATA). */
+  faradayDoPacote() {
+    const r = this.store.regras?.eletroquimica;
+    if (Number.isFinite(r?.faradayCmol) && r.faradayCmol > 0) return { valor: r.faradayCmol, fonte: fonteDe(r.fonte) };
+    const c = this.ctx.constante('F');
+    return c ? { valor: c.valor, fonte: fonteDe(c.fonte) } : null;
+  }
+
+  async cinetica(p) {
+    const original = String(p.textoOriginal ?? '');
+    const n = normalizar(original);
+    const P = this.dic.lex.pistas;
+    const mo = P.cineticaOrdem.exec(n);
+    const palavra = mo ? (mo[1] ?? mo[2]) : null;
+    let ordem = palavra != null ? (/^[012]$/.test(palavra) ? Number(palavra) : ORDENS_Q2[palavra] ?? null) : null;
+    const rxK = new RegExp(String.raw`\bk\s*[=:]\s*${NUM_Q2}\s*([A-Za-z0-9µμ°º/³²⁻¹·^{}-]*)`, 'i');
+    const mk = rxK.exec(original);
+    const kBruto = mk ? lerNumero(mk[1], this.idioma) : null;
+    const unidadeK = mk ? normalizar(mk[2] ?? '') : '';
+    if (ordem == null && unidadeK) {
+      if (/^(?:s|min|h|segundo|minuto|hora)/.test(unidadeK) && /1$|⁻/.test(mk[2] ?? '')) ordem = 1;
+      else if (/mol/.test(unidadeK) && /^mol/.test(unidadeK)) ordem = 0;
+      else if (/^(?:l|litro)/.test(unidadeK) && /mol/.test(unidadeK)) ordem = 2;
+    }
+    // k em unidade de tempo⁻¹ (s^-1, min^-1, h^-1) → converte para s⁻¹ (a meia-vida sai em s)
+    let k = kBruto;
+    if (kBruto != null && mk) {
+      const u = String(mk[2] ?? '');
+      const tm = /\b(s|segundos?|min|minutos?|h|horas?)\b/i.exec(u);
+      if (tm && /1/.test(u)) {
+        const sym = /^h/i.test(tm[1]) ? 'h' : /^min/i.test(tm[1]) ? 'min' : 's';
+        try { k = kBruto / paraBase(this.ctx.unidades, sym, 'tempo', 1); } catch { k = kBruto; }
+      }
+    }
+    const EaM = new RegExp(String.raw`\bEa\s*[=:]\s*${NUM_Q2}\s*(kJ|J)?`, 'i').exec(original);
+    let Ea = EaM ? lerNumero(EaM[1], this.idioma) : null;
+    if (Ea != null && /^kJ/i.test(EaM[2] ?? '')) Ea *= 1000;
+    const A = this.numQ2(new RegExp(String.raw`\bA\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const k1 = this.numQ2(new RegExp(String.raw`\bk1\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const k2 = this.numQ2(new RegExp(String.raw`\bk2\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const T1 = this.numQ2(new RegExp(String.raw`\bT1\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const T2 = this.numQ2(new RegExp(String.raw`\bT2\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const quant = this.quantSemSimbolos(original);
+    const temps = quant.filter((q) => q.unidade && temperaturaEmK(q, this.ctx) != null).map((q) => temperaturaEmK(q, this.ctx));
+    const T = temps.length ? temps[temps.length - 1] : null;
+    const t = this.tempoDa(quant);
+    const concs = quant.filter((q) => q.unidade === 'mol/L').map((q) => q.valor);
+    const C0 = concs[0] ?? null;
+    const C = concs[1] ?? null;
+    if (Ea == null) {
+      const eq = quant.find((q) => q.unidade === 'kJ' || q.unidade === 'J');
+      if (eq) { try { Ea = paraBase(this.ctx.unidades, eq.unidade, 'energia', eq.valor); } catch { Ea = null; } }
+    }
+    if (k1 != null && k2 != null && (T1 != null || temps.length >= 2) && (T2 != null || temps.length >= 2)) {
+      return this.respostaCinetica({ modo: 'dois-pontos', k1, k2, T1: T1 ?? temps[0], T2: T2 ?? temps[1] });
+    }
+    if (k1 != null && Ea != null && T1 != null && T2 != null) return this.respostaCinetica({ modo: 'k2', k1, T1, T2, Ea });
+    if (A != null && Ea != null && T != null) return this.respostaCinetica({ modo: 'arrhenius', A, Ea, T });
+    if (P.meiaVida.test(n) && k != null) return this.respostaCinetica({ modo: 'meia-vida', ordem: ordem ?? 1, k, C0, ordemInferida: ordem == null });
+    if (k != null && C0 != null && ordem != null && (t != null || C != null)) return this.respostaCinetica({ modo: 'integrada', ordem, k, C0, t, C });
+    return this.respostaCinetica({ modo: null });
+  }
+
+  /**
+   * Resposta de cinética (assistente e tela Calculadoras).
+   * @param {{modo: 'meia-vida'|'integrada'|'arrhenius'|'dois-pontos'|'k2'|null, ordem?: number, k?: number, C0?: number, C?: number, t?: number, A?: number, Ea?: number, T?: number, k1?: number, T1?: number, k2?: number, T2?: number, ordemInferida?: boolean}} e
+   */
+  respostaCinetica(e) {
+    const C = (chave, params) => t(`respostas.cinetica.${chave}`, params);
+    const acao = [rota('/quimica/calculadoras/cinetica', C('abrir'))];
+    const regra = this.fonteRegra('cineticaCalculo');
+    const R = this.ctx.gasR();
+    const fonteR = { nome: t('respostas.fontes.constanteR') };
+    const erro = (r) => montar({ intent: 'CINETICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C(`erros.${r.erro}`), regra)], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    if (!e.modo) {
+      return montar({ intent: 'CINETICA', resolvida: false, titulo: C('deQual'), blocos: [B.texto(C('digite'))], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    }
+    if (e.modo === 'meia-vida') {
+      const r = meiaVida({ ordem: e.ordem, k: e.k, C0: e.C0 });
+      if (!r.ok) return erro(r);
+      const passo = e.ordem === 0 ? C('passoMeiaVida0') : e.ordem === 1 ? C('passoMeiaVida1') : C('passoMeiaVida2');
+      const tex = e.ordem === 0 ? `t_{1/2} = \\dfrac{C_0}{2k} = \\dfrac{${fmtTex(e.C0)}}{2 \\times ${fmtTex(e.k)}} = ${fmtTex(r.t12)}` : e.ordem === 1 ? `t_{1/2} = \\dfrac{\\ln 2}{k} = \\dfrac{0{,}693}{${fmtTex(e.k)}} = ${fmtTex(r.t12)}` : `t_{1/2} = \\dfrac{1}{k\\,C_0} = \\dfrac{1}{${fmtTex(e.k)} \\times ${fmtTex(e.C0)}} = ${fmtTex(r.t12)}`;
+      const notas = [C('notaUnidadesK')];
+      if (e.ordemInferida) notas.unshift(C('notaOrdem1'));
+      return montar({
+        intent: 'CINETICA', titulo: C('tituloMeiaVida', { ordem: String(e.ordem) }),
+        blocos: [
+          B.resultado(null, [{ rotulo: C('t12'), valor: fmt(r.t12, { sig: 4 }), unidade: 's', destaque: true }, { rotulo: C('k'), valor: fmt(e.k, { sig: 4 }) }, { rotulo: C('ordem'), valor: String(e.ordem) }], regra),
+          B.passos(t('respostas.blocos.comoCalcular'), [{ texto: passo, tex, destaque: true }], regra),
+          ...notas.map((x) => B.aviso(x))
+        ],
+        acoes: acao, sugestoes: [sug('kcAmonia')], extra: { t12: r.t12, ordem: e.ordem }
+      });
+    }
+    if (e.modo === 'integrada') {
+      const alvoT = e.t == null && e.C != null;
+      const r = alvoT ? tempoParaConcentracao({ ordem: e.ordem, k: e.k, C0: e.C0, C: e.C }) : concentracaoAposTempo({ ordem: e.ordem, k: e.k, C0: e.C0, t: e.t });
+      if (!r.ok) return erro(r);
+      const passo = e.ordem === 0 ? C('passoIntegrada0') : e.ordem === 1 ? C('passoIntegrada1') : C('passoIntegrada2');
+      const itens = [{ rotulo: C('ordem'), valor: String(e.ordem) }, { rotulo: C('k'), valor: fmt(e.k, { sig: 4 }) }, { rotulo: 'C0', valor: fmt(e.C0, { sig: 4 }), unidade: 'mol/L' }];
+      let tex;
+      if (alvoT) { itens.push({ rotulo: C('C'), valor: fmt(e.C, { sig: 4 }), unidade: 'mol/L' }, { rotulo: C('t'), valor: fmt(r.t, { sig: 4 }), unidade: 's', destaque: true }); tex = `t = ${fmtTex(r.t)}\\ \\mathrm{s}`; }
+      else { itens.push({ rotulo: C('t'), valor: fmt(e.t, { sig: 4 }), unidade: 's' }, { rotulo: C('C'), valor: fmt(r.C, { sig: 4 }), unidade: 'mol/L', destaque: true }); tex = `C = ${fmtTex(r.C)}\\ \\mathrm{mol/L}`; }
+      return montar({
+        intent: 'CINETICA', titulo: C('tituloLei', { ordem: String(e.ordem) }),
+        blocos: [B.resultado(null, itens, regra), B.passos(t('respostas.blocos.comoCalcular'), [{ texto: passo, tex, destaque: true }], regra), B.aviso(C('notaUnidadesK'))],
+        acoes: acao, sugestoes: [sug('kcAmonia')], extra: { C: r.C ?? null, t: r.t ?? null }
+      });
+    }
+    if (!R) return montar({ intent: 'CINETICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semR'), fonteR)], acoes: acao });
+    if (e.modo === 'arrhenius') {
+      const r = arrhenius({ A: e.A, Ea: e.Ea, T: e.T, R: R.valor });
+      if (!r.ok) return erro(r);
+      return montar({
+        intent: 'CINETICA', titulo: C('tituloArrhenius'),
+        blocos: [
+          B.resultado(null, [{ rotulo: 'k', valor: fmt(r.k, { sig: 4 }), destaque: true }, { rotulo: C('A'), valor: fmt(e.A, { sig: 4 }) }, { rotulo: C('Ea'), valor: fmt(e.Ea / 1000, { sig: 4 }), unidade: 'kJ/mol' }, { rotulo: C('T'), valor: fmt(e.T, { sig: 6 }), unidade: 'K' }], [regra, fonteR]),
+          B.passos(t('respostas.blocos.comoCalcular'), [{ texto: C('passoArrhenius', { R: fmt(R.valor, { sig: 6 }) }), tex: `k = A\\,e^{-E_a/(RT)} = ${fmtTex(e.A, { sig: 4})} \\times e^{-${fmtTex(e.Ea)} / (${fmtTex(R.valor, { sig: 6})} \\times ${fmtTex(e.T, { sig: 6})})} = ${fmtTex(r.k, { sig: 4})}`, destaque: true }], [regra, fonteR])
+        ],
+        acoes: acao, sugestoes: [sug('kcAmonia')], extra: { k: r.k }
+      });
+    }
+    if (e.modo === 'dois-pontos') {
+      const r = arrheniusDoisPontos({ k1: e.k1, T1: e.T1, k2: e.k2, T2: e.T2, R: R.valor });
+      if (!r.ok) return erro(r);
+      const blocos = [
+        B.resultado(null, [{ rotulo: C('Ea'), valor: fmt(r.Ea / 1000, { sig: 4 }), unidade: 'kJ/mol', destaque: true }, { rotulo: 'k1', valor: fmt(e.k1, { sig: 4 }) }, { rotulo: 'T1', valor: fmt(e.T1, { sig: 6 }), unidade: 'K' }, { rotulo: 'k2', valor: fmt(e.k2, { sig: 4 }) }, { rotulo: 'T2', valor: fmt(e.T2, { sig: 6 }), unidade: 'K' }], [regra, fonteR]),
+        B.passos(t('respostas.blocos.comoCalcular'), [{ texto: C('passoDoisPontos', { R: fmt(R.valor, { sig: 6 }) }), tex: `E_a = \\dfrac{R\\,\\ln(k_2/k_1)}{1/T_1 - 1/T_2} = \\dfrac{${fmtTex(R.valor, { sig: 6})} \\times \\ln(${fmtTex(e.k2, { sig: 4})}/${fmtTex(e.k1, { sig: 4})})}{1/${fmtTex(e.T1, { sig: 6})} - 1/${fmtTex(e.T2, { sig: 6})}} = ${fmtTex(r.Ea)}\\ \\mathrm{J/mol}`, destaque: true }], [regra, fonteR])
+      ];
+      if (r.Ea < 0) blocos.push(B.aviso(C('notaEaNegativa')));
+      return montar({ intent: 'CINETICA', titulo: C('tituloDoisPontos'), blocos, acoes: acao, sugestoes: [sug('kcAmonia')], extra: { Ea: r.Ea } });
+    }
+    const r = k2DeArrhenius({ k1: e.k1, T1: e.T1, T2: e.T2, Ea: e.Ea, R: R.valor });
+    if (!r.ok) return erro(r);
+    return montar({
+      intent: 'CINETICA', titulo: C('tituloArrhenius'),
+      blocos: [
+        B.resultado(null, [{ rotulo: 'k2', valor: fmt(r.k2, { sig: 4 }), destaque: true }, { rotulo: C('Ea'), valor: fmt(e.Ea / 1000, { sig: 4 }), unidade: 'kJ/mol' }, { rotulo: 'T1', valor: fmt(e.T1, { sig: 6 }), unidade: 'K' }, { rotulo: 'T2', valor: fmt(e.T2, { sig: 6 }), unidade: 'K' }], [regra, fonteR]),
+        B.passos(t('respostas.blocos.comoCalcular'), [{ texto: C('passoK2', { R: fmt(R.valor, { sig: 6 }) }), tex: `k_2 = k_1\\,e^{-E_a/R\\,(1/T_2 - 1/T_1)} = ${fmtTex(r.k2, { sig: 4})}`, destaque: true }], [regra, fonteR])
+      ],
+      acoes: acao, sugestoes: [sug('kcAmonia')], extra: { k2: r.k2 }
+    });
+  }
+
+  async eletroquimica(p) {
+    const original = String(p.textoOriginal ?? '');
+    const n = normalizar(original);
+    const P = this.dic.lex.pistas;
+    const els = p.elementos ?? [];
+    const E0 = this.numQ2(new RegExp(String.raw`\bE\s*°?\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const Q = this.numQ2(new RegExp(String.raw`\bQ\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const nEle = this.numQ2(/\bn\s*[=:]\s*(\d+)/i, original) ?? this.numQ2(new RegExp(String.raw`${NUM_Q2}\s*(?:eletrons?|electrons?|elektronen?)\b`, 'i'), original);
+    const I = this.numQ2(new RegExp(String.raw`${NUM_Q2}\s*(?:A|amperes?|ampere)\b`, 'i'), original);
+    const M = this.numQ2(new RegExp(String.raw`\bM\s*[=:]\s*${NUM_Q2}`, 'i'), original);
+    const quant = this.quantSemSimbolos(original);
+    const T = this.temperaturaDa(quant);
+    const t = this.tempoDa(quant);
+    if (P.nernst.test(n) || (E0 != null && Q != null)) return this.respostaEletroquimica({ modo: 'nernst', E0, n: nEle, Q, T });
+    const deposita = /eletrolise|electrolysis|elektrolyse|electrolisis|deposit|faraday/.test(n);
+    if (I != null || t != null || deposita) {
+      const formula = p.formula ?? null;
+      const metal = els.find((s) => CATEGORIAS_METAL.has(this.ctx.porSimbolo.get(s)?.categoria)) ?? null;
+      let nFinal = nEle;
+      let MFinal = M;
+      let metalFormula = null;
+      if (formula) {
+        try {
+          const f = parseFormula(formula, { simbolos: this.ctx.simbolos });
+          metalFormula = [...f.atomos.keys()].find((s) => CATEGORIAS_METAL.has(this.ctx.porSimbolo.get(s)?.categoria)) ?? null;
+        } catch { metalFormula = null; }
+      }
+      const deposito = metal ?? metalFormula;
+      if (MFinal == null && deposito) MFinal = this.ctx.massaDe(deposito) ?? null;
+      // n (elétrons por íon) NÃO é inferido: o pacote não traz a carga do íon no depósito e o NOX de sais com dois
+      // elementos sem regra (ex.: CuSO4) não é confiável — sem "n = ..." explícito, a resposta pede o dado.
+      const massaQ = quant.find((q) => q.unidade && ['g', 'mg', 'kg'].includes(q.unidade));
+      let m = null;
+      if (massaQ) { try { m = paraBase(this.ctx.unidades, massaQ.unidade, 'massa', massaQ.valor) * 1000; } catch { m = null; } }
+      return this.respostaEletroquimica({ modo: 'faraday', M: MFinal, n: nFinal, I, t, m, formula, deposito });
+    }
+    if (els.length >= 2) return this.respostaEletroquimica({ modo: 'celula', a: els[0], b: els[1] });
+    if (els.length === 1) return this.respostaEletroquimica({ modo: 'celula', a: els[0], b: null });
+    return this.respostaEletroquimica({ modo: null });
+  }
+
+  /**
+   * Resposta de eletroquímica (assistente e tela Calculadoras): célula (E° do pacote), Nernst e Faraday.
+   * @param {{modo: 'celula'|'nernst'|'faraday'|null, a?: string, b?: string, catodo?: string, anodo?: string, E0?: number, n?: number, Q?: number, T?: number, M?: number, I?: number, t?: number, m?: number, formula?: string, deposito?: string}} e
+   */
+  respostaEletroquimica(e) {
+    const C = (chave, params) => t(`respostas.eletroquimica.${chave}`, params);
+    const acao = [rota('/quimica/calculadoras/eletroquimica', C('abrir'))];
+    const regra = this.fonteRegra('eletroquimicaCalculo');
+    const serie = this.store.regras?.serieReatividadeMetais ?? null;
+    const potenciais = serie?.potenciais ?? [];
+    const fonteSerie = serie?.fonte ? fonteDe(serie.fonte) : this.fonteRegras();
+    const F = this.faradayDoPacote();
+    const R = this.ctx.gasR();
+    const fonteR = { nome: t('respostas.fontes.constanteR') };
+    const erro = (r) => montar({ intent: 'ELETROQUIMICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C(`erros.${r.erro}`, { lista: listar(r.faltam ?? []) }), regra)], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    if (!e.modo) return montar({ intent: 'ELETROQUIMICA', resolvida: false, titulo: C('deQual'), blocos: [B.texto(C('digite'))], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    if (e.modo === 'celula') {
+      let catodo = e.catodo ?? null;
+      let anodo = e.anodo ?? null;
+      if ((!catodo || !anodo) && e.a && e.b) {
+        const esp = eletrodosEspontaneos({ a: e.a, b: e.b, potenciais });
+        if (!esp.ok) return erro(esp);
+        catodo = esp.catodo; anodo = esp.anodo;
+      }
+      if (!catodo || !anodo) return montar({ intent: 'ELETROQUIMICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semEletrodos'), fonteSerie)], acoes: acao, sugestoes: [sug('kcAmonia')] });
+      const r = potencialCelula({ catodo, anodo, potenciais });
+      if (!r.ok) return erro(r);
+      const nome = (s) => this.nomeDoSimboloMeio(s);
+      return montar({
+        intent: 'ELETROQUIMICA', titulo: C('tituloCelula', { catodo: nome(catodo), anodo: nome(anodo) }),
+        blocos: [
+          B.resultado(null, [
+            { rotulo: C('E0cel'), valor: fmt(r.E0cel, { sig: 4 }), unidade: 'V', destaque: true },
+            { rotulo: C('catodo'), valor: `${r.catodo.par} (${fmt(r.catodo.E0V, { sig: 4 })} V)` },
+            { rotulo: C('anodo'), valor: `${r.anodo.par} (${fmt(r.anodo.E0V, { sig: 4 })} V)` }
+          ], [fonteSerie, regra]),
+          B.passos(t('respostas.blocos.comoCalcular'), [{ texto: C('passoCelula'), tex: `E^{\\circ}_{cel} = E^{\\circ}_{cat} - E^{\\circ}_{an} = (${fmtTex(r.catodo.E0V, { sig: 4})}) - (${fmtTex(r.anodo.E0V, { sig: 4})}) = ${fmtTex(r.E0cel, { sig: 4})}\\ \\mathrm{V}`, destaque: true }], [fonteSerie, regra]),
+          B.aviso(C(r.espontanea ? 'espontanea' : 'naoEspontanea'))
+        ],
+        acoes: acao, sugestoes: [sug('kcAmonia')], extra: { E0cel: r.E0cel, catodo, anodo }
+      });
+    }
+    if (e.modo === 'nernst') {
+      if (!F) return montar({ intent: 'ELETROQUIMICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semF'))], acoes: acao });
+      if (!R) return montar({ intent: 'ELETROQUIMICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semR'), fonteR)], acoes: acao });
+      const T = e.T ?? 298.15;
+      const r = nernst({ E0: e.E0, n: e.n, Q: e.Q, T, R: R.valor, F: F.valor });
+      if (!r.ok) return erro(r);
+      const fat = fatorNernst({ T, R: R.valor, F: F.valor });
+      const blocos = [
+        B.resultado(null, [
+          { rotulo: C('E'), valor: fmt(r.E, { sig: 4 }), unidade: 'V', destaque: true },
+          { rotulo: C('E0'), valor: fmt(e.E0, { sig: 4 }), unidade: 'V' },
+          { rotulo: C('n'), valor: String(e.n) },
+          { rotulo: C('Q'), valor: fmt(e.Q, { sig: 4 }) },
+          { rotulo: C('T'), valor: fmt(T, { sig: 6 }), unidade: 'K' }
+        ], [regra, fonteR, F.fonte]),
+        B.passos(t('respostas.blocos.comoCalcular'), [{ texto: C('passoNernst', { R: fmt(R.valor, { sig: 6 }), F: fmt(F.valor, { sig: 6 }) }), tex: `E = E^{\\circ} - \\dfrac{RT}{nF}\\ln Q = ${fmtTex(e.E0, { sig: 4})} - \\dfrac{${fmtTex(R.valor, { sig: 6})} \\times ${fmtTex(T, { sig: 6})}}{${e.n} \\times ${fmtTex(F.valor, { sig: 6})}}\\ln(${fmtTex(e.Q, { sig: 4})}) = ${fmtTex(r.E, { sig: 4})}\\ \\mathrm{V}`, destaque: true }], [regra, fonteR, F.fonte])
+      ];
+      if (e.T == null) blocos.push(B.aviso(C('notaT298')));
+      if (Math.abs(T - 298.15) < 0.01) blocos.push(B.aviso(C('nota298', { fator: fmt(fat.log10, { sig: 4 }) })));
+      return montar({ intent: 'ELETROQUIMICA', titulo: C('tituloNernst'), blocos, acoes: acao, sugestoes: [sug('kcAmonia')], extra: { E: r.E } });
+    }
+    if (!F) return montar({ intent: 'ELETROQUIMICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semF'))], acoes: acao });
+    const r = faraday({ M: e.M, n: e.n, F: F.valor, I: e.I, t: e.t, m: e.m });
+    if (!r.ok) {
+      const faltando = (r.erro === 'n' && e.n == null) || (r.erro === 'I' && e.I == null) || (r.erro === 't' && e.t == null) || r.erro === 'umaIncognita';
+      const msg = r.erro === 'M' ? C('faltaM') : faltando ? C('faltaFaraday') : C(`erros.${r.erro}`);
+      return montar({ intent: 'ELETROQUIMICA', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(msg, F.fonte)], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    }
+    const alvo = e.m == null ? 'm' : e.I == null ? 'I' : 't';
+    const itens = [
+      { rotulo: C('carga'), valor: fmt(r.Q, { sig: 4 }), unidade: 'C' },
+      { rotulo: C('molEletrons'), valor: fmt(r.molEletrons, { sig: 4 }), unidade: 'mol' },
+      { rotulo: C('mol'), valor: fmt(r.mol, { sig: 4 }), unidade: 'mol' },
+      { rotulo: C('M'), valor: fmt(e.M, { sig: 6 }), unidade: 'g/mol' },
+      { rotulo: C('n'), valor: String(e.n) }
+    ];
+    if (alvo === 'm') itens.unshift({ rotulo: C('m'), valor: fmt(r.m, { sig: 4 }), unidade: 'g', destaque: true });
+    if (alvo === 'I') itens.unshift({ rotulo: C('I'), valor: fmt(r.I, { sig: 4 }), unidade: 'A', destaque: true });
+    if (alvo === 't') itens.unshift({ rotulo: C('t'), valor: fmt(r.t, { sig: 4 }), unidade: 's', destaque: true });
+    return montar({
+      intent: 'ELETROQUIMICA', titulo: C('tituloFaraday'),
+      blocos: [
+        B.resultado(null, itens, [regra, F.fonte]),
+        B.passos(t('respostas.blocos.comoCalcular'), [{ texto: C('passoFaraday', { F: fmt(F.valor, { sig: 6 }) }), tex: `Q = I\\,t = ${fmtTex(r.I, { sig: 4})} \\times ${fmtTex(r.t, { sig: 4})} = ${fmtTex(r.Q, { sig: 4})}\\ \\mathrm{C}, \\quad m = \\dfrac{M\\,I\\,t}{n\\,F} = \\dfrac{${fmtTex(e.M, { sig: 6})} \\times ${fmtTex(r.Q, { sig: 4})}}{${e.n} \\times ${fmtTex(F.valor, { sig: 6})}} = ${fmtTex(r.m, { sig: 4})}\\ \\mathrm{g}`, destaque: true }], [regra, F.fonte])
+      ],
+      acoes: acao, sugestoes: [sug('kcAmonia')], extra: { Q: r.Q, m: r.m }
+    });
+  }
+
+  async coligativas(p) {
+    const original = String(p.textoOriginal ?? '');
+    const n = normalizar(original);
+    const P = this.dic.lex.pistas;
+    const efeito = P.coligativasOsmotica.test(n) ? 'pi'
+      : P.coligativasEbulicao.test(n) ? 'tb'
+      : P.coligativasFusao.test(n) ? 'tf'
+      : /[Δ∆]\s*T\s*b/.test(original) ? 'tb' : /[Δ∆]\s*T\s*f/.test(original) ? 'tf' : null;
+    const quant = this.quantSemSimbolos(original);
+    const T = this.temperaturaDa(quant);
+    const m = this.numQ2(new RegExp(String.raw`${NUM_Q2}\s*(?:mol\s*/\s*kg|molal|mol\s+kg)`, 'i'), original);
+    const M = quant.find((q) => q.unidade === 'mol/L')?.valor ?? null;
+    const i = this.numQ2(/\bi\s*[=:]\s*(\d+(?:[.,]\d+)?)/i, original);
+    const { compostos } = await this.entidades(p);
+    const c = compostos[0] ?? null;
+    const formula = c?.formula ?? p.formulas?.[0] ?? null;
+    let mMolal = m;
+    let origemM = null;
+    if (mMolal == null && formula) {
+      const massas = quant.filter((q) => q.unidade && ['g', 'mg', 'kg'].includes(q.unidade));
+      if (massas.length >= 2) {
+        try {
+          const f = parseFormula(formula, { simbolos: this.ctx.simbolos });
+          const mm = somaMassaMolar(f, this.ctx.massaDe);
+          if (!mm.faltando.length) {
+            const solutoG = paraBase(this.ctx.unidades, massas[0].unidade, 'massa', massas[0].valor) * 1000;
+            const solventeKg = paraBase(this.ctx.unidades, massas[massas.length - 1].unidade, 'massa', massas[massas.length - 1].valor);
+            const r = molalidadeDeMassa({ massaG: solutoG, M: mm.total, massaSolventeKg: solventeKg });
+            if (r.ok) { mMolal = r.m; origemM = { solutoG, solventeKg, M: mm.total }; }
+          }
+        } catch { /* fórmula inválida: pede a molalidade */ }
+      }
+    }
+    return this.respostaColigativas({ efeito, m: mMolal, i, M, T, formula, nome: c ? this.nomeComposto(c) : null, origemM });
+  }
+
+  /**
+   * Resposta de coligativas (assistente e tela Calculadoras): ΔTb, ΔTf e π com Kb/Kf da água e R do pacote.
+   * @param {{efeito: 'tb'|'tf'|'pi'|null, m?: number, i?: number, M?: number, T?: number, formula?: string, nome?: string, origemM?: object}} e
+   */
+  respostaColigativas(e) {
+    const C = (chave, params) => t(`respostas.coligativas.${chave}`, params);
+    const acao = [rota('/quimica/calculadoras/coligativas', C('abrir'))];
+    const regra = this.fonteRegra('coligativasCalculo');
+    const agua = this.store.regras?.coligativas?.agua ?? null;
+    const fonteAgua = agua?.fontes?.length ? agua.fontes.map(fonteDe) : [this.fonteRegras()];
+    const R = this.ctx.gasR();
+    const fonteR = { nome: t('respostas.fontes.constanteR') };
+    const erro = (r) => montar({ intent: 'COLIGATIVAS', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C(`erros.${r.erro}`), regra)], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    if (!e.efeito) return montar({ intent: 'COLIGATIVAS', resolvida: false, titulo: C('deQual'), blocos: [B.texto(C('digite'))], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    // fator i: informado, ideal do pacote (binário iônico) ou 1 (hipótese molecular, dita)
+    let i = e.i;
+    let notaI = null;
+    if (i == null && e.formula) {
+      const ri = iIdeal({ formula: e.formula, categoriaDe: (s) => this.ctx.porSimbolo.get(s)?.categoria ?? null, simbolos: this.ctx.simbolos });
+      if (ri.ok) { i = ri.i; notaI = ri.origem === 'binariaIonica' ? C('notaIIdeal', { i: String(ri.i), formula: formulaUnicode(e.formula), n: String(ri.i) }) : C('notaI1'); }
+    }
+    if (i == null) { i = 1; notaI = C('notaI1'); }
+    if (e.efeito === 'pi') {
+      if (!R) return montar({ intent: 'COLIGATIVAS', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semR'), fonteR)], acoes: acao });
+      const T = e.T ?? 298.15;
+      const r = pressaoOsmotica({ M: e.M, T, i, R: R.valor });
+      if (!r.ok) return erro(r);
+      let piAtm = null;
+      try { piAtm = r.piPa / paraBase(this.ctx.unidades, 'atm', 'pressao', 1); } catch { piAtm = null; }
+      const blocos = [
+        B.resultado(null, [
+          { rotulo: C('pi'), valor: fmt(r.piPa, { sig: 4 }), unidade: 'Pa', destaque: true },
+          ...(piAtm != null ? [{ rotulo: C('pi'), valor: fmt(piAtm, { sig: 4 }), unidade: 'atm' }] : []),
+          { rotulo: C('M'), valor: fmt(e.M, { sig: 4 }), unidade: 'mol/L' },
+          { rotulo: C('i'), valor: fmt(i, { sig: 3 }) },
+          { rotulo: C('T'), valor: fmt(T, { sig: 6 }), unidade: 'K' }
+        ], [regra, fonteR]),
+        B.passos(t('respostas.blocos.comoCalcular'), [{ texto: C('passoPi', { R: fmt(R.valor, { sig: 6 }) }), tex: `\\pi = M\\,R\\,T\\,i = ${fmtTex(e.M * 1000, { sig: 4})} \\times ${fmtTex(R.valor, { sig: 6})} \\times ${fmtTex(T, { sig: 6})} \\times ${fmtTex(i, { sig: 3})} = ${fmtTex(r.piPa, { sig: 4})}\\ \\mathrm{Pa}`, destaque: true }], [regra, fonteR])
+      ];
+      if (e.T == null) blocos.push(B.aviso(C('notaT298')));
+      if (notaI) blocos.push(B.aviso(notaI));
+      return montar({ intent: 'COLIGATIVAS', titulo: C('tituloPi'), blocos, acoes: acao, sugestoes: [sug('kcAmonia')], extra: { piPa: r.piPa } });
+    }
+    const kb = agua?.kbKkgMol;
+    const kf = agua?.kfKkgMol;
+    if (e.efeito === 'tb' && !(kb > 0)) return montar({ intent: 'COLIGATIVAS', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semKb'), ...fonteAgua)], acoes: acao });
+    if (e.efeito === 'tf' && !(kf > 0)) return montar({ intent: 'COLIGATIVAS', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('semKf'), ...fonteAgua)], acoes: acao });
+    if (e.m == null) {
+      return montar({ intent: 'COLIGATIVAS', resolvida: false, titulo: C('naoConsegui'), blocos: [B.aviso(C('faltaMolalidade'), regra)], acoes: acao, sugestoes: [sug('kcAmonia')] });
+    }
+    const r = e.efeito === 'tb' ? deltaTb({ kb, m: e.m, i }) : deltaTf({ kf, m: e.m, i });
+    if (!r.ok) return erro(r);
+    const delta = e.efeito === 'tb' ? r.dTb : r.dTf;
+    const K = e.efeito === 'tb' ? kb : kf;
+    const passo = e.efeito === 'tb' ? C('passoTb', { kb: fmt(kb, { sig: 3 }) }) : C('passoTf', { kf: fmt(kf, { sig: 3 }) });
+    const simbolo = e.efeito === 'tb' ? '\\Delta T_b = K_b\\,m\\,i' : '\\Delta T_f = K_f\\,m\\,i';
+    const finalC = e.efeito === 'tb' ? 100 + delta : -delta;
+    const blocos = [
+      B.resultado(null, [
+        { rotulo: e.efeito === 'tb' ? C('dTb') : C('dTf'), valor: fmt(delta, { sig: 4 }), unidade: 'K', destaque: true },
+        { rotulo: e.efeito === 'tb' ? C('tbSolucao') : C('tfSolucao'), valor: fmt(finalC, { sig: 4 }), unidade: '°C' },
+        { rotulo: C('m'), valor: fmt(e.m, { sig: 4 }), unidade: 'mol/kg' },
+        { rotulo: C('i'), valor: fmt(i, { sig: 3 }) },
+        { rotulo: e.efeito === 'tb' ? C('kb') : C('kf'), valor: fmt(K, { sig: 3 }), unidade: 'K·kg/mol' }
+      ], [regra, ...fonteAgua]),
+      B.passos(t('respostas.blocos.comoCalcular'), [{ texto: passo, tex: `${simbolo} = ${fmtTex(K, { sig: 3})} \\times ${fmtTex(e.m, { sig: 4})} \\times ${fmtTex(i, { sig: 3})} = ${fmtTex(delta, { sig: 4})}\\ \\mathrm{K}`, destaque: true }], [regra, ...fonteAgua]),
+      B.aviso(C('notaAgua')),
+      B.aviso(C(e.efeito === 'tb' ? 'notaTbFinal' : 'notaTfFinal'))
+    ];
+    if (notaI) blocos.push(B.aviso(notaI));
+    if (e.origemM) blocos.push(B.aviso(C('notaMolalidadeMassa', { soluto: fmt(e.origemM.solutoG, { sig: 4 }), M: fmt(e.origemM.M, { sig: 6 }), solvente: fmt(e.origemM.solventeKg, { sig: 4 }) })));
+    const titulo = e.efeito === 'tb' ? C('tituloTb') : C('tituloTf');
+    return montar({ intent: 'COLIGATIVAS', titulo: e.nome ? `${titulo} — ${minus(e.nome)}` : titulo, blocos, acoes: acao, sugestoes: [sug('kcAmonia')], extra: { delta, efeito: e.efeito } });
+  }
 
   // ------------------------------------------------------------------------------------------------ conceitos (trechos licenciados)
   async conceito(p) {

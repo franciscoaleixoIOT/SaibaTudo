@@ -49,7 +49,10 @@ internal object LexicoEn {
         "nox" to "\\b(?:oxidation (?:number|state)s?|ox(?:idation)? numbers?)\\b",
         "entalpia" to "\\b(?:enthalp(?:y|ies)|heats? of (?:reaction|combustion)|reaction heat|heat (?:released|absorbed|given off|evolved)|energy (?:released|absorbed)|hess s law|hess law|hess|delta h|exothermic|endothermic)\\b",
         "equilibrio" to "\\b(?:kc|kp|equilibrium constants?|equilibrium expression|expression for (?:kc|kp|the equilibrium constant)|law of mass action|at equilibrium|reaction quotient|chemical equilibrium)\\b",
-        "ligacao" to "\\b(?:(?:type|kind)s? of (?:chemical )?bonds?|bond types?|(?:ionic|covalent|metallic|polar|nonpolar|non polar|apolar) bonds?|(?:what|which) (?:type of |kind of )?bonds?|bonds? (?:between|in|of)|bonding (?:between|in)|nature of the bond)\\b"
+        "ligacao" to "\\b(?:(?:type|kind)s? of (?:chemical )?bonds?|bond types?|(?:ionic|covalent|metallic|polar|nonpolar|non polar|apolar) bonds?|(?:what|which) (?:type of |kind of )?bonds?|bonds? (?:between|in|of)|bonding (?:between|in)|nature of the bond)\\b",
+        "cinetica" to "\\b(?:kinetics|chemical kinetics|half[- ]life|half life|arrhenius|rate law|rate constant|reaction rate|activation energy|reaction order|zero order|first order|second order|integrated rate)\\b",
+        "eletroquimica" to "\\b(?:electrochemistry|nernst|electrolysis|faraday|cell|galvanic cell|voltaic cell|battery|emf|electromotive force|cell potential|electrode potential|reduction potential|standard potential|cathode|anode|electrochemical cell|nernst equation)\\b",
+        "coligativas" to "\\b(?:colligative propert\\w*|ebullioscop\\w*|cryoscop\\w*|osmotic\\w*|osmotic pressure|osmosis|boiling point elevation|freezing point depression|van ?t hoff factor|vant hoff|factor i|delta t[bf])\\b"
     )
 
     private fun n_pistas_limparConceito(): List<Any?> = listOf<Any?>(
@@ -109,7 +112,16 @@ internal object LexicoEn {
         "ligacaoPolaridade" to "\\b(?:ionic|covalent|polar|nonpolar|non polar|apolar|metallic)\\b",
         "deFormacao" to "\\b(?:of formation|formation)\\b",
         "constanteEquilibrio" to "\\b(?:kc|kp|equilibrium constants?|equilibrium expression|expression for (?:kc|kp|the equilibrium constant))\\b",
-        "ionRomano" to "\\b(?:ions?|cations?) (?:of )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b|\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) (?:ions?|cations?)\\b"
+        "ionRomano" to "\\b(?:ions?|cations?) (?:of )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b|\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) (?:ions?|cations?)\\b",
+        "meiaVida" to "\\b(?:half[- ]life|half life)\\b",
+        "arrhenius" to "\\b(?:arrhenius|activation energy|pre[- ]exponential factor|frequency factor)\\b",
+        "nernst" to "\\b(?:nernst|nernst equation)\\b",
+        "eletrodo" to "\\b(?:cathode|anode)\\b",
+        "coligativasI" to "\\b(?:van ?t hoff factor|vant hoff|factor i)\\b",
+        "coligativasOsmotica" to "\\b(?:osmotic\\w*|osmotic pressure|osmosis)\\b",
+        "coligativasEbulicao" to "\\b(?:boiling|ebullioscop\\w*|boiling point)\\b",
+        "coligativasFusao" to "\\b(?:freezing|fusion|cryoscop\\w*|freezing point|melting)\\b",
+        "cineticaOrdem" to "\\border\\s+(?:of\\s+)?([012]|zero|one|two|first|second)\\b|\\b([012]|zero|one|two|first|second)\\s+order\\b"
     )
 
     private fun n_nivel(): Map<String, Any?> = linkedMapOf<String, Any?>(

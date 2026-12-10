@@ -26,7 +26,10 @@ export default {
   "nox": "\\b(?:oxidationszahl\\w*|oxidationsstufe\\w*)\\b",
   "entalpia": "\\b(?:\\w*enthalpie\\w*|reaktionswarme|verbrennungswarme|(?:freigesetzte|frei werdende|abgegebene|aufgenommene) (?:warme|energie)|satz von hess|hess\\w*|delta h|exotherm\\w*|endotherm\\w*)\\b",
   "equilibrio": "\\b(?:kc|kp|gleichgewichtskonstante\\w*|massenwirkungsgesetz\\w*|im gleichgewicht|chemisch\\w* gleichgewicht\\w*|reaktionsquotient\\w*)\\b",
-  "ligacao": "\\b(?:bindungsart\\w*|bindungstyp\\w*|art der bindung|ionenbindung\\w*|atombindung\\w*|metallbindung\\w*|elektronenpaarbindung\\w*|kovalente bindung\\w*|polare bindung\\w*|unpolare bindung\\w*|welche bindung\\w*|bindung\\w* (?:zwischen|in|im))\\b"
+  "ligacao": "\\b(?:bindungsart\\w*|bindungstyp\\w*|art der bindung|ionenbindung\\w*|atombindung\\w*|metallbindung\\w*|elektronenpaarbindung\\w*|kovalente bindung\\w*|polare bindung\\w*|unpolare bindung\\w*|welche bindung\\w*|bindung\\w* (?:zwischen|in|im))\\b",
+  "cinetica": "\\b(?:kinetik|chemische kinetik|halbwertszeit|arrhenius|geschwindigkeitsgesetz|reaktionsgeschwindigkeit|geschwindigkeitskonstante|aktivierungsenergie|reaktionsordnung|ordnung (?:null|eins|zwei|0|1|2)|zeitgesetz)\\b",
+  "eletroquimica": "\\b(?:elektrochemie|nernst|elektrolyse|faraday|zelle|galvanische zelle|volta zelle|batterie|emk|elektromotorische kraft|zellpotential|elektrodenpotential|reduktionspotential|standardpotential|kathode|anode|elektrochemische zelle|nernst gleichung)\\b",
+  "coligativas": "\\b(?:kolligative eigenschaften?|kolligativ\\w*|ebullioskop\\w*|kryoskop\\w*|osmotisch\\w*|osmotischer druck|osmose|siedepunktserhohung|gefrierpunktserniedrigung|van ?t hoff faktor|vant hoff|faktor i|delta t[bf])\\b"
  },
  "pistas": {
   "querCalcular": "\\b(?:limitierend\\w*|ausbeute|wie ?viele?|masse von|gramm|mol|entsteh\\w*|bild\\w*|erhalt\\w*|reagier\\w*|verbrauch\\w*|ubrig|bleib\\w*|uberschuss|volumen|liter)\\b",
@@ -86,7 +89,16 @@ export default {
   "ligacaoPolaridade": "\\b(?:ionisch\\w*|kovalent\\w*|polar\\w*|unpolar\\w*|metallisch\\w*)\\b",
   "deFormacao": "\\b(?:der bildung|bildung\\w*)\\b",
   "constanteEquilibrio": "\\b(?:kc|kp|gleichgewichtskonstante\\w*)\\b",
-  "ionRomano": "\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) ?-?(?:ions?|ionen|kations?|kationen)\\b|\\b(?:ions?|kations?) (?:des |von )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b"
+  "ionRomano": "\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) ?-?(?:ions?|ionen|kations?|kationen)\\b|\\b(?:ions?|kations?) (?:des |von )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b",
+  "meiaVida": "\\b(?:halbwertszeit|halbwertzeit)\\b",
+  "arrhenius": "\\b(?:arrhenius|aktivierungsenergie|praeexponentieller faktor|frequenzfaktor)\\b",
+  "nernst": "\\b(?:nernst|nernst gleichung)\\b",
+  "eletrodo": "\\b(?:kathode|anode)\\b",
+  "coligativasI": "\\b(?:van ?t hoff faktor|vant hoff|faktor i)\\b",
+  "coligativasOsmotica": "\\b(?:osmotisch\\w*|osmotischer druck|osmose)\\b",
+  "coligativasEbulicao": "\\b(?:sieden|siedepunkt|siedepunktserhohung|ebullioskop\\w*)\\b",
+  "coligativasFusao": "\\b(?:gefrieren|schmelzen|gefrierpunkt|schmelzpunkt|gefrierpunktserniedrigung|kryoskop\\w*)\\b",
+  "cineticaOrdem": "\\bordnung\\s+([012]|null|eins|zwei|erste|zweite)\\b|\\b([012]|null|eins|zwei|erste|zweite)\\s+ordnung\\b"
  },
  "nivel": {
   "fundamental": "\\b(?:grundschule|kinder|kind|einfach|ganz einfach|leicht verstandlich|fur anfanger|fur laien)\\b",

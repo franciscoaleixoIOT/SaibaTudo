@@ -282,13 +282,13 @@ test('ficha do composto: ΔHf°, ΔGf° e S° depois das medidas atuais, cada um
       assert.ok(m.fontes.length === 1 && m.fontes[0].licenca === 'CC BY-SA 4.0' && /oldid=/.test(m.fontes[0].url), `${cid} ${m.prop.id}: fonte`);
       assert.ok(m.condicoes.includes('estado padrão a 298,15 K (25 °C)'), `${cid} ${m.prop.id}: condições ${m.condicoes}`);
     }
-    const r = ab.fichaResumida(c, {});
+    const r = await ab.fichaResumida(c, {});
     validar(r, `ficha ${cid}`);
     const kv = r.blocos.find((b) => b.tipo === 'kv' && b.titulo === 'Propriedades físicas');
     assert.ok(kv, `ficha ${cid}: bloco das medidas`);
     assert.equal(kv.fonte.filter((x) => x.licenca === 'CC BY-SA 4.0').length, ids.filter((i) => i !== 'estadoPadrao').length, `ficha ${cid}: uma fonte por valor`);
   }
-  const co2 = ab.fichaResumida(await store.composto(280), {});
+  const co2 = await ab.fichaResumida(await store.composto(280), {});
   const v = Object.fromEntries(co2.blocos.find((b) => b.titulo === 'Propriedades físicas').itens.map((i) => [i.rotulo, i.valor]));
   assert.equal(v['Entalpia padrão de formação'], '−393,5 kJ/mol — estado padrão a 298,15 K (25 °C); fase: gás');
   assert.equal(v['Energia livre de Gibbs padrão de formação'], '−394,39 kJ/mol — estado padrão a 298,15 K (25 °C); fase: gás');

@@ -1,0 +1,53 @@
+{
+  "descricao": "Golden NLU das intenções SÓ DO CLIENTE (Q2): CINETICA, ELETROQUIMICA e COLIGATIVAS (nlu.js, INTENTS_CALC). NÃO entram no contrato compartilhado com a nuvem (nlu_golden_cases.json, 25 intenções; api/_lib/vocab.js e nlu_core.py): o serviço não as emite, o NLU local as reconhece pelo léxico (intencoes.cinetica/eletroquimica/coligativas) e a resposta é montada dos dados + cálculo local. Consumido por web/test/calculadoras-q2-respostas.test.mjs (parse + resposta, fixture e pacote real). `composto`/`elemento` só são conferidos quando a entidade existe no pacote; `resolvida: true` exige resposta calculada. Guardas CONCEITO confirmam que pergunta de definição/explicação continua conceito.",
+  "casos": [
+    { "q": "meia-vida de uma reação de primeira ordem com k = 0,05 s^-1", "idioma": "pt-BR", "intent": "CINETICA", "resolvida": true },
+    { "q": "qual a meia-vida da decomposição de H2O2 com k = 0,05 min^-1?", "idioma": "pt-BR", "intent": "CINETICA", "composto": 784, "resolvida": true },
+    { "q": "calcule k pela equação de Arrhenius com A = 1 x 10^13 s^-1, Ea = 75 kJ/mol a 298 K", "idioma": "pt-BR", "intent": "CINETICA", "resolvida": true },
+    { "q": "energia de ativação com k1 = 1 x 10^-3 a 300 K e k2 = 2 x 10^-3 a 310 K", "idioma": "pt-BR", "intent": "CINETICA", "resolvida": true },
+    { "q": "concentração após 20 s de uma reação de ordem 1 com k = 0,05 s^-1 e C0 = 0,8 mol/L", "idioma": "pt-BR", "intent": "CINETICA", "resolvida": true },
+    { "q": "lei de velocidade integrada de ordem 2 com k = 0,03 L/mol/s e C0 = 0,2 mol/L após 50 s", "idioma": "pt-BR", "intent": "CINETICA", "resolvida": true },
+    { "q": "o que é meia-vida?", "idioma": "pt-BR", "intent": "CONCEITO" },
+    { "q": "potencial da pilha de Zn e Cu", "idioma": "pt-BR", "intent": "ELETROQUIMICA", "elemento": "Zn", "resolvida": true },
+    { "q": "massa de cobre depositada por 2 A durante 30 min na eletrólise de CuSO4 com n = 2", "idioma": "pt-BR", "intent": "ELETROQUIMICA", "composto": 24462, "elemento": "Cu", "resolvida": true },
+    { "q": "E pela equação de Nernst com E° = 1,10 V, n = 2 e Q = 0,1 a 298 K", "idioma": "pt-BR", "intent": "ELETROQUIMICA", "resolvida": true },
+    { "q": "eletrólise de NaCl fundido com corrente de 2 A por 1 h e n = 1", "idioma": "pt-BR", "intent": "ELETROQUIMICA", "composto": 5234, "resolvida": true },
+    { "q": "potencial padrão da célula de Ag e Fe", "idioma": "pt-BR", "intent": "ELETROQUIMICA", "elemento": "Ag", "resolvida": true },
+    { "q": "o que é eletrólise?", "idioma": "pt-BR", "intent": "CONCEITO" },
+    { "q": "ΔTb de uma solução de glicose 0,5 mol/kg", "idioma": "pt-BR", "intent": "COLIGATIVAS", "composto": 5793, "resolvida": true },
+    { "q": "abaixamento do ponto de fusão de uma solução de NaCl 0,2 mol/kg", "idioma": "pt-BR", "intent": "COLIGATIVAS", "composto": 5234, "resolvida": true },
+    { "q": "pressão osmótica de uma solução 0,1 mol/L a 25 °C", "idioma": "pt-BR", "intent": "COLIGATIVAS", "resolvida": true },
+    { "q": "elevação do ponto de ebulição de uma solução de CaCl2 0,5 mol/kg", "idioma": "pt-BR", "intent": "COLIGATIVAS", "composto": 5284359, "resolvida": true },
+    { "q": "10 g de glicose em 500 g de água: qual a elevação do ponto de ebulição?", "idioma": "pt-BR", "intent": "COLIGATIVAS", "composto": 5793, "resolvida": true },
+    { "q": "o que são propriedades coligativas?", "idioma": "pt-BR", "intent": "CONCEITO" },
+
+    { "q": "half-life of a first-order reaction with k = 0.05 s^-1", "idioma": "en", "intent": "CINETICA", "resolvida": true },
+    { "q": "activation energy with k1 = 1 x 10^-3 at 300 K and k2 = 2 x 10^-3 at 310 K", "idioma": "en", "intent": "CINETICA", "resolvida": true },
+    { "q": "what is half-life?", "idioma": "en", "intent": "CONCEITO" },
+    { "q": "potential of a Zn and Cu cell", "idioma": "en", "intent": "ELETROQUIMICA", "elemento": "Zn", "resolvida": true },
+    { "q": "mass of copper deposited by 2 A for 30 min in the electrolysis of CuSO4 with n = 2", "idioma": "en", "intent": "ELETROQUIMICA", "composto": 24462, "resolvida": true },
+    { "q": "boiling point elevation of a 0.5 mol/kg glucose solution", "idioma": "en", "intent": "COLIGATIVAS", "composto": 5793, "resolvida": true },
+    { "q": "osmotic pressure of a 0.1 mol/L solution at 25 °C", "idioma": "en", "intent": "COLIGATIVAS", "resolvida": true },
+
+    { "q": "vida media de una reacción de primer orden con k = 0,05 s^-1", "idioma": "es", "intent": "CINETICA", "resolvida": true },
+    { "q": "energía de activación con k1 = 1 x 10^-3 a 300 K y k2 = 2 x 10^-3 a 310 K", "idioma": "es", "intent": "CINETICA", "resolvida": true },
+    { "q": "potencial de la pila de Zn y Cu", "idioma": "es", "intent": "ELETROQUIMICA", "elemento": "Zn", "resolvida": true },
+    { "q": "masa de cobre depositada por 2 A durante 30 min en la electrólisis de CuSO4 con n = 2", "idioma": "es", "intent": "ELETROQUIMICA", "composto": 24462, "resolvida": true },
+    { "q": "elevación del punto de ebullición de una solución de glucosa 0,5 mol/kg", "idioma": "es", "intent": "COLIGATIVAS", "composto": 5793, "resolvida": true },
+    { "q": "presión osmótica de una solución 0,1 mol/L a 25 °C", "idioma": "es", "intent": "COLIGATIVAS", "resolvida": true },
+
+    { "q": "Halbwertszeit einer Reaktion erster Ordnung mit k = 0,05 s^-1", "idioma": "de", "intent": "CINETICA", "resolvida": true },
+    { "q": "Aktivierungsenergie mit k1 = 1 x 10^-3 bei 300 K und k2 = 2 x 10^-3 bei 310 K", "idioma": "de", "intent": "CINETICA", "resolvida": true },
+    { "q": "Potential der Zelle aus Zn und Cu", "idioma": "de", "intent": "ELETROQUIMICA", "elemento": "Zn", "resolvida": true },
+    { "q": "Masse an Kupfer, abgeschieden mit 2 A in 30 min bei der Elektrolyse von CuSO4 mit n = 2", "idioma": "de", "intent": "ELETROQUIMICA", "composto": 24462, "resolvida": true },
+    { "q": "Siedepunktserhöhung einer Glucoselösung 0,5 mol/kg", "idioma": "de", "intent": "COLIGATIVAS", "resolvida": true },
+    { "q": "osmotischer Druck einer Lösung 0,1 mol/L bei 25 °C", "idioma": "de", "intent": "COLIGATIVAS", "resolvida": true },
+
+    { "q": "demi-vie d’une réaction du premier ordre avec k = 0,05 s^-1", "idioma": "fr", "intent": "CINETICA", "resolvida": true },
+    { "q": "énergie d’activation avec k1 = 1 x 10^-3 à 300 K et k2 = 2 x 10^-3 à 310 K", "idioma": "fr", "intent": "CINETICA", "resolvida": true },
+    { "q": "potentiel de la pile Zn et Cu", "idioma": "fr", "intent": "ELETROQUIMICA", "elemento": "Zn", "resolvida": true },
+    { "q": "masse de cuivre déposée par 2 A pendant 30 min dans l’électrolyse de CuSO4 avec n = 2", "idioma": "fr", "intent": "ELETROQUIMICA", "composto": 24462, "resolvida": true },
+    { "q": "élévation du point d’ébullition d’une solution de glucose 0,5 mol/kg", "idioma": "fr", "intent": "COLIGATIVAS", "composto": 5793, "resolvida": true },
+    { "q": "pression osmotique d’une solution 0,1 mol/L à 25 °C", "idioma": "fr", "intent": "COLIGATIVAS", "resolvida": true }
+  ]
+}
