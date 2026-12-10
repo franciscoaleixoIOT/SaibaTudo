@@ -7,7 +7,13 @@ pipeline/
 docs/
 ai_model/
 store/
+android/
 web/test/
 api/test/
 *.pyc
 __pycache__/
+keystore.properties
+local.properties
+*.p12
+*.jks
+*.keystore

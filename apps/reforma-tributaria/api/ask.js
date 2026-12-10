@@ -32,9 +32,10 @@ function lerSseGradio(sseText) {
   return ultimo;
 }
 
-async function fetchJsonOuTextoComTimeout(fetchFn, url, init, timeoutMs = 20000, asText = false) {
+async function fetchJsonOuTextoComTimeout(fetchFn, url, init, timeoutMs = 20000, asText = false, deadline = Infinity) {
   const ctrl = new AbortController();
-  const id = setTimeout(() => ctrl.abort(), timeoutMs);
+  const efetivo = Math.max(0, Math.min(timeoutMs, deadline - Date.now()));
+  const id = setTimeout(() => ctrl.abort(), efetivo);
   try {
     const r = await fetchFn(url, { ...init, signal: ctrl.signal });
     if (!r.ok) throw new Error(`http_${r.status}`);
@@ -44,14 +45,14 @@ async function fetchJsonOuTextoComTimeout(fetchFn, url, init, timeoutMs = 20000,
   }
 }
 
-export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch, timeoutMs = 18000 }) {
+export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch, timeoutMs = 18000, deadline = Infinity }) {
   const base = spaceUrl.replace(/\/+$/, '');
   const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   const r1 = await fetchJsonOuTextoComTimeout(fetchFn, `${base}/gradio_api/call/ask`, {
     method: 'POST',
     headers,
     body: JSON.stringify({ data: [q, context, JSON.stringify(trechos), idioma] }),
-  }, Math.min(timeoutMs, 10000));
+  }, Math.min(timeoutMs, 10000), false, deadline);
   const eventId = r1?.event_id;
   if (!eventId) throw new Error('space_no_event_id');
   const sse = await fetchJsonOuTextoComTimeout(
@@ -60,11 +61,12 @@ export async function chamarSpace({ spaceUrl, token, q, context, trechos, idioma
     { headers: { Authorization: `Bearer ${token}` } },
     timeoutMs,
     true,
+    deadline,
   );
   return lerSseGradio(sse);
 }
 
-export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch, timeoutMs = 48000 }) {
+export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma = 'pt-BR', fetchFn = globalThis.fetch, timeoutMs = 48000, deadline = Infinity }) {
   const headers = { 'Content-Type': 'application/json' };
   if (modalBearer) {
     headers.Authorization = `Bearer ${modalBearer}`;
@@ -76,7 +78,7 @@ export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer
     method: 'POST',
     headers,
     body: JSON.stringify({ q, context, trechos, idioma }),
-  }, timeoutMs);
+  }, timeoutMs, false, deadline);
 }
 
 export default async function handler(req, res) {
@@ -148,13 +150,17 @@ export default async function handler(req, res) {
     return;
   }
 
+  // Orçamento global de 55s (< maxDuration 60s): nenhum provedor pode estourar o limite da função,
+  // mesmo somando Modal + POST/SSE do Space no pior caso.
+  const prazoFinal = Date.now() + 55000;
   const tentativas = [];
   const modalTimeout = temSpace ? 34000 : 50000;
-  if (temModal) tentativas.push({ nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma, timeoutMs: modalTimeout }) });
-  if (temSpace) tentativas.push({ nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma, timeoutMs: 18000 }) });
+  if (temModal) tentativas.push({ nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma, timeoutMs: modalTimeout, deadline: prazoFinal }) });
+  if (temSpace) tentativas.push({ nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma, timeoutMs: 18000, deadline: prazoFinal }) });
 
   let ultimoMotivo = 'upstream_failed';
   for (const t of tentativas) {
+    if (Date.now() > prazoFinal - 3000) break;
     try {
       const out = await t.fn();
       if (!out || out.ok !== true || typeof out.answer !== 'string') continue;

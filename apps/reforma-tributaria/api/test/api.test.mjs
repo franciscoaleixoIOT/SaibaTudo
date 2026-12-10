@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verificarFidelidade } from '../_lib/fidelidade.js';
 import healthHandler from '../health.js';
-import askHandler, { chamarModal } from '../ask.js';
+import askHandler, { chamarModal, chamarSpace } from '../ask.js';
 
 function fakeRes() {
   return {
@@ -106,4 +106,66 @@ test('chamarModal envia headers Modal-Key/Modal-Secret e retorna resposta estrut
   });
   assert.equal(rBearer.ok, true);
   assert.equal(capturado.headers.Authorization, 'Bearer secret_bearer_123');
+});
+
+test('fidelidade: sem trechos oficiais nenhuma resposta é aceita (defesa em profundidade)', () => {
+  const semEvidencia = verificarFidelidade({
+    pergunta: 'O que muda em 2026?',
+    trechos: [],
+    resposta: 'Em 2026 vigora 0,9% de CBS [fonte-qualquer-001].',
+  });
+  assert.equal(semEvidencia.ok, false);
+  assert.equal(semEvidencia.motivo, 'evidencia_ausente');
+
+  const semCitacao = verificarFidelidade({
+    pergunta: 'O que é CBS?',
+    trechos: [],
+    resposta: 'CBS é a Contribuição sobre Bens e Serviços.',
+  });
+  assert.equal(semCitacao.ok, false);
+  assert.equal(semCitacao.motivo, 'evidencia_ausente');
+});
+
+test('orçamento de tempo: chamarModal e chamarSpace abortam no deadline global mesmo com provedor pendurado', async () => {
+  const fetchPendurado = (url, init) => new Promise((resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+  });
+  const base = {
+    q: 'O que muda em 2026?',
+    context: '2026 0,9% CBS',
+    trechos: [{ id: 't1', texto: 'Em 2026 vigora 0,9% de CBS.' }],
+    idioma: 'pt-BR',
+    fetchFn: fetchPendurado,
+  };
+  const t0 = Date.now();
+  await assert.rejects(
+    chamarModal({ ...base, modalUrl: 'https://example.modal.run/ask', timeoutMs: 50000, deadline: Date.now() + 100 }),
+  );
+  await assert.rejects(
+    chamarSpace({ ...base, spaceUrl: 'https://example.hf.space', token: 'tk', timeoutMs: 18000, deadline: Date.now() + 100 }),
+  );
+  assert.ok(Date.now() - t0 < 5000, 'deadline global deve abortar muito antes dos timeouts individuais');
+});
+
+test('fidelidade: furos corrigidos — citação em lista/prefixo, percentual por extenso e comparação numérica', () => {
+  const trechos = [{ id: 'oficial-transicao-2026-2033-001', texto: 'Em 2026 vigora 0,9% de CBS e 0,1% de IBS. Cashback devolve 100% da CBS e 20% do IBS.' }];
+  const base = { pergunta: 'O que muda?', trechos };
+
+  const lista = verificarFidelidade({ ...base, resposta: 'Em 2026 vigora 0,9% de CBS [lei-inventada-999, oficial-transicao-2026-2033-001].' });
+  assert.equal(lista.ok, false);
+  assert.equal(lista.motivo, 'citacao_inventada');
+
+  const prefixo = verificarFidelidade({ ...base, resposta: 'Em 2026 vigora 0,9% de CBS [fonte: lei-inventada-999].' });
+  assert.equal(prefixo.ok, false);
+  assert.equal(prefixo.motivo, 'citacao_inventada');
+
+  const extenso = verificarFidelidade({ ...base, resposta: 'A alíquota será de 8,8 por cento para todos [oficial-transicao-2026-2033-001].' });
+  assert.equal(extenso.ok, false);
+  assert.equal(extenso.motivo, 'percentual_sem_fonte');
+
+  const numerico = verificarFidelidade({ ...base, resposta: 'Em 2026 vigora 0,90% de CBS e 0,1% de IBS [oficial-transicao-2026-2033-001].' });
+  assert.equal(numerico.ok, true);
+
+  const naoCitacao = verificarFidelidade({ ...base, resposta: 'A CBS [1] incide em 2026 com 0,9% e o IBS com 0,1% [oficial-transicao-2026-2033-001].' });
+  assert.equal(naoCitacao.ok, true);
 });

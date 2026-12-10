@@ -229,3 +229,28 @@
 .resp-acoes-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .ia-consent { font-size: .78rem; color: var(--txt2); margin-top: 6px; }
 .paginacao-box { margin-top: 14px; text-align: center; }
+
+/* ---- estados de carregamento, erro de carga e busca vazia ---- */
+.estado-carregando { display: grid; gap: 12px; margin: 14px 0; }
+.skel-card { background: var(--surface); border: 1px solid var(--outline-v); border-radius: 16px; padding: 16px 18px; box-shadow: var(--sombra); }
+.skel { height: 14px; border-radius: 7px; background: var(--surface-v); animation: skel-pulso 1.2s ease-in-out infinite; }
+.skel + .skel { margin-top: 10px; }
+.skel-linha.curta { width: 55%; }
+@keyframes skel-pulso { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
+
+.bloco-erro {
+  display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; margin: 14px 0;
+  background: var(--err-c); border: 1px solid color-mix(in srgb, var(--err) 45%, transparent);
+  color: var(--txt); font-size: .9rem;
+}
+.bloco-erro-ic { flex: none; color: var(--err); margin-top: 2px; }
+.bloco-erro-corpo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.bloco-erro-corpo strong { font-size: .95rem; }
+.bloco-erro-corpo .btn { margin-top: 4px; }
+
+.estado-vazio {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+  padding: 32px 18px; margin: 14px 0; border: 1px dashed var(--outline); border-radius: 16px;
+  background: var(--surface); color: var(--txt2);
+}
+.estado-vazio p { max-width: 52ch; font-size: .9375rem; }

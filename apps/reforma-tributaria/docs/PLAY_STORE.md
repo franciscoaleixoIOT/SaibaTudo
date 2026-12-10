@@ -1,7 +1,9 @@
 # Publicação na Google Play — SaibaTudo Reforma Tributária
 
-- **Pacote planejado:** `net.saibatudo.reformatributaria` · **Nome na loja:** `SaibaTudo Reforma Tributária` (28/30)
-- **Versão planejada:** `1.0.0` (`versionCode 1`) · **Alvo Android (a confirmar no AAB final):** `minSdk 24` · `targetSdk 36+` (mínimo Google Play vigente desde 31/08/2026) · compatível com páginas de 16 KB
+> **Baseline de 10/12/2026.** O commit `0a42d776` criou o projeto Android TWA em `android/` e adicionou as artes da loja.
+
+- **Pacote Android:** `net.saibatudo.reformatributaria` · **Nome na loja:** `SaibaTudo Reforma Tributária` (28/30)
+- **Versão no Gradle:** `1.0.0` (`versionCode 1`) · **Alvo Android:** `minSdk 24` · `targetSdk 37` · compatibilidade com páginas de 16 KB a confirmar no AAB final
 - **Site / PWA:** `https://saibatudo.net/reforma-tributaria/`
 - **Política de privacidade (própria, pública e sem login):** `https://saibatudo.net/reforma-tributaria/privacidade`
 - **Código aberto (MIT):** `https://github.com/franciscoaleixoIOT/SaibaTudo`
@@ -17,8 +19,8 @@
 | Política de privacidade dedicada (5 idiomas) | `apps/reforma-tributaria/web/src/reforma-tributaria/privacidade/index.html` → `https://saibatudo.net/reforma-tributaria/privacidade` ✅ |
 | Pacote de dados oficial empacotado e assinado pelo projeto (ECDSA P-256) | `apps/reforma-tributaria/data/reforma-tributaria/` (74 migrações MIT da Receita Federal + Senado + Câmara + IBGE) ✅ |
 | Ícone vetorial e PNG 512×512 | `apps/reforma-tributaria/web/src/reforma-tributaria/brand/reforma-tributaria-icon.svg` + `pwa-512.png` ✅ |
-| Gráfico de recursos 1024×500 + capturas de telefone (9:16) do app Android final | Pendente — gerar em `apps/reforma-tributaria/store/play/` a partir do build Android real (Assistente, Simulador 2026–2033, Tabelas CST/cClassTrib/NCM/NBS/Anexos, Cronograma, Normas & Fontes, Tema escuro) |
-| Projeto Android e `.aab` assinado | **Planejado (não criado ainda)** — definir arquitetura (TWA verificado via `https://saibatudo.net/.well-known/assetlinks.json` com SHA-256 do Play App Signing ou app nativo Compose), medir `minSdk`/`targetSdk`, permissões do manifesto mesclado e compatibilidade 16 KB |
+| Artes Play | Ícone 512×512, gráficos de recursos 1024×500 em cinco idiomas e 6 capturas em `store/play/`. |
+| Projeto Android e AAB | TWA em `android/`. Há um `app-release.aab` local de 09/12 com assinatura de upload em `android/app/build/outputs/bundle/release/`. Validação do AAB para envio à Play **não verificada**. |
 | Conta de serviço Play API | `secrets/play-service-account.json` (`play-publisher@play-deploy-1796783721.iam.gserviceaccount.com`) — validar permissão específica no pacote `net.saibatudo.reformatributaria` após criação no Console |
 
 ## 2. Dados gerais da ficha
@@ -174,11 +176,11 @@ Sources officielles :
 ## 7. Roteiro de publicação, pré-requisitos e comando API
 
 ### Pré-requisitos obrigatórios antes de produção
-1. Criar o projeto Android (`net.saibatudo.reformatributaria`), compilar `.aab` assinado (upload key + Play App Signing), confirmar `targetSdk >= 36`, alinhamento 16 KB e manifesto mesclado. Se TWA, publicar `https://saibatudo.net/.well-known/assetlinks.json` com o SHA-256 do certificado de assinatura do Play Console.
-2. Capturar telas reais (1080×1920) do app Android final e gerar o gráfico de recursos 1024×500 em `apps/reforma-tributaria/store/play/`.
-3. Criar a entrada `net.saibatudo.reformatributaria` na Play Console e fazer o **1º upload do `.aab` manualmente** (exigência do Google Play para apps novos).
+1. Validar o AAB local, o alinhamento de 16 KB e o manifesto mesclado. O único SHA-256 versionado para o pacote no `assetlinks.json` coincide com o certificado de upload do AAB local. Confirmar no Play Console o SHA-256 do Play App Signing e incluí-lo em `https://saibatudo.net/.well-known/assetlinks.json` se for distinto. Certificado do Play App Signing **não verificado**.
+2. Conferir as 6 capturas versionadas contra o build Android final.
+3. Criar a entrada `net.saibatudo.reformatributaria` na Play Console e fazer o **1º upload do `.aab` manualmente** (exigência do Google Play para apps novos). Status da entrada, do primeiro upload e da permissão da conta de serviço no novo pacote **não verificado**.
 4. Completar todos os formulários de *App content* (Privacidade `/reforma-tributaria/privacidade/`, Data safety, IARC, Governo, IA generativa).
-5. Se conta pessoal criada após 13/11/2023: cumprir **teste fechado com mínimo de 12 testadores inscritos continuamente por 14 dias** antes de solicitar acesso à produção.
+5. Se conta pessoal criada após 13/11/2023: cumprir **teste fechado com mínimo de 12 testadores inscritos continuamente por 14 dias** antes de solicitar acesso à produção. Tipo e data da conta e execução do teste **não verificados**. [Requisitos de teste do Google Play](https://support.google.com/googleplay/android-developer/answer/14151465)
 
 ### Publicação subsequente via API (`secrets/play-service-account.json`)
 ```powershell

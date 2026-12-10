@@ -28,6 +28,9 @@ jobs:
   atualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      TEM_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN_TIME != '' }}
+      TEM_REFORMA_PROJECT: ${{ secrets.REFORMA_VERCEL_PROJECT_ID != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,11 +69,33 @@ jobs:
           npm test
           npm run build
 
+      # Token: VERCEL_TOKEN_TIME (acesso ao time inteiro); o VERCEL_TOKEN de eleições é restrito
+      # àquele projeto ("User not found" / "Project not found" para os demais).
+      # secrets.* não é permitido em if: de passo — a checagem vai pelo env do job (molde portal-ci.yml).
       - name: Publicar na Vercel somente se houve mudança
-        if: steps.build.outputs.mudou == 'true' && secrets.VERCEL_TOKEN != '' && secrets.REFORMA_VERCEL_PROJECT_ID != ''
+        id: publicar
+        if: steps.build.outputs.mudou == 'true' && env.TEM_VERCEL_TOKEN == 'true' && env.TEM_REFORMA_PROJECT == 'true'
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.REFORMA_VERCEL_PROJECT_ID }}
         run: |
           npm i -g vercel@latest
-          vercel deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN }}"
+          for i in 1 2 3; do
+            if vercel deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN_TIME }}"; then ok=1; break; fi
+            echo "::warning::deploy falhou (tentativa $i/3)"
+            if [ "$i" -lt 3 ]; then sleep $((i * 20)); fi
+          done
+          [ "${ok:-0}" = "1" ]
+      - name: Diagnóstico (só se a publicação falhar) — conta e projetos que o token enxerga
+        if: steps.publicar.outcome == 'failure'
+        run: |
+          vercel whoami --token "${{ secrets.VERCEL_TOKEN_TIME }}" 2>&1 | tail -2 || true
+          vercel project ls --token "${{ secrets.VERCEL_TOKEN_TIME }}" 2>&1 | grep -E "saibatudo|Projects|found" || true
+      - name: Conferir o app publicado (health direto e pelo domínio)
+        if: steps.publicar.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --retry-delay 5 https://saibatudo-reforma-tributaria.vercel.app/reforma-tributaria/api/health -o /tmp/reforma-health.json
+          python -c "import json,sys; h=json.load(open('/tmp/reforma-health.json')); d=h.get('data') or {}; ok=h.get('ok') and d.get('version'); print('health ok, pacote', d.get('version')); sys.exit(0 if ok else 1)"
+          curl -fsS -o /dev/null https://saibatudo.net/reforma-tributaria/ || echo "::warning::rota pelo domínio ainda não responde (rodar eleicoes-data-refresh.yml se o proxy mudou)"

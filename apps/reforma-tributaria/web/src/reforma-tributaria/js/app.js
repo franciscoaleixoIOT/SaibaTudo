@@ -1,6 +1,7 @@
 // Interface principal do SaibaTudo Reforma Tributária (design oficial SaibaTudo, 5 idiomas completos,
 // tema Claro/Escuro/Auto com color-scheme sincronizado, escala de fonte, histórico local e IA verificada).
 import { responderLocal, selecionarTrechosAsk } from './answers.js';
+import { htmlBuscaVazia, htmlCarregando, htmlErroCarga } from './estados.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { normalizar } from './seguranca.js';
 import { compararTransicao, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
@@ -18,6 +19,8 @@ let abaAtiva = 'assistente';
 let subTabela = 'ncm';
 let limiteTabela = 40;
 let ultimaResposta = null;
+let estadoCarga = 'carregando';
+let erroCarga = null;
 
 const PERFIS = [
   { id: 'geral', rotulo: 'Todos', regime: 'regular', cadUnico: false, sugestoes: null },
@@ -188,6 +191,49 @@ function atualizarMetaPacote() {
   $('meta-pacote').textContent = `${m.version} · RFB MIT ${m.baseRfb?.versao || ''} · ${fmt.format(m.contagens?.ncmBeneficios || 0)} NCM · ${fmt.format(m.contagens?.cClassTrib || 0)} cClassTrib · ${fmt.format(m.contagens?.csts || 0)} CST · ${fmt.format(m.contagens?.nbsServicos || 0)} NBS`;
 }
 
+function anunciarStatus(txt) {
+  const el = $('status-carga');
+  if (el) el.textContent = txt;
+}
+
+function htmlEstadoCarga() {
+  return estadoCarga === 'erro' ? htmlErroCarga(catalogo(), erroCarga) : htmlCarregando();
+}
+
+function renderEstadoNaoPronto() {
+  $('resultado-assistente').innerHTML = htmlEstadoCarga();
+  renderTabelas();
+  renderTransicao();
+  renderNovidades();
+}
+
+async function iniciarCarga(retry = false) {
+  estadoCarga = 'carregando';
+  erroCarga = null;
+  renderEstadoNaoPronto();
+  anunciarStatus(catalogo().carregando);
+  try {
+    await carregarPacote();
+    estadoCarga = 'pronto';
+    aplicarIdioma();
+    anunciarStatus(catalogo().dadosCarregados);
+    if (retry) $(`tab-${abaAtiva}`)?.focus();
+  } catch (err) {
+    estadoCarga = 'erro';
+    erroCarga = err;
+    renderEstadoNaoPronto();
+    anunciarStatus(`${catalogo().erroCargaTitulo} ${catalogo().tentarNovamente}`);
+    document.querySelector(`#painel-${abaAtiva} button[data-acao="recarregar"]`)?.focus();
+  }
+}
+
+function limparBuscaTabela() {
+  $('input-tabela').value = '';
+  limiteTabela = 40;
+  renderTabelas();
+  $('input-tabela').focus();
+}
+
 function aplicarIdioma() {
   const c = catalogo();
   const id = idiomaAtual();
@@ -265,7 +311,11 @@ function aplicarIdioma() {
   renderSimulador();
   renderConversorECashback();
   renderNovidades();
-  if (ultimaResposta) renderResposta(responderLocal(ultimaResposta.pergunta, dados, { idioma: id }));
+  if (estadoCarga === 'pronto') {
+    if (ultimaResposta) renderResposta(responderLocal(ultimaResposta.pergunta, dados, { idioma: id }));
+  } else {
+    $('resultado-assistente').innerHTML = htmlEstadoCarga();
+  }
 }
 
 function renderResposta(r) {
@@ -337,6 +387,10 @@ function renderResposta(r) {
 }
 
 function renderTransicao() {
+  if (estadoCarga !== 'pronto') {
+    $('lista-transicao').innerHTML = htmlEstadoCarga();
+    return;
+  }
   const c = catalogo();
   const anoAtual = new Date().getUTCFullYear();
   const itens = dados.regras?.cronogramaTransicao || [];
@@ -376,6 +430,10 @@ function simularComCodigo(redPct) {
 }
 
 function renderTabelas() {
+  if (estadoCarga !== 'pronto') {
+    $('lista-tabelas').innerHTML = htmlEstadoCarga();
+    return;
+  }
   const c = catalogo();
   const q = normalizar($('input-tabela').value);
   let total = 0;
@@ -433,6 +491,11 @@ function renderTabelas() {
     const lista = dados.impostoSeletivoNcm.filter((x) => !q || normalizar(`${x.ncm} ${x.descricao}`).includes(q));
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((x) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">NCM ${esc(x.ncm)}</span></div><h3>${esc(x.descricao || 'IS NCM')}</h3><p class="mudo">cClassTrib: ${esc(x.cClassTrib || '—')}</p></article>`).join('');
+  }
+
+  if (!total && q) {
+    $('lista-tabelas').innerHTML = htmlBuscaVazia(c);
+    return;
   }
 
   const temMais = subTabela !== 'anexos' && subTabela !== 'favoritos' && total > limiteTabela;
@@ -514,6 +577,10 @@ function renderConversorECashback() {
 }
 
 function renderNovidades() {
+  if (estadoCarga !== 'pronto') {
+    $('lista-novidades').innerHTML = htmlEstadoCarga();
+    return;
+  }
   const c = catalogo();
   const marcos = dados.regras?.marcosLegais || [];
   const nts = dados.regras?.notasTecnicasDfe || [];
@@ -599,6 +666,10 @@ function ligarEventos() {
 
   $('form-busca').addEventListener('submit', (e) => {
     e.preventDefault();
+    if (estadoCarga !== 'pronto') {
+      anunciarStatus(estadoCarga === 'erro' ? catalogo().erroCargaTitulo : catalogo().carregando);
+      return;
+    }
     const q = $('input-pergunta').value.trim();
     if (q) {
       registrarHistorico(q);
@@ -619,9 +690,20 @@ function ligarEventos() {
   $('sugestoes').addEventListener('click', (e) => {
     const chip = e.target.closest('button[data-q]');
     if (!chip) return;
+    if (estadoCarga !== 'pronto') {
+      anunciarStatus(estadoCarga === 'erro' ? catalogo().erroCargaTitulo : catalogo().carregando);
+      return;
+    }
     $('input-pergunta').value = chip.dataset.q;
     registrarHistorico(chip.dataset.q);
     renderResposta(responderLocal(chip.dataset.q, dados, { idioma: idiomaAtual() }));
+  });
+
+  $('conteudo').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-acao]');
+    if (!btn) return;
+    if (btn.dataset.acao === 'recarregar') iniciarCarga(true);
+    else if (btn.dataset.acao === 'limpar-busca') limparBuscaTabela();
   });
 
   $('input-tabela').addEventListener('input', () => { limiteTabela = 40; renderTabelas(); });
@@ -691,6 +773,4 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localho
   });
 }
 
-carregarPacote().then(aplicarIdioma).catch((err) => {
-  $('resultado-assistente').innerHTML = `<div class="bloco-aviso">${esc(err.message)}</div>`;
-});
+iniciarCarga();
