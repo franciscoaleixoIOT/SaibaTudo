@@ -1,11 +1,11 @@
 {
-  "version": "20261211T053456Z-3cedb891afea",
-  "generatedAt": "2026-12-11T05:34:56Z",
+  "version": "20261211T173318Z-f0d75e2cfb8c",
+  "generatedAt": "2026-12-11T17:33:18Z",
   "schemaVersion": 1,
   "files": {
     "compostos/index.json": {
       "bytes": 816294,
-      "sha256": "42b61553730376149840d57a045df74f96e0556d439d32ede371700e4b30a5f2"
+      "sha256": "5763539856062980a014bf7c07011c3c241059ad09891f7e693da567fd738fe3"
     },
     "compostos/lote-001.json": {
       "bytes": 626222,
@@ -13,39 +13,39 @@
     },
     "compostos/lote-002.json": {
       "bytes": 703872,
-      "sha256": "12e3cf375341730e8f0791ceb8f5ad72d643e944fbce5022f07bb0867ece511e"
+      "sha256": "4035fd02ecfb608dd05431803b3be6c2a69a1993ee6adc3a6df491dcad8b6f05"
     },
     "compostos/lote-003.json": {
       "bytes": 492423,
       "sha256": "e8c11e214464c346f975af1fe65ce0dfeff74fa519b59199be6e9fbb0325e35b"
     },
     "compostos/lote-004.json": {
-      "bytes": 400186,
-      "sha256": "02a888cd4639e5a967cbc151d3ab79da554ed14d98493481dc8a740c3ee90c15"
+      "bytes": 401916,
+      "sha256": "4c63f73af3149c397dcbb1237e0243f8d5d514f26e0767bd814b1882310e85f3"
     },
     "compostos/lote-005.json": {
-      "bytes": 392160,
-      "sha256": "c9f577fc741db20a04b6ff968f16d349e0d300c955fdaf11f4337466ab44a550"
+      "bytes": 391197,
+      "sha256": "33ebe6e11d1b3c0aa029e28ed587cc5ec54f8c0146cad86ba2a5801073651889"
     },
     "compostos/lote-006.json": {
-      "bytes": 605792,
-      "sha256": "921a2c68754db8b7584deb879e9066075479e5ea9bd4203e8defc0ed0471cdc6"
+      "bytes": 606140,
+      "sha256": "c7c0c2a701b17d428a2607e2c334a92802f45139bcecd485c12ce496bd90894c"
     },
     "compostos/lote-007.json": {
-      "bytes": 527501,
-      "sha256": "c9d90c1ccf5643c07fbcd651ffea614d9a8e1ca4b697fb90e3eff4243559681c"
+      "bytes": 528118,
+      "sha256": "d7d50abf7696b1474871cd259ec5d17b2c262ad8a1bff1f8b539b715c45c957e"
     },
     "compostos/lote-008.json": {
-      "bytes": 447750,
-      "sha256": "b6eb624e5ba62bd7130b8d60b714d8ae3dc8dce0d76b676e96202a8c3ffaefad"
+      "bytes": 445727,
+      "sha256": "f41ee307e0744a4cb7cd41de70a823a8f61dc42da626bfa613e658c5406d359b"
     },
     "compostos/lote-009.json": {
-      "bytes": 407334,
-      "sha256": "1734ffdab386c81f545bbd4fd9db4522876db3a851824b1bb9f4814800126376"
+      "bytes": 408121,
+      "sha256": "93803f0bdca1faf575663b772cccb904b8a522a1b7a03aab8a847ad02dfb8b0c"
     },
     "compostos/lote-010.json": {
-      "bytes": 290568,
-      "sha256": "aa45934d43782a600d2265be0c635ed1037730c919bb9e18e6bf7ebfc7d0712e"
+      "bytes": 290072,
+      "sha256": "e180f2e16fbfbcd9634a791433389bf49f6b3a4f294f4e319b7cab705c657291"
     },
     "constantes.json": {
       "bytes": 20394,
@@ -56,8 +56,8 @@
       "sha256": "1c5612fec1e2b0a196cb52c764af4268335bc53b1e65f9a2b3795c8d9ae821c4"
     },
     "fontes.json": {
-      "bytes": 8284,
-      "sha256": "35540e9603d282d0824da5e5b34582655382b047a904f5a653a06627200d07b0"
+      "bytes": 15771,
+      "sha256": "8af88aebea6241bc0484384173259c948e8befbad93fb963d4be5a94e19362ca"
     },
     "ghs_frases.json": {
       "bytes": 61416,
@@ -66,6 +66,14 @@
     "regras.json": {
       "bytes": 59481,
       "sha256": "da50022ea2deb8c820952f2ac18443baa300ebe5618709a88eb2bb482f40e750"
+    },
+    "textos/bipm-si-en/lote-001.json": {
+      "bytes": 120287,
+      "sha256": "0fece9a5c4e9bb4f3f9f13be6a1998d3c4bcd8b71c9ed3afc18fb754801e6a53"
+    },
+    "textos/bipm-si-fr/lote-001.json": {
+      "bytes": 153171,
+      "sha256": "f557090f9339c9be9c01f8ae1e4c7e85cd40e68bede8069e8ec33353e7c4bb21"
     },
     "textos/chebi/lote-001.json": {
       "bytes": 206940,
@@ -104,8 +112,32 @@
       "sha256": "81f45bfd3f7a3eddd77e7255abc40775d5fced9c879419a0f9ca85ec30c1c611"
     },
     "textos/index.json": {
-      "bytes": 1591079,
-      "sha256": "53516429e96cd59802c2b0ef7fbbf29808c81f0ce8e7d597bec4027a016f2dbd"
+      "bytes": 1729924,
+      "sha256": "a02a32327195d7d3ac161480165f173c0865cfdcf94160b7d253e7db832c1fb0"
+    },
+    "textos/livro-devoe-termodinamica/lote-001.json": {
+      "bytes": 145138,
+      "sha256": "b660ea25711fa29fe722458ea5ba07a1099f30ecbd1e2a248e4927273b9baff7"
+    },
+    "textos/livros-paadopt-sa/lote-001.json": {
+      "bytes": 166814,
+      "sha256": "8a83c2a683acea01d4390d95d70a524dd462b06d28a12cd39873227f5d32d890"
+    },
+    "textos/livros-tudelft/lote-001.json": {
+      "bytes": 25993,
+      "sha256": "15c9e350b129d56f137c0d04f487d8eac654215124562d326d86393c1a527323"
+    },
+    "textos/livros-usp-by/lote-001.json": {
+      "bytes": 143250,
+      "sha256": "e05fb36d51ba765508e6587dbf0dc75482583c872b0696fb4a23397eaa505d79"
+    },
+    "textos/livros-usp-sa/lote-001.json": {
+      "bytes": 213084,
+      "sha256": "42dfb9d163a06a171ff2a6511d345e8f94251a21e58ed77c6ff7505ad98c10f3"
+    },
+    "textos/niosh-2007-107/lote-001.json": {
+      "bytes": 84924,
+      "sha256": "15301961eff69e9d50b865807aa61433b5d6b41ee606cd62bbb7a95518be695b"
     },
     "textos/scielo-polimeros/lote-001.json": {
       "bytes": 189968,
@@ -430,6 +462,110 @@
       "acessadoEm": "2026-12-11"
     },
     {
+      "id": "livros-usp-by",
+      "nome": "Livros Abertos USP — Ensinando físico-química na prática (1584) e Métodos analíticos… águas residuárias (625)",
+      "url": "https://www.livrosabertos.abcd.usp.br/",
+      "licenca": "CC BY 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "livros-usp-sa",
+      "nome": "Livros Abertos USP — Conservação da massa e energia em processos físicos e químicos (1010)",
+      "url": "https://www.livrosabertos.abcd.usp.br/",
+      "licenca": "CC BY-SA 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "livro-devoe-termodinamica",
+      "nome": "Thermodynamics and Chemistry, 2nd ed. (Howard DeVoe, 2020)",
+      "url": "https://open.umn.edu/opentextbooks/textbooks/715",
+      "licenca": "CC BY 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "bipm-si-en",
+      "nome": "The International System of Units (SI) — SI Brochure, 9th edition (BIPM)",
+      "url": "https://www.bipm.org/en/publications/si-brochure",
+      "licenca": "CC BY 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "bipm-si-fr",
+      "nome": "Le Système international d'unités (SI) — Brochure sur le SI, 9e édition (BIPM)",
+      "url": "https://www.bipm.org/fr/publications/si-brochure",
+      "licenca": "CC BY 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "livros-tudelft",
+      "nome": "TU Delft OPEN — Electrolysers, Fuel Cells and Batteries: Analytical Modelling (Haverkort, 2024)",
+      "url": "https://books.open.tudelft.nl/home/catalog/book/176",
+      "licenca": "CC BY 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "livros-paadopt-sa",
+      "nome": "PA-ADOPT — Chemistry Techniques and Explorations: An Introductory Chemistry Laboratory Manual (Albert, 2023)",
+      "url": "https://paadopt.org/bookshelf/chemistry-techniques-and-explorations-an-introductory-chemistry-laboratory-manual/",
+      "licenca": "CC BY-SA 4.0",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "niosh-2007-107",
+      "nome": "School Chemistry Laboratory Safety Guide (CPSC/NIOSH, 2006)",
+      "url": "https://www.cdc.gov/niosh/docs/2007-107/",
+      "licenca": "domínio público",
+      "uso": "textos",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "link-envtox-vu",
+      "nome": "Environmental Toxicology, an open online textbook (VU Amsterdam / SURF, 2019)",
+      "url": "https://maken.wikiwijs.nl/147644/Environmental_Toxicology__an_open_online_textbook",
+      "licenca": "CC BY 4.0",
+      "uso": "link",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "link-harvey-analytical",
+      "nome": "Analytical Chemistry 2.1 (David T. Harvey, DePauw University)",
+      "url": "https://scholarship.depauw.edu/chem_facpubs/8/",
+      "licenca": "CC BY-NC-SA 4.0",
+      "uso": "link",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "link-soderberg-organic",
+      "nome": "Organic Chemistry with a Biological Emphasis (Timothy Soderberg, University of Minnesota Morris)",
+      "url": "https://digitalcommons.morris.umn.edu/chem_facpubs/1/",
+      "licenca": "CC BY-NC-SA 4.0",
+      "uso": "link",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "link-unlp-raices",
+      "nome": "Las raíces de la química (EDULP, Libros de Cátedra — Universidad Nacional de La Plata)",
+      "url": "https://sedici.unlp.edu.ar/handle/10915/177709",
+      "licenca": "CC BY-NC-SA 4.0",
+      "uso": "link",
+      "acessadoEm": "2026-12-11"
+    },
+    {
+      "id": "link-tru-bonding",
+      "nome": "Chemical Bonding and Organic Chemistry (Thompson Rivers University, 2023)",
+      "url": "https://openintrochemistry.pressbooks.tru.ca/",
+      "licenca": "CC BY 4.0 (rótulo); capítulos derivados de OpenStax e de obra CC BY-NC-SA",
+      "uso": "link",
+      "acessadoEm": "2026-12-11"
+    },
+    {
       "id": "gutenberg-14474",
       "nome": "Project Gutenberg #14474 — The Chemical History of a Candle (Faraday, 1861)",
       "url": "https://www.gutenberg.org/ebooks/14474",
@@ -484,7 +620,13 @@
       "fontes": [
         "chebi",
         "scielo-qn",
-        "scielo-polimeros"
+        "scielo-polimeros",
+        "livros-usp-by",
+        "livro-devoe-termodinamica",
+        "bipm-si-en",
+        "bipm-si-fr",
+        "livros-tudelft",
+        "link-envtox-vu"
       ]
     },
     {
@@ -496,13 +638,30 @@
         "wikipedia-de",
         "wikipedia-fr",
         "wikibooks-pt",
+        "livros-usp-sa",
+        "livros-paadopt-sa",
         "wikipedia-en-dados"
       ]
     },
     {
       "licenca": "domínio público",
       "fontes": [
+        "niosh-2007-107",
         "gutenberg-14474"
+      ]
+    },
+    {
+      "licenca": "CC BY-NC-SA 4.0",
+      "fontes": [
+        "link-harvey-analytical",
+        "link-soderberg-organic",
+        "link-unlp-raices"
+      ]
+    },
+    {
+      "licenca": "CC BY 4.0 (rótulo); capítulos derivados de OpenStax e de obra CC BY-NC-SA",
+      "fontes": [
+        "link-tru-bonding"
       ]
     },
     {
@@ -523,7 +682,7 @@
     "elementos": 118,
     "compostos": 1973,
     "constantes": 59,
-    "textos": 11269,
+    "textos": 11765,
     "textosPorFonte": {
       "wikipedia-pt": 1837,
       "wikipedia-en": 2050,
@@ -533,18 +692,26 @@
       "wikibooks-pt": 744,
       "scielo-qn": 3,
       "scielo-polimeros": 56,
+      "bipm-si-en": 62,
+      "bipm-si-fr": 77,
+      "livro-devoe-termodinamica": 80,
+      "livros-paadopt-sa": 80,
+      "livros-tudelft": 17,
+      "livros-usp-by": 57,
+      "livros-usp-sa": 80,
+      "niosh-2007-107": 43,
       "chebi": 1299,
       "gutenberg-14474": 235,
       "gold-book": 0
     },
     "textosPorIdioma": {
-      "pt-BR": 2640,
-      "en": 3584,
+      "pt-BR": 2777,
+      "en": 3866,
       "es": 1889,
       "de": 1515,
-      "fr": 1641
+      "fr": 1718
     },
-    "lotesDeTextos": 63,
+    "lotesDeTextos": 71,
     "compostosComGhsHarmonizado": 482,
     "compostosComCas": 1956,
     "compostosComPropriedadeMedida": {

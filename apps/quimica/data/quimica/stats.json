@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-11T05:34:56Z",
+  "geradoEm": "2026-12-11T17:33:18Z",
   "modo": "completo",
   "idiomas": [
     "pt-BR",
@@ -288,7 +288,7 @@
     },
     "clp": {
       "status": "ok",
-      "segundos": 0.7,
+      "segundos": 0.5,
       "celex": "02008R1272-20260701",
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:02008R1272-20260701",
       "idiomas": [
@@ -323,18 +323,18 @@
     },
     "selecaoCompostos": {
       "status": "ok",
-      "segundos": 2.0,
+      "segundos": 1.9,
       "listaFixaEntradas": 501,
       "listaFixaResolvidas": 501,
       "listaFixaDescartadas": [],
       "wikidataItens": 2927,
-      "wikidataAdicionados": 29,
+      "wikidataAdicionados": 27,
       "lotesWikidataFalhos": [],
-      "mantidosDoPacoteAnterior": 1470
+      "mantidosDoPacoteAnterior": 1472
     },
     "compostos": {
       "status": "ok",
-      "segundos": 444.8,
+      "segundos": 29.8,
       "compostos": 1991,
       "descartados": [],
       "duplicados": [
@@ -584,7 +584,7 @@
     },
     "propriedadesFisicas": {
       "status": "ok",
-      "segundos": 67.9,
+      "segundos": 0.1,
       "itensConsultados": 1964,
       "itensComDeclaracao": 1050,
       "falhas": [],
@@ -646,7 +646,7 @@
     },
     "termoquimicaWikipedia": {
       "status": "ok",
-      "segundos": 29.8,
+      "segundos": 27.6,
       "compostos": 1973,
       "comTituloEn": 1934,
       "paginasLidas": 1934,
@@ -932,7 +932,7 @@
     },
     "wikipedia": {
       "status": "ok",
-      "segundos": 136.0,
+      "segundos": 0.2,
       "elementos": 118,
       "compostos": 497,
       "conceitos": 619,
@@ -1058,7 +1058,7 @@
     },
     "wikipedia-en": {
       "status": "ok",
-      "segundos": 35.4,
+      "segundos": 0.1,
       "idioma": "en",
       "elementos": 118,
       "compostos": 500,
@@ -1077,7 +1077,7 @@
     },
     "wikipedia-es": {
       "status": "ok",
-      "segundos": 51.7,
+      "segundos": 0.1,
       "idioma": "es",
       "elementos": 118,
       "compostos": 500,
@@ -1096,7 +1096,7 @@
     },
     "wikipedia-de": {
       "status": "ok",
-      "segundos": 29.7,
+      "segundos": 0.1,
       "idioma": "de",
       "elementos": 118,
       "compostos": 500,
@@ -1115,7 +1115,7 @@
     },
     "wikipedia-fr": {
       "status": "ok",
-      "segundos": 132.6,
+      "segundos": 0.1,
       "idioma": "fr",
       "elementos": 118,
       "compostos": 500,
@@ -1196,7 +1196,220 @@
     },
     "scielo": {
       "status": "ok",
-      "segundos": 3.0
+      "segundos": 0.1
+    },
+    "livrosAbertos": {
+      "status": "ok",
+      "segundos": 798.3,
+      "obras": {
+        "unila-73": {
+          "trechos": 0,
+          "secoes": 0,
+          "paginas": 0,
+          "motivo": "licença não encontrada nas primeiras páginas do PDF"
+        },
+        "unila-67": {
+          "trechos": 0,
+          "secoes": 0,
+          "paginas": 0,
+          "motivo": "licença não encontrada nas primeiras páginas do PDF"
+        },
+        "usp-1584": {
+          "trechos": 57,
+          "secoes": 83,
+          "paginas": 73,
+          "motivo": "",
+          "trechosDisponiveis": 57,
+          "licencaConferida": "CC BY 4.0",
+          "paginaFicha": 3,
+          "temas": [
+            "acidos-bases",
+            "analise-termica",
+            "carbono-cadeias",
+            "concentracao",
+            "dispersoes",
+            "eletroquimica",
+            "eletroquimica-avancada",
+            "equilibrio-fases",
+            "estados-fisicos",
+            "forcas-intermoleculares",
+            "funcoes-oxigenadas",
+            "gases",
+            "grupos-principais",
+            "hidrocarbonetos",
+            "industrial-cotidiano",
+            "ligacao-ionica",
+            "materia-energia",
+            "medidas-unidades",
+            "mol-massa-molar",
+            "organometalica-catalise",
+            "particulas",
+            "polimeros",
+            "produtos-domesticos",
+            "sais-oxidos",
+            "superficies-coloides",
+            "tabela-periodica",
+            "termodinamica"
+          ]
+        },
+        "usp-625": {
+          "trechos": 0,
+          "secoes": 0,
+          "paginas": 0,
+          "motivo": "licença não encontrada nas primeiras páginas do PDF"
+        },
+        "usp-1010": {
+          "trechos": 80,
+          "secoes": 197,
+          "paginas": 101,
+          "motivo": "",
+          "trechosDisponiveis": 95,
+          "licencaConferida": "CC BY-SA 4.0",
+          "paginaFicha": 2,
+          "temas": [
+            "acidos-bases",
+            "carbono-cadeias",
+            "cinetica",
+            "concentracao",
+            "energia-combustiveis",
+            "engenharia-quimica",
+            "equilibrio",
+            "equilibrio-fases",
+            "estados-fisicos",
+            "estequiometria",
+            "forcas-intermoleculares",
+            "funcoes-oxigenadas",
+            "gases",
+            "grupos-principais",
+            "hidrocarbonetos",
+            "industrial-cotidiano",
+            "materia-energia",
+            "medidas-unidades",
+            "mol-massa-molar",
+            "particulas",
+            "polimeros",
+            "reacoes-organicas",
+            "substancias-misturas",
+            "tabela-periodica",
+            "termodinamica",
+            "termoquimica"
+          ]
+        },
+        "educapes-203562": {
+          "trechos": 0,
+          "secoes": 0,
+          "paginas": 0,
+          "motivo": "download falhou: HTTP 0 em http://educapes.capes.gov.br/handle/capes/203562 após 7 tentativas: <urlopen error [Errno 101] Network is unreachable>"
+        },
+        "devoe-termodinamica-2e": {
+          "trechos": 80,
+          "secoes": 1583,
+          "paginas": 644,
+          "motivo": "",
+          "trechosDisponiveis": 381,
+          "licencaConferida": "CC BY 4.0",
+          "paginaFicha": 3,
+          "temas": [
+            "coligativas",
+            "eletroquimica-avancada",
+            "equilibrio",
+            "equilibrio-fases",
+            "termodinamica",
+            "termoquimica"
+          ]
+        },
+        "bipm-si9-en": {
+          "trechos": 62,
+          "secoes": 27,
+          "paginas": 102,
+          "motivo": "",
+          "trechosDisponiveis": 62,
+          "licencaConferida": "CC BY 4.0",
+          "paginaFicha": 2,
+          "temas": [
+            "medidas-unidades",
+            "mol-massa-molar"
+          ]
+        },
+        "bipm-si9-fr": {
+          "trechos": 77,
+          "secoes": 34,
+          "paginas": 214,
+          "motivo": "",
+          "trechosDisponiveis": 77,
+          "licencaConferida": "CC BY 4.0",
+          "paginaFicha": 6,
+          "temas": [
+            "medidas-unidades",
+            "mol-massa-molar"
+          ]
+        },
+        "tudelft-176": {
+          "trechos": 17,
+          "secoes": 381,
+          "paginas": 223,
+          "motivo": "",
+          "trechosDisponiveis": 17,
+          "licencaConferida": "CC BY 4.0",
+          "paginaFicha": 3,
+          "temas": [
+            "eletroquimica",
+            "eletroquimica-avancada",
+            "energia-combustiveis",
+            "materiais-energeticos"
+          ]
+        },
+        "paadopt-quimica-lab-2023": {
+          "trechos": 80,
+          "secoes": 24,
+          "paginas": 78,
+          "motivo": "",
+          "trechosDisponiveis": 116,
+          "licencaConferida": "CC BY-SA 4.0",
+          "paginaFicha": 2,
+          "temas": [
+            "analitica-classica",
+            "medidas-unidades",
+            "seguranca-laboratorio"
+          ]
+        },
+        "niosh-2007-107": {
+          "trechos": 43,
+          "secoes": 19,
+          "paginas": 88,
+          "motivo": "",
+          "trechosDisponiveis": 43,
+          "licencaConferida": "domínio público",
+          "paginaFicha": 4,
+          "temas": [
+            "seguranca-laboratorio"
+          ]
+        },
+        "envtox-vu-2019": {
+          "trechos": 0,
+          "motivo": "só link (sem trechos)"
+        },
+        "harvey-analytical-2-1": {
+          "trechos": 0,
+          "motivo": "só link (sem trechos)"
+        },
+        "soderberg-organic-bio": {
+          "trechos": 0,
+          "motivo": "só link (sem trechos)"
+        },
+        "unlp-raices-quimica": {
+          "trechos": 0,
+          "motivo": "só link (sem trechos)"
+        },
+        "tru-bonding-organic": {
+          "trechos": 0,
+          "motivo": "só link (sem trechos)"
+        }
+      }
+    },
+    "livrosAbertosLinks": {
+      "status": "ok",
+      "segundos": 0.0
     },
     "faraday": {
       "status": "ok",
@@ -1208,7 +1421,7 @@
     },
     "goldBook": {
       "status": "bloqueado",
-      "segundos": 0.0,
+      "segundos": 0.6,
       "motivo": "HTTP 403 em https://goldbook.iupac.org/"
     }
   },
@@ -1222,6 +1435,14 @@
       "wikibooks-pt": 744,
       "scielo-qn": 3,
       "scielo-polimeros": 56,
+      "bipm-si-en": 62,
+      "bipm-si-fr": 77,
+      "livro-devoe-termodinamica": 80,
+      "livros-paadopt-sa": 80,
+      "livros-tudelft": 17,
+      "livros-usp-by": 57,
+      "livros-usp-sa": 80,
+      "niosh-2007-107": 43,
       "chebi": 1299,
       "gutenberg-14474": 235,
       "gold-book": 0
@@ -1229,15 +1450,15 @@
     "elementos": 118,
     "compostos": 1973,
     "constantes": 59,
-    "textos": 11269,
+    "textos": 11765,
     "textosPorIdioma": {
-      "pt-BR": 2640,
-      "en": 3584,
+      "pt-BR": 2777,
+      "en": 3866,
       "es": 1889,
       "de": 1515,
-      "fr": 1641
+      "fr": 1718
     },
-    "lotesDeTextos": 63,
+    "lotesDeTextos": 71,
     "compostosComGhsHarmonizado": 482,
     "compostosComCas": 1956,
     "compostosComPropriedadeMedida": {
@@ -1282,7 +1503,8 @@
     "Idiomas (I18N §4): nomes de elementos/compostos por idioma só do Wikidata (CC0); textos em en/es/de/fr só da Wikipédia daquele idioma (CC BY-SA 4.0), escolhidos pelo item do Wikidata (sitelinks) — nunca tradução automática; frases H por idioma do Anexo III do CLP.",
     "Textos em lotes (textos/<fonte>/lote-NNN.json + textos/index.json) em vez de um arquivo por trecho (cota de upload da Vercel).",
     "APIs oficiais (PUG REST, WDQS, /w/api.php) são acessadas apesar do Disallow genérico do robots.txt, conforme robots.EXCECOES.",
-    "Tradução automática só dos textos em inglês sem versão em português (ChEBI, Faraday): pipeline/traducoes/<fonte>.jsonl, aplicada pelo hash do textoOriginal (texto mudou = tradução ignorada); textoOriginal preservado, traducao: automatica, modelo e data registrados."
+    "Tradução automática só dos textos em inglês sem versão em português (ChEBI, Faraday): pipeline/traducoes/<fonte>.jsonl, aplicada pelo hash do textoOriginal (texto mudou = tradução ignorada); textoOriginal preservado, traducao: automatica, modelo e data registrados.",
+    "Livros abertos (pipeline/livros_abertos.json; FONTES_E_LICENCAS §6 e §6.2): só CC BY 4.0, CC BY-SA 4.0 e domínio público (CC BY 3.0 BR só na obra educapes-203562), com a licença conferida DENTRO do PDF e o robots.txt do host conferido antes do download; teto de trechos por obra; trecho no idioma da obra, sem tradução; obra NC/ND, derivada do OpenStax ou de host com sinal contra IA entra só como link."
   ],
   "avisos": [],
   "traducoes": {
@@ -1311,31 +1533,45 @@
     "wikibooks-pt",
     "scielo-qn",
     "scielo-polimeros",
+    "livros-usp-by",
+    "livros-usp-sa",
+    "livro-devoe-termodinamica",
+    "bipm-si-en",
+    "bipm-si-fr",
+    "livros-tudelft",
+    "livros-paadopt-sa",
+    "niosh-2007-107",
+    "link-envtox-vu",
+    "link-harvey-analytical",
+    "link-soderberg-organic",
+    "link-unlp-raices",
+    "link-tru-bonding",
     "gutenberg-14474",
     "wikipedia-en-dados",
     "icsc-oit"
   ],
   "http": {
-    "requisicoes": 307,
-    "doCache": 659,
+    "requisicoes": 59,
+    "doCache": 947,
     "revalidadas304": 0,
-    "tentativasExtras": 0,
-    "erros": 0,
+    "tentativasExtras": 6,
+    "erros": 7,
     "cacheVencido": 0,
     "porHost": {
-      "query.wikidata.org": 38,
-      "www.wikidata.org": 37,
-      "www.ebi.ac.uk": 29,
-      "en.wikipedia.org": 66,
-      "pt.wikipedia.org": 9,
-      "es.wikipedia.org": 50,
-      "de.wikipedia.org": 28,
-      "fr.wikipedia.org": 46,
-      "api.openalex.org": 3,
-      "goldbook.iupac.org": 1
+      "en.wikipedia.org": 28,
+      "editora.unila.edu.br": 3,
+      "www.livrosabertos.abcd.usp.br": 4,
+      "livrosabertos.abcd.usp.br": 3,
+      "educapes.capes.gov.br": 7,
+      "upload.wikimedia.org": 2,
+      "www.bipm.org": 3,
+      "books.open.tudelft.nl": 2,
+      "paadopt.org": 3,
+      "www.cpsc.gov": 2,
+      "goldbook.iupac.org": 2
     }
   },
-  "duracaoSegundos": 934.2,
-  "versao": "20261211T053456Z-3cedb891afea",
+  "duracaoSegundos": 860.3,
+  "versao": "20261211T173318Z-f0d75e2cfb8c",
   "erros": []
 }
