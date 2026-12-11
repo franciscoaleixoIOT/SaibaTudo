@@ -2,14 +2,14 @@ package net.saibatudo.quimica.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Identidade SaibaTudo (azul-marinho + dourado) com o verde-água da Química como cor de destaque.
-val TealPrimary = Color(0xFF0F766E)
-val TealLight = Color(0xFFE0F2F1)
+// Identidade SaibaTudo (azul-marinho + dourado) com o verde da marca como cor primária: a mesma da web e do app de Eleições.
+val GreenPrimary = Color(0xFF007A3D)
+val GreenLight = Color(0xFFE8F5E9)
 val GoldSecondary = Color(0xFFFFB81C)
 val NavyAccent = Color(0xFF0C2340)
 
 // Claro (contraste WCAG AA)
-val BackgroundLight = Color(0xFFF7F9FA)
+val BackgroundLight = Color(0xFFF8F9FA)
 val SurfaceLight = Color(0xFFFFFFFF)
 val SurfaceVariantLight = Color(0xFFEEF2F4)
 val TextPrimaryLight = Color(0xFF0F172A)
@@ -19,9 +19,9 @@ val OutlineVariantLight = Color(0xFFE2E8F0)
 val ErrorLight = Color(0xFFB91C1C)
 
 // Escuro
-val TealPrimaryDark = Color(0xFF2DD4BF)
-val TealContainerDark = Color(0xFF134E4A)
-val TealOnContainerDark = Color(0xFFCCFBF1)
+val GreenPrimaryDark = Color(0xFF22C55E)
+val GreenContainerDark = Color(0xFF14532D)
+val GreenOnContainerDark = Color(0xFFBBF7D0)
 val GoldSecondaryDark = Color(0xFFFBBF24)
 val BackgroundDark = Color(0xFF0B132B)
 val SurfaceDark = Color(0xFF1C2541)

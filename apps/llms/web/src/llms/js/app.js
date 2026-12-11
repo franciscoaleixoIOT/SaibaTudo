@@ -4,7 +4,7 @@
 import { h, icon, anunciar } from './dom.js';
 import { aplicarIdiomaAoDocumento, caminhoPrivacidade, definirIdioma, detectarIdioma, idiomaAtual, t } from './i18n/index.js';
 import { aoMudarInstalacao, ehIos, iniciarInstalacao, instalar, jaInstalado, podeInstalarAgora } from './install.js';
-import { aplicarAparencia, carregar, salvarIdioma } from './prefs.js';
+import { aoAplicarAparencia, aplicarAparencia, carregar, proximoTema, salvar, salvarIdioma } from './prefs.js';
 import { roteador, toast } from './ui/componentes.js';
 import { seletorIdioma, viewConfig } from './ui/config.js';
 import { viewAprenda } from './ui/aprenda.js';
@@ -81,6 +81,35 @@ export async function mudarIdioma(novo) {
 /** Telas que guardam estado por idioma (contexto da conversa) se registram aqui. */
 export const aoMudarIdioma = (fn) => { S.ouvintes.push(fn); return () => { S.ouvintes = S.ouvintes.filter((f) => f !== fn); }; };
 
+/** Página principal do site no idioma atual (a home existe em todos os idiomas deste app). */
+export const urlPortal = (idioma = idiomaAtual()) => (idioma === 'pt-BR' ? '/' : `/${idioma}/`);
+
+const ICONE_TEMA = { SISTEMA: 'contrast', CLARO: 'sun', ESCURO: 'moon' };
+
+/** Botão de tema da barra: Auto → Claro → Escuro, gravado na preferência do site inteiro (prefs.js). */
+function botaoTema() {
+  const rot = h('span', { class: 'tema-rot' });
+  const ic = h('span', { class: 'tema-ic', 'aria-hidden': 'true' });
+  const btn = h('button', { type: 'button', id: 'btn-tema', class: 'btn-tema', onClick: () => {
+    const p = { ...carregar(), tema: proximoTema(btn.dataset.tema) };
+    salvar(p);
+    aplicarAparencia(p);
+  } }, ic, rot);
+  const atualizar = (tema) => {
+    if (btn.dataset.tema === tema) return;
+    btn.dataset.tema = tema;
+    const nome = t(`ui.prefs.tema.${tema}`);
+    btn.setAttribute('aria-label', t('ui.app.temaAria', { tema: nome }));
+    btn.title = t('ui.app.temaTitulo', { tema: nome });
+    rot.textContent = t(`ui.app.temaRot.${tema}`);
+    ic.replaceChildren(icon(ICONE_TEMA[tema], 18));
+    // a opção de Configurações, se estiver na tela, acompanha o botão
+    for (const r of document.querySelectorAll('input[type="radio"][name="tema"]')) r.checked = r.value === tema;
+  };
+  atualizar(carregar().tema);
+  return { btn, atualizar };
+}
+
 function montarShell() {
   const conteudo = h('main', { id: 'conteudo', class: 'conteudo', tabindex: '-1' });
   const nav = h('nav', { class: 'abas', 'aria-label': t('ui.app.secoes') }, h('ul', null, ABAS.map(([href, chave, ic]) => h('li', null, h('a', { href, 'data-aba': href }, icon(ic, 18), t(`ui.app.abas.${chave}`))))));
@@ -92,11 +121,21 @@ function montarShell() {
       onClick: () => (podeInstalarAgora() ? instalar() : irPara('/llms/configuracoes#instalar')) }, icon('download', 22))] : []));
   atualizarInstalar();
   if (!S.pararInstalacao) S.pararInstalacao = aoMudarInstalacao(() => S.shell?.atualizarInstalar?.());
+  const tema = botaoTema();
+  if (!S.pararTema) {
+    S.pararTema = aoAplicarAparencia((p) => S.shell?.atualizarTema?.(p.tema));
+    // tema trocado em outra aba (ou na página principal, ao voltar pelo navegador): a barra acompanha
+    const reler = () => aplicarAparencia(carregar());
+    window.addEventListener('storage', (e) => { if (e.key === 'st26:prefs') reler(); });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) reler(); });
+  }
+  const portalEl = h('a', { class: 'appbar-portal', href: urlPortal(), 'aria-label': t('ui.app.portalAria'), title: t('ui.app.portalAria') },
+    icon('home', 20), h('span', { class: 'appbar-portal-rot' }, t('ui.app.portal')));
   const topo = h('header', { class: 'appbar' },
     h('a', { class: 'appbar-marca', href: '/llms/', 'aria-label': t('ui.app.marcaAria') },
       h('img', { class: 'appbar-logo', src: '/llms/brand/llms-icon.svg', width: '38', height: '38', alt: '' }),
       h('div', { class: 'appbar-textos' }, h('div', { class: 'appbar-titulo' }, t('ui.marca')), h('div', { class: 'appbar-sub' }, t('ui.app.marcaSub')))),
-    h('div', { class: 'appbar-acoes' }, idiomaEl, instalarEl, h('a', { class: 'btn-icone claro', href: '/llms/configuracoes', 'aria-label': t('ui.app.configuracoes'), 'data-aba': '/llms/configuracoes' }, icon('settings', 22))));
+    h('div', { class: 'appbar-acoes' }, portalEl, idiomaEl, instalarEl, tema.btn, h('a', { class: 'btn-icone claro', href: '/llms/configuracoes', 'aria-label': t('ui.app.configuracoes'), 'data-aba': '/llms/configuracoes' }, icon('settings', 22))));
   const rodape = h('footer', { class: 'rodape' },
     h('a', { href: '/llms/sobre-os-dados' }, t('ui.app.rodape.sobre')), h('a', { href: caminhoPrivacidade() }, t('ui.app.rodape.privacidade')), h('a', { href: '/llms/configuracoes' }, t('ui.app.rodape.configuracoes')),
     h('p', null, t('ui.app.rodape.projeto')));
@@ -104,7 +143,7 @@ function montarShell() {
   raiz().replaceChildren(h('div', { class: 'app' }, h('div', { class: 'topo-fixo' }, topo, nav), aviso, conteudo, rodape));
   const pular = document.querySelector('a.skip');
   if (pular) pular.textContent = t('ui.html.pular');
-  S.shell = { conteudo, nav, aviso, atualizarInstalar };
+  S.shell = { conteudo, nav, aviso, atualizarInstalar, atualizarTema: tema.atualizar };
 }
 
 function marcarAba(pathname) {

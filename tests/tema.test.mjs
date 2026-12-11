@@ -49,6 +49,33 @@ for (const [app, [arquivo, propria]] of Object.entries(APPS)) {
   });
 }
 
+// Topo de cada app: o mesmo botão de tema da página principal (#btn-tema, Auto → Claro → Escuro) e o link para a página principal.
+for (const app of ['eleicoes2026', 'quimica', 'llms']) {
+  test(`${app}: botão de tema e link para a página principal no topo`, async () => {
+    const fonte = readFileSync(`${raiz}apps/${app}/web/src/${app}/js/app.js`, 'utf8');
+    assert.match(fonte, /id: 'btn-tema', class: 'btn-tema'/);
+    assert.match(fonte, /class: 'appbar-portal', href: (?:'\/'|urlPortal\(\))/);
+    const css = readFileSync(`${raiz}apps/${app}/web/src/${app}/css/app.css`, 'utf8');
+    assert.match(css, /\.btn-tema \{/);
+    assert.match(css, /\.appbar-portal \{/);
+    const { proximoTema } = await import(`../apps/${app}/web/src/${app}/js/prefs.js`);
+    assert.deepEqual(['SISTEMA', 'CLARO', 'ESCURO'].map(proximoTema), ['CLARO', 'ESCURO', 'SISTEMA']);
+    assert.equal(proximoTema('invalido'), 'SISTEMA');
+  });
+}
+
+for (const app of ['quimica', 'llms']) {
+  test(`${app}: o link do topo leva à página principal no idioma do app`, async () => {
+    globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+    const { IDIOMAS } = await import(`../apps/${app}/web/src/${app}/js/i18n/index.js`);
+    const fonte = readFileSync(`${raiz}apps/${app}/web/src/${app}/js/app.js`, 'utf8');
+    assert.match(fonte, /urlPortal = \(idioma = idiomaAtual\(\)\) => \(idioma === 'pt-BR' \? '\/' : `\/\$\{idioma\}\/`\)/);
+    // a home tem de existir em cada idioma do app (portal/src/portal/i18n)
+    for (const i of IDIOMAS) assert.doesNotThrow(() => readFileSync(`${raiz}portal/src/portal/i18n/${i}.js`), `falta a home em ${i}`);
+    delete globalThis.localStorage;
+  });
+}
+
 for (const app of ['quimica', 'llms']) {
   test(`${app}: preferências do app leem, gravam e apagam o tema do site`, async () => {
     const dados = new Map();

@@ -14,7 +14,7 @@ import {
   APP_NAME, AVISO_NEUTRALIDADE, HISTORICO, MACRO_REGIOES, NOMES_UF, PERGUNTA_INICIAL_PADRAO, SIGLAS, TSE_CARGOS, inteiro
 } from './model.js';
 import { FASES, faseDe, formatarBr, hojeBrasilia, menuPrincipal } from './phase.js';
-import { aplicarAparencia, carregar as carregarPrefs, salvar as salvarPrefs, uuid } from './prefs.js';
+import { TEMAS, TEMAS_CURTOS, aplicarAparencia, carregar as carregarPrefs, proximoTema, salvar as salvarPrefs, uuid } from './prefs.js';
 import { ajustarAltura, campoAutoAltura, cartaoCandidato, chip, interruptor, reajustarCamposAuto, textoResposta } from './ui/components.js';
 import { abrirDetalhe, abrirEscolherUf, abrirFontes, abrirInstrucoesInstalacao, abrirPesquisas, abrirRelato } from './ui/dialogs.js';
 import { telaConfiguracoes, telaOnboarding, telaSobreDados } from './ui/telas.js';
@@ -60,6 +60,8 @@ export async function iniciarApp() {
   S.engine = new Engine({ store: S.store, ufPadrao: () => (S.prefs.filtrarPorMinhaUf ? S.prefs.ufPadrao : null), apuracao: S.apuracao, nuvem });
   S.store.on(aoEventoDados);
   aoMudarInstalacao(() => { if (S.tela === 'principal') renderBarra(); else if (S.tela === 'configuracoes') render(); });
+  window.addEventListener('storage', (e) => { if (e.key === 'st26:prefs') relerTemaDoSite(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) relerTemaDoSite(); });
   window.addEventListener('popstate', sincronizarComUrl);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verificarAoVoltar(); });
 
@@ -195,6 +197,7 @@ function atualizarPrefs(fn) {
   S.prefs = fn(antes);
   salvarPrefs(S.prefs);
   aplicarAparencia(S.prefs);
+  if (antes.tema !== S.prefs.tema) atualizarBotaoTema();
   if (antes.melhoria && !S.prefs.melhoria) S.melhoria?.limpar(); // desligou: o que ainda não foi enviado é apagado
   if (antes.tamanhoFonte !== S.prefs.tamanhoFonte) reajustarCamposAuto(); // campos de texto que crescem (altura em px)
   if (antes.historicoPerguntas !== S.prefs.historicoPerguntas) {
@@ -206,6 +209,16 @@ function atualizarPrefs(fn) {
   if (S.carregado && (antes.ufPadrao !== S.prefs.ufPadrao || antes.filtrarPorMinhaUf !== S.prefs.filtrarPorMinhaUf || antes.mostrarApenasNaUrna !== S.prefs.mostrarApenasNaUrna)) {
     atualizarFiltro({ ...S.filtro, estadoUf: S.prefs.filtrarPorMinhaUf ? S.prefs.ufPadrao : null, apenasNaUrna: S.prefs.mostrarApenasNaUrna });
   }
+}
+
+/** Tema trocado fora desta página (outra aba, ou a página principal antes de voltar pelo navegador): o tema é um só para o site. */
+function relerTemaDoSite() {
+  const tema = carregarPrefs().tema;
+  if (tema === S.prefs.tema) return;
+  S.prefs = { ...S.prefs, tema };
+  aplicarAparencia(S.prefs);
+  atualizarBotaoTema();
+  if (S.tela === 'configuracoes') render();
 }
 
 function concluirOnboarding(uf, iaNuvem, dadosProntos) {
@@ -555,6 +568,18 @@ function esqueletoPrincipal() {
     h('main', { id: 'conteudo', class: 'conteudo', tabindex: '-1' }));
 }
 
+const ICONE_TEMA = { SISTEMA: 'contrast', CLARO: 'sun', ESCURO: 'moon' };
+
+/** Rótulo, ícone e nome acessível do botão de tema da barra, conforme a preferência atual. */
+function atualizarBotaoTema() {
+  const btn = $('#btn-tema');
+  if (!btn) return;
+  const tema = S.prefs.tema;
+  btn.setAttribute('aria-label', `Tema: ${TEMAS[tema].toLowerCase()}. Toque para alternar entre sistema, claro e escuro.`);
+  btn.title = `Tema: ${TEMAS[tema].toLowerCase()}`;
+  trocar(btn, icon(ICONE_TEMA[tema], 18), h('span', { class: 'tema-rot' }, TEMAS_CURTOS[tema]));
+}
+
 function renderBarra() {
   const b = $('#barra');
   if (!b) return;
@@ -563,14 +588,17 @@ function renderBarra() {
       h('img', { src: '/brand/svg/eleicoes2026-icon.svg', width: '34', height: '34', alt: '', class: 'appbar-logo' }),
       h('div', { class: 'appbar-textos' },
         h('h1', { class: 'appbar-titulo' }, 'SaibaTudo'),
-        h('p', { class: 'appbar-sub' }, 'Eleições 2026 • dados abertos do TSE'))),
+        h('p', { class: 'appbar-sub' }, 'Eleições 2026', h('span', { class: 'appbar-sub-extra' }, ' • dados abertos do TSE')))),
     h('div', { class: 'appbar-acoes' },
+      h('a', { class: 'appbar-portal', href: '/', 'aria-label': 'Página principal do SaibaTudo', title: 'Página principal do SaibaTudo' }, icon('home', 20), h('span', { class: 'appbar-portal-rot' }, 'SaibaTudo')),
       h('button', { type: 'button', class: 'btn-icone ouro', 'aria-label': 'Fontes oficiais', title: 'Fontes oficiais', onClick: () => abrirDialogo({ tipo: 'fontes' }) }, icon('verified', 22)),
       h('button', { type: 'button', class: 'btn-simulador', onClick: () => abrirDialogo({ tipo: 'urna' }) }, icon('ballot', 18), h('span', { class: 'rot-simulador' }, 'Simulador')),
       // Chrome/Edge/Android: prompt nativo; iPhone/iPad (Safari): instruções "Compartilhar → Adicionar à Tela de Início"
       podeInstalarAgora() || (ehIos() && !jaInstalado())
         ? h('button', { type: 'button', class: 'btn-icone claro btn-instalar-barra', 'aria-label': 'Instalar app', title: 'Instalar app', onClick: () => (podeInstalarAgora() ? instalar() : abrirDialogo({ tipo: 'instalar' })) }, icon('download', 22)) : null,
+      h('button', { type: 'button', id: 'btn-tema', class: 'btn-tema', onClick: () => atualizarPrefs((p) => ({ ...p, tema: proximoTema(p.tema) })) }),
       h('button', { type: 'button', class: 'btn-icone claro', 'aria-label': 'Configurações', title: 'Configurações', onClick: () => irPara('configuracoes') }, icon('settings', 22))));
+  atualizarBotaoTema();
 }
 
 function renderPrincipalCompleto() {

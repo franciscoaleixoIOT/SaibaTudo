@@ -17,7 +17,7 @@ import androidx.core.view.WindowCompat
 import net.saibatudo.quimica.data.prefs.TemaApp
 
 private val LightColorScheme = lightColorScheme(
-    primary = TealPrimary, onPrimary = Color.White, primaryContainer = TealLight, onPrimaryContainer = Color(0xFF042F2E),
+    primary = GreenPrimary, onPrimary = Color.White, primaryContainer = GreenLight, onPrimaryContainer = Color(0xFF004D26),
     secondary = GoldSecondary, onSecondary = NavyAccent, secondaryContainer = Color(0xFFFEF3C7), onSecondaryContainer = Color(0xFF78350F),
     tertiary = NavyAccent, onTertiary = Color.White,
     background = BackgroundLight, onBackground = TextPrimaryLight, surface = SurfaceLight, onSurface = TextPrimaryLight,
@@ -26,7 +26,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = TealPrimaryDark, onPrimary = Color(0xFF042F2E), primaryContainer = TealContainerDark, onPrimaryContainer = TealOnContainerDark,
+    primary = GreenPrimaryDark, onPrimary = Color(0xFF052E16), primaryContainer = GreenContainerDark, onPrimaryContainer = GreenOnContainerDark,
     secondary = GoldSecondaryDark, onSecondary = Color(0xFF451A03), secondaryContainer = Color(0xFF78350F), onSecondaryContainer = Color(0xFFFEF3C7),
     tertiary = GoldSecondaryDark, onTertiary = Color.Black,
     background = BackgroundDark, onBackground = TextPrimaryDark, surface = SurfaceDark, onSurface = TextPrimaryDark,

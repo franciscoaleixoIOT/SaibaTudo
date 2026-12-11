@@ -20,6 +20,11 @@
   background: var(--ouro); color: #0F172A; font-weight: 700; font-size: .8125rem; cursor: pointer;
 }
 .btn-simulador:hover { filter: brightness(1.06); }
+/* link para a página principal do site e botão de tema (o mesmo da página principal: Auto → Claro → Escuro) */
+.appbar-portal { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: #E2E8F0; text-decoration: none; font-size: .8125rem; font-weight: 600; flex: none; }
+.appbar-portal:hover { background: rgb(255 255 255 / .12); color: #fff; }
+.btn-tema { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0 4px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 22px; background: transparent; color: #fff; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; flex: none; }
+.btn-tema:hover { background: rgb(255 255 255 / .12); }
 .appbar-tela { position: sticky; justify-content: flex-start; gap: 4px; }
 .appbar-titulo-tela { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; color: #fff; }
 .appbar-titulo-tela:focus { outline: none; }
@@ -384,7 +389,16 @@ dialog.modal-urna { background: #1E293B; color: #fff; --foco: #FFD166; }
 /* ---- telas estreitas ---- */
 @media (max-width: 480px) {
   .btn-instalar-barra { display: none; } /* a instalação continua disponível em Configurações */
+  /* controles compactos: página principal e tema viram ícones (o nome fica no aria-label e no title); o subtítulo fica só com o nome do app */
+  .appbar { gap: 4px; }
+  .appbar-marca { gap: 8px; }
+  .appbar-acoes { gap: 0; }
+  .appbar-acoes .btn-icone { width: 40px; height: 40px; }
+  .appbar-portal, .btn-tema { width: 40px; min-height: 40px; margin: 0; padding: 0; justify-content: center; border: 0; border-radius: 50%; }
+  .appbar-portal-rot, .btn-tema .tema-rot, .appbar-sub-extra { display: none; }
 }
+@media (max-width: 380px) { .appbar-logo { display: none; } }
+@media (max-width: 340px) { .appbar-titulo { font-size: 1rem; } }
 @media (max-width: 420px) {
   .rot-simulador { display: none; }
   .btn-simulador { padding: 0; width: 44px; justify-content: center; border-radius: 50%; }
@@ -392,7 +406,6 @@ dialog.modal-urna { background: #1E293B; color: #fff; --foco: #FFD166; }
 }
 @media (max-width: 359px) {
   .conteudo { padding: 0 12px 20px; }
-  .appbar-sub { display: none; }
   .menu-grade { gap: 8px; }
 }
 

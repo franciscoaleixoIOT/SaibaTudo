@@ -118,6 +118,15 @@ export function apagar() {
   } catch { /* ignorado */ }
 }
 
+const ouvintesAparencia = new Set();
+/** Avisa a cada aparência aplicada (o botão de tema da barra e a opção em Configurações ficam em sincronia). Devolve a função que cancela. */
+export function aoAplicarAparencia(fn) { ouvintesAparencia.add(fn); return () => ouvintesAparencia.delete(fn); }
+
+/** Ordem do botão de tema da barra (a mesma da página principal). */
+export const CICLO_TEMA = Object.freeze(['SISTEMA', 'CLARO', 'ESCURO']);
+/** O tema seguinte no ciclo Auto → Claro → Escuro. */
+export const proximoTema = (tema) => CICLO_TEMA[(CICLO_TEMA.indexOf(tema) + 1) % CICLO_TEMA.length];
+
 /** Aplica tema e tamanho de texto ao documento. */
 export function aplicarAparencia(p, doc = document) {
   const r = doc.documentElement;
@@ -125,6 +134,7 @@ export function aplicarAparencia(p, doc = document) {
   else if (p.tema === 'ESCURO') r.setAttribute('data-theme', 'dark');
   else r.removeAttribute('data-theme');
   r.style.setProperty('--fs', String(FONTES[p.tamanhoFonte].fator));
+  for (const fn of ouvintesAparencia) fn(p);
 }
 
 /** O tema efetivo agora ('light' | 'dark'), considerando a preferência do aparelho. */

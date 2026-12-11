@@ -7,6 +7,10 @@ import { SIGLAS_SET } from './model.js';
 const CHAVE = 'st26:prefs';
 
 export const TEMAS = { SISTEMA: 'Seguir o sistema', CLARO: 'Claro', ESCURO: 'Escuro' };
+/** Botão de tema da barra (o mesmo da página principal): ordem do ciclo e rótulo curto de cada opção. */
+export const CICLO_TEMA = Object.freeze(['SISTEMA', 'CLARO', 'ESCURO']);
+export const TEMAS_CURTOS = { SISTEMA: 'Auto', CLARO: 'Claro', ESCURO: 'Escuro' };
+export const proximoTema = (tema) => CICLO_TEMA[(CICLO_TEMA.indexOf(tema) + 1) % CICLO_TEMA.length];
 export const FONTES = {
   PEQUENA: { rotulo: 'Pequena', fator: 0.9 }, NORMAL: { rotulo: 'Normal', fator: 1 },
   GRANDE: { rotulo: 'Grande', fator: 1.15 }, MUITO_GRANDE: { rotulo: 'Muito grande', fator: 1.3 }

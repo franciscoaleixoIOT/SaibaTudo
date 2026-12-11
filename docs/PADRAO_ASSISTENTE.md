@@ -84,3 +84,9 @@ houver regra de interpretação. Checklist por app em `apps/<app>/docs/PENDENCIA
 - Química (site e Android): a IA na nuvem opt-in recebe, numa pergunta de continuação, a interpretação da pergunta anterior (§2). Textos
   de consentimento (`ui.nuvem.nota`/`notaConferir`, `ui.config.iaAviso`/`nuvemAutomaticaAjuda`; Android `nuvem_nota_*`,
   `ui_config_nuvem_descricao`, `ui_privacidade_nuvem_texto`) e a política de privacidade (versão 1.3, cinco idiomas) dizem isso.
+
+## 10. Atualização de 11/12/2026: topo dos apps
+- **Botão de tema na barra** (`#btn-tema`, igual ao da página principal: Auto → Claro → Escuro, com rótulo e `aria-label`) e **link
+  "SaibaTudo" para a página principal** (`.appbar-portal`, na home do idioma do app quando existir) em Eleições, Química e LLMs. O tema
+  é um só para o site (`st26:prefs.tema`); a opção em Configurações continua e acompanha o botão. No celular os dois viram ícones.
+  Detalhes e medidas: [`ANALISE_DESIGN.md`](ANALISE_DESIGN.md).
