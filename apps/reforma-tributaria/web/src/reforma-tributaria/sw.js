@@ -13,6 +13,8 @@ const PRECACHE = [
   '/reforma-tributaria/js/estados.js',
   '/reforma-tributaria/js/i18n.js',
   '/reforma-tributaria/js/nlu.js',
+  '/reforma-tributaria/js/perfis.js',
+  '/reforma-tributaria/js/relacionadas.js',
   '/reforma-tributaria/js/seguranca.js',
   '/reforma-tributaria/js/simulador.js',
   '/reforma-tributaria/fonts/poppins-semibold.woff',
@@ -31,6 +33,8 @@ const PRECACHE_DATA = [
   '/reforma-tributaria/data/tabelas/ncm_beneficios.json',
   '/reforma-tributaria/data/tabelas/imposto_seletivo_ncm.json',
   '/reforma-tributaria/data/tabelas/nbs_servicos.json',
+  '/reforma-tributaria/data/tabelas/simples_nacional.json',
+  '/reforma-tributaria/data/tabelas/dfe.json',
   '/reforma-tributaria/data/textos/oficial/lote-001.json',
 ];
 

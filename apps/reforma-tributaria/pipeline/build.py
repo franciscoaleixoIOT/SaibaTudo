@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import coleta_atos as CA  # noqa: E402
 import coleta_normas as CN  # noqa: E402
 import coleta_rfb_mit as RFB  # noqa: E402
 import regras as R  # noqa: E402
@@ -116,6 +117,33 @@ def fontes_oficiais(hoje: str) -> list:
             "acessadoEm": hoje,
         },
         {
+            "id": "cgibs-site",
+            "nome": "Comitê Gestor do IBS — legislação (resoluções, atos conjuntos, atos técnicos, portarias) e notícias",
+            "mantenedor": "Comitê Gestor do IBS (CG-IBS)",
+            "url": "https://www.cgibs.gov.br/legislacoes",
+            "licenca": "atos oficiais (domínio público); notícias: título, data e link",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "rfb-portal",
+            "nome": "Receita Federal — publicações sobre a Reforma Tributária do Consumo (busca oficial em RSS)",
+            "mantenedor": "Receita Federal do Brasil",
+            "url": "https://www.gov.br/receitafederal/pt-br",
+            "licenca": "CC BY-ND 3.0 (gov.br): título, data, descrição sem alteração e link",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
+            "id": "portal-nfe",
+            "nome": "Portal Nacional da NF-e — notas técnicas e informes técnicos",
+            "mantenedor": "ENCAT / Receita Federal do Brasil",
+            "url": "https://www.nfe.fazenda.gov.br/portal/",
+            "licenca": "documentos técnicos oficiais: título, data, descrição e link",
+            "uso": "dados",
+            "acessadoEm": hoje,
+        },
+        {
             "id": "portal-tributos-cgibs",
             "nome": "Portal Nacional da Tributação sobre o Consumo & CG-IBS",
             "mantenedor": "Ministério da Fazenda / RFB / CG-IBS",
@@ -190,6 +218,13 @@ def construir(args):
         print("== 2/3 Coletando APIs oficiais (Senado, Câmara, IBGE)", flush=True)
         normas = CN.coletar_normas_e_cnae(cache, log=print)
 
+        print("== 2b/3 Coletando atos oficiais (CG-IBS, Receita Federal, Portal NF-e)", flush=True)
+        try:
+            anteriores = json.loads((out / "novidades.json").read_text(encoding="utf-8")).get("atos") or []
+        except Exception:
+            anteriores = []
+        atos = CA.coletar_atos(cache, force=args.forcar, log=print, anteriores=anteriores)
+
         print("== 3/3 Montando regras, textos oficiais e manifesto assinado", flush=True)
         rels = []
         rels.append(escrever_json(novo, "regras.json", R.montar_regras(hoje), indent=2))
@@ -209,6 +244,9 @@ def construir(args):
             "atualizadoEm": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "normasPrincipais": normas["normasPrincipais"],
             "itens": normas["novidades"],
+            "atos": atos["atos"],
+            # sem o campo "situacao" (cache/rede): ele muda a cada execução e fica em stats.json
+            "fontesAtos": [{k: v for k, v in f.items() if k != "situacao"} for f in atos["fontesAtos"]],
         }, indent=2))
 
         textos = R.montar_textos_oficiais(hoje)
@@ -240,6 +278,7 @@ def construir(args):
             "nbsServicos": len(tabelas["nbs_servicos"]),
             "tiposDfe": len(tabelas["dfe"]["tipos"]),
             "novidades": len(normas["novidades"]),
+            "atosOficiais": len(atos["atos"]),
             "cnaeSecoes": len(normas["cnae"]),
             "estadosIbge": len(normas["estados"]),
             "textos": len(textos),
@@ -300,6 +339,7 @@ def construir(args):
             "geradoEm": agora.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "duracaoSegundos": round(time.time() - t0, 2),
             "rfb": meta_rfb,
+            "atosFontes": atos["fontesAtos"],
             "contagens": contagens,
         }, indent=2)
 

@@ -1,0 +1,46 @@
+{
+ "dados": {
+  "id": 2659011,
+  "uri": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2659011",
+  "siglaTipo": "PLP",
+  "codTipo": 140,
+  "numero": 317,
+  "ano": 2026,
+  "ementa": "Altera a Lei Complementar n.º 116, de 31 de julho de 2003, e a Lei Complementar n.º 214, de 16 de janeiro de 2025, para explicitar o alcance do subitem 1.03 da Lista de Serviços anexa à Lei Complementar nº 116, de 2003, e dispor sobre o critério espacial e o local da operação relativos aos serviços de Data Centers, colocation e computação em nuvem no âmbito do Imposto Sobre Serviços de Qualquer Natureza – ISS e do Imposto sobre Bens e Serviços – IBS.",
+  "dataApresentacao": "2026-11-23T19:53",
+  "uriOrgaoNumerador": "https://dadosabertos.camara.leg.br/api/v2/orgaos/4",
+  "statusProposicao": {
+   "dataHora": "2026-12-08T16:26",
+   "sequencia": 10,
+   "siglaOrgao": "PLEN",
+   "uriOrgao": "https://dadosabertos.camara.leg.br/api/v2/orgaos/180",
+   "uriUltimoRelator": "https://dadosabertos.camara.leg.br/api/v2/deputados/220616",
+   "regime": "Urgência (Art. 155, RICD)",
+   "descricaoTramitacao": "Designação de Relator(a)",
+   "codTipoTramitacao": "320",
+   "descricaoSituacao": "Pronta para Pauta",
+   "codSituacao": 924,
+   "despacho": "Designado Relator, Dep. Luciano Vieira (PSDB-RJ).",
+   "url": null,
+   "ambito": "Regimental",
+   "apreciacao": "Proposição Sujeita à Apreciação do Plenário"
+  },
+  "uriAutores": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2659011/autores",
+  "descricaoTipo": "Projeto de Lei Complementar",
+  "ementaDetalhada": null,
+  "keywords": "alteração; Lei do ISS (2003); Lei complementar; Reforma tributária; Tributação; ",
+  "uriPropPrincipal": null,
+  "uriPropAnterior": null,
+  "uriPropPosterior": null,
+  "urlInteiroTeor": "https://www.camara.leg.br/proposicoesWeb/prop_mostrarintegra?codteor=3203586",
+  "urnFinal": null,
+  "texto": null,
+  "justificativa": null
+ },
+ "links": [
+  {
+   "rel": "self",
+   "href": "https://dadosabertos.camara.leg.br/api/v2/proposicoes/2659011"
+  }
+ ]
+}

@@ -78,6 +78,29 @@ jobs:
           npm test
           npm run build
 
+      # Melhoria contínua: o build grava relatorios/lacunas.md (perguntas do conjunto de avaliação não entendidas ou
+      # fracas, temas do pacote sem pergunta sugerida, novidades sem botão). Fica fora do pacote assinado e do site.
+      # Só resume e anexa: não decide publicação e nunca falha a execução.
+      - name: Resumo das lacunas do assistente
+        if: always()
+        continue-on-error: true
+        run: |
+          if [ -f relatorios/lacunas.md ]; then
+            cat relatorios/lacunas.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Relatório de lacunas não gerado nesta execução (o build não chegou a rodar)." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Guardar o relatório de lacunas
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: reforma-lacunas
+          path: apps/reforma-tributaria/relatorios/
+          if-no-files-found: ignore
+          retention-days: 30
+
       # Token: VERCEL_TOKEN_TIME (acesso ao time inteiro); o VERCEL_TOKEN de eleições é restrito
       # àquele projeto ("User not found" / "Project not found" para os demais).
       # secrets.* não é permitido em if: de passo — a checagem vai pelo env do job (molde portal-ci.yml).

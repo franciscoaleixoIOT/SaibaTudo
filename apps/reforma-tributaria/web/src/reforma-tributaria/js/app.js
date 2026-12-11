@@ -3,7 +3,8 @@
 import { responderLocal, selecionarTrechosAsk } from './answers.js';
 import { htmlBuscaVazia, htmlCarregando, htmlErroCarga } from './estados.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
-import { normalizar } from './seguranca.js';
+import { PERFIS } from './perfis.js';
+import { contemDadoPessoal, normalizar } from './seguranca.js';
 import { compararTransicao, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
 
 const BASE = '/reforma-tributaria/data';
@@ -14,22 +15,13 @@ const CICLO_FONTE = ['NORMAL', 'GRANDE', 'MUITO_GRANDE', 'PEQUENA'];
 const ESCALA_FONTE = { PEQUENA: 0.9, NORMAL: 1, GRANDE: 1.15, MUITO_GRANDE: 1.3 };
 const ABAS_VALIDAS = ['assistente', 'simulador', 'tabelas', 'transicao', 'novidades'];
 
-const dados = { manifest: null, regras: null, fontes: null, diff: null, csts: [], cClassTrib: [], anexos: [], ncmBeneficios: [], impostoSeletivoNcm: [], nbsServicos: [], novidades: null, textos: [] };
+const dados = { simplesNacional: null, dfe: null, manifest: null, regras: null, fontes: null, diff: null, csts: [], cClassTrib: [], anexos: [], ncmBeneficios: [], impostoSeletivoNcm: [], nbsServicos: [], novidades: null, textos: [] };
 let abaAtiva = 'assistente';
 let subTabela = 'ncm';
 let limiteTabela = 40;
 let ultimaResposta = null;
 let estadoCarga = 'carregando';
 let erroCarga = null;
-
-const PERFIS = [
-  { id: 'geral', rotulo: 'Todos', regime: 'regular', cadUnico: false, sugestoes: null },
-  { id: 'consumidor', rotulo: 'Sou consumidor', regime: 'regular', cadUnico: true, sugestoes: ['Como funciona o Cashback do IBS e da CBS?', 'Quais alimentos estão na Cesta Básica com alíquota zero?', 'O que muda em 2026 e 2027?', 'Qual o imposto da laranja na reforma tributária?'] },
-  { id: 'mei', rotulo: 'Sou MEI', regime: 'simples', cadUnico: false, sugestoes: ['Como fica o MEI e o Simples Nacional?', 'Como funciona o Split Payment?', 'O que é NFS-e Nacional e cClassTrib?', 'O que muda em 2026 e 2027?'] },
-  { id: 'simples', rotulo: 'Simples Nacional', regime: 'simples_hibrido', cadUnico: false, sugestoes: ['Como fica o Simples Nacional e o regime híbrido?', 'Simular R$ 10 mil em 2027 no Simples Híbrido', 'Como funciona o Split Payment?', 'Como aproveitar saldos credores de ICMS e PIS/Cofins?'] },
-  { id: 'empresa', rotulo: 'Presumido / Real', regime: 'regular', cadUnico: false, sugestoes: ['Simular R$ 100 mil em 2033 com redução 60%', 'Como aproveitar saldos credores de ICMS?', 'Consultar NCM 1006', 'O que é o Imposto Seletivo?'] },
-  { id: 'contador', rotulo: 'Contador', regime: 'regular', cadUnico: false, sugestoes: ['cClassTrib 200001', 'Consultar NBS 1.0101.11.00', 'O que faz o Comitê Gestor do IBS (LC 227/2026)?', 'Como fica o ITCMD na reforma tributária?', 'Quais as Notas Técnicas de NF-e e NFS-e?'] },
-];
 
 const ROTULO_INTENT = {
   CONSULTA_ANEXO: 'Anexo / Benefício Legal',
@@ -47,6 +39,15 @@ const ROTULO_INTENT = {
   ITCMD: 'ITCMD Progressivo',
   SALDOS_CREDORES: 'Saldos Credores',
   NOTAS_TECNICAS: 'DF-e & Notas Técnicas',
+  NOTA_FISCAL_DFE: 'DF-e & Notas Técnicas',
+  NOVIDADES: 'Tramitação & Atos Oficiais',
+  IBS_CBS: 'IBS e CBS (IVA Dual)',
+  REDUCOES: 'Reduções de Alíquota',
+  ALIQUOTA_REFERENCIA: 'Alíquota de Referência',
+  MARCOS_LEGAIS: 'Marcos Legais',
+  BUSCA_PRODUTO: 'Busca por Produto ou Serviço',
+  CONCEITO: 'Base Oficial',
+  DESCONHECIDA: 'Não encontrado',
   GERAL: 'Base Oficial',
   RECUSA_FRAUDE: 'Integridade Fiscal',
 };
@@ -139,7 +140,7 @@ function atualizarHistoricoUI() {
 
 function registrarHistorico(q) {
   const limpo = String(q || '').trim();
-  if (limpo.length < 3) return;
+  if (limpo.length < 3 || contemDadoPessoal(limpo)) return; // CPF/CNPJ nunca fica gravado, nem no aparelho
   historico = [limpo, ...historico.filter((x) => x !== limpo)].slice(0, 20);
   histIdx = 0;
   salvarPrefs({ historico });
@@ -185,8 +186,12 @@ async function carregarPacote() {
     carregarJson('novidades.json'),
     carregarJson('textos/oficial/lote-001.json'),
   ]);
-  const diff = await carregarJson('diff.json').catch(() => null);
-  Object.assign(dados, { manifest, regras, fontes, diff, csts, cClassTrib, anexos, ncmBeneficios, impostoSeletivoNcm, nbsServicos, novidades, textos });
+  const [diff, simplesNacional, dfe] = await Promise.all([
+    carregarJson('diff.json').catch(() => null),
+    carregarJson('tabelas/simples_nacional.json').catch(() => null),
+    carregarJson('tabelas/dfe.json').catch(() => null),
+  ]);
+  Object.assign(dados, { simplesNacional, dfe, manifest, regras, fontes, diff, csts, cClassTrib, anexos, ncmBeneficios, impostoSeletivoNcm, nbsServicos, novidades, textos });
   atualizarMetaPacote();
 }
 
@@ -252,7 +257,9 @@ function aplicarIdioma() {
   $('hero-titulo').textContent = c.titulo;
   $('app-subtitulo').textContent = c.subtitulo;
   $('aviso-legal').textContent = c.aviso;
-  $('link-portal-topo').textContent = `← ${c.portal}`;
+  $('link-portal-topo').textContent = '← SaibaTudo';
+  $('link-portal-topo').setAttribute('aria-label', c.portal);
+  $('link-portal-topo').title = c.portal;
   $('link-portal-topo').href = urlPortalIdioma(id);
   $('link-portal-rodape').textContent = c.portal;
   $('link-portal-rodape').href = urlPortalIdioma(id);
@@ -330,17 +337,34 @@ function renderResposta(r) {
   ultimaResposta = r;
   const c = catalogo();
   const isRecusa = r.intent === 'RECUSA_FRAUDE';
+  let secaoAnterior = '';
   const blocosHtml = (r.blocos || []).map((b) => {
+    const secao = b.secao && b.secao !== secaoAnterior ? `<h3 class="resp-secao">${esc(c.secoes?.[b.secao] || b.secao)}</h3>` : '';
+    secaoAnterior = b.secao || '';
+    return secao + htmlBloco(b);
+  }).join('');
+  function htmlBloco(b) {
     if (b.tipo === 'aviso') return `<div class="bloco-aviso"><span>${esc(b.texto)}</span></div>`;
     if (b.tipo === 'texto') return `<p>${esc(b.texto)}</p>`;
     if (b.tipo === 'kv') {
-      return `<div class="kv-bloco">${b.itens.map((i) => `<div class="kv ${i.destaque ? 'destaque' : ''}"><span class="rot">${esc(i.rotulo)}</span><span class="val">${esc(i.valor)}</span></div>`).join('')}</div>`;
+      return `<div class="kv-bloco">${b.titulo ? `<strong>${esc(b.titulo)}</strong>` : ''}${b.itens.map((i) => `<div class="kv ${i.destaque ? 'destaque' : ''}"><span class="rot">${esc(i.rotulo)}</span><span class="val">${esc(i.valor)}</span></div>`).join('')}</div>`;
     }
     if (b.tipo === 'lista') {
       return `<div>${b.titulo ? `<strong>${esc(b.titulo)}</strong>` : ''}<ul class="lista-pontos">${b.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
     }
     return '';
-  }).join('');
+  }
+
+  const relacionadasHtml = (r.relacionadas || []).length
+    ? `<section class="relacionadas" aria-labelledby="relacionadas-titulo">
+         <h3 id="relacionadas-titulo" class="resp-secao">${esc(c.relacionadasTitulo)}</h3>
+         <div class="chips">${r.relacionadas.map((b) => `<button type="button" class="chip" data-q="${esc(b.q)}" data-rel="${esc(b.id)}">${esc(b.rotulo)}</button>`).join('')}</div>
+       </section>`
+    : '';
+  const dataDados = r.dataDados ? new Date(r.dataDados) : null;
+  const origemHtml = dataDados && !Number.isNaN(dataDados.getTime())
+    ? `<p class="resp-origem">${esc(c.origemLocal.replace('{0}', new Intl.DateTimeFormat(idiomaAtual(), { dateStyle: 'medium', timeZone: 'UTC' }).format(dataDados)))}</p>`
+    : '';
 
   const fontesHtml = (r.fontes || []).map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.nome)}</a>` : esc(f.nome))).join(' · ');
   const issueUrl = `https://github.com/franciscoaleixoIOT/SaibaTudo/issues/new?labels=reforma-tributaria&title=${encodeURIComponent(`[Reforma Tributária] Relato: ${r.titulo.slice(0, 70)}`)}`;
@@ -348,6 +372,7 @@ function renderResposta(r) {
     ? `<div class="resp-ia">
          <div class="resp-acoes-bar">
            <button type="button" id="btn-explicar-ia" class="btn btn-contorno peq">${esc(c.explicarIa)}</button>
+           <button type="button" id="btn-copiar" class="btn btn-contorno peq">${esc(c.copiar)}</button>
            <a class="btn btn-contorno peq" href="${issueUrl}" target="_blank" rel="noopener noreferrer">${esc(c.relatar)}</a>
          </div>
          <p class="ia-consent">${esc(c.iaConsent)}</p>
@@ -357,12 +382,30 @@ function renderResposta(r) {
 
   $('resultado-assistente').innerHTML = `
     <article class="resposta ${isRecusa ? 'recusa' : ''}">
-      <div class="tags-linha"><span class="tag ${isRecusa ? 'tag-no' : 'tag-verde'}">${esc(ROTULO_INTENT[r.intent] || r.intent)}</span></div>
-      <h2>${esc(r.titulo)}</h2>
+      <div class="resp-topo"><div class="tags-linha"><span class="tag ${isRecusa ? 'tag-no' : 'tag-verde'}">${esc(ROTULO_INTENT[r.intent] || r.intent)}</span></div><button type="button" id="btn-fechar-resposta" class="btn-fechar" aria-label="${esc(c.fechar)}" title="${esc(c.fechar)}">×</button></div>
+      <h2 id="resposta-titulo" tabindex="-1">${esc(r.titulo)}</h2>
       ${blocosHtml}
+      ${relacionadasHtml}
       ${acoesIa}
       <div class="fontes-rodape"><strong>${esc(c.fontes)}:</strong> ${fontesHtml}</div>
+      ${origemHtml}
     </article>`;
+
+  $('btn-fechar-resposta')?.addEventListener('click', () => {
+    ultimaResposta = null;
+    $('resultado-assistente').innerHTML = '';
+    $('input-pergunta').focus();
+  });
+  const btnCopiar = $('btn-copiar');
+  btnCopiar?.addEventListener('click', async () => {
+    const texto = `${r.resumoEstruturado}\n\n${c.fontes}: ${(r.fontes || []).map((f) => (f.url ? `${f.nome} (${f.url})` : f.nome)).join('; ')}\nhttps://saibatudo.net/reforma-tributaria/`;
+    try {
+      await navigator.clipboard.writeText(texto);
+      btnCopiar.textContent = c.copiado;
+      anunciarStatus(c.copiado);
+      setTimeout(() => { btnCopiar.textContent = c.copiar; }, 2000);
+    } catch { /* área de transferência indisponível: o texto continua na tela */ }
+  });
 
   const btnIa = $('btn-explicar-ia');
   if (btnIa) {
@@ -391,6 +434,24 @@ function renderResposta(r) {
         btnIa.textContent = c.explicarIa;
       }
     });
+  }
+}
+
+/** Um só caminho para a caixa de pergunta, os chips de sugestão e os botões de temas relacionados. */
+function perguntar(q, { foco = false } = {}) {
+  const texto = String(q || '').trim();
+  if (!texto) return;
+  if (estadoCarga !== 'pronto') {
+    anunciarStatus(estadoCarga === 'erro' ? catalogo().erroCargaTitulo : catalogo().carregando);
+    return;
+  }
+  $('input-pergunta').value = texto;
+  registrarHistorico(texto);
+  renderResposta(responderLocal(texto, dados, { idioma: idiomaAtual() }));
+  if (foco) {
+    const titulo = $('resposta-titulo');
+    titulo?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    titulo?.focus({ preventScroll: true });
   }
 }
 
@@ -674,15 +735,13 @@ function ligarEventos() {
 
   $('form-busca').addEventListener('submit', (e) => {
     e.preventDefault();
-    if (estadoCarga !== 'pronto') {
-      anunciarStatus(estadoCarga === 'erro' ? catalogo().erroCargaTitulo : catalogo().carregando);
-      return;
-    }
-    const q = $('input-pergunta').value.trim();
-    if (q) {
-      registrarHistorico(q);
-      renderResposta(responderLocal(q, dados, { idioma: idiomaAtual() }));
-    }
+    perguntar($('input-pergunta').value);
+  });
+
+  // Botões "Você também pode perguntar": clicar pergunta de novo, com o texto do botão
+  $('resultado-assistente').addEventListener('click', (e) => {
+    const chip = e.target.closest('.relacionadas button[data-q]');
+    if (chip) perguntar(chip.dataset.q, { foco: true });
   });
 
   $('btn-hist-ant')?.addEventListener('click', () => {
@@ -697,14 +756,7 @@ function ligarEventos() {
 
   $('sugestoes').addEventListener('click', (e) => {
     const chip = e.target.closest('button[data-q]');
-    if (!chip) return;
-    if (estadoCarga !== 'pronto') {
-      anunciarStatus(estadoCarga === 'erro' ? catalogo().erroCargaTitulo : catalogo().carregando);
-      return;
-    }
-    $('input-pergunta').value = chip.dataset.q;
-    registrarHistorico(chip.dataset.q);
-    renderResposta(responderLocal(chip.dataset.q, dados, { idioma: idiomaAtual() }));
+    if (chip) perguntar(chip.dataset.q);
   });
 
   $('conteudo').addEventListener('click', (e) => {

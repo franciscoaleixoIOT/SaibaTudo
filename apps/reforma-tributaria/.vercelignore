@@ -17,3 +17,6 @@ local.properties
 *.p12
 *.jks
 *.keystore
+relatorios/
+web/tools/
+web/avaliacao/

@@ -1,8 +1,20 @@
 // Motor de respostas 100% ancoradas no pacote oficial assinado + recuperador híbrido para /api/ask.
+// Cada resposta traz o dado principal e, em seções, o contexto tirado do MESMO pacote: o que é, base legal
+// (com artigo quando o pacote tem), vigência/fase da transição no ano corrente, exemplo pelo simulador
+// determinístico e observações — sempre com fonte. Nenhum número, artigo ou ano é escrito aqui à mão:
+// vêm de `dados` (pacote assinado) ou de `simularOperacao` (motor). O teste web/test/completude.test.mjs confere.
 import { catalogo, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { parsePergunta } from './nlu.js';
+import { gerarRelacionadas, temasDaNovidade } from './relacionadas.js';
 import { normalizar } from './seguranca.js';
-import { simularOperacao } from './simulador.js';
+import { compararTransicao, simularOperacao } from './simulador.js';
+
+const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
+// Palavras que não distinguem tema nenhum na busca livre ("qual o imposto da carne na reforma?").
+const VAZIAS = new Set(('qual quais como quando onde quem que para por com sem sobre uma uns umas dos das nos nas pelo pela isso esse essa este esta'
+  + ' vai vou ficar fica ficam paga pagam pagar tem ter sera ser sao foi mais menos muito pouco meu minha seu sua'
+  + ' imposto impostos tributo tributos tributacao tributaria reforma aliquota aliquotas taxa valor preco caro cara'
+  + ' brasil lei novo nova consultar consulta the what how does and for with tax').split(' '));
 
 function tokens(s) {
   return [...new Set(normalizar(s).split(' ').filter((w) => w.length >= 3))];
@@ -13,6 +25,15 @@ export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
   const termos = tokens(`${pergunta ?? ''} ${resposta?.titulo ?? ''}`);
   const out = [];
   const vistos = new Set();
+
+  // 0. Os trechos que a própria resposta local usou vêm primeiro (mesma evidência nas duas explicações)
+  for (const id of resposta?.trechoIds || []) {
+    const t = (dados.textos || []).find((x) => x.id === id);
+    if (t && !vistos.has(t.id)) {
+      vistos.add(t.id);
+      out.push({ id: t.id, texto: `${t.titulo} (${t.referenciaLegal || t.fonte}): ${t.textoPt || t.textoOriginal}`.slice(0, 1150) });
+    }
+  }
 
   // 1. Textos oficiais (EC 132, LC 214, LC 227)
   const pontuados = (dados.textos || []).map((t) => {
@@ -37,32 +58,134 @@ export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
   return out.slice(0, 4);
 }
 
+const fmtData = (iso) => {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || '');
+};
+const soDigitos = (s) => String(s || '').replace(/\D/g, '');
+const simNao = (v) => (v ? 'Sim' : 'Não');
+// As descrições oficiais da NCM trazem marcação (<i>…</i>) e hífens de nível: saem na exibição.
+const limpo = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/^[-\s]+/, '').trim();
+
+/** Maior redução do registro, e a frase que a descreve (os três componentes quase sempre são iguais). */
+function reducaoDe(redObj) {
+  const ent = Object.entries(redObj || {}).map(([k, v]) => [k, Number(v)]).filter(([, v]) => Number.isFinite(v));
+  const max = ent.length ? Math.max(...ent.map(([, v]) => v)) : 0;
+  return { max, iguais: ent.every(([, v]) => v === max), partes: ent };
+}
+function fraseReducao(redObj, idioma) {
+  const r = reducaoDe(redObj);
+  if (r.max <= 0) return 'sem redução de alíquota';
+  if (r.iguais) return r.max >= 100 ? `redução de ${fmtPct(r.max, idioma)} (alíquota zero de IBS e CBS)` : `redução de ${fmtPct(r.max, idioma)} nas alíquotas de IBS e CBS`;
+  return `redução de ${r.partes.map(([k, v]) => `${k} ${fmtPct(v, idioma)}`).join(', ')}`;
+}
+
 /** Responde determinísticamente usando os dados oficiais do pacote assinado. */
 export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje = new Date() } = {}) {
   const cat = catalogo(idioma);
   const p = parsePergunta(pergunta);
+  const regras = dados.regras || {};
+  const cronograma = regras.cronogramaTransicao || [];
+  const marcos = regras.marcosLegais || [];
+  const anoReal = hoje.getUTCFullYear();
+  const anoHoje = Math.min(2033, Math.max(2026, anoReal));
+  const refAliq = regras.aliquotaReferenciaEstimada || {};
+  const refs = {
+    ...(Number.isFinite(refAliq.cbsPadraoPct) ? { cbsRefPct: refAliq.cbsPadraoPct } : {}),
+    ...(Number.isFinite(refAliq.ibsPadraoPct) ? { ibsRefPct: refAliq.ibsPadraoPct } : {}),
+  };
+  const calculos = [];
+  const trechoIds = [];
+
   const fonteRfb = { nome: 'Receita Federal (Base Oficial MIT — Portaria COTEC 342/2026)', url: 'https://github.com/ReceitaFederal/calculadora-rtc-regime-regular', licenca: 'MIT' };
   const fonteLc214 = { nome: 'LC nº 214/2025 (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm', licenca: 'domínio público' };
   const fonteLc227 = { nome: 'LC nº 227/2026 (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp227.htm', licenca: 'domínio público' };
+  const fonteCamara = { nome: 'Câmara dos Deputados — Dados Abertos', url: 'https://dadosabertos.camara.leg.br/', licenca: 'domínio público' };
+  const fonteSenado = { nome: 'Senado Federal — Dados Abertos', url: 'https://legis.senado.leg.br/dadosabertos/', licenca: 'domínio público' };
+  const fonteMarco = (m) => ({ nome: m.titulo, url: m.url, licenca: 'domínio público' });
 
-  const montar = ({ intent = p.intent, resolvida = true, titulo, blocos, fontes = [], sugestoes = cat.sugestoes.slice(0, 4), resumoEstruturado = '' }) => ({
-    intent,
-    resolvida,
-    origem: 'LOCAL',
-    idioma,
-    pergunta: p.textoOriginal,
-    parsed: p,
-    titulo,
-    blocos,
-    fontes,
-    sugestoes,
-    resumoEstruturado: resumoEstruturado || [titulo, ...blocos.map((b) => {
-      if (b.texto) return b.texto;
-      if (b.tipo === 'kv') return (b.itens || []).map((i) => `${i.rotulo}: ${i.valor}`).join('; ');
-      if (b.tipo === 'lista') return [b.titulo, ...(b.itens || [])].filter(Boolean).join('\n');
-      return '';
-    })].filter(Boolean).join('\n'),
-  });
+  const texto = (id) => {
+    const t = (dados.textos || []).find((x) => x.id === id);
+    if (t) trechoIds.push(t.id);
+    return t || null;
+  };
+  const marco = (id) => marcos.find((m) => m.id === id) || null;
+  const fase = (ano) => cronograma.find((x) => x.ano === ano) || null;
+
+  // ---- blocos de contexto reutilizados por todas as intenções ----
+  const simular = (params) => {
+    const sim = simularOperacao({ ...refs, ...params });
+    calculos.push(sim);
+    return sim;
+  };
+  const notaReferencia = () => (Number.isFinite(refAliq.cbsPadraoPct)
+    ? `Cálculo do simulador determinístico com as alíquotas de referência estimadas do pacote (CBS ${fmtPct(refAliq.cbsPadraoPct, idioma)} + IBS ${fmtPct(refAliq.ibsPadraoPct, idioma)} = ${fmtPct(refAliq.totalTravaPct, idioma)}); são editáveis na aba Simulador e ainda dependem de fixação oficial.`
+    : 'Cálculo do simulador determinístico com as alíquotas de referência padrão, editáveis na aba Simulador.');
+  /** Exemplo numérico: uma linha por cenário, sempre calculada pelo simulador. */
+  const blocoExemplo = (cenarios, { cashback = false } = {}) => {
+    const itens = cenarios.map(({ rotulo, ...params }) => {
+      const s = simular(params);
+      let linha = `${rotulo}: ${fmtMoeda(s.base, idioma)} em ${s.ano} → CBS ${fmtMoeda(s.valorCBS, idioma)} (${fmtPct(s.cbsAliqEfetiva, idioma)}) + IBS ${fmtMoeda(s.valorIBS, idioma)} (${fmtPct(s.ibsAliqEfetiva, idioma)}) = ${fmtMoeda(s.valorCBS + s.valorIBS, idioma)}`;
+      if (cashback) linha += s.cashbackTotal > 0
+        ? `; devolução de ${fmtMoeda(s.cashbackTotal, idioma)} (CBS ${fmtMoeda(s.cashbackCBS, idioma)} + IBS ${fmtMoeda(s.cashbackIBS, idioma)})`
+        : '; sem devolução neste ano';
+      return linha;
+    });
+    return [
+      { tipo: 'lista', secao: 'exemplo', itens },
+      { tipo: 'texto', secao: 'exemplo', texto: notaReferencia() },
+    ];
+  };
+  /** Fase da transição no ano corrente (e a seguinte), lida do cronograma do pacote. */
+  const blocoVigencia = (extras = []) => {
+    const itens = [...extras];
+    if (anoReal < 2026 && cronograma[0]) itens.push(`A transição começa em ${cronograma[0].ano}: ${cronograma[0].resumo}`);
+    else if (fase(anoHoje)) itens.push(`${anoHoje} (fase atual): ${fase(anoHoje).resumo}`);
+    if (anoReal >= 2026 && fase(anoHoje + 1)) itens.push(`${anoHoje + 1} (próxima fase): ${fase(anoHoje + 1).resumo}`);
+    return itens.length ? [{ tipo: 'lista', secao: 'vigencia', itens }] : [];
+  };
+  const blocoBaseLegal = ({ referencia = '', ids = [], extras = [] } = {}) => {
+    const itens = [];
+    if (referencia) itens.push(`Dispositivos: ${referencia}`);
+    itens.push(...extras);
+    for (const id of ids) {
+      const m = marco(id);
+      if (m) itens.push(`${m.titulo} (${fmtData(m.data)}): ${m.resumo}`);
+    }
+    return itens.length ? [{ tipo: 'lista', secao: 'baseLegal', itens }] : [];
+  };
+  const fontesMarcos = (ids) => ids.map(marco).filter(Boolean).map(fonteMarco);
+  const fundamentacaoDe = (cl) => [...new Set((cl?.fundamentacao || []).map((f) => String(f.resumo || '').trim()).filter(Boolean))];
+
+  const montar = ({ intent = p.intent, resolvida = true, titulo, blocos, fontes = [], entidades = {} }) => {
+    const vistos = new Set();
+    const fontesUnicas = fontes.filter((f) => f && f.nome && !vistos.has(f.url || f.nome) && vistos.add(f.url || f.nome));
+    const base = { intent, entidades, pergunta: p.textoOriginal };
+    const relacionadas = gerarRelacionadas(base, dados, { idioma, hoje });
+    return {
+      intent,
+      resolvida,
+      origem: 'LOCAL',
+      idioma,
+      pergunta: p.textoOriginal,
+      parsed: p,
+      titulo,
+      blocos: blocos.filter(Boolean),
+      fontes: fontesUnicas,
+      entidades,
+      relacionadas,
+      sugestoes: relacionadas.map((b) => b.q),
+      calculos,
+      trechoIds: [...new Set(trechoIds)],
+      dataDados: dados.manifest?.generatedAt || regras.atualizadoEm || null,
+      resumoEstruturado: [titulo, ...blocos.filter(Boolean).map((b) => {
+        if (b.texto) return b.texto;
+        if (b.tipo === 'kv') return (b.itens || []).map((i) => `${i.rotulo}: ${i.valor}`).join('; ');
+        if (b.tipo === 'lista') return [b.titulo, ...(b.itens || [])].filter(Boolean).join('\n');
+        return '';
+      })].filter(Boolean).join('\n'),
+    };
+  };
 
   if (p.intent === 'RECUSA_FRAUDE') {
     return montar({
@@ -70,14 +193,53 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
       titulo: cat.recusaTitulo,
       blocos: [{ tipo: 'aviso', texto: cat.recusaTexto }],
       fontes: [{ nome: 'Política de integridade fiscal do SaibaTudo', licenca: 'MIT' }],
-      sugestoes: cat.sugestoes.slice(0, 3),
     });
   }
 
+  // ---- registros de NCM (código exato, subitem filho ou posição-pai — respeitando EXCECAO_NCM_APLICAVEL) ----
+  const bateNcm = (cod) => (item) => {
+    const ref = soDigitos(item.ncm);
+    if (!ref || !cod) return false;
+    if (!(ref.startsWith(cod) || cod.startsWith(ref))) return false;
+    const exs = (item.excecoes || []).map(soDigitos).filter(Boolean);
+    return !exs.some((ex) => cod.startsWith(ex));
+  };
+  const linhaBeneficio = (b) => {
+    const excTxt = b.excecoes?.length ? ` [Exceções RFB: ${b.excecoes.slice(0, 4).join(', ')}]` : '';
+    return `NCM ${b.ncm} — ${limpo(b.descricao)} | cClassTrib ${b.cClassTrib} (CST ${b.cst}): ${b.tratamento} — ${fraseReducao(b.reducao, idioma)}${b.anexo ? ` (Anexo ${b.anexo})` : ''}${excTxt}`;
+  };
+  /** Contexto comum a uma resposta sobre um item com benefício (consulta por código ou busca por nome). */
+  const contextoBeneficio = (b) => {
+    const cl = (dados.cClassTrib || []).find((x) => x.codigo === b.cClassTrib);
+    const cst = (dados.csts || []).find((x) => x.codigo === b.cst);
+    const red = reducaoDe(b.reducao).max;
+    const fund = fundamentacaoDe(cl);
+    const oQueE = [
+      `cClassTrib ${b.cClassTrib}: ${cl?.descricao || b.tratamento}`,
+      ...(cst ? [`CST ${cst.codigo}: ${cst.descricao}`] : []),
+      ...(b.anexo ? [`Anexo ${b.anexo} da LC 214/2025: ${b.anexoDescricao || ''}`.trim()] : []),
+      ...(cl ? [`Crédito para o adquirente: CBS ${simNao(cl.creditoAdquirenteCBS)} / IBS ${simNao(cl.creditoAdquirenteIBS)}`] : []),
+    ];
+    return {
+      red,
+      blocos: [
+        { tipo: 'lista', secao: 'oQueE', itens: oQueE },
+        ...blocoBaseLegal({ ids: ['lc-214-2025'], extras: fund.length ? [`Fundamentação do cClassTrib ${b.cClassTrib} na base da Receita Federal: ${fund.join('; ')}`] : [] }),
+        ...blocoVigencia(b.inicioVigencia ? [`Tratamento vigente na base da Receita Federal desde ${fmtData(b.inicioVigencia)}${b.fimVigencia ? ` até ${fmtData(b.fimVigencia)}` : ''}.`] : []),
+        ...blocoExemplo(red > 0
+          ? [{ rotulo: `Com a redução de ${fmtPct(red, idioma)}`, valor: 1000, ano: 2033, reducaoPct: red }, { rotulo: 'Sem redução (regra geral)', valor: 1000, ano: 2033 }]
+          : [{ rotulo: 'Regra geral', valor: 1000, ano: 2033 }]),
+      ],
+    };
+  };
+
   // 1. Simulação determinística
   if (p.intent === 'SIMULAR_CALCULO') {
-    const ano = p.ano || Math.min(2033, Math.max(2026, hoje.getUTCFullYear()));
-    const sim = simularOperacao({ valor: p.valor ?? 1000, ano, reducaoPct: p.reducao || 0, regime: p.regime || 'regular' });
+    const ano = p.ano || anoHoje;
+    const params = { valor: p.valor ?? 1000, ano, reducaoPct: p.reducao || 0, regime: p.regime || 'regular' };
+    const sim = simular(params);
+    const serie = compararTransicao({ ...refs, ...params });
+    calculos.push(...serie);
     return montar({
       titulo: `Simulação IBS/CBS (${sim.ano}) — ${fmtMoeda(sim.base, idioma)}`,
       blocos: [
@@ -95,16 +257,31 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
           ],
         },
         { tipo: 'texto', texto: `${sim.notaAno} ${sim.notaRegime}` },
+        {
+          tipo: 'lista',
+          secao: 'comparativo',
+          itens: serie.map((s) => `${s.ano}: CBS ${fmtMoeda(s.valorCBS, idioma)} + IBS ${fmtMoeda(s.valorIBS, idioma)} = ${fmtMoeda(s.valorCBS + s.valorIBS, idioma)}${s.ano === sim.ano ? ' (ano simulado)' : ''}`),
+        },
+        ...(fase(sim.ano) ? [{ tipo: 'lista', secao: 'vigencia', itens: [`${sim.ano}${sim.ano === anoHoje ? ' (fase atual)' : ''}: ${fase(sim.ano).resumo}`, ...(sim.ano !== anoHoje && fase(anoHoje) ? [`${anoHoje} (fase atual): ${fase(anoHoje).resumo}`] : [])] }] : []),
+        ...blocoBaseLegal({ ids: ['lc-214-2025', 'ec-132-2023'] }),
+        ...(refAliq.nota ? [{ tipo: 'texto', secao: 'observacoes', texto: refAliq.nota }] : []),
       ],
-      fontes: [fonteLc214, fonteRfb],
+      fontes: [fonteLc214, fonteRfb, ...fontesMarcos(['ec-132-2023'])],
+      entidades: { valor: Number.isInteger(sim.base) ? sim.base : null, ano: sim.ano, reducao: sim.reducaoPct, regime: sim.regime },
     });
   }
 
   // 1b. Consulta por código NBS (serviços)
   if (p.intent === 'CONSULTA_NBS') {
     const cod = p.nbs;
-    const itens = (dados.nbsServicos || []).filter((x) => String(x.nbs).replace(/\./g, '').startsWith(cod));
+    const itens = (dados.nbsServicos || []).filter((x) => soDigitos(x.nbs).startsWith(cod));
     if (itens.length) {
+      const exato = itens.find((x) => soDigitos(x.nbs) === cod) || itens[0];
+      const comBeneficio = exato.beneficios?.length ? exato : itens.find((x) => x.beneficios?.length);
+      const ben = comBeneficio?.beneficios?.[0] || null;
+      const cl = ben ? (dados.cClassTrib || []).find((x) => x.codigo === ben.cClassTrib) : null;
+      const red = ben ? reducaoDe(ben.reducao).max : 0;
+      const fund = fundamentacaoDe(cl);
       return montar({
         titulo: `Consulta Oficial NBS ${cod}`,
         blocos: [
@@ -113,84 +290,93 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
             titulo: `Serviços NBS encontrados (${itens.length}):`,
             itens: itens.slice(0, 10).map((n) => `NBS ${n.nbs} — ${n.descricao}${n.lc116 ? ` (LC 116: ${n.lc116})` : ''}`),
           },
+          {
+            tipo: 'lista',
+            secao: 'oQueE',
+            itens: ben
+              ? [`Tratamento na base da Receita Federal para NBS ${comBeneficio.nbs} (${comBeneficio.descricao}): cClassTrib ${ben.cClassTrib} — ${ben.tratamento}; ${fraseReducao(ben.reducao, idioma)}.`]
+              : [`Nenhum benefício específico está vinculado a NBS ${exato.nbs} na base da Receita Federal: em regra aplica-se a tributação integral de IBS e CBS (CST 000 / cClassTrib 000001).`],
+          },
+          ...blocoBaseLegal({ ids: ['lc-214-2025'], extras: fund.length ? [`Fundamentação do cClassTrib ${ben.cClassTrib} na base da Receita Federal: ${fund.join('; ')}`] : [] }),
+          ...blocoVigencia(),
+          ...blocoExemplo(red > 0
+            ? [{ rotulo: `Serviço com a redução de ${fmtPct(red, idioma)}`, valor: 1000, ano: 2033, reducaoPct: red }, { rotulo: 'Sem redução (regra geral)', valor: 1000, ano: 2033 }]
+            : [{ rotulo: 'Serviço na regra geral', valor: 1000, ano: 2033 }]),
         ],
         fontes: [fonteRfb, fonteLc214],
+        entidades: { nbs: cod, cClassTrib: ben?.cClassTrib || null, reducao: red },
       });
     }
   }
 
-  // 1c. Saldos credores legados (ICMS / PIS / COFINS)
-  if (p.intent === 'SALDOS_CREDORES') {
-    return montar({
-      titulo: 'Saldos Credores Legados (ICMS, PIS e COFINS)',
-      blocos: [
-        { tipo: 'texto', texto: 'Na transição da Reforma Tributária, saldos credores de ICMS existentes em 31/12/2032 seguem regras de homologação e aproveitamento parcelado previstas na EC 132/2023 e na LC 227/2026 (incluindo compensação com o IBS ou ressarcimento conforme a espécie do crédito). Créditos apropriados de PIS/COFINS existentes até 31/12/2026 podem ser utilizados para abater a CBS ou ressarcidos na forma dos arts. 378 e seguintes da LC 214/2025.' },
-      ],
-      fontes: [fonteLc227, fonteLc214],
-    });
-  }
-
-  // 1d. ITCMD progressivo (LC 227/2026)
-  if (p.intent === 'ITCMD') {
-    const t = (dados.textos || []).find((x) => x.id === 'oficial-comite-gestor-ibs-itcmd-001');
-    return montar({
-      titulo: 'ITCMD Progressivo — EC 132/2023 e LC 227/2026',
-      blocos: [
-        { tipo: 'texto', texto: t?.textoPt || 'A EC 132/2023 tornou obrigatória a progressividade das alíquotas do ITCMD em função do valor do quinhão/herança ou doação, regulamentada nacionalmente pela LC 227/2026 (respeitado o teto do Senado Federal e a lei específica de cada UF).' },
-      ],
-      fontes: [fonteLc227],
-    });
-  }
-
-  // 2. Consulta hierárquica por NCM (código exato, subitem filho ou posição-pai — respeitando EXCECAO_NCM_APLICAVEL!)
+  // 2. Consulta hierárquica por NCM
   if (p.intent === 'CONSULTA_NCM') {
-    const cod = String(p.ncm || '').replace(/\D/g, '');
-    const bateNcm = (item) => {
-      const ref = String(item.ncm || '').replace(/\D/g, '');
-      if (!ref || !cod) return false;
-      const match = ref.startsWith(cod) || cod.startsWith(ref);
-      if (!match) return false;
-      const exs = (item.excecoes || []).map((e) => String(e).replace(/\D/g, '')).filter(Boolean);
-      if (exs.some((ex) => cod.startsWith(ex))) return false;
-      return true;
-    };
-    const bens = (dados.ncmBeneficios || []).filter(bateNcm);
-    const isMatch = (dados.impostoSeletivoNcm || []).filter(bateNcm);
+    const cod = soDigitos(p.ncm);
+    // do registro mais específico (subitem) para o mais geral (capítulo): o contexto fala do item perguntado
+    const bens = (dados.ncmBeneficios || []).filter(bateNcm(cod)).sort((a, b) => soDigitos(b.ncm).length - soDigitos(a.ncm).length);
+    const isMatch = (dados.impostoSeletivoNcm || []).filter(bateNcm(cod));
     if (bens.length || isMatch.length) {
       const blocos = [];
       if (bens.length) {
         blocos.push({
           tipo: 'lista',
           titulo: `Benefícios / Reduções oficiais para NCM ${cod} (${bens.length} registro(s)):`,
-          itens: bens.slice(0, 8).map((b) => {
-            const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(', ');
-            const excTxt = b.excecoes?.length ? ` [Exceções RFB: ${b.excecoes.slice(0, 4).join(', ')}]` : '';
-            return `NCM ${b.ncm} — ${b.descricao} | cClassTrib ${b.cClassTrib} (CST ${b.cst}): ${b.tratamento}${reds ? ` [${reds}]` : ''}${b.anexo ? ` (Anexo ${b.anexo})` : ''}${excTxt}`;
-          }),
+          itens: bens.slice(0, 8).map(linhaBeneficio),
         });
       }
       if (isMatch.length) {
         blocos.push({
           tipo: 'aviso',
-          texto: `Imposto Seletivo (IS): encontrado(s) ${isMatch.length} registro(s) aplicáveis a ${cod} — ex.: NCM ${isMatch[0].ncm} (${isMatch[0].descricao || 'produto sujeito ao IS'}).`,
+          texto: `Imposto Seletivo (IS): encontrado(s) ${isMatch.length} registro(s) aplicáveis a ${cod} — ex.: NCM ${isMatch[0].ncm} (${limpo(isMatch[0].descricao) || 'produto sujeito ao IS'}).`,
         });
       }
-      return montar({ titulo: `Consulta Oficial NCM ${cod}`, blocos, fontes: [fonteRfb, fonteLc214] });
+      let red = 0;
+      if (bens.length) {
+        const ctx = contextoBeneficio(bens[0]);
+        red = ctx.red;
+        blocos.push(...ctx.blocos);
+      } else {
+        const tIs = texto('oficial-imposto-seletivo-001');
+        if (tIs) blocos.push({ tipo: 'texto', secao: 'oQueE', texto: tIs.textoPt });
+        blocos.push(
+          ...blocoBaseLegal({ referencia: tIs?.referenciaLegal, ids: ['lc-214-2025'] }),
+          ...blocoVigencia(isMatch[0].inicioVigencia ? [`Imposto Seletivo cadastrado para este NCM na base da Receita Federal a partir de ${fmtData(isMatch[0].inicioVigencia)}.`] : []),
+          ...blocoExemplo([{ rotulo: 'IBS e CBS na regra geral (sem contar o Imposto Seletivo)', valor: 1000, ano: 2033 }]),
+        );
+      }
+      if (bens.some((b) => b.excecoes?.length)) {
+        blocos.push({ tipo: 'texto', secao: 'observacoes', texto: 'Há exceções cadastradas pela Receita Federal (subitens da NCM aos quais o benefício não se aplica): confira o código completo de 8 dígitos do produto antes de usar a redução.' });
+      }
+      return montar({
+        titulo: `Consulta Oficial NCM ${cod}`,
+        blocos,
+        fontes: [fonteRfb, fonteLc214],
+        entidades: { ncm: cod, cClassTrib: bens[0]?.cClassTrib || null, cst: bens[0]?.cst || null, anexo: bens[0]?.anexo || null, reducao: red, temIS: isMatch.length > 0 },
+      });
     }
     return montar({
-      resolvida: true,
       titulo: `NCM ${cod} — Tributação Regular (sem benefício específico listado)`,
-      blocos: [{ tipo: 'texto', texto: `O código NCM ${cod} não consta nas tabelas oficiais de redução, alíquota zero ou Imposto Seletivo da base MIT da Receita Federal. Em regra, segue a tributação regular de IBS e CBS (CST 000 / cClassTrib 000001), observadas as regras do fato gerador.` }],
+      blocos: [
+        { tipo: 'texto', texto: `O código NCM ${cod} não consta nas tabelas oficiais de redução, alíquota zero ou Imposto Seletivo da base MIT da Receita Federal. Em regra, segue a tributação regular de IBS e CBS (CST 000 / cClassTrib 000001), observadas as regras do fato gerador.` },
+        ...blocoBaseLegal({ ids: ['lc-214-2025'] }),
+        ...blocoVigencia(),
+        ...blocoExemplo([{ rotulo: 'Regra geral', valor: 1000, ano: 2033 }, { rotulo: `Regra geral em ${anoHoje}`, valor: 1000, ano: anoHoje }].slice(0, anoHoje === 2033 ? 1 : 2)),
+      ],
       fontes: [fonteRfb, fonteLc214],
+      entidades: { ncm: cod, cClassTrib: '000001', cst: '000', anexo: null, reducao: 0, temIS: false },
     });
   }
 
   // 3. Consulta cClassTrib
   if (p.intent === 'CONSULTA_CCLASSTRIB') {
-    const cl = (dados.cClassTrib || []).find((x) => x.codigo === p.cClassTrib);
+    const todos = (dados.cClassTrib || []).filter((x) => x.codigo === p.cClassTrib);
+    const cl = todos[0];
     if (cl) {
-      const reds = Object.entries(cl.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ') || 'Sem redução (0%)';
-      const refs = (cl.fundamentacao || []).map((f) => f.referencia).filter(Boolean).join('; ');
+      const red = reducaoDe(cl.reducao).max;
+      const cst = (dados.csts || []).find((x) => x.codigo === cl.cst);
+      const ncms = (dados.ncmBeneficios || []).filter((b) => b.cClassTrib === cl.codigo);
+      const anexo = ncms.find((b) => b.anexo)?.anexo || (cl.descricao.match(/Anexo\s+([IVX]+)/) || [])[1] || null;
+      const fund = [...new Set(todos.flatMap(fundamentacaoDe))];
       return montar({
         titulo: `cClassTrib ${cl.codigo} (CST ${cl.cst})`,
         blocos: [
@@ -200,176 +386,460 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
               { rotulo: 'Código cClassTrib', valor: cl.codigo },
               { rotulo: 'CST vinculado', valor: cl.cst },
               { rotulo: 'Descrição oficial', valor: cl.descricao },
-              { rotulo: 'Percentual de redução', valor: reds },
-              { rotulo: 'Crédito adquirente (CBS / IBS)', valor: `${cl.creditoAdquirenteCBS ? 'Sim' : 'Não'} / ${cl.creditoAdquirenteIBS ? 'Sim' : 'Não'}` },
-              ...(refs ? [{ rotulo: 'Fundamentação legal', valor: refs }] : []),
+              { rotulo: 'Redução', valor: fraseReducao(cl.reducao, idioma) },
+              { rotulo: 'Crédito adquirente (CBS / IBS)', valor: `${simNao(cl.creditoAdquirenteCBS)} / ${simNao(cl.creditoAdquirenteIBS)}` },
             ],
           },
           ...(cl.memoriaCalculo ? [{ tipo: 'texto', texto: `Memória de cálculo: ${cl.memoriaCalculo}` }] : []),
+          {
+            tipo: 'lista',
+            secao: 'oQueE',
+            itens: [
+              ...(cst ? [`CST ${cst.codigo}: ${cst.descricao}`] : []),
+              ...todos.slice(1, 4).map((x) => `Outra situação com o mesmo código: ${x.descricao}`),
+              ncms.length
+                ? `${ncms.length} registro(s) de NCM usam este código na base da Receita Federal — ex.: ${ncms.slice(0, 3).map((b) => `NCM ${b.ncm} (${limpo(b.descricao)})`).join('; ')}`
+                : 'Nenhum NCM específico está vinculado a este código na base da Receita Federal (o enquadramento depende da operação, não do produto).',
+            ],
+          },
+          ...blocoBaseLegal({ ids: ['lc-214-2025'], extras: fund.length ? [`Fundamentação na base da Receita Federal: ${fund.join('; ')}`] : [] }),
+          ...blocoVigencia(cl.inicioVigencia ? [`Código vigente na base da Receita Federal desde ${fmtData(cl.inicioVigencia)}.`] : []),
+          ...blocoExemplo(red > 0
+            ? [{ rotulo: `Com a redução de ${fmtPct(red, idioma)}`, valor: 1000, ano: 2033, reducaoPct: red }, { rotulo: 'Sem redução (regra geral)', valor: 1000, ano: 2033 }]
+            : [{ rotulo: 'Sem redução de alíquota', valor: 1000, ano: 2033 }]),
         ],
         fontes: [fonteRfb, fonteLc214],
+        entidades: { cClassTrib: cl.codigo, cst: cl.cst, anexo, ncm: ncms[0] ? soDigitos(ncms[0].ncm) : null, reducao: red },
       });
     }
   }
 
   // 4. Consulta CST
   if (p.intent === 'CONSULTA_CST') {
-    const cst = (dados.csts || []).find((x) => x.codigo === p.cst);
+    const todos = (dados.csts || []).filter((x) => x.codigo === p.cst);
+    const cst = todos[0];
     if (cst) {
       const filhos = (dados.cClassTrib || []).filter((c) => c.cst === cst.codigo);
+      const unicos = [...new Map(filhos.map((c) => [c.codigo, c])).values()];
+      const reds = [...new Set(unicos.map((c) => reducaoDe(c.reducao).max))].sort((a, b) => a - b);
       return montar({
         titulo: `CST ${cst.codigo} — ${cst.descricao}`,
         blocos: [
-          { tipo: 'texto', texto: `Código de Situação Tributária oficial para IBS/CBS: ${cst.descricao}. Possui ${filhos.length} classificações tributárias (cClassTrib) vinculadas na base da Receita Federal.` },
-          ...(filhos.length ? [{ tipo: 'lista', titulo: 'Exemplos de cClassTrib vinculados:', itens: filhos.slice(0, 8).map((c) => `${c.codigo} — ${c.descricao}`) }] : []),
+          { tipo: 'texto', texto: `Código de Situação Tributária oficial para IBS/CBS: ${todos.map((x) => x.descricao).join(' / ')}. Possui ${unicos.length} classificações tributárias (cClassTrib) vinculadas na base da Receita Federal.` },
+          ...(unicos.length ? [{ tipo: 'lista', titulo: 'Exemplos de cClassTrib vinculados:', itens: unicos.slice(0, 8).map((c) => `${c.codigo} — ${c.descricao} (${fraseReducao(c.reducao, idioma)})`) }] : []),
+          {
+            tipo: 'lista',
+            secao: 'oQueE',
+            itens: [
+              'O CST (3 dígitos) indica a situação tributária da operação; o cClassTrib (6 dígitos) detalha o enquadramento legal e começa pelos mesmos 3 dígitos do CST.',
+              ...todos.map((x) => `${x.descricao}: ${x.indIBSCBS ? 'situação de IBS e CBS' : 'indicador de IBS/CBS desligado na base da Receita Federal'}`),
+              ...(reds.length ? [`Reduções encontradas nos cClassTrib deste CST: ${reds.map((r) => fmtPct(r, idioma)).join(', ')}`] : []),
+            ],
+          },
+          ...blocoBaseLegal({ ids: ['lc-214-2025', 'portaria-cotec-342-2026'] }),
+          ...blocoVigencia(todos.filter((x) => x.inicioVigencia).map((x) => `${x.descricao}: vigente na base da Receita Federal desde ${fmtData(x.inicioVigencia)}${x.fimVigencia ? ` até ${fmtData(x.fimVigencia)}` : ''}.`)),
         ],
-        fontes: [fonteRfb],
+        fontes: [fonteRfb, fonteLc214],
+        entidades: { cst: cst.codigo, filhos: unicos.map((c) => c.codigo) },
       });
     }
   }
 
   // 5. Consulta Anexo (ex.: Anexo I = Cesta Básica Nacional)
   if (p.intent === 'CONSULTA_ANEXO') {
-    const ROMANOS = { '1': 'I', '2': 'II', '3': 'III', '4': 'IV', '5': 'V', '6': 'VI', '7': 'VII', '8': 'VIII', '9': 'IX', '10': 'X', '11': 'XI', '12': 'XII', '13': 'XIII', '14': 'XIV', '15': 'XV' };
-    const NOMES_ANEXO = {
-      I: 'Cesta Básica Nacional de Alimentos (Alíquota Zero)',
-      II: 'Serviços de Educação (Redução de 60%)',
-      III: 'Serviços de Saúde (Redução de 60%)',
-      IV: 'Dispositivos Médicos (Redução de 60%)',
-      V: 'Dispositivos de Acessibilidade para PCD (Redução de 60%)',
-      VII: 'Alimentos Destinados ao Consumo Humano (Redução de 60%)',
-      IX: 'Insumos Agropecuários e Aquícolas (Redução de 60%)',
-      XIV: 'Medicamentos (Alíquota Zero — LC 214/2025)',
-    };
-    const rom = ROMANOS[String(p.anexo)] || String(p.anexo || 'I').toUpperCase();
-    const anx = (dados.anexos || []).find((a) => String(a.numero).toUpperCase() === rom || String(a.numero) === String(p.anexo));
-    const txtCesta = (dados.textos || []).find((t) => t.id === 'oficial-cesta-basica-aliquota-zero-001');
+    const rom = ROMANOS[Number(p.anexo)] || String(p.anexo || 'I').toUpperCase();
+    const anx = (dados.anexos || []).find((a) => String(a.numero).toUpperCase() === rom);
     if (anx) {
-      const desc = NOMES_ANEXO[anx.numero] || (anx.descricao && anx.descricao !== 'descrição' ? anx.descricao : 'LC 214/2025');
+      const ncms = (dados.ncmBeneficios || []).filter((b) => b.anexo === anx.numero);
+      const cont = new Map();
+      for (const b of ncms) { const r = reducaoDe(b.reducao).max; cont.set(r, (cont.get(r) || 0) + 1); }
+      const red = [...cont.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
+      const ccts = [...new Set(ncms.map((b) => b.cClassTrib))];
+      const t = anx.numero === 'I' ? texto('oficial-cesta-basica-aliquota-zero-001') : texto('oficial-reducoes-60-30-regimes-001');
+      const desc = anx.descricao && anx.descricao !== 'descrição' ? anx.descricao : 'LC 214/2025';
+      const cl = (dados.cClassTrib || []).find((x) => x.codigo === ccts[0]);
+      const fund = fundamentacaoDe(cl);
       return montar({
         titulo: `Anexo ${anx.numero} da LC 214/2025 — ${desc}`,
         blocos: [
-          ...(anx.numero === 'I' && txtCesta ? [{ tipo: 'texto', texto: txtCesta.textoPt }] : []),
+          ...(anx.numero === 'I' && t ? [{ tipo: 'texto', texto: t.textoPt }] : []),
           {
             tipo: 'lista',
             titulo: `Itens oficiais listados no Anexo ${anx.numero} (${anx.itens.length} itens na base da Receita Federal):`,
             itens: anx.itens.slice(0, 15).map((i) => `${i.item}. ${i.texto}`),
           },
+          ...(anx.itens.length > 15 ? [{ tipo: 'texto', texto: `Mostrando 15 de ${anx.itens.length} itens: a lista completa está na aba de tabelas, em "Anexos LC 214".` }] : []),
+          {
+            tipo: 'lista',
+            secao: 'oQueE',
+            itens: [
+              ...(anx.numero !== 'I' && t ? [t.textoPt] : []),
+              ncms.length
+                ? `${ncms.length} registro(s) de NCM estão ligados ao Anexo ${anx.numero} na base da Receita Federal, com ${fraseReducao({ r: red }, idioma)} e cClassTrib ${ccts.slice(0, 4).join(', ')}.`
+                : `A base da Receita Federal não liga códigos NCM diretamente ao Anexo ${anx.numero} (o enquadramento é feito pela descrição do item ou do serviço).`,
+            ],
+          },
+          ...blocoBaseLegal({ referencia: t?.referenciaLegal, ids: ['lc-214-2025'], extras: fund.length ? [`Fundamentação do cClassTrib ${ccts[0]} na base da Receita Federal: ${fund.join('; ')}`] : [] }),
+          ...blocoVigencia(),
+          ...(p.categoriaInferida ? [{ tipo: 'texto', secao: 'observacoes', texto: `"${p.categoriaInferida}" não aparece com esse nome nas tabelas oficiais: a resposta trata o produto pela categoria do Anexo ${anx.numero} (frutas e produtos hortícolas). Confirme o código NCM do produto.` }] : []),
+          ...(ncms.length ? blocoExemplo([{ rotulo: `Item do Anexo ${anx.numero} (redução de ${fmtPct(red, idioma)})`, valor: 1000, ano: 2033, reducaoPct: red }, { rotulo: 'Mesmo valor sem redução', valor: 1000, ano: 2033 }]) : []),
         ],
         fontes: [fonteLc214, fonteRfb],
+        entidades: { anexo: anx.numero, ncm: ncms[0] ? soDigitos(ncms[0].ncm) : null, cClassTrib: ccts[0] || null, reducao: ncms.length ? red : null },
       });
     }
   }
 
   // 6. Cronograma de transição (2026–2033)
   if (p.intent === 'CRONOGRAMA_TRANSICAO') {
-    const lista = dados.regras?.cronogramaTransicao || [];
-    const filtrado = p.ano ? lista.filter((x) => x.ano === p.ano) : lista;
-    const anoHoje = Math.min(2033, Math.max(2026, hoje.getUTCFullYear()));
+    const pedidos = (p.anos || []).filter((a) => fase(a));
+    const completo = !pedidos.length || (pedidos.includes(2026) && pedidos.includes(2033));
+    const filtrado = completo ? cronograma : cronograma.filter((x) => pedidos.includes(x.ano));
+    const t = texto('oficial-transicao-2026-2033-001');
+    const detalhar = completo ? [fase(anoHoje)].filter(Boolean) : filtrado.slice(0, 2);
+    const kvFase = (x) => ({
+      tipo: 'kv',
+      titulo: `Parâmetros de ${x.ano} no pacote oficial`,
+      itens: [
+        ...(x.cbsTestePct != null ? [{ rotulo: 'CBS (alíquota-teste)', valor: fmtPct(x.cbsTestePct, idioma) }] : []),
+        ...(x.ibsTestePct != null ? [{ rotulo: 'IBS (alíquota-teste)', valor: fmtPct(x.ibsTestePct, idioma) }] : []),
+        { rotulo: 'ICMS e ISS remanescentes', valor: fmtPct(x.fatorIcmsIssPct, idioma) },
+        { rotulo: 'IBS (parcela da alíquota cheia)', valor: fmtPct(x.fatorIbsPct, idioma) },
+        { rotulo: 'PIS e Cofins extintos', valor: simNao(x.pisCofinsExtinto) },
+        { rotulo: 'Imposto Seletivo em vigor', valor: simNao(x.impostoSeletivoAtivo) },
+      ],
+    });
     return montar({
-      titulo: p.ano ? `Reforma Tributária em ${p.ano}` : `Cronograma Oficial de Transição (2026–2033)`,
+      titulo: completo ? 'Cronograma Oficial de Transição (2026–2033)' : `Reforma Tributária em ${filtrado.map((x) => x.ano).join(' e ')}`,
       blocos: [
         {
           tipo: 'lista',
-          titulo: p.ano ? `Fase oficial de ${p.ano}:` : `Fases anuais (ano atual de referência: ${anoHoje}):`,
+          titulo: completo ? `Fases anuais (ano atual de referência: ${anoHoje}):` : `Fase(s) oficial(is) de ${filtrado.map((x) => x.ano).join(', ')}:`,
           itens: filtrado.map((x) => `${x.ano}${x.ano === anoHoje ? ' (atual)' : ''}: ${x.resumo}`),
         },
+        ...detalhar.map(kvFase),
+        ...(t ? [{ tipo: 'texto', secao: 'oQueE', texto: t.textoPt }] : []),
+        ...blocoBaseLegal({ referencia: t?.referenciaLegal, ids: ['ec-132-2023', 'lc-214-2025'] }),
+        ...(completo || filtrado.some((x) => x.ano === anoHoje) ? [] : blocoVigencia()),
+        ...blocoExemplo(detalhar.map((x) => ({ rotulo: `Operação em ${x.ano}`, valor: 1000, ano: x.ano }))),
       ],
-      fontes: [fonteLc214],
+      fontes: [fonteLc214, ...fontesMarcos(['ec-132-2023'])],
+      entidades: { anos: completo ? [] : filtrado.map((x) => x.ano) },
     });
   }
 
-  // 7. Novidades legislativas oficiais (Câmara + Senado)
+  // 7. Novidades: tramitação (Câmara e Senado) e atos oficiais coletados (CG-IBS, Receita Federal, Portal NF-e)
   if (p.intent === 'NOVIDADES') {
     const itens = dados.novidades?.itens || [];
+    const atos = dados.novidades?.atos || [];
+    const normas = dados.novidades?.normasPrincipais || [];
+    const temas = [...new Set([...itens, ...atos].slice(0, 12).flatMap(temasDaNovidade))];
+    const fontesAtos = [...new Map(atos.filter((a) => a.fonteUrl).map((a) => [a.orgao, { nome: a.orgao, url: a.fonteUrl, licenca: 'fonte oficial' }])).values()];
     return montar({
-      titulo: 'Acompanhamento Legislativo Oficial (Câmara e Senado)',
+      titulo: 'Acompanhamento Oficial: tramitação e atos recentes',
       blocos: [
         {
           tipo: 'lista',
-          titulo: `Últimas matérias oficiais coletadas (${itens.length}):`,
-          itens: itens.slice(0, 10).map((i) => `[${i.orgao}] ${i.identificacao}: ${i.resumo}`),
+          titulo: `Matérias em tramitação coletadas (${itens.length}):`,
+          itens: itens.slice(0, 10).map((i) => `[${i.orgao}] ${i.identificacao}: ${i.resumo}${i.situacao ? ` — Situação: ${i.situacao}${i.dataSituacao ? ` (${fmtData(i.dataSituacao)})` : ''}` : ''}`),
         },
+        ...(atos.length ? [{
+          tipo: 'lista',
+          titulo: `Atos e publicações oficiais recentes (${atos.length}):`,
+          itens: atos.slice(0, 8).map((a) => `[${a.orgao}] ${a.titulo}${a.data ? ` (${fmtData(a.data)})` : ''}${a.resumo ? `: ${a.resumo}` : ''}`),
+        }] : []),
+        ...(normas.length ? [{ tipo: 'lista', secao: 'oQueE', itens: normas.map((n) => `${n.titulo}: ${n.ementa}`) }] : []),
+        ...blocoBaseLegal({ ids: marcos.map((m) => m.id).slice(0, 4) }),
+        ...blocoVigencia(),
+        { tipo: 'texto', secao: 'observacoes', texto: `Projetos em tramitação ainda não são lei: só valem depois de aprovados e publicados.${dados.novidades?.atualizadoEm ? ` Coleta automática das fontes oficiais em ${fmtData(dados.novidades.atualizadoEm)}.` : ''}` },
       ],
-      fontes: [
-        { nome: 'Câmara dos Deputados — Dados Abertos', url: 'https://dadosabertos.camara.leg.br/', licenca: 'domínio público' },
-        { nome: 'Senado Federal — Dados Abertos', url: 'https://legis.senado.leg.br/dadosabertos/', licenca: 'domínio público' },
-      ],
+      fontes: [fonteCamara, fonteSenado, ...fontesAtos],
+      entidades: { temas },
     });
   }
 
-  // 8. Intenções temáticas diretas + busca híbrida em textos oficiais e anexos/NCM
-  const mapaTexto = {
-    CASHBACK: 'oficial-cashback-devolucao-001',
-    SPLIT_PAYMENT: 'oficial-split-payment-001',
-    SIMPLES_NACIONAL: 'oficial-simples-nacional-mei-001',
-    IMPOSTO_SELETIVO: 'oficial-imposto-seletivo-001',
-    COMITE_GESTOR: 'oficial-comite-gestor-ibs-itcmd-001',
-    NOTA_FISCAL_DFE: 'oficial-dfe-cst-cclasstrib-notas-tecnicas-001',
+  // 8. Temas com texto oficial próprio no pacote
+  const TEMAS = {
+    CASHBACK: { id: 'oficial-cashback-devolucao-001', marcos: ['lc-214-2025'] },
+    SPLIT_PAYMENT: { id: 'oficial-split-payment-001', marcos: ['lc-214-2025'] },
+    SIMPLES_NACIONAL: { id: 'oficial-simples-nacional-mei-001', marcos: ['lc-214-2025'] },
+    IMPOSTO_SELETIVO: { id: 'oficial-imposto-seletivo-001', marcos: ['ec-132-2023', 'lc-214-2025'] },
+    COMITE_GESTOR: { id: 'oficial-comite-gestor-ibs-itcmd-001', marcos: ['lc-227-2026', 'atc-14-2026'], fonte: fonteLc227 },
+    ITCMD: { id: 'oficial-comite-gestor-ibs-itcmd-001', marcos: ['ec-132-2023', 'lc-227-2026'], fonte: fonteLc227, titulo: 'ITCMD Progressivo — EC 132/2023 e LC 227/2026' },
+    SALDOS_CREDORES: { id: 'oficial-saldos-credores-legados-001', marcos: ['ec-132-2023', 'lc-214-2025', 'lc-227-2026'], fonte: fonteLc227 },
+    NOTA_FISCAL_DFE: { id: 'oficial-dfe-cst-cclasstrib-notas-tecnicas-001', marcos: ['portaria-cotec-342-2026', 'atc-14-2026', 'lc-214-2025'] },
+    IBS_CBS: { id: 'oficial-ibs-cbs-iva-dual-001', marcos: ['ec-132-2023', 'lc-214-2025', 'decreto-12955-2026'] },
+    REDUCOES: { id: 'oficial-reducoes-60-30-regimes-001', marcos: ['lc-214-2025'] },
   };
-  if (mapaTexto[p.intent]) {
-    const t = (dados.textos || []).find((x) => x.id === mapaTexto[p.intent]);
+  if (TEMAS[p.intent]) {
+    const tema = TEMAS[p.intent];
+    const t = texto(tema.id);
     if (t) {
-      const blocos = [{ tipo: 'texto', texto: t.textoPt }];
-      if (p.intent === 'NOTA_FISCAL_DFE' && dados.regras?.notasTecnicasDfe?.length) {
-        blocos.push({
-          tipo: 'lista',
-          titulo: 'Principais Notas Técnicas DF-e da Reforma:',
-          itens: dados.regras.notasTecnicasDfe.map((nt) => `${nt.codigo} (${nt.documento}): ${nt.tema}`),
+      const principais = [{ tipo: 'texto', texto: t.textoPt }];
+      const extrasVigencia = [];
+      const observacoes = [];
+      let exemplo = [];
+      const entidades = {};
+      const fontes = [tema.fonte || fonteLc214, fonteRfb, ...fontesMarcos(tema.marcos)];
+
+      if (p.intent === 'CASHBACK' && regras.cashback) {
+        const cb = regras.cashback;
+        principais.push({
+          tipo: 'kv',
+          titulo: 'Percentuais mínimos de devolução',
+          itens: (cb.percentuais || []).map((x) => ({ rotulo: x.categoria, valor: `CBS ${fmtPct(x.cbsPct, idioma)} · IBS ${fmtPct(x.ibsPct, idioma)}` })),
         });
+        if (cb.elegibilidade) principais.push({ tipo: 'texto', texto: `Quem recebe: ${cb.elegibilidade}` });
+        extrasVigencia.push(`A devolução da CBS começa em ${fmtData(cb.inicioCbs)} e a do IBS em ${fmtData(cb.inicioIbs)}.`);
+        exemplo = blocoExemplo([
+          { rotulo: 'Botijão de gás ou conta de energia (família no CadÚnico)', valor: 100, ano: 2033, cadUnico: true, categoriaCashback: 'gas' },
+          { rotulo: 'Demais compras (família no CadÚnico)', valor: 100, ano: 2033, cadUnico: true, categoriaCashback: 'geral' },
+          ...(anoHoje < 2033 ? [{ rotulo: `Mesma conta de energia em ${anoHoje}`, valor: 100, ano: anoHoje, cadUnico: true, categoriaCashback: 'gas' }] : []),
+        ], { cashback: true });
+        observacoes.push('O verificador rápido de elegibilidade (sem CPF) e o cálculo com outros valores ficam na aba Simulador.');
+        tema.referencia = cb.baseLegal;
       }
-      if (p.intent === 'IMPOSTO_SELETIVO' && dados.impostoSeletivoNcm?.length) {
-        blocos.push({
-          tipo: 'texto',
-          texto: `A base oficial MIT da Receita Federal lista atualmente ${dados.impostoSeletivoNcm.length} registros de NCM mapeados para o Imposto Seletivo.`,
-        });
+      if (p.intent === 'SPLIT_PAYMENT') {
+        const s = simular({ valor: 1000, ano: 2033 });
+        exemplo = [
+          { tipo: 'lista', secao: 'exemplo', itens: [`Venda de ${fmtMoeda(s.base, idioma)} mais tributos em ${s.ano} (total de ${fmtMoeda(s.totalComTributos, idioma)}): na liquidação, ${fmtMoeda(s.valorCBS, idioma)} seguem para a União (CBS), ${fmtMoeda(s.valorIBS, idioma)} para o Comitê Gestor (IBS) e ${fmtMoeda(s.base, idioma)} para o fornecedor.`] },
+          { tipo: 'texto', secao: 'exemplo', texto: notaReferencia() },
+        ];
       }
+      if (p.intent === 'SIMPLES_NACIONAL') {
+        const atividades = dados.simplesNacional?.atividades || [];
+        if (atividades.length) {
+          principais.push({
+            tipo: 'lista',
+            titulo: `Enquadramento por atividade na calculadora oficial do Simples Nacional (${atividades.length} tipos):`,
+            itens: atividades.slice(0, 9).map((a) => `${a.descricao}: Anexo ${a.anexoSemFatorR}${a.anexoComFatorR ? ` (ou Anexo ${a.anexoComFatorR}, conforme o Fator R)` : ''}`),
+          });
+        }
+        const s = simular({ valor: 10000, ano: 2033, regime: 'simples_hibrido' });
+        exemplo = [
+          { tipo: 'lista', secao: 'exemplo', itens: [`Venda de ${fmtMoeda(s.base, idioma)} em ${s.ano} no regime híbrido: CBS ${fmtMoeda(s.valorCBS, idioma)} (${fmtPct(s.cbsAliqEfetiva, idioma)}) + IBS ${fmtMoeda(s.valorIBS, idioma)} (${fmtPct(s.ibsAliqEfetiva, idioma)}) cobrados por fora, com crédito integral de ${fmtMoeda(s.creditoTransferidoComprador, idioma)} para o cliente que é empresa.`] },
+          { tipo: 'texto', secao: 'exemplo', texto: `${s.notaRegime} ${notaReferencia()}` },
+        ];
+        observacoes.push('Ficar só no DAS ou optar pelo regime híbrido depende de quem são os clientes (empresas que aproveitam crédito ou consumidor final): o app informa as regras, a decisão cabe à empresa com o seu contador.');
+      }
+      if (p.intent === 'IMPOSTO_SELETIVO') {
+        const is = dados.impostoSeletivoNcm || [];
+        if (is.length) {
+          const vistos = new Set();
+          const amostra = is.filter((x) => x.descricao && !vistos.has(x.descricao) && vistos.add(x.descricao)).slice(0, 6);
+          principais.push({
+            tipo: 'lista',
+            titulo: `A base oficial MIT da Receita Federal lista ${is.length} registros de NCM mapeados para o Imposto Seletivo, por exemplo:`,
+            itens: amostra.map((x) => `NCM ${x.ncm} — ${limpo(x.descricao)}`),
+          });
+          const inicio = is.find((x) => x.inicioVigencia)?.inicioVigencia;
+          if (inicio) extrasVigencia.push(`Na base da Receita Federal, o Imposto Seletivo está cadastrado a partir de ${fmtData(inicio)}.`);
+          entidades.ncm = soDigitos(is[0].ncm).slice(0, 4);
+          entidades.anoInicio = Number(String(inicio || '').slice(0, 4)) || null;
+        }
+        const f = cronograma.find((x) => x.impostoSeletivoAtivo);
+        if (f && f.ano !== anoHoje && f.ano !== anoHoje + 1) extrasVigencia.push(`${f.ano}: ${f.resumo}`);
+        observacoes.push('Este app não exibe alíquota de Imposto Seletivo por produto: consulte um NCM para ver se o produto está na lista e confira a alíquota na norma vigente.');
+      }
+      if (p.intent === 'COMITE_GESTOR') {
+        const atos = (dados.novidades?.atos || []).filter((a) => /CG-?IBS|Comitê Gestor/i.test(a.orgao || ''));
+        if (atos.length) {
+          principais.push({
+            tipo: 'lista',
+            titulo: `Atos e publicações recentes do Comitê Gestor (${atos.length} coletados do site oficial):`,
+            itens: atos.slice(0, 6).map((a) => `${a.titulo}${a.data ? ` (${fmtData(a.data)})` : ''}${a.resumo ? `: ${a.resumo}` : ''}`),
+          });
+          fontes.push({ nome: 'Comitê Gestor do IBS (cgibs.gov.br)', url: 'https://www.cgibs.gov.br/legislacoes', licenca: 'fonte oficial' });
+        }
+      }
+      if (p.intent === 'NOTA_FISCAL_DFE') {
+        if (regras.notasTecnicasDfe?.length) {
+          principais.push({
+            tipo: 'lista',
+            titulo: 'Principais Notas Técnicas DF-e da Reforma:',
+            itens: regras.notasTecnicasDfe.map((nt) => `${nt.codigo} (${nt.documento}): ${nt.tema}${nt.atoAprovacao ? ` — ${nt.atoAprovacao}` : ''}`),
+          });
+        }
+        const nts = (dados.novidades?.atos || []).filter((a) => /NF-e/i.test(a.orgao || ''));
+        if (nts.length) {
+          principais.push({
+            tipo: 'lista',
+            titulo: `Publicações mais recentes do Portal Nacional da NF-e (${nts.length} coletadas):`,
+            itens: nts.slice(0, 6).map((a) => `${a.titulo}${a.data ? ` (${fmtData(a.data)})` : ''}${a.resumo ? `: ${a.resumo}` : ''}`),
+          });
+          fontes.push({ nome: 'Portal Nacional da NF-e', url: 'https://www.nfe.fazenda.gov.br/portal/', licenca: 'fonte oficial' });
+        }
+        const tipos = dados.dfe?.tipos || [];
+        if (tipos.length) {
+          principais.push({
+            tipo: 'lista',
+            titulo: `Documentos fiscais eletrônicos previstos na base da Receita Federal (${tipos.length}):`,
+            itens: tipos.slice(0, 12).map((x) => `${x.sigla} — ${String(x.descricao).trim()}`),
+          });
+        }
+        principais.push({ tipo: 'texto', texto: `A base oficial tem ${new Set((dados.csts || []).map((x) => x.codigo)).size} códigos CST e ${new Set((dados.cClassTrib || []).map((x) => x.codigo)).size} códigos cClassTrib; todos podem ser consultados aqui pelo número.` });
+        observacoes.push('Versões e prazos das Notas Técnicas mudam com frequência: confirme sempre no portal oficial do documento fiscal antes de alterar o sistema emissor.');
+      }
+      if (p.intent === 'IBS_CBS') {
+        if (Number.isFinite(refAliq.cbsPadraoPct)) {
+          principais.push({
+            tipo: 'kv',
+            titulo: 'Alíquotas de referência usadas pelo simulador (estimativa)',
+            itens: [
+              { rotulo: 'CBS (federal)', valor: fmtPct(refAliq.cbsPadraoPct, idioma) },
+              { rotulo: 'IBS (estados e municípios)', valor: fmtPct(refAliq.ibsPadraoPct, idioma) },
+              { rotulo: 'Total (trava)', valor: fmtPct(refAliq.totalTravaPct, idioma), destaque: true },
+            ],
+          });
+        }
+        exemplo = blocoExemplo([{ rotulo: 'Compra na vigência plena', valor: 1000, ano: 2033 }, ...(anoHoje < 2033 ? [{ rotulo: `Mesma compra em ${anoHoje}`, valor: 1000, ano: anoHoje }] : [])]);
+      }
+      if (p.intent === 'REDUCOES') {
+        const anexos = dados.anexos || [];
+        if (anexos.length) {
+          principais.push({
+            tipo: 'lista',
+            titulo: `Anexos da LC 214/2025 na base da Receita Federal (${anexos.length}):`,
+            itens: anexos.map((a) => `Anexo ${a.numero} — ${a.descricao} (${a.itens.length} itens)`),
+          });
+        }
+        exemplo = blocoExemplo([
+          { rotulo: 'Com redução de 60%', valor: 1000, ano: 2033, reducaoPct: 60 },
+          { rotulo: 'Com redução de 30%', valor: 1000, ano: 2033, reducaoPct: 30 },
+          { rotulo: 'Sem redução (regra geral)', valor: 1000, ano: 2033 },
+        ]);
+        observacoes.push('A redução vale para os itens e serviços listados na lei e nos anexos, não para o setor inteiro: consulte o NCM, o NBS ou o anexo para confirmar o enquadramento.');
+      }
+      if (p.intent === 'SALDOS_CREDORES') {
+        for (const ano of [2027, 2033]) if (fase(ano) && ano !== anoHoje && ano !== anoHoje + 1) extrasVigencia.push(`${ano}: ${fase(ano).resumo}`);
+        observacoes.push('O texto oficial fala em saldos homologados: confirme com o seu contador a situação dos créditos da empresa antes de planejar a compensação.');
+      }
+
       return montar({
-        titulo: t.titulo,
-        blocos,
-        fontes: [p.intent === 'COMITE_GESTOR' ? fonteLc227 : fonteLc214, fonteRfb],
+        titulo: tema.titulo || t.titulo,
+        blocos: [
+          ...principais,
+          ...blocoBaseLegal({ referencia: tema.referencia || t.referenciaLegal, ids: tema.marcos }),
+          ...blocoVigencia(extrasVigencia),
+          ...exemplo,
+          ...observacoes.map((o) => ({ tipo: 'texto', secao: 'observacoes', texto: o })),
+        ],
+        fontes,
+        entidades,
       });
     }
   }
 
-  // 9. Busca híbrida: textos oficiais + benefícios NCM por nome (ex.: "arroz", "medicamento", "leite")
-  const termos = tokens(p.textoOriginal);
+  // 8b. Alíquota de referência (estimativa do pacote; a definitiva depende de ato oficial)
+  if (p.intent === 'ALIQUOTA_REFERENCIA' && Number.isFinite(refAliq.cbsPadraoPct)) {
+    const ests = refAliq.estimativasOficiais || [];
+    const atual = fase(anoHoje);
+    return montar({
+      titulo: 'Alíquota de referência do IBS e da CBS',
+      blocos: [
+        {
+          tipo: 'kv',
+          itens: [
+            { rotulo: 'CBS (padrão do simulador)', valor: fmtPct(refAliq.cbsPadraoPct, idioma) },
+            { rotulo: 'IBS (padrão do simulador)', valor: fmtPct(refAliq.ibsPadraoPct, idioma) },
+            { rotulo: 'Total (trava legal)', valor: fmtPct(refAliq.totalTravaPct, idioma), destaque: true },
+            ...ests.map((e) => ({ rotulo: `${e.orgao} — ${e.tributo} ${e.competencia}`, valor: fmtPct(e.valorPct, idioma) })),
+          ],
+        },
+        ...(refAliq.nota ? [{ tipo: 'texto', texto: refAliq.nota }] : []),
+        ...blocoBaseLegal({ ids: ['ec-132-2023', 'lc-214-2025'] }),
+        ...blocoVigencia(atual && atual.cbsTestePct != null ? [`Em ${anoHoje} não se aplica a alíquota de referência: vale a alíquota-teste de ${fmtPct(atual.cbsTestePct, idioma)} de CBS e ${fmtPct(atual.ibsTestePct, idioma)} de IBS.`] : []),
+        ...blocoExemplo([{ rotulo: 'Operação na vigência plena', valor: 1000, ano: 2033 }, ...(anoHoje < 2033 ? [{ rotulo: `Mesma operação em ${anoHoje}`, valor: 1000, ano: anoHoje }] : [])]),
+      ],
+      fontes: [fonteLc214, ...fontesMarcos(['ec-132-2023']), ...ests.filter((e) => e.url).map((e) => ({ nome: e.orgao, url: e.url, licenca: 'fonte oficial' }))],
+    });
+  }
+
+  // 8c. Marcos legais (leis, decretos e atos que formam a reforma)
+  if (p.intent === 'MARCOS_LEGAIS' && marcos.length) {
+    const numeros = (p.textoOriginal.match(/\d[\d.]*/g) || []).map(soDigitos).filter((x) => x.length >= 2 && !/^20\d\d$/.test(x));
+    const pedidos = marcos.filter((m) => numeros.some((n) => (m.titulo.match(/\d[\d.]*/g) || []).map(soDigitos).includes(n)));
+    const linha = (m) => `${m.titulo} (${fmtData(m.data)}): ${m.resumo}`;
+    const outros = marcos.filter((m) => !pedidos.includes(m));
+    const normas = dados.novidades?.normasPrincipais || [];
+    return montar({
+      titulo: pedidos.length === 1 ? pedidos[0].titulo : 'Marcos legais da Reforma Tributária do Consumo',
+      blocos: [
+        { tipo: 'lista', titulo: pedidos.length ? 'Norma consultada:' : `Normas vigentes no pacote oficial (${marcos.length}):`, itens: (pedidos.length ? pedidos : marcos).map(linha) },
+        ...(pedidos.length && outros.length ? [{ tipo: 'lista', secao: 'baseLegal', itens: outros.map(linha) }] : []),
+        ...(normas.length ? [{ tipo: 'lista', secao: 'oQueE', itens: normas.map((n) => `${n.titulo} — ementa oficial: ${n.ementa}`) }] : []),
+        ...blocoVigencia(),
+        { tipo: 'texto', secao: 'observacoes', texto: 'Os textos integrais estão nos links das fontes oficiais abaixo; o app resume, não substitui a leitura da norma.' },
+      ],
+      fontes: [...(pedidos.length ? pedidos : marcos).map(fonteMarco), ...(pedidos.length ? outros.map(fonteMarco) : []), fonteSenado],
+    });
+  }
+
+  // 9. Busca livre: produto ou serviço pelo nome (NCM, Imposto Seletivo, NBS) e textos oficiais
+  const termos = tokens(p.textoOriginal).filter((w) => !VAZIAS.has(w));
+  const palavraBate = (alvo, w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(alvo);
+  const termosProduto = termos.filter((w) => w.length >= 4).map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w));
+  const pontuar = (desc) => termosProduto.filter((w) => palavraBate(desc, w)).length;
+  const ncmMatch = termosProduto.length
+    ? (dados.ncmBeneficios || []).map((b) => ({ b, pts: pontuar(normalizar(b.descricao)) })).filter((x) => x.pts > 0)
+        .sort((a, b) => b.pts - a.pts || soDigitos(a.b.ncm).length - soDigitos(b.b.ncm).length).map((x) => x.b)
+    : [];
+  const isMatch = termosProduto.length ? (dados.impostoSeletivoNcm || []).filter((x) => pontuar(normalizar(x.descricao)) > 0) : [];
+  const nbsMatch = termosProduto.length && !ncmMatch.length ? (dados.nbsServicos || []).filter((x) => pontuar(normalizar(x.descricao)) === termosProduto.length).slice(0, 6) : [];
+
+  if (ncmMatch.length || isMatch.length || nbsMatch.length) {
+    const vistos = new Set();
+    const unicos = ncmMatch.filter((b) => !vistos.has(`${b.ncm}|${b.cClassTrib}`) && vistos.add(`${b.ncm}|${b.cClassTrib}`)).slice(0, 6);
+    const blocos = [];
+    let entidades = {};
+    if (unicos.length) {
+      blocos.push({ tipo: 'lista', titulo: `Itens correspondentes na base oficial MIT da Receita Federal (${ncmMatch.length} registro(s)):`, itens: unicos.map(linhaBeneficio) });
+    }
+    if (isMatch.length) {
+      blocos.push({ tipo: 'aviso', texto: `Imposto Seletivo (IS): ${isMatch.length} registro(s) com esse nome na lista da Receita Federal — ex.: NCM ${isMatch[0].ncm} (${limpo(isMatch[0].descricao)}).` });
+    }
+    if (nbsMatch.length) {
+      blocos.push({ tipo: 'lista', titulo: 'Serviços correspondentes na NBS:', itens: nbsMatch.map((n) => `NBS ${n.nbs} — ${n.descricao}`) });
+    }
+    if (unicos.length) {
+      const ctx = contextoBeneficio(unicos[0]);
+      blocos.push(...ctx.blocos);
+      entidades = { ncm: soDigitos(unicos[0].ncm), cClassTrib: unicos[0].cClassTrib, cst: unicos[0].cst, anexo: unicos[0].anexo || null, reducao: ctx.red, temIS: isMatch.length > 0 };
+    } else {
+      blocos.push(...blocoBaseLegal({ ids: ['lc-214-2025'] }), ...blocoVigencia(), ...blocoExemplo([{ rotulo: 'IBS e CBS na regra geral', valor: 1000, ano: 2033 }]));
+      entidades = { ncm: isMatch[0] ? soDigitos(isMatch[0].ncm) : null, cClassTrib: null, cst: null, anexo: null, reducao: 0, temIS: isMatch.length > 0 };
+    }
+    blocos.push({ tipo: 'texto', secao: 'observacoes', texto: 'A busca é feita pelo nome na descrição oficial da NCM/NBS; o enquadramento correto depende do código completo do produto ou serviço.' });
+    return montar({
+      intent: 'BUSCA_PRODUTO',
+      titulo: `Resultados oficiais para "${p.textoOriginal}"`,
+      blocos,
+      fontes: [fonteRfb, fonteLc214],
+      entidades,
+    });
+  }
+
   const textosMatch = (dados.textos || []).map((t) => {
     const alvo = normalizar(`${t.titulo} ${(t.palavrasChave || []).join(' ')} ${t.textoPt}`);
     let pts = 0;
     for (const w of termos) {
       if (normalizar(t.titulo).includes(w) || (t.palavrasChave || []).some((k) => normalizar(k).includes(w))) pts += 4;
-      else if (alvo.includes(w)) pts += 1;
+      else if (palavraBate(alvo, w)) pts += 1;
     }
     return { t, pts };
-  }).filter((x) => x.pts >= 3).sort((a, b) => b.pts - a.pts);
+  }).filter((x) => x.pts >= 4).sort((a, b) => b.pts - a.pts);
 
-  const ncmMatch = termos.length
-    ? (dados.ncmBeneficios || []).filter((b) => {
-        const desc = normalizar(`${b.descricao} ${b.tratamento} ${b.anexoDescricao || ''}`);
-        return termos.some((w) => w.length >= 4 && desc.includes(w));
-      }).slice(0, 6)
-    : [];
-
-  if (textosMatch.length || ncmMatch.length) {
-    const blocos = [];
-    for (const { t } of textosMatch.slice(0, 2)) {
-      blocos.push({ tipo: 'texto', texto: `${t.titulo} (${t.referenciaLegal}): ${t.textoPt}` });
-    }
-    if (ncmMatch.length) {
-      blocos.push({
-        tipo: 'lista',
-        titulo: 'Itens correspondentes na base oficial MIT da Receita Federal:',
-        itens: ncmMatch.map((b) => {
-          const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(', ');
-          return `NCM ${b.ncm} — ${b.descricao} | ${b.tratamento}${reds ? ` [${reds}]` : ''}${b.anexo ? ` (Anexo ${b.anexo})` : ''}`;
-        }),
-      });
-    }
+  if (textosMatch.length) {
+    const escolhidos = textosMatch.slice(0, 2).map((x) => x.t);
+    escolhidos.forEach((t) => trechoIds.push(t.id));
     return montar({
       intent: 'CONCEITO',
-      titulo: textosMatch[0]?.t.titulo || `Resultados oficiais para "${p.textoOriginal}"`,
-      blocos,
+      titulo: escolhidos[0].titulo,
+      blocos: [
+        ...escolhidos.map((t) => ({ tipo: 'texto', texto: `${t.titulo} (${t.referenciaLegal}): ${t.textoPt}` })),
+        ...blocoBaseLegal({ referencia: escolhidos[0].referenciaLegal, ids: ['lc-214-2025'] }),
+        ...blocoVigencia(),
+      ],
       fontes: [fonteLc214, fonteRfb],
     });
   }

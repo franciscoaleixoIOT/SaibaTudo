@@ -6,3 +6,4 @@ ai_model/output/
 .vercel/
 *.pyc
 __pycache__/
+relatorios/

@@ -57,4 +57,15 @@ if (existsSync(swDist)) {
   const sw = readFileSync(swDist, 'utf8').replace(/\/\*__BUILD__\*\/\s*'dev'/, JSON.stringify(versaoSw));
   writeFileSync(swDist, sw);
 }
+// Relatório de lacunas do assistente (melhoria contínua): fica em relatorios/, fora do pacote assinado e fora do dist.
+// Nunca derruba o build; na Vercel não é gerado (lá só interessa o site).
+if (!process.env.VERCEL) {
+  try {
+    const { gravarLacunas } = await import('./tools/lacunas.mjs');
+    const l = gravarLacunas();
+    console.log(`Lacunas -> relatorios/lacunas.md (${l.naoEntendidas.length} não entendidas · ${l.respostasFracas.length} fracas · ${l.temasSemSugestao.length} temas sem sugestão · ${l.novidades.semBotao.length} novidades sem botão)`);
+  } catch (e) {
+    console.warn(`Aviso: relatório de lacunas não gerado (${e.message})`);
+  }
+}
 console.log(`Build concluído -> web/dist/reforma-tributaria (shell ${versaoSw} · pacote ${manifest.version})`);

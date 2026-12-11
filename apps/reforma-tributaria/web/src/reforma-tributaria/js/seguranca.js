@@ -35,3 +35,13 @@ export function avaliarSegurancaFiscal(pergunta) {
   }
   return { recusar: false };
 }
+
+// CPF (11 dígitos) ou CNPJ (14, inclusive alfanumérico) digitado na pergunta: a pergunta é respondida normalmente,
+// mas não entra no histórico local nem em nenhum registro.
+const RE_CPF = /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/;
+const RE_CNPJ = /(?<![A-Za-z0-9])[A-Za-z0-9]{2}\.?[A-Za-z0-9]{3}\.?[A-Za-z0-9]{3}\/[A-Za-z0-9]{4}-?\d{2}(?!\d)|(?<!\d)\d{14}(?!\d)/;
+
+export function contemDadoPessoal(texto) {
+  const t = String(texto || '');
+  return RE_CPF.test(t) || RE_CNPJ.test(t);
+}

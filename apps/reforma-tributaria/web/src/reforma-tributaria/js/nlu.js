@@ -16,6 +16,12 @@ export function extrairValorReais(texto) {
       return /milh/i.test(mMil[2]) ? base * 1_000_000 : base * 1_000;
     }
   }
+  // Milhar com vírgula ("R$ 10,000", inglês) ou com espaço ("R$ 10 000", francês): sem isto viravam R$ 10.
+  const mEstr = s.match(/(?:r\$\s*|brl\s*)(\d{1,3}(?:[,\u00a0\u202f ]\d{3})+)(?:\.(\d{1,2}))?(?![\d,])/i);
+  if (mEstr) {
+    const v = Number(`${mEstr[1].replace(/[^\d]/g, '')}.${mEstr[2] || '0'}`);
+    if (Number.isFinite(v)) return v;
+  }
   const m = s.match(/(?:r\$\s*|brl\s*)(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)|(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais|brl)\b/i);
   if (!m) return null;
   const raw = m[1] || m[2];
@@ -35,20 +41,22 @@ export function extrairEntidades(pergunta) {
   const raw = String(pergunta || '');
   const n = normalizar(raw);
 
-  const nbsMatch = raw.match(/\bnbs\s*[:#-]?\s*(\d(?:\.\d{4}\.\d{2}\.\d{2}|\d{8}))/i);
+  const nbsMatch = raw.match(/\bnbs\s*[:#-]?\s*(\d(?:\.\d{4}(?:\.\d{2}){0,2}|\d{2,8}))(?![\d])/i);
   const nbs = nbsMatch ? nbsMatch[1].replace(/\./g, '') : null;
 
   let ncm = null;
   if (!nbs) {
-    const ncmRot = raw.match(/\bncm\s*[:#-]?\s*(\d{4}(?:\.?\d{2}){0,2})\b/i);
+    // capítulo (2 dígitos) até item completo (8), inclusive subposições de 5 dígitos como 0407.2
+    const ncmRot = raw.match(/\bncm\s*[:#-]?\s*(\d[\d.]{0,10}\d)(?![\d])/i);
     const ncmPont = raw.match(/\b(\d{4}\.\d{2}\.\d{2})\b/);
-    if (ncmRot) ncm = ncmRot[1].replace(/\./g, '');
+    if (ncmRot && /^\d{2,8}$/.test(ncmRot[1].replace(/\./g, ''))) ncm = ncmRot[1].replace(/\./g, '');
     else if (ncmPont) ncm = ncmPont[1].replace(/\./g, '');
   }
 
   const cctMatch = raw.match(/\bcclasstrib\s*[:#-]?\s*(\d{6})\b/i);
   const cstMatch = raw.match(/\bcst\s*[:#-]?\s*(\d{3})\b/i);
-  const anoMatch = raw.match(/\b(202[6-9]|203[0-3])\b/);
+  const anos = [...new Set([...raw.matchAll(/\b(202[6-9]|203[0-3])\b/g)].map((m) => Number(m[1])))];
+  const anoMatch = anos.length ? [null, String(anos[0])] : null;
 
   let anexo = null;
   const anexoNum = raw.match(/\b(?:anexo|annex|anhang|annexe)\s*(1[0-5]|[1-9])\b/i);
@@ -56,12 +64,13 @@ export function extrairEntidades(pergunta) {
   if (anexoNum) anexo = anexoNum[1];
   else if (anexoRom) anexo = String(ROMANO_MAP[anexoRom[1].toUpperCase()]);
 
+  const PAL_RED = '(?:reducao|redução|reduction|reduccion|reducción|réduction|ermassigung|ermäßigung|desconto)';
   const redMatch =
-    raw.match(/\b(?:reducao|redução|reduction|reduccion|reducción|ermassigung|ermäßigung|desconto)\s*(?:de\s*)?(\d{1,3})\s*%?/i) ||
-    raw.match(/\b(30|60|100)\s*%\s*(?:de\s+)?(?:reducao|redução|reduction)/i);
+    raw.match(new RegExp(`${PAL_RED}\\s*(?:de\\s*|of\\s*|von\\s*)?(\\d{1,3})\\s*%?`, 'i')) ||
+    raw.match(new RegExp(`(\\d{1,3})\\s*%\\s*(?:de\\s+|d[e']\\s*|of\\s+)?${PAL_RED}`, 'i'));
 
   const valor = extrairValorReais(raw);
-  const regime = /\bhibrid[oa]\b/.test(n)
+  const regime = /\b(hibrid[oa]|hybrid|hybride)\b/.test(n)
     ? 'simples_hibrido'
     : /\b(simples\s+nacional|\bmei\b|\bsimei\b)\b/.test(n)
       ? 'simples'
@@ -73,6 +82,7 @@ export function extrairEntidades(pergunta) {
     cClassTrib: cctMatch ? cctMatch[1] : null,
     cst: cstMatch ? cstMatch[1] : null,
     ano: anoMatch ? Number(anoMatch[1]) : null,
+    anos,
     anexo,
     valor,
     reducaoPct: redMatch ? Number(redMatch[1]) : null,
@@ -94,6 +104,7 @@ export function parsePergunta(pergunta) {
     cst: ent.cst,
     anexo: ent.anexo,
     ano: ent.ano,
+    anos: ent.anos,
     valor: ent.valor,
     reducao: ent.reducaoPct,
     regime: ent.regime,
@@ -108,41 +119,68 @@ export function parsePergunta(pergunta) {
   if (ent.ncm) return { ...base, intent: 'CONSULTA_NCM' };
   if (ent.anexo) return { ...base, intent: 'CONSULTA_ANEXO' };
 
-  if (/\b(saldo\s+credor|saldos\s+credores|credito\s+acumulado|creditos\s+acumulados|ressarcimento\s+de\s+icms)\b/.test(n)) {
+  const tem = (rx) => rx.test(n);
+
+  if (tem(/\b(saldos?\s+credor(es)?|creditos?\s+acumulados?|ressarcimento\s+de\s+icms|credit\s+balances?|saldos?\s+acreedor(es)?|steuerguthaben|guthaben|soldes?\s+crediteurs?|credits\s+accumules)\b/)) {
     return { ...base, intent: 'SALDOS_CREDORES' };
   }
-  if (/\b(simular|simule|simulacao|simulate|simuler|berechnen|calcular\s+(ibs|cbs|imposto|reforma|tributo))\b/.test(n) || (ent.valor !== null && /\b(ibs|cbs|imposto\s+seletivo|reforma)\b/.test(n))) {
+  if (tem(/\b(simular|simule|simulacao|simulate|simula|simuler|simulieren|berechnen|calcular\s+(o\s+|a\s+)?(ibs|cbs|imposto|reforma|tributo))\b/)
+    || (ent.valor !== null && (Boolean(ent.ano) || tem(/\b(ibs|cbs|imposto|tributo|reforma|venda|compra|tax|steuer|impot|impuesto)\b/)))) {
     return { ...base, intent: 'SIMULAR_CALCULO' };
   }
-  if (/\b(cashback|devolucao\s+(personalizada|de\s+tributo|ibs|cbs)|cadunico|baixa\s+renda|botijao\s+de\s+gas)\b/.test(n)) {
-    return { ...base, intent: 'CASHBACK' };
-  }
-  if (/\b(split\s*payment|pagamento\s+dividido|liquidacao\s+financeira)\b/.test(n)) {
-    return { ...base, intent: 'SPLIT_PAYMENT' };
-  }
-  if (/\b(cesta\s+basica|aliquota\s+zero|basic\s+food\s+basket|panier\s+de\s+base|grundnahrungsmittel|arroz|feijao)\b/.test(n)) {
-    return { ...base, intent: 'CONSULTA_ANEXO', anexo: '1' };
-  }
-  if (/\b(imposto\s+seletivo|imposto\s+do\s+pecado|selective\s+tax|impuesto\s+selectivo|selektive\s+steuer|taxe\s+selective)\b/.test(n)) {
-    return { ...base, intent: 'IMPOSTO_SELETIVO' };
-  }
-  if (/\b(simples\s+nacional|regime\s+hibrido|guia\s+das|recolhimento\s+no\s+das|dentro\s+do\s+das|mei|simei)\b/.test(n)) {
-    return { ...base, intent: 'SIMPLES_NACIONAL' };
-  }
-  if (/\b(itcmd|heranca|doacao\s+causa\s+mortis|imposto\s+sobre\s+heranca)\b/.test(n)) {
-    return { ...base, intent: 'ITCMD' };
-  }
-  if (/\b(comite\s+gestor|cg-?ibs|lc\s*227|plp\s*108)\b/.test(n)) {
-    return { ...base, intent: 'COMITE_GESTOR' };
-  }
-  if (/\b(nota\s+tecnica|nf-?e|nfc-?e|nfs-?e|ct-?e|dfe|df-e|danfse)\b/.test(n)) {
+  if (tem(/\b(notas?\s+tecnicas?|nf-?e|nfc-?e|nfs-?e|ct-?e|dfe|df-e|danfe|danfse|notas?\s+fisca(l|is)|na\s+nota|documentos?\s+fisca(l|is)|nt\s+20\d\d|ato\s+tecnico\s+conjunto|cst\s+(e|and|y|und|et)\s+(o\s+)?cclasstrib|electronic\s+invoices?|factura\s+electronica|elektronische[nr]?\s+rechnung|facture\s+electronique)\b/)) {
     return { ...base, intent: 'NOTA_FISCAL_DFE' };
   }
-  if (/\b(novidade|tramitacao|plp|projeto\s+de\s+lei|camara|senado)\b/.test(n)) {
+  if (tem(/\b(cashback|devolucao\s+(personalizada|de\s+tributos?|de\s+impostos?|do\s+ibs|da\s+cbs|ibs|cbs)|volta\s+de\s+imposto|imposto\s+de\s+volta|cadunico|baixa\s+renda|botijao(\s+de\s+gas)?|conta\s+de\s+(luz|agua|energia)|tax\s+refund|devolucion\s+de\s+impuestos|ruckerstattung|remboursement)\b/)) {
+    return { ...base, intent: 'CASHBACK' };
+  }
+  if (tem(/\b(split\s*payment|pagamento\s+dividido|liquidacao\s+financeira|pago\s+dividido|geteilte\s+zahlung|paiement\s+fractionne)\b/)) {
+    return { ...base, intent: 'SPLIT_PAYMENT' };
+  }
+  if (tem(/\b(itcmd|heranca|herancas|doacao|doacoes|inheritance|herencia|erbschaft\w*|heritage|succession)\b/)) {
+    return { ...base, intent: 'ITCMD' };
+  }
+  const cesta = tem(/\b(cesta\s+basica|basic\s+food\s+basket|canasta\s+basica|panier\s+de\s+base|grundwarenkorb|grundnahrungsmittel)\b/);
+  if (!cesta && tem(/\b(frutas?|ovos?|horticolas?|hortalicas?|verduras?|legumes?|fruits?|eggs?|huevos|obst|eier|oeufs)\b/) && !tem(/\bimposto\s+seletivo\b/)) {
+    return { ...base, intent: 'CONSULTA_ANEXO', anexo: '15' };
+  }
+  // Nomes comuns de frutas e hortaliças não aparecem na NCM (que fala em "frutas", "produtos hortícolas"):
+  // levam ao Anexo XV com o aviso de que a categoria foi deduzida do nome.
+  const comum = n.match(/\b(laranjas?|bananas?|macas?|uvas?|mangas?|mamao|mamoes|abacaxis?|limao|limoes|melancias?|morangos?|tomates?|cebolas?|alfaces?|batatas?|cenouras?)\b/);
+  if (!cesta && comum && !tem(/\b(sonega\w*|fachada|em\s+nome\s+de)\b/)) {
+    return { ...base, intent: 'CONSULTA_ANEXO', anexo: '15', categoriaInferida: comum[1] };
+  }
+  if (cesta || tem(/\b(aliquota\s+zero|zero-rate|tasa\s+cero|taux\s+zero|nullsatz|arroz|feijao)\b/)) {
+    return { ...base, intent: 'CONSULTA_ANEXO', anexo: '1' };
+  }
+  if (tem(/\b(imposto\s+seletivo|imposto\s+do\s+pecado|selective\s+tax|sin\s+tax|impuesto\s+selectivo|selektive[nr]?\s+steuer|taxe\s+selective|cervejas?|cigarros?|tabaco|bebidas?\s+(alcoolicas?|acucaradas?)|refrigerantes?)\b/)) {
+    return { ...base, intent: 'IMPOSTO_SELETIVO' };
+  }
+  if (tem(/\b(simples\s+nacional|simples|regime\s+hibrido|guia\s+das|(o|no|do|pelo)\s+das|recolhimento\s+no\s+das|dentro\s+do\s+das|mei|simei|fator\s+r|microempresas?|epp|small\s+business)\b/) && !tem(/\b(simples\s+assim|e\s+simples)\b/)) {
+    return { ...base, intent: 'SIMPLES_NACIONAL' };
+  }
+  if (tem(/\b(remedios?|medicamentos?|saude|educacao|escolas?|mensalidades?|faculdades?|profiss(ao|oes)|regimes?\s+diferenciados?|higiene|transporte\s+(publico|coletivo)|reduc(ao|oes)\s+de\s+(aliquota|imposto|30|60)|(30|60)\s*%?\s*(ou|or|o|oder|e|and|y|und|et)\s*(30|60)\s*%?|reduced\s+rates?|tasas?\s+reducidas?|ermassigte[nr]?\s+s(a|ae)tze?|taux\s+reduits?|healthcare|education)\b/)) {
+    return { ...base, intent: 'REDUCOES' };
+  }
+  if (tem(/\b(comite\s+gestor|cg-?ibs|cgibs|lc\s*227|plp\s*108|contencioso|management\s+committee|comite\s+de\s+gestion|verwaltungs(komitee|ausschuss))\b/)) {
+    return { ...base, intent: 'COMITE_GESTOR' };
+  }
+  if (tem(/\b(aliquotas?\s+de\s+referencia|aliquotas?\s+(do|da|de)\s+(ibs|cbs)|aliquota\s+padrao|qual\s+(vai\s+ser\s+|sera\s+|e\s+)?a\s+aliquota|26[ .]5|trava|reference\s+rates?|tasa\s+de\s+referencia|referenzs(a|ae)tz\w*|taux\s+de\s+reference)\b/)) {
+    return { ...base, intent: 'ALIQUOTA_REFERENCIA' };
+  }
+  if (tem(/\b(novidades?|tramitacao|plp|projetos?\s+de\s+lei|camara|senado|ultimas|noticias|news|congress|senate|chamber|congreso|kongress|neuigkeiten|actualites|nouveautes|senat|sinat)\b/)) {
     return { ...base, intent: 'NOVIDADES' };
   }
-  if (/\b(transicao|cronograma|transition|transicion|ubergang|quando\s+comeca|quando\s+entra|o\s+que\s+muda)\b/.test(n) || ent.ano) {
+  if (tem(/\b(decretos?|portarias?|emenda\s+constitucional|ec\s*132|lc\s*214|leis?\s+complementar(es)?|leis\s+da\s+reforma|marcos?\s+lega(l|is)|base\s+legal|legislacao|laws|leyes|gesetze|lois)\b/)) {
+    return { ...base, intent: 'MARCOS_LEGAIS' };
+  }
+  if (tem(/\b(transicao|cronograma|transition|transicion|ubergang\w*|zeitplan|calendrier|calendario|schedule|quando\s+comeca|quando\s+entra|comeca\s+a\s+valer|o\s+que\s+muda|what\s+changes|que\s+cambia|was\s+andert|qu\s*est-ce\s+qui\s+change|abolished|phase[- ]?out)\b/)
+    || ent.ano
+    || (tem(/\b(pis|cofins|icms|iss|ipi)\b/) && tem(/\b(acaba\w*|extint\w*|extincao|fim|quando|termina\w*|when)\b/))) {
     return { ...base, intent: 'CRONOGRAMA_TRANSICAO' };
+  }
+  if (tem(/\b(ibs|cbs|iva(\s+dual)?|vat|nao\s+cumulatividade|credito\s+financeiro|creditos?|cobranca\s+no\s+destino|principio\s+do\s+destino|por\s+fora|imposto\s+sobre\s+bens|contribuicao\s+sobre\s+bens|reforma\s+tributaria\s+do\s+consumo)\b/)) {
+    return { ...base, intent: 'IBS_CBS' };
   }
   return { ...base, intent: 'CONCEITO' };
 }
