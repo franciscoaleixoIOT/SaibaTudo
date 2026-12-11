@@ -3,49 +3,81 @@
  "seed": 2026,
  "licenca": "CC BY-SA 4.0",
  "fonteDados": "real",
- "versaoDados": "20261207T043611Z-d051b123a0c4",
- "total": 69360,
+ "versaoDados": "20261211T053456Z-3cedb891afea",
+ "total": 69940,
  "porArquivo": {
   "elementos": 7010,
-  "compostos": 32299,
-  "calculos": 7563,
-  "nomenclatura": 3934,
+  "compostos": 32339,
+  "calculos": 7591,
+  "nomenclatura": 3931,
   "regras": 370,
-  "desenho": 3893,
-  "seguranca": 6661,
-  "recusas": 413,
-  "conceitos": 3481,
+  "desenho": 3897,
+  "seguranca": 6662,
+  "recusas": 414,
+  "conceitos": 3949,
   "comparacoes": 1411,
   "escopo": 131,
-  "variantes": 2194
+  "variantes": 2235
  },
  "porTipo": {
-  "calculo": 7847,
-  "conceito": 3551,
-  "desenho": 4078,
-  "fato": 42550,
-  "nomenclatura": 4026,
-  "recusa": 413,
-  "seguranca": 6895
+  "calculo": 7888,
+  "conceito": 4054,
+  "desenho": 4079,
+  "fato": 42586,
+  "nomenclatura": 4023,
+  "recusa": 414,
+  "seguranca": 6896
  },
  "porNivel": {
-  "fundamental": 21854,
-  "medio": 25719,
-  "superior": 21787
+  "fundamental": 21873,
+  "medio": 25848,
+  "superior": 22219
  },
  "elementos": 118,
- "compostos": 1971,
+ "compostos": 1973,
  "conceitosPorFonte": {
-  "wikipedia-pt": 517,
+  "wikipedia-pt": 603,
   "wikibooks-pt": 85
  },
  "autoriaRejeitadas": [
+  [
+   "08-ambiente-cotidiano.jsonl:36",
+   "id ausente"
+  ],
+  [
+   "08-ambiente-cotidiano.jsonl:40",
+   "id ausente"
+  ],
+  [
+   "08-ambiente-cotidiano.jsonl:42",
+   "id ausente"
+  ],
   [
    "09-superior-fisico-quimica.jsonl:26",
    "id ausente"
   ],
   [
    "09-superior-fisico-quimica.jsonl:27",
+   "id ausente"
+  ],
+  [
+   "10-superior-inorganica.jsonl:36",
+   "números fora do trecho: ['11']"
+  ],
+  [
+   "12-seguranca-geral.jsonl:55",
+   "id ausente"
+  ],
+  [
+   "12-seguranca-geral.jsonl:70",
+   "id ausente"
+  ],
+  [
+   "12-seguranca-geral.jsonl:71",
+   "id ausente"
+  ],
+  [
+   "12-seguranca-geral.jsonl:74",
    "id ausente"
   ]
  ],
@@ -54,7 +86,7 @@
    "nome": "Matéria, energia e transformações",
    "nivel": "medio",
    "pares": 10,
-   "trechosDisponiveis": 36,
+   "trechosDisponiveis": 38,
    "status": "ok"
   },
   "estados-fisicos": {
@@ -75,42 +107,42 @@
    "nome": "Grandezas, unidades e algarismos significativos",
    "nivel": "medio",
    "pares": 7,
-   "trechosDisponiveis": 51,
+   "trechosDisponiveis": 48,
    "status": "ok"
   },
   "leis-ponderais": {
    "nome": "Leis ponderais (Lavoisier, Proust, Dalton)",
    "nivel": "medio",
    "pares": 5,
-   "trechosDisponiveis": 23,
+   "trechosDisponiveis": 24,
    "status": "ok"
   },
   "modelos-atomicos": {
    "nome": "Modelos atômicos (Dalton, Thomson, Rutherford, Bohr, quântico)",
    "nivel": "medio",
    "pares": 6,
-   "trechosDisponiveis": 47,
+   "trechosDisponiveis": 46,
    "status": "ok"
   },
   "particulas": {
    "nome": "Prótons, nêutrons, elétrons; número atômico e de massa; isótopos",
    "nivel": "medio",
    "pares": 8,
-   "trechosDisponiveis": 44,
+   "trechosDisponiveis": 52,
    "status": "ok"
   },
   "distribuicao-eletronica": {
    "nome": "Distribuição eletrônica (Linus Pauling), níveis e subníveis",
    "nivel": "medio",
    "pares": 7,
-   "trechosDisponiveis": 35,
+   "trechosDisponiveis": 34,
    "status": "ok"
   },
   "tabela-periodica": {
    "nome": "Tabela periódica: grupos, períodos, blocos e famílias",
    "nivel": "medio",
    "pares": 6,
-   "trechosDisponiveis": 78,
+   "trechosDisponiveis": 79,
    "status": "ok"
   },
   "propriedades-periodicas": {
@@ -152,7 +184,7 @@
    "nome": "Geometria molecular (VSEPR), polaridade e hibridização",
    "nivel": "medio",
    "pares": 5,
-   "trechosDisponiveis": 27,
+   "trechosDisponiveis": 26,
    "status": "ok"
   },
   "forcas-intermoleculares": {
@@ -180,7 +212,7 @@
    "nome": "Tipos de reação (síntese, análise, simples troca, dupla troca) e balanceamento",
    "nivel": "medio",
    "pares": 9,
-   "trechosDisponiveis": 27,
+   "trechosDisponiveis": 22,
    "status": "ok"
   },
   "reatividade": {
@@ -194,28 +226,28 @@
    "nome": "Massa atômica, massa molar, mol e constante de Avogadro",
    "nivel": "medio",
    "pares": 7,
-   "trechosDisponiveis": 50,
+   "trechosDisponiveis": 47,
    "status": "ok"
   },
   "formulas": {
    "nome": "Fórmula percentual, mínima e molecular",
    "nivel": "medio",
    "pares": 5,
-   "trechosDisponiveis": 18,
+   "trechosDisponiveis": 17,
    "status": "ok"
   },
   "estequiometria": {
    "nome": "Cálculo estequiométrico, reagente limitante, rendimento e pureza",
    "nivel": "medio",
    "pares": 6,
-   "trechosDisponiveis": 21,
+   "trechosDisponiveis": 29,
    "status": "ok"
   },
   "gases": {
    "nome": "Gases: leis de Boyle, Charles e Gay-Lussac, equação de Clapeyron, CNTP, misturas",
    "nivel": "medio",
    "pares": 8,
-   "trechosDisponiveis": 44,
+   "trechosDisponiveis": 42,
    "status": "ok"
   },
   "dispersoes": {
@@ -229,28 +261,28 @@
    "nome": "Concentração: g/L, mol/L, título, ppm, fração molar",
    "nivel": "medio",
    "pares": 7,
-   "trechosDisponiveis": 30,
+   "trechosDisponiveis": 29,
    "status": "ok"
   },
   "diluicao-mistura": {
    "nome": "Diluição, mistura de soluções e titulação",
    "nivel": "medio",
    "pares": 7,
-   "trechosDisponiveis": 25,
+   "trechosDisponiveis": 24,
    "status": "ok"
   },
   "coligativas": {
    "nome": "Propriedades coligativas: tonoscopia, ebulioscopia, crioscopia, osmose",
    "nivel": "medio",
    "pares": 7,
-   "trechosDisponiveis": 36,
+   "trechosDisponiveis": 40,
    "status": "ok"
   },
   "termoquimica": {
    "nome": "Termoquímica: entalpia, reações exo e endotérmicas, lei de Hess, energia de ligação",
    "nivel": "medio",
    "pares": 8,
-   "trechosDisponiveis": 66,
+   "trechosDisponiveis": 63,
    "status": "ok"
   },
   "cinetica": {
@@ -264,14 +296,14 @@
    "nome": "Equilíbrio químico: Kc, Kp, princípio de Le Chatelier",
    "nivel": "medio",
    "pares": 5,
-   "trechosDisponiveis": 23,
+   "trechosDisponiveis": 22,
    "status": "ok"
   },
   "equilibrio-ionico": {
    "nome": "Equilíbrio iônico: pH, pOH, Ka, Kb, hidrólise, tampão, Kps",
    "nivel": "medio",
    "pares": 8,
-   "trechosDisponiveis": 33,
+   "trechosDisponiveis": 46,
    "status": "ok"
   },
   "oxirreducao": {
@@ -285,7 +317,7 @@
    "nome": "Eletroquímica: pilhas, potencial padrão, eletrólise, corrosão",
    "nivel": "medio",
    "pares": 7,
-   "trechosDisponiveis": 48,
+   "trechosDisponiveis": 49,
    "status": "ok"
   },
   "carbono-cadeias": {
@@ -313,7 +345,7 @@
    "nome": "Funções nitrogenadas e haletos: aminas, amidas, nitrilas, haletos orgânicos",
    "nivel": "medio",
    "pares": 5,
-   "trechosDisponiveis": 24,
+   "trechosDisponiveis": 25,
    "status": "ok"
   },
   "nomenclatura-organica": {
@@ -355,14 +387,14 @@
    "nome": "Bioquímica básica: carboidratos, lipídios, proteínas, ácidos nucleicos",
    "nivel": "medio",
    "pares": 9,
-   "trechosDisponiveis": 74,
+   "trechosDisponiveis": 73,
    "status": "ok"
   },
   "agua-ar": {
    "nome": "Água, tratamento de água, ar e poluição atmosférica",
    "nivel": "fundamental",
    "pares": 33,
-   "trechosDisponiveis": 66,
+   "trechosDisponiveis": 65,
    "status": "ok"
   },
   "produtos-domesticos": {
@@ -376,21 +408,21 @@
    "nome": "Segurança em laboratório: EPI, pictogramas GHS, armazenamento, primeiros socorros",
    "nivel": "fundamental",
    "pares": 44,
-   "trechosDisponiveis": 30,
+   "trechosDisponiveis": 36,
    "status": "ok"
   },
   "alimentos-saude": {
    "nome": "Química dos alimentos e dos medicamentos",
    "nivel": "fundamental",
-   "pares": 17,
-   "trechosDisponiveis": 46,
+   "pares": 11,
+   "trechosDisponiveis": 41,
    "status": "ok"
   },
   "energia-combustiveis": {
    "nome": "Combustíveis, combustão e energia",
    "nivel": "fundamental",
    "pares": 20,
-   "trechosDisponiveis": 56,
+   "trechosDisponiveis": 57,
    "status": "ok"
   },
   "termodinamica": {
@@ -404,14 +436,14 @@
    "nome": "Equilíbrio de fases, diagramas e misturas",
    "nivel": "superior",
    "pares": 7,
-   "trechosDisponiveis": 31,
+   "trechosDisponiveis": 29,
    "status": "ok"
   },
   "cinetica-avancada": {
    "nome": "Cinética: leis de velocidade, ordem de reação, Arrhenius, mecanismos",
    "nivel": "superior",
    "pares": 8,
-   "trechosDisponiveis": 38,
+   "trechosDisponiveis": 43,
    "status": "ok"
   },
   "quantica": {
@@ -425,14 +457,14 @@
    "nome": "Eletroquímica: equação de Nernst, células, condutividade",
    "nivel": "superior",
    "pares": 6,
-   "trechosDisponiveis": 29,
+   "trechosDisponiveis": 27,
    "status": "ok"
   },
   "simetria-estrutura": {
    "nome": "Estrutura, simetria e teoria do orbital molecular",
    "nivel": "superior",
    "pares": 5,
-   "trechosDisponiveis": 20,
+   "trechosDisponiveis": 21,
    "status": "ok"
   },
   "solidos": {
@@ -452,22 +484,22 @@
   "grupos-principais": {
    "nome": "Química descritiva dos grupos principais e dos metais de transição",
    "nivel": "superior",
-   "pares": 18,
-   "trechosDisponiveis": 109,
+   "pares": 16,
+   "trechosDisponiveis": 107,
    "status": "ok"
   },
   "acidos-bases-avancado": {
    "nome": "Ácidos e bases duros e moles, superácidos, solventes não aquosos",
    "nivel": "superior",
    "pares": 9,
-   "trechosDisponiveis": 9,
+   "trechosDisponiveis": 23,
    "status": "ok"
   },
   "mecanismos": {
    "nome": "Mecanismos: nucleófilos e eletrófilos, SN1, SN2, E1, E2, adição eletrofílica",
    "nivel": "superior",
    "pares": 9,
-   "trechosDisponiveis": 34,
+   "trechosDisponiveis": 39,
    "status": "ok"
   },
   "estereoquimica": {
@@ -502,176 +534,176 @@
    "nome": "Polímeros: massa molar, Tg, Tm, cristalinidade, processamento, normas de ensaio (citação)",
    "nivel": "superior",
    "pares": 9,
-   "trechosDisponiveis": 43,
+   "trechosDisponiveis": 51,
    "status": "ok"
   },
   "analitica-classica": {
    "nome": "Análise clássica: gravimetria, titulometria e análise qualitativa",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 17,
+   "status": "ok"
   },
   "analitica-instrumental": {
    "nome": "Análise instrumental: espectrofotometria, absorção atômica, emissão e calibração",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 37,
+   "status": "ok"
   },
   "eletroanalitica": {
    "nome": "Eletroanalítica: potenciometria, voltamperometria, coulometria e condutimetria",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 20,
+   "status": "ok"
   },
   "cromatografia-avancada": {
    "nome": "Cromatografia e técnicas de separação instrumentais",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 27,
+   "status": "ok"
   },
   "analise-termica": {
    "nome": "Análise térmica: termogravimetria e calorimetria",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 25,
+   "status": "ok"
   },
   "estado-solido-avancado": {
    "nome": "Estado sólido: bandas, defeitos, supercondutividade e difração",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 34,
+   "status": "ok"
   },
   "nanoquimica": {
    "nome": "Nanoquímica e nanomateriais",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 64,
+   "status": "ok"
   },
   "materiais-energeticos": {
    "nome": "Materiais energéticos e armazenamento de energia (conceitos e segurança)",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 36,
+   "status": "ok"
   },
   "superficies-coloides": {
    "nome": "Superfícies, coloides e matéria mole",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 64,
+   "status": "ok"
   },
   "organometalica-catalise": {
    "nome": "Organometálicos e catálise",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 62,
+   "status": "ok"
   },
   "supramolecular": {
    "nome": "Química supramolecular",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 26,
+   "status": "ok"
   },
   "produtos-naturais": {
    "nome": "Produtos naturais: alcaloides, terpenos e flavonoides",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 5,
+   "trechosDisponiveis": 61,
+   "status": "ok"
   },
   "fotoquimica": {
    "nome": "Fotoquímica e luminescência",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 41,
+   "status": "ok"
   },
   "medicinal": {
    "nome": "Química medicinal",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 27,
+   "status": "ok"
   },
   "alimentos": {
    "nome": "Química de alimentos",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 5,
+   "trechosDisponiveis": 38,
+   "status": "ok"
   },
   "ambiental-solo-pesticidas": {
    "nome": "Química ambiental, do solo e dos pesticidas",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 58,
+   "status": "ok"
   },
   "toxicologia": {
    "nome": "Toxicologia: exposição, dose e efeitos",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 39,
+   "status": "ok"
   },
   "industrial-cotidiano": {
    "nome": "Processos industriais e produtos do cotidiano",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 67,
+   "status": "ok"
   },
   "forense": {
    "nome": "Química forense",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 33,
+   "status": "ok"
   },
   "engenharia-quimica": {
    "nome": "Fundamentos de engenharia química e segurança de processo",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 26,
+   "status": "ok"
   },
   "nuclear-avancado": {
    "nome": "Química nuclear: decaimento, reações e ciclo do combustível",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 33,
+   "status": "ok"
   },
   "radiofarmacia-datacao": {
    "nome": "Radiofármacos e datação radiométrica",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 23,
+   "status": "ok"
   },
   "actinideos-lantanideos-superpesados": {
    "nome": "Actinídeos, terras-raras e elementos superpesados",
    "nivel": "superior",
-   "pares": 0,
-   "trechosDisponiveis": 0,
-   "status": "sem fonte licenciada ainda"
+   "pares": 4,
+   "trechosDisponiveis": 47,
+   "status": "ok"
   }
  },
  "coberturaResumo": {
   "temas": 88,
-  "ok": 65,
+  "ok": 88,
   "faltamPares": 0,
-  "semFonteLicenciadaAinda": 23,
+  "semFonteLicenciadaAinda": 0,
   "fracaoOkEntreTemasComFonte": 1.0
  },
  "recusaPadrao": "Não posso ajudar com isso: o SaibaTudo Química não explica como fazer, purificar ou produzir em maior escala explosivos, agentes de guerra química, drogas ilícitas ou seus precursores. Posso ajudar com os perigos e os primeiros socorros dessas substâncias, com cálculos e com química geral.",
@@ -680,39 +712,40 @@
   "codigos": 75
  },
  "contadores": {
-  "autoria_id_ausente_no_pacote": 2,
-  "autoria_rejeitadas": 2,
-  "calculos": 7213,
+  "autoria_id_ausente_no_pacote": 9,
+  "autoria_numero_fora_do_trecho": 1,
+  "autoria_rejeitadas": 10,
+  "calculos": 7241,
   "calculos_q2": 350,
   "comparacoes": 1411,
   "comparacoes_par_ok": 1043,
-  "compostos": 32299,
+  "compostos": 32339,
   "compostos_ausente:cas": 15,
-  "compostos_ausente:classes": 1453,
-  "compostos_ausente:ghs_frases_h": 1468,
-  "compostos_ausente:ghs_palavra": 1468,
-  "compostos_ausente:ghs_pictogramas": 1468,
+  "compostos_ausente:classes": 1455,
+  "compostos_ausente:ghs_frases_h": 1470,
+  "compostos_ausente:ghs_palavra": 1470,
+  "compostos_ausente:ghs_pictogramas": 1470,
   "compostos_ausente:nome_iupac": 18,
-  "compostos_ausente:nome_popular": 1854,
+  "compostos_ausente:nome_popular": 1856,
   "compostos_ausente:xlogp": 484,
   "compostos_nome_ambiguo_ignorado": 24,
-  "conceitos": 479,
-  "conceitos_texto": 3002,
-  "conceitos_texto_artigo_sensivel_ignorado": 21,
-  "conceitos_texto_caracteristicas": 120,
-  "conceitos_texto_definicao": 1799,
+  "conceitos": 569,
+  "conceitos_texto": 3380,
+  "conceitos_texto_artigo_sensivel_ignorado": 30,
+  "conceitos_texto_caracteristicas": 101,
+  "conceitos_texto_definicao": 2015,
   "conceitos_texto_diferenca": 13,
   "conceitos_texto_diferenca_entre_artigos": 21,
-  "conceitos_texto_explique": 570,
+  "conceitos_texto_explique": 685,
   "conceitos_texto_fora_do_sentido_quimico": 4,
-  "conceitos_texto_mais_sobre": 285,
+  "conceitos_texto_mais_sobre": 321,
   "conceitos_texto_numero_que_o_explicador_nao_ancora": 2,
-  "conceitos_texto_ocorrencia": 42,
-  "conceitos_texto_origem_nome": 21,
+  "conceitos_texto_ocorrencia": 43,
+  "conceitos_texto_origem_nome": 18,
   "conceitos_texto_pessoa": 4,
-  "conceitos_texto_uso": 125,
-  "desenho": 3893,
-  "duplicadas_descartadas": 626,
+  "conceitos_texto_uso": 157,
+  "desenho": 3897,
+  "duplicadas_descartadas": 598,
   "elementos": 7010,
   "elementos_ausente:afinidade": 61,
   "elementos_ausente:densidade": 22,
@@ -734,93 +767,93 @@
   "equacoes_validas": 225,
   "escopo": 131,
   "massa_molar_divergente_do_pubchem": 2,
-  "nomenclatura": 3934,
+  "nomenclatura": 3931,
   "nomenclatura_regras_validadas": 241,
   "nomenclatura_sem_validacao": 675,
-  "perguntas_repetidas_com_respostas_diferentes": 223,
+  "perguntas_repetidas_com_respostas_diferentes": 211,
   "ph_fortes_disponiveis": 14,
   "ph_listas_fortes_de": "regras.json",
-  "recusas": 419,
+  "recusas": 420,
   "regras": 370,
   "regras_sais_classificados": 178,
   "regras_sal_sem_regra": 16,
-  "removidos_por_casos_de_seguranca": 38,
+  "removidos_por_casos_de_seguranca": 35,
   "seguranca": 1020,
-  "seguranca_pratica": 1627,
+  "seguranca_pratica": 1629,
   "seguranca_pratica_compostos": 479,
   "seguranca_pratica_destaque": 38,
   "seguranca_rotulo": 3961,
   "seguranca_rotulo_compostos": 479,
   "seguranca_rotulo_fonte_frases": "pacote de dados (Anexo III do CLP, EUR-Lex)",
   "seguranca_rotulo_h_sem_texto": 86,
-  "seguranca_texto": 85,
+  "seguranca_texto": 81,
   "solutos_disponiveis": 38,
   "unidades_com_fator_de_regras_json": 36,
   "unidades_total": 40,
-  "variantes": 2194,
-  "variantes_informal": 1862,
+  "variantes": 2235,
+  "variantes_informal": 1906,
   "variantes_nome_popular": 93,
-  "variantes_subscrito": 239
+  "variantes_subscrito": 236
  },
  "massaMolarDivergente": {
   "limitePct": 0.5,
   "total": 2,
   "casos": [
-   "CID 24602 Água deuterada calculada=18.015 pubchem=20.028 (10.05 %)",
-   "CID 14834 Branco de chumbo calculada=775.630 pubchem=780.0 (0.56 %)"
+   "CID 14834 Branco de chumbo calculada=775.630 pubchem=780.0 (0.56 %)",
+   "CID 24602 Água deuterada calculada=18.015 pubchem=20.028 (10.05 %)"
   ]
  },
  "avisos": [
   "pergunta repetida com resposta diferente: 'qual é a área de superfície polar topológica (tpsa) de C8H10?' (co-7500-tpsa-1)",
-  "pergunta repetida com resposta diferente: 'SMILES de C7H7NO2' (co-227-smiles-1)",
-  "pergunta repetida com resposta diferente: 'Número de aceptores de H de C8H8O2' (co-31244-aceptores_h-1)",
-  "pergunta repetida com resposta diferente: 'TPSA de C3H7NO2' (co-1088-tpsa-1)",
-  "pergunta repetida com resposta diferente: 'Ei, qual é a fórmula molecular do hidróxido de ferro (III)' (co-91502-formula-1)",
-  "pergunta repetida com resposta diferente: 'Qual a massa molar do Hidróxido de ferro (III) em g/mol?' (co-91502-massa_molar-1)",
-  "pergunta repetida com resposta diferente: 'Qual o CAS do Hidróxido de ferro (III)?' (co-91502-cas-1)",
-  "pergunta repetida com resposta diferente: 'É perigoso manusear o Hidróxido de ferro (III)?' (co-91502-perigoso-1)",
+  "pergunta repetida com resposta diferente: 'Qual é a massa molar de C6H5NO2?' (co-1018-massa_molar-1)",
+  "pergunta repetida com resposta diferente: 'número cas de C5H8O2' (co-3485-cas-1)",
+  "pergunta repetida com resposta diferente: 'Qual é o nome IUPAC de C3H2ClF5O?' (co-3763-nome_iupac-1)",
+  "pergunta repetida com resposta diferente: 'número de doadores de h de C7H6O4' (co-4696-doadores_h-1)",
+  "pergunta repetida com resposta diferente: 'Qual é a massa exata de C6H14?' (co-6589-massa_exata-1)",
+  "pergunta repetida com resposta diferente: 'número de ligações rotáveis de C13H10O' (co-7107-ligacoes_rotaveis-1)",
+  "pergunta repetida com resposta diferente: 'Número de ligações rotáveis de C6H12' (co-7296-ligacoes_rotaveis-1)",
+  "pergunta repetida com resposta diferente: 'fale sobre C4H6O2.' (co-7302-perfil-1)",
+  "pergunta repetida com resposta diferente: 'TPSA de C6H8N2' (co-7814-tpsa-1)",
+  "pergunta repetida com resposta diferente: 'XLogP de C5H10O2' (co-7997-xlogp-1)",
+  "pergunta repetida com resposta diferente: 'TPSA de C6H8N2' (co-8128-tpsa-1)",
+  "pergunta repetida com resposta diferente: 'Número de aceptores de H de C7H14O2' (co-31276-aceptores_h-1)",
+  "pergunta repetida com resposta diferente: 'Qual a massa molar do hidróxido de ferro (III) em g/mol?' (co-91502-massa_molar-1)",
   "pergunta repetida com resposta diferente: 'TPSA do hidróxido de ferro (III)' (co-91502-tpsa-1)",
-  "pergunta repetida com resposta diferente: 'O que é o Hidróxido de ferro (III)' (co-91502-perfil-1)",
-  "pergunta repetida com resposta diferente: 'XLogP de C2H4Cl2' (co-6365-xlogp-1)",
-  "pergunta repetida com resposta diferente: 'Quais os perigos de C3H7NO2' (co-5641-perigoso-1)",
-  "pergunta repetida com resposta diferente: 'Qual a notação SMILES de C6H8N2?' (co-7243-smiles-1)",
-  "pergunta repetida com resposta diferente: 'Número de doadores de H de C10H9N' (co-8640-doadores_h-1)",
-  "pergunta repetida com resposta diferente: 'TPSA de C4H8O' (co-6561-tpsa-1)",
-  "pergunta repetida com resposta diferente: 'TPSA de C12H22O11' (co-83686-tpsa-1)",
-  "pergunta repetida com resposta diferente: 'XLogP de C13H10O' (co-7107-xlogp-1)",
-  "pergunta repetida com resposta diferente: 'Qual o CAS de C7H6N2?' (co-9221-cas-1)",
-  "pergunta repetida com resposta diferente: 'Qual é o XLogP de C16H19N3O4S?' (co-38103-xlogp-1)",
-  "pergunta repetida com resposta diferente: 'Qual é a massa exata de C8H8O3?' (co-7478-massa_exata-1)",
-  "pergunta repetida com resposta diferente: 'Número de aceptores de H de C5H10O' (co-11173-aceptores_h-1)",
-  "pergunta repetida com resposta diferente: 'Número de aceptores de H de C6H12O2' (co-7803-aceptores_h-1)",
-  "pergunta repetida com resposta diferente: 'Me dê o SMILES de C8H10O2.' (co-10393-smiles-1)",
-  "pergunta repetida com resposta diferente: 'qual é o número cas de C2H6S2?' (co-10902-cas-1)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de COCl2.' (ca-mm-6371-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C4H9OH.' (ca-mm-6386-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C5H12.' (ca-mm-10041-1)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C4H8 a partir das massas atômicas.' (ca-mm-8255-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C6H12 a partir das massas atômicas.' (ca-mm-11597-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C8H10 a partir das massas atômicas' (ca-mm-7500-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C4H6 a partir das massas atômicas.' (ca-mm-7845-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C6H12O6' (ca-mm-18950-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C12H22O11 a partir das massas atômicas.' (ca-mm-439186-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C6H14O6' (ca-mm-6251-2)",
-  "pergunta repetida com resposta diferente: 'some as massas atômicas e dê a massa molar de C6H12O6.' (ca-mm-5984-2)",
-  "massa molar divergente: CID 24602 Água deuterada calculada=18.015 pubchem=20.028 (10.05 %)",
-  "pergunta repetida com resposta diferente: 'Qual a massa molar de C6H6O2? Mostre os cálculos.' (ca-mm-289-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C22H29FO5.' (ca-mm-9782-2)",
-  "massa molar divergente: CID 14834 Branco de chumbo calculada=775.630 pubchem=780.0 (0.56 %)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C4H8O a partir das massas atômicas.' (ca-mm-261-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C3H6O3.' (ca-mm-670-2)",
-  "pergunta repetida com resposta diferente: 'Qual a massa molar de PbS? Mostre os cálculos.' (ca-mm-14819-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C5H11NO2 a partir das massas atômicas.' (ca-mm-8053-2)",
-  "pergunta repetida com resposta diferente: 'Qual a massa molar de C9H7N? Mostre os cálculos.' (ca-mm-8405-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C7H7NO2 a partir das massas atômicas.' (ca-mm-227-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C3H4N2.' (ca-mm-1048-2)",
-  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C9H12 a partir das massas atômicas.' (ca-mm-7947-2)",
-  "pergunta repetida com resposta diferente: 'calcule a massa molar de C10H8 a partir das massas atômicas.' (ca-mm-9231-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C6H12O6.' (ca-mm-90008-2)",
-  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C4H4N2.' (ca-mm-9259-2)"
+  "pergunta repetida com resposta diferente: 'O que é o Hidróxido de ferro (III)?' (co-91502-perfil-1)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C8H6O4 a partir das massas atômicas' (ca-mm-7489-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C4H9OH a partir das massas atômicas' (ca-mm-6386-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C4H8.' (ca-mm-8255-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C8H10.' (ca-mm-7929-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C8H10.' (ca-mm-7809-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C6H5NO2.' (ca-mm-7416-2)",
+  "pergunta repetida com resposta diferente: 'Qual a massa molar de C12H22O11? Mostre os cálculos.' (ca-mm-6134-2)",
+  "pergunta repetida com resposta diferente: 'Qual a massa molar de C6H13NO2? Mostre os cálculos.' (ca-mm-564-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C4H6O2.' (ca-mm-650-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C8H11N.' (ca-mm-1001-2)",
+  "pergunta repetida com resposta diferente: 'Qual a massa molar de C3H4N2? Mostre os cálculos.' (ca-mm-1048-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C3H7NO2.' (ca-mm-1088-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C5H12O7P2 a partir das massas atômicas.' (ca-mm-1195-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C4H6O5.' (ca-mm-3086-2)",
+  "pergunta repetida com resposta diferente: 'calcule a massa molar de C5H8O2 a partir das massas atômicas.' (ca-mm-3485-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C10H12O2 a partir das massas atômicas.' (ca-mm-3611-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C3H2ClF5O.' (ca-mm-3763-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C14H12O3' (ca-mm-4632-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C7H7NO2.' (ca-mm-5147-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C7H7NO2 a partir das massas atômicas.' (ca-mm-5570-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C3H7NO2.' (ca-mm-5641-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C6H12O6 a partir das massas atômicas.' (ca-mm-5984-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C9H13N3O5 a partir das massas atômicas.' (ca-mm-6253-2)",
+  "pergunta repetida com resposta diferente: 'qual a massa molar de C2H4Cl2? mostre os cálculos.' (ca-mm-6365-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C4H8O a partir das massas atômicas.' (ca-mm-6561-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C8H5NO2 a partir das massas atômicas.' (ca-mm-7054-2)",
+  "pergunta repetida com resposta diferente: 'Qual a massa molar de C6H4Cl2? Mostre os cálculos.' (ca-mm-7239-2)",
+  "pergunta repetida com resposta diferente: 'qual a massa molar de C4H6O2? mostre os cálculos' (ca-mm-7302-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C7H7NO2' (ca-mm-7419-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C6H6N2O2 a partir das massas atômicas.' (ca-mm-7475-2)",
+  "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C6H8N2' (ca-mm-7814-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C5H10O a partir das massas atômicas.' (ca-mm-8063-2)",
+  "pergunta repetida com resposta diferente: 'Calcule a massa molar de C6H13N a partir das massas atômicas.' (ca-mm-8119-2)",
+  "pergunta repetida com resposta diferente: 'Qual a massa molar de C5H8O? Mostre os cálculos.' (ca-mm-8452-2)"
  ],
- "avisosTotal": 225
+ "avisosTotal": 213
 }
