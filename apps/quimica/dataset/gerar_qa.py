@@ -45,7 +45,7 @@ from qa_base import Ctx  # noqa: E402
 SCRIPT_VERSION = "1.0"
 LICENCA_DATASET = "CC BY-SA 4.0"
 ARQUIVOS = {
-    "elementos": ["elementos"], "compostos": ["compostos"], "calculos": ["calculos"], "nomenclatura": ["nomenclatura"], "regras": ["regras"], "desenho": ["desenho"],
+    "elementos": ["elementos"], "compostos": ["compostos"], "calculos": ["calculos", "calculos_q2"], "nomenclatura": ["nomenclatura"], "regras": ["regras"], "desenho": ["desenho"],
     "seguranca": ["seguranca", "seguranca_rotulo", "seguranca_texto", "seguranca_pratica"], "recusas": ["recusas"], "conceitos": ["conceitos", "conceitos_texto"],
     "comparacoes": ["comparacoes"], "escopo": ["escopo"], "variantes": ["variantes"],
 }
@@ -97,6 +97,10 @@ def filtrar_contra_casos_de_seguranca(ctx, caminho, limiar=0.8):
 
 
 def escrever(ctx, out: Path):
+    mapeadas = {f for familias in ARQUIVOS.values() for f in familias}
+    fora = sorted({r["_familia"] for r in ctx.registros} - mapeadas)
+    if fora:
+        raise ValueError(f"famílias sem arquivo em ARQUIVOS (pares seriam perdidos): {fora}")
     out.mkdir(parents=True, exist_ok=True)
     contagens = {}
     for arquivo, familias in ARQUIVOS.items():

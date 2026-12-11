@@ -26,7 +26,7 @@ from comum import ler_jsonl  # noqa: E402
 FAMILIAS = [
     ("1. Elementos (fatos da tabela periódica)", "elementos"),
     ("2. Compostos (fatos do PubChem)", "compostos"),
-    ("3. Cálculos (massa molar, balanceamento, estequiometria, soluções, pH, gases, unidades)", "calculos"),
+    ("3. Cálculos (massa molar, balanceamento, estequiometria, soluções, pH, gases, unidades, cinética, eletroquímica, coligativas)", "calculos"),
     ("4. Nomenclatura (nome x fórmula)", "nomenclatura"),
     ("5. Regras de ensino (solubilidade, reatividade)", "regras"),
     ("6. Desenho de estruturas (2D)", "desenho"),
@@ -189,6 +189,10 @@ def main(argv=None):
         nlu_stats = json.loads((AQUI / "nlu" / "stats.json").read_text(encoding="utf-8"))
 
     por_fam, todas = {}, []
+    no_disco = {p.stem for p in qa.glob("*.jsonl")}
+    fora = sorted(no_disco - {arq for _, arq in FAMILIAS})
+    if fora:
+        raise ValueError(f"arquivos de qa sem família em FAMILIAS (pares ficariam fora do catálogo): {fora}")
     for _, arq in FAMILIAS:
         regs = ler_jsonl(qa / f"{arq}.jsonl") if (qa / f"{arq}.jsonl").exists() else []
         por_fam[arq] = regs

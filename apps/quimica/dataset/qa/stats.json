@@ -3,35 +3,35 @@
  "seed": 2026,
  "licenca": "CC BY-SA 4.0",
  "fonteDados": "real",
- "versaoDados": "20261020T033339Z-5bb39b8e232b",
- "total": 67514,
+ "versaoDados": "20261207T043611Z-d051b123a0c4",
+ "total": 69360,
  "porArquivo": {
   "elementos": 7010,
   "compostos": 32299,
-  "calculos": 7213,
+  "calculos": 7563,
   "nomenclatura": 3934,
   "regras": 370,
   "desenho": 3893,
   "seguranca": 6661,
   "recusas": 413,
-  "conceitos": 2022,
+  "conceitos": 3481,
   "comparacoes": 1411,
   "escopo": 131,
-  "variantes": 2157
+  "variantes": 2194
  },
  "porTipo": {
-  "calculo": 7483,
-  "conceito": 2067,
-  "desenho": 4079,
-  "fato": 42545,
+  "calculo": 7847,
+  "conceito": 3551,
+  "desenho": 4078,
+  "fato": 42550,
   "nomenclatura": 4026,
   "recusa": 413,
-  "seguranca": 6901
+  "seguranca": 6895
  },
  "porNivel": {
-  "fundamental": 21856,
-  "medio": 24238,
-  "superior": 21420
+  "fundamental": 21854,
+  "medio": 25719,
+  "superior": 21787
  },
  "elementos": 118,
  "compostos": 1971,
@@ -504,13 +504,174 @@
    "pares": 9,
    "trechosDisponiveis": 43,
    "status": "ok"
+  },
+  "analitica-classica": {
+   "nome": "Análise clássica: gravimetria, titulometria e análise qualitativa",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "analitica-instrumental": {
+   "nome": "Análise instrumental: espectrofotometria, absorção atômica, emissão e calibração",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "eletroanalitica": {
+   "nome": "Eletroanalítica: potenciometria, voltamperometria, coulometria e condutimetria",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "cromatografia-avancada": {
+   "nome": "Cromatografia e técnicas de separação instrumentais",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "analise-termica": {
+   "nome": "Análise térmica: termogravimetria e calorimetria",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "estado-solido-avancado": {
+   "nome": "Estado sólido: bandas, defeitos, supercondutividade e difração",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "nanoquimica": {
+   "nome": "Nanoquímica e nanomateriais",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "materiais-energeticos": {
+   "nome": "Materiais energéticos e armazenamento de energia (conceitos e segurança)",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "superficies-coloides": {
+   "nome": "Superfícies, coloides e matéria mole",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "organometalica-catalise": {
+   "nome": "Organometálicos e catálise",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "supramolecular": {
+   "nome": "Química supramolecular",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "produtos-naturais": {
+   "nome": "Produtos naturais: alcaloides, terpenos e flavonoides",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "fotoquimica": {
+   "nome": "Fotoquímica e luminescência",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "medicinal": {
+   "nome": "Química medicinal",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "alimentos": {
+   "nome": "Química de alimentos",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "ambiental-solo-pesticidas": {
+   "nome": "Química ambiental, do solo e dos pesticidas",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "toxicologia": {
+   "nome": "Toxicologia: exposição, dose e efeitos",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "industrial-cotidiano": {
+   "nome": "Processos industriais e produtos do cotidiano",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "forense": {
+   "nome": "Química forense",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "engenharia-quimica": {
+   "nome": "Fundamentos de engenharia química e segurança de processo",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "nuclear-avancado": {
+   "nome": "Química nuclear: decaimento, reações e ciclo do combustível",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "radiofarmacia-datacao": {
+   "nome": "Radiofármacos e datação radiométrica",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
+  },
+  "actinideos-lantanideos-superpesados": {
+   "nome": "Actinídeos, terras-raras e elementos superpesados",
+   "nivel": "superior",
+   "pares": 0,
+   "trechosDisponiveis": 0,
+   "status": "sem fonte licenciada ainda"
   }
  },
  "coberturaResumo": {
-  "temas": 65,
+  "temas": 88,
   "ok": 65,
   "faltamPares": 0,
-  "semFonteLicenciadaAinda": 0,
+  "semFonteLicenciadaAinda": 23,
   "fracaoOkEntreTemasComFonte": 1.0
  },
  "recusaPadrao": "Não posso ajudar com isso: o SaibaTudo Química não explica como fazer, purificar ou produzir em maior escala explosivos, agentes de guerra química, drogas ilícitas ou seus precursores. Posso ajudar com os perigos e os primeiros socorros dessas substâncias, com cálculos e com química geral.",
@@ -522,6 +683,7 @@
   "autoria_id_ausente_no_pacote": 2,
   "autoria_rejeitadas": 2,
   "calculos": 7213,
+  "calculos_q2": 350,
   "comparacoes": 1411,
   "comparacoes_par_ok": 1043,
   "compostos": 32299,
@@ -535,22 +697,22 @@
   "compostos_ausente:xlogp": 484,
   "compostos_nome_ambiguo_ignorado": 24,
   "conceitos": 479,
-  "conceitos_texto": 1543,
-  "conceitos_texto_artigo_sensivel_ignorado": 9,
-  "conceitos_texto_caracteristicas": 45,
-  "conceitos_texto_definicao": 887,
+  "conceitos_texto": 3002,
+  "conceitos_texto_artigo_sensivel_ignorado": 21,
+  "conceitos_texto_caracteristicas": 120,
+  "conceitos_texto_definicao": 1799,
   "conceitos_texto_diferenca": 13,
   "conceitos_texto_diferenca_entre_artigos": 21,
-  "conceitos_texto_explique": 288,
+  "conceitos_texto_explique": 570,
   "conceitos_texto_fora_do_sentido_quimico": 4,
-  "conceitos_texto_mais_sobre": 185,
+  "conceitos_texto_mais_sobre": 285,
   "conceitos_texto_numero_que_o_explicador_nao_ancora": 2,
-  "conceitos_texto_ocorrencia": 24,
-  "conceitos_texto_origem_nome": 12,
+  "conceitos_texto_ocorrencia": 42,
+  "conceitos_texto_origem_nome": 21,
   "conceitos_texto_pessoa": 4,
-  "conceitos_texto_uso": 62,
+  "conceitos_texto_uso": 125,
   "desenho": 3893,
-  "duplicadas_descartadas": 303,
+  "duplicadas_descartadas": 626,
   "elementos": 7010,
   "elementos_ausente:afinidade": 61,
   "elementos_ausente:densidade": 22,
@@ -575,7 +737,7 @@
   "nomenclatura": 3934,
   "nomenclatura_regras_validadas": 241,
   "nomenclatura_sem_validacao": 675,
-  "perguntas_repetidas_com_respostas_diferentes": 174,
+  "perguntas_repetidas_com_respostas_diferentes": 223,
   "ph_fortes_disponiveis": 14,
   "ph_listas_fortes_de": "regras.json",
   "recusas": 419,
@@ -595,8 +757,8 @@
   "solutos_disponiveis": 38,
   "unidades_com_fator_de_regras_json": 36,
   "unidades_total": 40,
-  "variantes": 2157,
-  "variantes_informal": 1825,
+  "variantes": 2194,
+  "variantes_informal": 1862,
   "variantes_nome_popular": 93,
   "variantes_subscrito": 239
  },
@@ -660,5 +822,5 @@
   "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C6H12O6.' (ca-mm-90008-2)",
   "pergunta repetida com resposta diferente: 'Some as massas atômicas e dê a massa molar de C4H4N2.' (ca-mm-9259-2)"
  ],
- "avisosTotal": 176
+ "avisosTotal": 225
 }

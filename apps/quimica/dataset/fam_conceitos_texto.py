@@ -185,7 +185,7 @@ def nomes_perigosos():
 def artigo_sensivel(t: dict, primeira: str) -> bool:
     """Explosivos, armas químicas, drogas, precursores e venenos: nada é gerado automaticamente a partir desses artigos."""
     alvo = fold(f"{t.get('titulo') or ''} {primeira or ''}")
-    if re.search(r"explosiv|arma(?:s)? quimic|gas(?:es)? de guerra|agente de guerra|\bdroga|alucinogen|entorpecent|psicoativ|\bveneno|cianet|cianidric", alvo):
+    if re.search(r"explosiv|arma(?:s)? quimic|gas(?:es)? de guerra|agente de guerra|\bdroga|alucinogen|entorpecent|psicoativ|\bveneno|cianet|cianidric|cianogen", alvo):
         return True
     tit = fold(titulo_limpo(t))
     return any(re.search(r"(?<![a-z])" + re.escape(n) + r"(?![a-z])", tit) for n in nomes_perigosos())
@@ -452,8 +452,7 @@ def gerar(ctx: Ctx):
         if fold(tit) in FORA_DO_SENTIDO_QUIMICO:
             sub.stats["conceitos_texto_fora_do_sentido_quimico"] += 1
             continue
-        frases0 = dividir_frases(primeiro.get("textoPt") or primeiro.get("textoOriginal") or "")
-        if artigo_sensivel(primeiro, frases0[0] if frases0 else ""):
+        if any(artigo_sensivel(t, (dividir_frases(t.get("textoPt") or t.get("textoOriginal") or "") or [""])[0]) for t in trechos):
             sub.stats["conceitos_texto_artigo_sensivel_ignorado"] += 1
             continue
         permitidos = _permitidos(pac, primeiro, tipo_texto)
