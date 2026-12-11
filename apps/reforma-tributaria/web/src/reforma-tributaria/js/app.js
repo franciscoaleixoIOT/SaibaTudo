@@ -64,15 +64,22 @@ function lerPrefs() {
   }
 }
 
+function lerSite() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_PREFS_FALLBACK) || 'null') || {}; } catch { return {}; }
+}
+
 function salvarPrefs(parcial) {
   try {
     const atual = JSON.parse(localStorage.getItem(CHAVE_PREFS) || 'null') || lerPrefs();
     localStorage.setItem(CHAVE_PREFS, JSON.stringify({ ...atual, ...parcial }));
+    // o tema é um só para o site todo: volta para a chave que a página principal lê
+    if (parcial.tema) localStorage.setItem(CHAVE_PREFS_FALLBACK, JSON.stringify({ ...lerSite(), tema: parcial.tema }));
   } catch { /* sem armazenamento */ }
 }
 
 const prefsIniciais = lerPrefs();
-let temaAtual = CICLO_TEMA.includes(prefsIniciais.tema) ? prefsIniciais.tema : 'SISTEMA';
+const temaInicial = lerSite().tema ?? prefsIniciais.tema;
+let temaAtual = CICLO_TEMA.includes(temaInicial) ? temaInicial : 'SISTEMA';
 let fonteAtual = CICLO_FONTE.includes(prefsIniciais.tamanhoFonte) ? prefsIniciais.tamanhoFonte : 'NORMAL';
 let historico = Array.isArray(prefsIniciais.historico) ? prefsIniciais.historico.slice(0, 20) : [];
 let histIdx = historico.length ? 0 : -1;
@@ -313,6 +320,7 @@ function aplicarIdioma() {
   renderNovidades();
   if (estadoCarga === 'pronto') {
     if (ultimaResposta) renderResposta(responderLocal(ultimaResposta.pergunta, dados, { idioma: id }));
+    else $('resultado-assistente').innerHTML = ''; // tira o esqueleto de carregamento: ainda não há resposta
   } else {
     $('resultado-assistente').innerHTML = htmlEstadoCarga();
   }

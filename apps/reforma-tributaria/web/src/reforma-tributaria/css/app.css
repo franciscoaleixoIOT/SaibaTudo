@@ -254,3 +254,11 @@
   background: var(--surface); color: var(--txt2);
 }
 .estado-vazio p { max-width: 52ch; font-size: .9375rem; }
+
+/* celular estreito: o nome do app inteiro (em até duas linhas) vale mais que o subtítulo; os controles encolhem */
+@media (max-width: 480px) {
+  .appbar-titulo { white-space: normal; font-size: .85rem; }
+  .appbar-sub, .appbar-logo { display: none; }
+  .appbar-acoes { gap: 4px; }
+  .appbar-select { max-width: 4.5rem; }
+}

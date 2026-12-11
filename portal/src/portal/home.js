@@ -72,6 +72,9 @@ function aplicarTema(t) {
 }
 let tema = ciclo.includes(lerPrefs().tema) ? lerPrefs().tema : 'SISTEMA';
 aplicarTema(tema);
+const reler = () => { tema = ciclo.includes(lerPrefs().tema) ? lerPrefs().tema : 'SISTEMA'; aplicarTema(tema); };
+window.addEventListener('pageshow', (e) => { if (e.persisted) reler(); });
+window.addEventListener('storage', (e) => { if (e.key === CHAVE) reler(); });
 btnTema?.addEventListener('click', () => {
   tema = ciclo[(ciclo.indexOf(tema) + 1) % ciclo.length];
   try { localStorage.setItem(CHAVE, JSON.stringify({ ...lerPrefs(), tema })); } catch { /* sem armazenamento */ }

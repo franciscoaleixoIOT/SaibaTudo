@@ -1,9 +1,15 @@
 name: Reforma Tributária — Atualização contínua de dados oficiais
 
-# Roda diariamente às 06:00 BRT (09:00 UTC) + acionamento manual.
+# Roda diariamente às 06:00 BRT (09:00 UTC), a cada push na main que toca o app (inclui PR mesclado) e por acionamento manual.
+# Publica quando os dados oficiais mudaram, quando o código do app mudou (push) ou quando alguém aciona à mão.
 # Eficiência: reaproveita cache das migrações MIT da Receita Federal e encerra em ~15s sem deploy
 # quando nenhum arquivo oficial (RFB GitHub MIT, Senado, Câmara, IBGE) mudou.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/reforma-tributaria/**"
+      - ".github/workflows/reforma-data-refresh.yml"
   schedule:
     - cron: "0 9 * * *"
   workflow_dispatch:
@@ -75,9 +81,9 @@ jobs:
       # Token: VERCEL_TOKEN_TIME (acesso ao time inteiro); o VERCEL_TOKEN de eleições é restrito
       # àquele projeto ("User not found" / "Project not found" para os demais).
       # secrets.* não é permitido em if: de passo — a checagem vai pelo env do job (molde portal-ci.yml).
-      - name: Publicar na Vercel somente se houve mudança
+      - name: Publicar na Vercel (dados mudaram, código mudou ou acionamento manual)
         id: publicar
-        if: steps.build.outputs.mudou == 'true' && env.TEM_VERCEL_TOKEN == 'true' && env.TEM_REFORMA_PROJECT == 'true'
+        if: (steps.build.outputs.mudou == 'true' || github.event_name != 'schedule') && env.TEM_VERCEL_TOKEN == 'true' && env.TEM_REFORMA_PROJECT == 'true'
         env:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.REFORMA_VERCEL_PROJECT_ID }}

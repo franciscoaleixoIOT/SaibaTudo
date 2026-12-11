@@ -397,3 +397,5 @@ dialog.modal-urna { background: #1E293B; color: #fff; --foco: #FFD166; }
 }
 
 .offline { padding-top: 48px; }
+/* celular estreito: o subtítulo quebra em vez de ser cortado */
+@media (max-width: 480px) { .appbar-sub { white-space: normal; line-height: 1.2; } }

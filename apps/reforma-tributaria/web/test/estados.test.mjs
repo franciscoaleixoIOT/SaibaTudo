@@ -175,6 +175,7 @@ test('Tentar novamente reusa carregarPacote: sucesso restaura as abas e anuncia 
   await aguardar();
   for (const id of Object.values(CONTAINERS)) {
     assert.ok(!porId(id).innerHTML.includes('data-acao="recarregar"'), id);
+    assert.ok(!porId(id).innerHTML.includes('estado-carregando'), `esqueleto ficou em ${id}`);
   }
   assert.match(porId('lista-tabelas').innerHTML, /contagem-tabela/);
   assert.match(porId('lista-transicao').innerHTML, /class="card"/);
