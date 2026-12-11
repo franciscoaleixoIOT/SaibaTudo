@@ -64,6 +64,38 @@ for (const app of ['eleicoes2026', 'quimica', 'llms']) {
   });
 }
 
+// Reforma: a barra está no index.html (não é montada pelo app.js), com os mesmos controles e a mesma ordem.
+test('reforma-tributaria: botão de tema e link para a página principal no topo', async () => {
+  const base = `${raiz}apps/reforma-tributaria/web/src/reforma-tributaria/`;
+  const html = readFileSync(`${base}index.html`, 'utf8');
+  const acoes = html.slice(html.indexOf('<div class="appbar-acoes">'), html.indexOf('<nav class="abas"'));
+  assert.match(acoes, /<button type="button" id="btn-tema" class="btn-tema"/);
+  assert.match(acoes, /<a id="link-portal-topo" class="appbar-portal" href="\/"/);
+  for (const t of ['SISTEMA', 'CLARO', 'ESCURO']) assert.match(acoes, new RegExp(`tema-ic-${t}"`), `ícone do tema ${t}`);
+  // ordem: página principal, idioma, instalar, tema
+  const pos = ['id="link-portal-topo"', 'id="sel-idioma"', 'id="btn-instalar"', 'id="btn-tema"'].map((s) => acoes.indexOf(s));
+  assert.ok(pos.every((p, i) => p >= 0 && (i === 0 || p > pos[i - 1])), `ordem dos controles: ${pos}`);
+  assert.doesNotMatch(acoes, /style=|onclick=/, 'CSP: nada inline');
+  const css = readFileSync(`${base}css/app.css`, 'utf8');
+  assert.match(css, /\.btn-tema \{/);
+  assert.match(css, /\.appbar-portal \{/);
+  const fonte = readFileSync(`${base}js/app.js`, 'utf8');
+  assert.match(fonte, /const CICLO_TEMA = \['SISTEMA', 'CLARO', 'ESCURO'\];/);
+  assert.match(fonte, /return id === 'pt-BR' \? '\/' : `\/\$\{id\}\/`;/, 'o link leva à home do idioma');
+  globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  const { IDIOMAS, catalogo, definirIdioma } = await import('../apps/reforma-tributaria/web/src/reforma-tributaria/js/i18n.js');
+  for (const i of IDIOMAS) {
+    assert.doesNotThrow(() => readFileSync(`${raiz}portal/src/portal/i18n/${i}.js`), `falta a home em ${i}`);
+    definirIdioma(i);
+    const c = catalogo();
+    for (const k of ['portalTopo', 'portalAria', 'temaTitulo', 'idiomaAria', 'instalarApp']) assert.equal(typeof c[k], 'string', `${i}: ${k}`);
+    assert.match(c.temaAria, /\{0\}/, `${i}: temaAria com o tema atual`);
+    for (const t of ['SISTEMA', 'CLARO', 'ESCURO']) assert.equal(typeof c.tema[t], 'string', `${i}: tema.${t}`);
+  }
+  definirIdioma('pt-BR');
+  delete globalThis.localStorage;
+});
+
 for (const app of ['quimica', 'llms']) {
   test(`${app}: o link do topo leva à página principal no idioma do app`, async () => {
     globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };

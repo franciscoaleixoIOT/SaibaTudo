@@ -27,8 +27,11 @@ Os seis sites usam os mesmos tokens: primária `#007A3D`, fundo `#F8F9FA`, super
 | Principal | menu e botão de tema com rótulo | botão no topo | lista de links | — |
 | Eleições | página principal, fontes, simulador, instalar, tema, configurações | botão no topo e em Configurações | não aparece no topo | link no topo |
 | Química e LLMs | página principal, idioma, instalar, tema, configurações | botão no topo e em Configurações | seletor | link no topo (home do idioma) |
-| Reforma | link ao portal, idioma, "Aa", instalar, tema | botão no topo | seletor | link (some abaixo de 560 px) |
-| AchaVaga | instalar | em Configurações | não aparece no topo | link só no rodapé |
+| Reforma | página principal, idioma, instalar, tema, "Aa" (tamanho do texto, no lugar de Configurações) | botão no topo | seletor | link no topo (home do idioma) |
+| AchaVaga | página principal, instalar, tema | botão no topo e em Configurações | em Configurações | link no topo (`/` em saibatudo.net; endereço completo fora dele) |
+
+Desde 11/12/2026 os cinco apps usam os mesmos componentes na barra (ver "Reforma e AchaVaga no padrão", abaixo). O que ainda difere é
+o conjunto de controles de cada app, não o desenho deles.
 
 ### Android (não verificado em aparelho)
 | App | Primária | Observação |
@@ -51,7 +54,7 @@ As de 1 a 4 foram aprovadas pelo mantenedor; o que já vale está em "O que pass
 5. Conferir os apps Android num emulador ou aparelho, nos dois temas, antes do próximo envio à Play.
 
 ## O que passou a valer (11/12/2026, ainda não publicado)
-Feito em Eleições, Química e LLMs (Reforma e AchaVaga são tratados à parte).
+Feito em Eleições, Química e LLMs (Reforma e AchaVaga: seção "Reforma e AchaVaga no padrão", abaixo).
 
 1. **Botão de tema no topo** (`#btn-tema`, o da página principal): Auto → Claro → Escuro, com rótulo, `aria-label` e `title`. Grava em
    `st26:prefs.tema` (Química e LLMs pelo `js/prefs.js`; Eleições nas próprias preferências, que já são essa chave). A opção de
@@ -67,8 +70,37 @@ Feito em Eleições, Química e LLMs (Reforma e AchaVaga são tratados à parte)
    claro `#F8F9FA` (`Color.kt`, `Theme.kt`, `res/values/colors.xml`). Não verificado em aparelho.
 6. Teste: `tests/tema.test.mjs` (raiz) confere botão, link e ciclo nos três apps.
 
-**Continua pendente:** o cabeçalho comum (recomendação 3: as três cópias do CSS da barra seguem separadas, agora com as mesmas regras
-para `.btn-tema` e `.appbar-portal`), a primária do Android do AchaVaga e a conferência dos apps Android em aparelho (recomendação 5).
+**Continua pendente:** o cabeçalho comum (recomendação 3: as cópias do CSS da barra seguem separadas, uma por app, agora com as mesmas
+regras para `.btn-tema` e `.appbar-portal`), a primária do Android do AchaVaga e a conferência dos apps Android em aparelho
+(recomendação 5).
+
+## Reforma e AchaVaga no padrão (11/12/2026, ainda não publicado)
+A barra dos dois passa a usar os mesmos componentes de Eleições, Química e LLMs, com as mesmas medidas (barra de 60 px, margem lateral
+de 12 px, espaço de 2 px entre controles, foco de 3 px com `--appbar-foco`, hover com `--appbar-hover`).
+
+| Componente | Desktop | Até 480 px |
+| :-- | :-- | :-- |
+| `.appbar-portal` (página principal) | ícone de casa + "SaibaTudo", 44 px de altura, raio 10 px, sem contorno | só o ícone, 40 × 40 px; nome no `aria-label` e no `title` |
+| `.appbar-select` (idioma; só Reforma) | globo + seletor de 36 px, contorno de 1 px, raio 8 px | sem o globo; seletor de 72 px (52 px até 340 px) |
+| `.btn-icone.claro` (instalar; "Aa" na Reforma) | 44 × 44 px, sem contorno | 40 × 40 px |
+| `#btn-tema.btn-tema` | pílula de 36 px com contorno, ícone (meio círculo, sol, lua) + Auto/Claro/Escuro | só o ícone, 40 × 40 px, sem contorno |
+
+- **Ordem:** página principal, idioma, instalar, tema e, por último, o que ocupa o lugar de Configurações ("Aa" na Reforma).
+- **Reforma:** a barra fica no `index.html` (os três ícones do tema estão lá e o `data-tema` do botão mostra um, sem estilo inline).
+  No celular deixou de ter duas faixas: é uma só, com o nome inteiro à esquerda. Em português e espanhol o nome ocupa três linhas até
+  390 px (barra de 64 a 68 px); em inglês, alemão e francês, duas (60 px). O ícone do app some até 480 px e o botão de instalar sai
+  da barra até 340 px (a instalação continua no menu do navegador). O link leva à home do idioma (`/`, `/en/`, `/es/`, `/de/`,
+  `/fr/`). O botão grava como antes (`strt:prefs` e `st26:prefs.tema`) e agora acompanha a troca feita em outra aba. Textos novos
+  nos cinco idiomas de `js/i18n.js`: `portalTopo`, `portalAria`, `temaAria` (com o tema atual), `temaTitulo`, `idiomaAria`,
+  `instalarApp`.
+- **AchaVaga:** o link sublinhado virou `.appbar-portal` (mesma regra de endereço de `urlSaibaTudo()`), o botão de tema passou de
+  ícone a `#btn-tema.btn-tema` (grava pelo `js/prefs.js`, como antes) e vem depois do instalar; os desenhos de sol, lua e automático
+  são os dos outros apps. O botão acompanha a troca feita em outra aba. Texto novo em pt-BR, en e es: `app.tema.rot`. O aviso curto
+  ao trocar o tema continua.
+- **Teste:** `tests/tema.test.mjs` (raiz) confere, na Reforma, botão, link, ordem, ícones, ciclo e textos nos cinco idiomas.
+- **Conferido** no Chrome headless em 1280, 390, 360 e 320 px, claro e escuro, e nos idiomas de cada app: sem rolagem horizontal, nome
+  do app inteiro, nenhum controle fora da tela, sem erro de console; contraste mínimo igual ao de Química (claro: texto 5,45, ícones
+  e contornos 4,76; escuro: 9,12 e 3,12). **Não verificado:** site publicado, outros navegadores, aparelho real, TWA da Reforma.
 
 ## Cabeçalho claro no tema claro (11/12/2026, ainda não publicado)
 **Defeito:** no tema claro o topo continuava azul-marinho (barra do app, abas, faixa de idiomas e capa da página principal), dando a

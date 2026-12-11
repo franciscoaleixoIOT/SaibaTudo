@@ -98,15 +98,19 @@ function aplicarTema(t) {
   if (btn) {
     const rot = btn.querySelector('.tema-rot');
     if (rot) rot.textContent = rotTexto;
-    btn.title = `${c.temaAria}: ${rotTexto}`;
-    btn.setAttribute('aria-label', `${c.temaAria}: ${rotTexto}`);
+    btn.dataset.tema = CICLO_TEMA.includes(t) ? t : 'SISTEMA'; // o CSS mostra o ícone da escolha (meio círculo, sol, lua)
+    btn.title = c.temaTitulo.replace('{0}', rotTexto);
+    btn.setAttribute('aria-label', c.temaAria.replace('{0}', rotTexto));
   }
 }
 
 function aplicarFonte(f) {
   document.documentElement.style.setProperty('--fs', String(ESCALA_FONTE[f] || 1));
   const btn = $('btn-fonte');
-  if (btn) btn.title = `${catalogo().fonteAria} (${Math.round((ESCALA_FONTE[f] || 1) * 100)}%)`;
+  if (btn) {
+    btn.title = `${catalogo().fonteAria} (${Math.round((ESCALA_FONTE[f] || 1) * 100)}%)`;
+    btn.setAttribute('aria-label', btn.title);
+  }
 }
 
 // Detecta idioma inicial via ?lang= > strt:prefs.idioma > pt-BR
@@ -257,15 +261,17 @@ function aplicarIdioma() {
   $('hero-titulo').textContent = c.titulo;
   $('app-subtitulo').textContent = c.subtitulo;
   $('aviso-legal').textContent = c.aviso;
-  $('link-portal-topo').textContent = '← SaibaTudo';
-  $('link-portal-topo').setAttribute('aria-label', c.portal);
-  $('link-portal-topo').title = c.portal;
+  $('txt-portal-topo').textContent = c.portalTopo;
+  $('link-portal-topo').setAttribute('aria-label', c.portalAria);
+  $('link-portal-topo').title = c.portalAria;
   $('link-portal-topo').href = urlPortalIdioma(id);
+  $('sel-idioma').setAttribute('aria-label', c.idiomaAria);
   $('link-portal-rodape').textContent = c.portal;
   $('link-portal-rodape').href = urlPortalIdioma(id);
   $('link-privacidade').textContent = c.privacidade;
   $('link-github').textContent = c.codigoAberto;
-  $('txt-instalar').textContent = c.instalar;
+  $('btn-instalar').setAttribute('aria-label', c.instalarApp);
+  $('btn-instalar').title = c.instalarApp;
   $('input-pergunta').placeholder = c.placeholder;
   $('btn-buscar').textContent = c.perguntar;
   $('input-tabela').placeholder = c.buscaTabela;
@@ -706,6 +712,15 @@ function ligarEventos() {
     salvarPrefs({ tema: temaAtual });
     aplicarTema(temaAtual);
   });
+  // tema trocado em outra aba (ou na página principal, ao voltar pelo navegador): o botão acompanha
+  const relerTema = () => {
+    const t = lerSite().tema;
+    if (!CICLO_TEMA.includes(t) || t === temaAtual) return;
+    temaAtual = t;
+    aplicarTema(temaAtual);
+  };
+  window.addEventListener('storage', (e) => { if (e.key === CHAVE_PREFS_FALLBACK) relerTema(); });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) relerTema(); });
 
   $('btn-fonte')?.addEventListener('click', () => {
     fonteAtual = CICLO_FONTE[(CICLO_FONTE.indexOf(fonteAtual) + 1) % CICLO_FONTE.length];

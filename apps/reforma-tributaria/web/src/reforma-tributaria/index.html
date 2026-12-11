@@ -57,26 +57,35 @@
             <div id="appbar-sub" class="appbar-sub">IBS · CBS · Imposto Seletivo · Dados Oficiais</div>
           </div>
         </a>
+        <!-- mesma barra de Eleições, Química e LLMs: página principal, idioma, instalar, tema; o "Aa" fica no lugar de Configurações -->
         <div class="appbar-acoes">
-          <a id="link-portal-topo" class="appbar-portal" href="/">Portal</a>
-          <label for="sel-idioma" class="sr-only">Idioma</label>
-          <select id="sel-idioma" class="appbar-select" aria-label="Idioma">
-            <option value="pt-BR">Português (BR)</option>
-            <option value="en">English</option>
-            <option value="es">Español</option>
-            <option value="de">Deutsch</option>
-            <option value="fr">Français</option>
-          </select>
-          <button type="button" id="btn-fonte" class="btn-tema" aria-label="Alternar tamanho do texto" title="Tamanho do texto">
-            <span aria-hidden="true">Aa</span>
+          <a id="link-portal-topo" class="appbar-portal" href="/" aria-label="Página principal do SaibaTudo" title="Página principal do SaibaTudo">
+            <svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m4 11 8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/></svg>
+            <span id="txt-portal-topo" class="appbar-portal-rot">SaibaTudo</span>
+          </a>
+          <label class="appbar-idioma">
+            <span class="btn-icone claro" aria-hidden="true"><svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+            <select id="sel-idioma" class="appbar-select" aria-label="Idioma">
+              <option value="pt-BR">Português (BR)</option>
+              <option value="en">English</option>
+              <option value="es">Español</option>
+              <option value="de">Deutsch</option>
+              <option value="fr">Français</option>
+            </select>
+          </label>
+          <button type="button" id="btn-instalar" class="btn-icone claro btn-instalar-barra" aria-label="Instalar o aplicativo" title="Instalar o aplicativo" hidden>
+            <svg class="ic" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>
           </button>
-          <button type="button" id="btn-instalar" class="btn-tema" aria-label="Instalar aplicativo" hidden>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span id="txt-instalar" class="tema-rot">Instalar</span>
-          </button>
-          <button type="button" id="btn-tema" class="btn-tema" aria-label="Alternar tema">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+          <button type="button" id="btn-tema" class="btn-tema" data-tema="SISTEMA" aria-label="Tema: Auto">
+            <span class="tema-ic" aria-hidden="true">
+              <svg class="ic tema-ic-SISTEMA" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 8h8M12 12h9M12 16h8"/></svg>
+              <svg class="ic tema-ic-CLARO" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+              <svg class="ic tema-ic-ESCURO" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>
+            </span>
             <span class="tema-rot">Auto</span>
+          </button>
+          <button type="button" id="btn-fonte" class="btn-icone claro btn-fonte-barra" aria-label="Alternar tamanho do texto" title="Tamanho do texto">
+            <span aria-hidden="true">Aa</span>
           </button>
         </div>
       </div>

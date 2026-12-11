@@ -124,6 +124,13 @@ select option { background-color: var(--surface); color: var(--txt); }
 .btn-contorno { border-color: var(--primary); color: var(--primary); background: transparent; }
 .btn-contorno:hover:not(:disabled) { background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .btn.peq { min-height: 40px; padding: 0 12px; font-size: .8125rem; border-radius: 10px; }
+.btn-icone {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent;
+  color: var(--txt2); cursor: pointer; flex: none;
+}
+.btn-icone:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
+.btn-icone.claro { color: var(--appbar-fg); }
+.ic { flex: none; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
