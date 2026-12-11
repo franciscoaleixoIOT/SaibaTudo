@@ -181,7 +181,11 @@ test('números do cartão de química no formato de cada idioma (Intl.NumberForm
     assert.deepEqual(nums.map((m) => m[1]).sort(), Object.keys(NUMEROS_QUIMICA).sort(), `${idioma}: data-num`);
     for (const [, k, v] of nums) assert.equal(v, fmt.format(NUMEROS_QUIMICA[k]), `${idioma}: ${k}`);
   }
-  assert.ok(pagina('en').includes('data-num="compostos">1,971<') && pagina(PADRAO).includes('data-num="compostos">1.971<'));
+  // separador de milhar escrito à mão (sem Intl): vírgula em inglês, ponto em português. O número em si muda a cada pacote
+  // semanal de química (tools/sincronizar_numeros_quimica.mjs, na raiz), por isso não fica fixo aqui.
+  const milhar = (sep) => String(NUMEROS_QUIMICA.compostos).replace(/\B(?=(\d{3})+$)/g, sep);
+  assert.ok(NUMEROS_QUIMICA.compostos >= 1000, 'o teste do separador de milhar precisa de um número com quatro algarismos');
+  assert.ok(pagina('en').includes(`data-num="compostos">${milhar(',')}<`) && pagina(PADRAO).includes(`data-num="compostos">${milhar('.')}<`));
 });
 
 test('service worker: versão (hash), pré-cache (com as cinco páginas) e páginas por idioma preenchidos; sem /api, /data nem outros apps; build reproduzível', () => {

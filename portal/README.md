@@ -12,7 +12,9 @@ as páginas por idioma `/en`, `/en/`, `/en/*`, idem `es`, `de`, `fr`, `zh`). Os 
 - `src/portal/i18n/` — `index.js` (lista de idiomas `pt-BR`, `en`, `es`, `de`, `fr`, `zh` e caminhos) e um catálogo por idioma
   (`pt-BR.js` é a referência; os outros têm as mesmas chaves, conferidas por teste). **Só de build**: não vão para `dist/`.
 - `src/portal/` — tudo o que a home usa, com cópias próprias (CSS, tema, ícones, marca, fonte Poppins com a licença OFL).
-  `apps.js` é a configuração (Google Play, "Em breve" com traduções, `NUMEROS_QUIMICA` citados no cartão de química);
+  `apps.js` é a configuração (Google Play, "Em breve" com traduções, `NUMEROS_QUIMICA` citados no cartão de química — a
+  atualização semanal dos dados de química regrava esses números no commit do pacote com
+  `node tools/sincronizar_numeros_quimica.mjs`, na raiz; a home publicada só muda no próximo push que tocar `portal/`);
   `textos.js` tem os poucos textos que `home.js` cria em tempo de execução, por idioma.
   A home não depende de arquivo de nenhum app: o teste `test/portal.test.mjs` garante.
 - `src/manifest.webmanifest` e `src/sw.js` (service worker de escopo `/`; as páginas por idioma seguem a regra da home:

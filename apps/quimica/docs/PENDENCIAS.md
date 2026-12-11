@@ -297,6 +297,26 @@ PubChem voltam com `cid=`), +11 compostos e 2 apelidos; 7 lacunas das regras do 
   (`queda-textos` e `licenca`): agora o `build.py` coleta (`--sem-scielo` desliga). (2) `compostos-sumiram`: a lista era completada até o alvo
   pelo ranking de sitelinks, que muda toda semana: a seleção agora mantém os CIDs do pacote anterior. Conferir no próximo
   `gh workflow run quimica-data-refresh.yml`; se ainda divergir, ler o relatório antes de usar `-f permitir=`.
+- [x] **Snapshot semanal de 11/12 (`593af312`, pacote `20261211T053456Z`) quebrou três workflows no push seguinte** — corrigido em 11/12:
+  (1) a home citava 1.971 compostos (agora 1.973); (2) o pacote embutido no Android ficou em 07/12; (3) o teste de cobertura de temas do
+  dataset caiu para 65/88 porque o pacote **ganhou** trechos para os 23 temas novos de `topicos.json` (áreas analítica, materiais/energia,
+  orgânica avançada, aplicada e nuclear), que não tinham par escrito à mão. Correção pela causa: `dataset/conceitos/14-areas-novas.jsonl`
+  (94 pares, 4 ou 5 por tema novo, só dos trechos `wikipedia-pt` do pacote, sem número) → 88/88 temas; dataset regerado (69.940 pares,
+  NLU 24.411). **Para não repetir:** o `quimica-data-refresh.yml` agora copia o pacote para `app/src/main/assets/quimica` e roda
+  `node ../../tools/sincronizar_numeros_quimica.mjs` (raiz) no mesmo commit do snapshot (`tools/test_workflows.py` e `tests/numeros.test.mjs` conferem).
+- [ ] **O que o refresh semanal ainda pode quebrar (não automatizado de propósito):** (a) o dataset versionado (`dataset/qa`, `nlu`, `CATALOGO.*`)
+  não é regerado pelo workflow (são ~38 MB e é insumo de treino: regerar à mão com os quatro `dataset/gerar_*.py` e conferir); (b) pares
+  escritos à mão citam o **id do trecho**: quando a Wikipédia reescreve um artigo ou o recorte muda, o par é rejeitado (`qa/stats.json` →
+  `autoriaRejeitadas`) e, se um tema ficar com menos de 3 pares, o teste de cobertura volta a falhar. Em 11/12 ficaram **8 pares rejeitados**
+  por artigo reescrito (Aditivo alimentar ×3, Medicamento ×2, Vitamina, Boro, e `10-superior-inorganica.jsonl:36` por número que saiu do
+  trecho) + os 2 antigos de "Absorção física": reescrever a partir do texto novo ou apagar. Cinco pares foram só reapontados (o conteúdo
+  continua no trecho vizinho: Reação de análise, Fórmula empírica, Equilíbrio de solubilidade, Equação de Arrhenius); (c) a home publicada
+  só mostra o número novo no próximo push que tocar `portal/` (ou `gh workflow run portal-ci.yml`).
+- [ ] **Artigos de compostos da Wikipédia trocaram em massa no pacote de 11/12:** 248 títulos `wikipedia-pt` de compostos saíram (solventes e
+  intermediários: 1,1,1-tricloroetano, trietilamina, cloreto de tionila…) e 242 entraram (fármacos e sais comuns: omeprazol, cloreto de
+  ferro(III)…); o mesmo em en/es/de/fr (~240 por idioma). Causa provável: `coleta_wikimedia.py` escolhe os `MAX_COMPOSTOS = 500` com mais
+  sitelinks a cada build, sem manter a escolha do pacote anterior (a seleção de compostos já foi estabilizada assim em 10/12; a dos artigos
+  não). O comparador não bloqueia porque o total de textos subiu (10.210 → 11.269). Decidir: fixar a escolha anterior e só acrescentar.
 - [ ] Palavras a uma letra do nome de um ELEMENTO ainda aproximam quando a pergunta é só o termo ("gás nobre" → cobre, "curso" → cúrio, "outro" → ouro; também "rutherford" → rutherfórdio). Já existia; pede uma regra própria (por exemplo, não aproximar palavra que aparece nos títulos/palavras-chave dos textos do pacote).
 - [ ] Próximo release Android (depois de 1.0.4): leva a correção da aproximação e o pacote de 07/12 embutido.
 

@@ -5,9 +5,9 @@ name: Repositório — contratos entre projetos
 on:
   push:
     branches: [ "main" ]
-    paths: [ "portal/**", "apps/*/vercel.json", "apps/eleicoes2026/web/src/**", "tests/**", ".github/**" ]
+    paths: [ "portal/**", "apps/*/vercel.json", "apps/eleicoes2026/web/src/**", "tests/**", "tools/sincronizar_numeros_quimica.mjs", ".github/**" ]
   pull_request:
-    paths: [ "portal/**", "apps/*/vercel.json", "apps/eleicoes2026/web/src/**", "tests/**", ".github/**" ]
+    paths: [ "portal/**", "apps/*/vercel.json", "apps/eleicoes2026/web/src/**", "tests/**", "tools/sincronizar_numeros_quimica.mjs", ".github/**" ]
 
 permissions:
   contents: read

@@ -11,7 +11,8 @@
   <meta name="description" content="{{meta.descricao}}">
   <link rel="canonical" href="{{pagina.url}}">
   {{pagina.alternates}}
-  <meta name="theme-color" content="#0C2340">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C2340">
   <meta name="color-scheme" content="light dark">
   <meta name="robots" content="index, follow">
 
@@ -68,7 +69,8 @@
   <main id="conteudo" tabindex="-1">
     <section class="hero" aria-labelledby="titulo-hero">
       <div class="hero-in">
-        <img class="hero-logo" src="/portal/brand/svg/saibatudo-logo-horizontal-dark.svg" width="900" height="216" alt="{{hero.logoAlt}}">
+        <img class="hero-logo so-claro" src="/portal/brand/svg/saibatudo-logo-horizontal-light.svg" width="900" height="216" alt="{{hero.logoAlt}}">
+        <img class="hero-logo so-escuro" src="/portal/brand/svg/saibatudo-logo-horizontal-dark.svg" width="900" height="216" alt="{{hero.logoAlt}}">
         <h1 id="titulo-hero">{{hero.titulo}}</h1>
         <p class="hero-sub">{{hero.sub}}</p>
         <p class="hero-acoes"><a class="btn btn-ouro grande" href="/reforma-tributaria/">{{hero.abrirReforma}}</a>

@@ -2,31 +2,31 @@
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
-/* ---- barra superior (navy nos dois temas, como no Android) ---- */
+/* ---- barra superior (clara no tema claro, navy no escuro: tokens --appbar-* e --nav-* de base.css) ---- */
 .appbar {
-  --foco: #FFD166;
+  --foco: var(--appbar-foco);
   position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 60px; padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
-  background: var(--navy); color: #fff;
+  background: var(--appbar-bg); color: var(--appbar-fg); box-shadow: inset 0 -1px 0 var(--appbar-borda);
 }
 .appbar-marca { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .appbar-logo { border-radius: 9px; flex: none; }
 .appbar-textos { min-width: 0; }
-.appbar-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; line-height: 1.15; color: #fff; }
-.appbar-sub { font-size: .75rem; color: var(--ouro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; line-height: 1.15; color: var(--appbar-fg); }
+.appbar-sub { font-size: .75rem; color: var(--appbar-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar-acoes { display: flex; align-items: center; gap: 2px; flex: none; }
 .btn-simulador {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 22px;
-  background: var(--ouro); color: #0F172A; font-weight: 700; font-size: .8125rem; cursor: pointer;
+  background: var(--appbar-cta-bg); color: var(--appbar-cta-fg); font-weight: 700; font-size: .8125rem; cursor: pointer;
 }
 .btn-simulador:hover { filter: brightness(1.06); }
 /* link para a página principal do site e botão de tema (o mesmo da página principal: Auto → Claro → Escuro) */
-.appbar-portal { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: #E2E8F0; text-decoration: none; font-size: .8125rem; font-weight: 600; flex: none; }
-.appbar-portal:hover { background: rgb(255 255 255 / .12); color: #fff; }
-.btn-tema { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0 4px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 22px; background: transparent; color: #fff; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; flex: none; }
-.btn-tema:hover { background: rgb(255 255 255 / .12); }
+.appbar-portal { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 10px; color: var(--appbar-fg2); text-decoration: none; font-size: .8125rem; font-weight: 600; flex: none; }
+.appbar-portal:hover { background: var(--appbar-hover); color: var(--appbar-fg); }
+.btn-tema { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: 0 4px; padding: 0 12px; border: 1px solid var(--appbar-ctl-borda); border-radius: 22px; background: transparent; color: var(--appbar-fg); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer; flex: none; }
+.btn-tema:hover { background: var(--appbar-hover); }
 .appbar-tela { position: sticky; justify-content: flex-start; gap: 4px; }
-.appbar-titulo-tela { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; color: #fff; }
+.appbar-titulo-tela { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; color: var(--appbar-fg); }
 .appbar-titulo-tela:focus { outline: none; }
 
 /* ---- faixa da fase do calendário ---- */
@@ -274,11 +274,11 @@ textarea.campo.auto-altura { display: block; padding-top: 12px; padding-bottom: 
 
 /* ---- onboarding ---- */
 .onboarding { min-height: 100vh; }
-.onb-topo { background: var(--navy); color: #fff; padding: max(20px, env(safe-area-inset-top)) 20px 22px; }
+.onb-topo { background: var(--appbar-bg); color: var(--appbar-fg); box-shadow: inset 0 -1px 0 var(--appbar-borda); padding: max(20px, env(safe-area-inset-top)) 20px 22px; }
 .onb-topo-in { max-width: 720px; margin: 0 auto; }
-.onb-topo p { color: #CBD5E1; font-size: .875rem; margin-top: 6px; }
+.onb-topo p { color: var(--appbar-fg2); font-size: .875rem; margin-top: 6px; }
 .onb-logo { border-radius: 18px; margin-bottom: 14px; }
-.onb-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.5rem; line-height: 1.25; color: #fff; }
+.onb-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.5rem; line-height: 1.25; color: var(--appbar-fg); }
 .onb-titulo:focus { outline: none; }
 .onb-corpo { max-width: 720px; margin: 0 auto; padding: 16px 20px max(32px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
 .pontos { display: flex; flex-direction: column; gap: 6px; }

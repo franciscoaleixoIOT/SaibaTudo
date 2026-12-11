@@ -10,6 +10,11 @@
 > [`PENDENCIAS.md`](PENDENCIAS.md). Guia curto para agentes: [`../CLAUDE.md`](../CLAUDE.md). Arquitetura: [`ARCHITECTURE.md`](ARCHITECTURE.md). Contrato de dados:
 > [`DATA_CONTRACT.md`](DATA_CONTRACT.md). Fontes e licenças: [`FONTES_E_LICENCAS.md`](FONTES_E_LICENCAS.md). Modelo: [`MODELO.md`](MODELO.md). Plano por fases: [`PLANO.md`](PLANO.md).
 
+## Atualização de 11/12/2026
+
+- Pacote versionado: `20261211T053456Z` (snapshot semanal `593af312`): **1.973 compostos, 11.269 textos**, os 88 temas de `dataset/topicos.json` com trecho. Dataset regerado sobre ele: **69.940 pares**, NLU 24.411 (23.294 treino, 1.117 validação), cobertura 88/88 (`dataset/conceitos/14-areas-novas.jsonl`). Assets do Android iguais ao pacote.
+- O `quimica-data-refresh.yml` passou a versionar, no mesmo commit do snapshot, o pacote embutido no Android e os números da home (`tools/sincronizar_numeros_quimica.mjs`, na raiz). O dataset continua manual. Detalhes e o que ainda pode quebrar: `PENDENCIAS.md` §13.b.
+
 ## Atualização de 10/12/2026
 
 - NLU v3.10 promovido em 30/11 (`fb8a8f4f`). O pipeline da LoRA v1 do explicador (`/quimica/api/ask`) entrou em 06/12 (`f16e50db`).

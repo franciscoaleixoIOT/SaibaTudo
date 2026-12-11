@@ -16,6 +16,21 @@
     if (f) r.style.setProperty('--fs', String(f));
   }
   aplicar();
+  // Cor da barra do navegador: os dois <meta name="theme-color"> seguem o aparelho (media); com Claro ou Escuro forçado, os dois
+  // recebem a cor do cabeçalho daquele tema. Observa data-theme, então vale para qualquer código que troque o tema.
+  var COR_BARRA = { light: '#FFFFFF', dark: '#0C2340' };
+  function barra() {
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < metas.length; i++) {
+      var m = metas[i];
+      if (!m.hasAttribute('data-auto')) m.setAttribute('data-auto', m.getAttribute('content'));
+      m.setAttribute('content', COR_BARRA[r.getAttribute('data-theme')] || m.getAttribute('data-auto'));
+    }
+  }
+  if (document.querySelectorAll && typeof MutationObserver === 'function') {
+    barra();
+    new MutationObserver(barra).observe(r, { attributes: true, attributeFilter: ['data-theme'] });
+  }
   // volta pelo navegador (página em cache) e troca de tema em outra aba
   window.addEventListener('pageshow', function (e) { if (e.persisted) aplicar(); });
   window.addEventListener('storage', function (e) { if (e.key === 'st26:prefs') aplicar(); });

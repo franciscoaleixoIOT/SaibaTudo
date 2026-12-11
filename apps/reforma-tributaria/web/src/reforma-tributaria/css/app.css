@@ -1,37 +1,37 @@
 /* SaibaTudo Reforma Tributária — estilos do PWA no design oficial SaibaTudo (paleta navy/verde/dourado, cartões arredondados). */
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
-/* ---- barra superior (navy nos dois temas) ---- */
+/* ---- barra superior (clara no tema claro, navy no escuro: tokens --appbar-* e --nav-* de base.css) ---- */
 .topo-fixo { position: sticky; top: 0; z-index: 30; }
 .appbar {
-  --foco: #FFD166;
+  --foco: var(--appbar-foco);
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   min-height: 60px; padding: max(8px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left));
-  background: var(--navy); color: #fff;
+  background: var(--appbar-bg); color: var(--appbar-fg); box-shadow: inset 0 -1px 0 var(--appbar-borda);
 }
-.appbar-marca { display: flex; align-items: center; gap: 10px; min-width: 0; color: #fff; text-decoration: none; }
+.appbar-marca { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--appbar-fg); text-decoration: none; }
 .appbar-logo { border-radius: 9px; flex: none; box-shadow: 0 2px 8px rgb(0 0 0 / .28); }
 .appbar-textos { min-width: 0; }
-.appbar-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.0625rem; line-height: 1.15; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.appbar-sub { font-size: .75rem; color: var(--ouro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.0625rem; line-height: 1.15; color: var(--appbar-fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.appbar-sub { font-size: .75rem; color: var(--appbar-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .appbar-acoes { display: flex; align-items: center; gap: 8px; flex: none; }
 .appbar-portal {
-  color: #E2E8F0; text-decoration: none; font-size: .8125rem; font-weight: 600;
+  color: var(--appbar-fg2); text-decoration: none; font-size: .8125rem; font-weight: 600;
   padding: 6px 10px; border-radius: 10px; min-height: 36px; display: inline-flex; align-items: center;
 }
-.appbar-portal:hover { background: rgb(255 255 255 / .12); color: #fff; }
+.appbar-portal:hover { background: var(--appbar-hover); color: var(--appbar-fg); }
 .appbar-select {
-  max-width: 8.5rem; min-height: 36px; padding: 2px 8px; border: 1px solid rgb(255 255 255 / .35);
-  border-radius: 8px; background: var(--navy-2); color: #fff; font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer;
+  max-width: 8.5rem; min-height: 36px; padding: 2px 8px; border: 1px solid var(--appbar-ctl-borda);
+  border-radius: 8px; background: var(--nav-bg); color: var(--appbar-fg); font: inherit; font-size: .8125rem; font-weight: 600; cursor: pointer;
 }
 .appbar-select option { color: var(--txt); background-color: var(--surface); }
 .appbar-select:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 .btn-tema {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px;
-  border: 1px solid rgb(255 255 255 / .35); border-radius: 18px; background: transparent;
-  color: #fff; font-size: .8125rem; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--appbar-ctl-borda); border-radius: 18px; background: transparent;
+  color: var(--appbar-fg); font-size: .8125rem; font-weight: 600; cursor: pointer;
 }
-.btn-tema:hover { background: rgb(255 255 255 / .12); }
+.btn-tema:hover { background: var(--appbar-hover); }
 @media (max-width: 560px) {
   /* o caminho de volta à página principal fica visível também no celular (antes sumia abaixo de 560 px) */
   .appbar-portal { padding: 6px 6px; font-size: .75rem; white-space: nowrap; }
@@ -39,20 +39,20 @@
   .btn-tema .tema-rot { display: none; }
 }
 
-/* ---- abas de navegação (navy-2 + sublinhado dourado) ---- */
-.abas { background: var(--navy-2); }
+/* ---- abas de navegação (claras com sublinhado verde no tema claro; navy-2 com sublinhado dourado no escuro) ---- */
+.abas { background: var(--nav-bg); box-shadow: inset 0 -1px 0 var(--appbar-borda); }
 .abas-lista {
   display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin;
   max-width: 1100px; margin: 0 auto; padding: 0 max(8px, env(safe-area-inset-left));
 }
 .abas button {
-  --foco: #FFD166;
+  --foco: var(--appbar-foco);
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
   background: transparent; border: 0; border-bottom: 3px solid transparent;
-  color: #E2E8F0; white-space: nowrap; font-size: .875rem; font-weight: 600; cursor: pointer;
+  color: var(--nav-fg); white-space: nowrap; font-size: .875rem; font-weight: 600; cursor: pointer;
 }
-.abas button:hover { color: #fff; }
-.abas button.ativo { color: #fff; border-bottom-color: var(--ouro); }
+.abas button:hover { color: var(--nav-fg-ativo); }
+.abas button.ativo { color: var(--nav-fg-ativo); border-bottom-color: var(--nav-ativo); }
 
 /* ---- layout principal ---- */
 .conteudo { width: 100%; max-width: 1100px; margin: 0 auto; padding: 14px 16px 36px; flex: 1; }

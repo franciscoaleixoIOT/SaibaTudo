@@ -118,6 +118,28 @@ class Yaml(unittest.TestCase):
         guarda = [i for i, p in enumerate(passos) if "pacote-versionado" in p.get("run", "") and "cp -r" in p.get("run", "")]
         self.assertTrue(guarda and guarda[0] < i_build)
 
+    def test_data_refresh_versiona_o_que_depende_do_pacote_no_mesmo_commit(self):
+        # 11/12/2026: o snapshot semanal gravou só data/quimica e, no push seguinte, o CI Android reprovou (pacote embutido mais
+        # antigo que o do repositório) e o teste de contratos da raiz também (a home citava a contagem antiga de compostos).
+        d = _carregar(GITHUB / "workflows" / "quimica-data-refresh.yml")
+        passos = d["jobs"]["atualizar"]["steps"]
+        snap = [p for p in passos if "git commit" in p.get("run", "")]
+        self.assertEqual(len(snap), 1, "um único passo faz o commit do snapshot")
+        run = snap[0]["run"]
+        i_add = run.index("git add -A ")
+        for comando in ("python app/tools/copiar_pacote_para_assets.py", "node ../../tools/sincronizar_numeros_quimica.mjs"):
+            self.assertIn(comando, run)
+            self.assertLess(run.index(comando), i_add, f"{comando} roda antes do git add")
+        linha_add = run[i_add:].splitlines()[0]
+        for caminho in ("data/quimica", "app/src/main/assets/quimica", "../../portal/src/portal/apps.js"):
+            self.assertIn(caminho, linha_add.split())
+        self.assertNotIn("secrets", linha_add)
+        self.assertIn("steps.publicar.outcome == 'success'", str(snap[0]["if"]), "só versiona o que foi publicado")
+        self.assertEqual(d["permissions"].get("contents"), "write")
+        # os dois programas existem (o da home fica na raiz: é a ligação entre dois projetos, como tests/rotas.test.mjs)
+        self.assertTrue((RAIZ / "app" / "tools" / "copiar_pacote_para_assets.py").is_file())
+        self.assertTrue((REPO / "tools" / "sincronizar_numeros_quimica.mjs").is_file())
+
     def test_android_ci_sem_segredos_e_com_verificador(self):
         p = GITHUB / "workflows" / "quimica-android-ci.yml"
         texto = p.read_text(encoding="utf-8")

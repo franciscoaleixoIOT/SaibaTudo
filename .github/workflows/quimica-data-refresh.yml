@@ -179,13 +179,21 @@ jobs:
           done
           [ "${ok:-0}" = "1" ]
 
+      # O que depende do pacote e é versionado vai NO MESMO commit (11/12/2026: o snapshot sozinho quebrou três workflows no
+      # push seguinte): o pacote embutido no app Android (tools/verificar_release.py exige a mesma versão de data/quimica) e
+      # os números da química citados na home (tests/rotas.test.mjs, na raiz). Os dois comandos só copiam/reescrevem a partir
+      # do pacote já assinado e conferem antes de gravar; se um falhar, o passo falha ANTES do commit (nada pela metade).
+      # A home só é republicada no próximo push que tocar portal/ (push do GITHUB_TOKEN não dispara portal-ci.yml).
       - name: Atualizar o snapshot versionado (semanal)
         if: steps.publicar.outcome == 'success' && inputs.rapido != true
         continue-on-error: true
         run: |
+          set -e
           git config user.name "saibatudo-data-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/quimica
+          python app/tools/copiar_pacote_para_assets.py
+          node ../../tools/sincronizar_numeros_quimica.mjs
+          git add -A data/quimica app/src/main/assets/quimica ../../portal/src/portal/apps.js
           if git diff --cached --quiet; then
             echo "snapshot já está igual ao publicado"
           else

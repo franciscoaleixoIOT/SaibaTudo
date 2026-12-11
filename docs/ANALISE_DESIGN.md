@@ -69,3 +69,48 @@ Feito em Eleições, Química e LLMs (Reforma e AchaVaga são tratados à parte)
 
 **Continua pendente:** o cabeçalho comum (recomendação 3: as três cópias do CSS da barra seguem separadas, agora com as mesmas regras
 para `.btn-tema` e `.appbar-portal`), a primária do Android do AchaVaga e a conferência dos apps Android em aparelho (recomendação 5).
+
+## Cabeçalho claro no tema claro (11/12/2026, ainda não publicado)
+**Defeito:** no tema claro o topo continuava azul-marinho (barra do app, abas, faixa de idiomas e capa da página principal), dando a
+impressão de que o tema não tinha mudado. **Correção:** o topo passa a seguir o tema nos seis sites (página principal, Eleições,
+Química, LLMs, Reforma e AchaVaga). No escuro nada muda, salvo o texto secundário da faixa de idiomas e da capa da página principal,
+que passou de `#CBD5E1` para `#E2E8F0`.
+
+Os tokens ficam no `base.css` de cada site, com os mesmos nomes e valores; as regras de `.topo`, `.appbar`, `.abas`, `.idiomas`,
+`.hero` (página principal) e `.onb-topo` (boas-vindas das Eleições) só usam os tokens. **Regra para app novo:** copiar o bloco.
+
+| Token | Claro | Escuro | Uso |
+| :-- | :-- | :-- | :-- |
+| `--appbar-bg` | `#FFFFFF` | `#0C2340` | fundo da barra, da faixa de idiomas e da capa |
+| `--appbar-fg` | `#0C2340` | `#FFFFFF` | título, ícones (`.btn-icone.claro`), botão de tema, seletor |
+| `--appbar-fg2` | `#475569` | `#E2E8F0` | link "SaibaTudo", links do menu e de idiomas |
+| `--appbar-sub` | `#475569` | `#FFB81C` | subtítulo |
+| `--appbar-borda` | `#CBD5E1` | transparente | linha inferior (sombra interna de 1 px, não muda a altura) |
+| `--appbar-ctl-borda` | `#64748B` | branco a 35% | contorno do botão de tema e do seletor de idioma |
+| `--appbar-hover` | marinho a 8% | branco a 12% | fundo ao passar o mouse |
+| `--appbar-foco` | `#1D4ED8` | `#FFD166` | anel de foco dentro do topo |
+| `--appbar-cta-bg` / `-fg` | `#007A3D` / `#FFFFFF` | `#FFB81C` / `#0F172A` | "Simulador" (Eleições) e botões da capa |
+| `--appbar-destaque` | `#007A3D` | `#FFB81C` | ícone "Fontes oficiais" (`.btn-icone.ouro`) |
+| `--nav-bg` | `#FFFFFF` | `#143A66` | barra de abas; fundo do seletor da Reforma |
+| `--nav-fg` | `#475569` | `#E2E8F0` | aba inativa |
+| `--nav-fg-ativo` / `--nav-ativo` | `#007A3D` | `#FFFFFF` / `#FFB81C` | aba ativa: texto / sublinhado |
+| `--so-claro` / `--so-escuro` | `block` / `none` | `none` / `block` | mostra o logo certo na capa da página principal |
+
+- **Logo da capa:** novo `portal/src/portal/brand/svg/saibatudo-logo-horizontal-light.svg` (nome em azul-marinho e verde `#007A3D`, sem
+  o retângulo de fundo); o escuro continua sendo o de antes. Os ícones dos apps já têm fundo próprio e não somem no branco.
+- **Cor da barra do navegador:** cada página tem dois `<meta name="theme-color">` (`#FFFFFF` com `prefers-color-scheme: light`,
+  `#0C2340` com `dark`). Com Claro ou Escuro forçado, o `theme-init.js` de cada site põe a cor do tema nos dois e observa `data-theme`,
+  então a troca pelo botão vale na hora. Páginas sem `theme-init.js` (as `offline.html`) seguem só o aparelho.
+- **Não mudou:** `theme_color` dos manifestos (`#0C2340`, fixo por teste; o manifesto não acompanha tema), o rodapé e os avisos
+  flutuantes (continuam azul-marinho), e os apps Android. Nos TWA (LLMs e Reforma) a barra do sistema continua azul-marinho, definida
+  no manifesto Android, mesmo com o site claro.
+
+**Contraste medido** (Chrome headless, 1280 e 390 px, entrada e uma rota interna de cada site; menor valor encontrado no topo):
+
+| Tema | Texto (mín. 4,5) | Ícones e contornos (mín. 3) |
+| :-- | :-- | :-- |
+| Claro (forçado ou automático com aparelho claro) | 5,45 (verde `#007A3D` sobre branco) | 4,76 (contorno `#64748B` sobre branco) |
+| Escuro (forçado ou automático com aparelho escuro) | 9,12 | 3,12 (contorno branco a 35% sobre azul-marinho) |
+
+Título e ícones em azul-marinho sobre branco: 15,79. Texto secundário `#475569`: 7,58. Sem rolagem horizontal e sem erro de console.
+**Não verificado:** site publicado, navegadores além do Chrome, cor da barra em aparelho real, apps Android.

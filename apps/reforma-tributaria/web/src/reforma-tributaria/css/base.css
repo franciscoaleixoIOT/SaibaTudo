@@ -34,6 +34,24 @@
   --err-c: #FEE2E2;
   --foco: #1D4ED8;
   --sombra: 0 1px 3px rgb(15 23 42 / .14), 0 1px 2px rgb(15 23 42 / .08);
+  /* Cabeçalho (barra do app, abas, faixa de idiomas, capa): claro no tema claro, azul-marinho no escuro. Iguais em todos os apps SaibaTudo. */
+  --appbar-bg: #FFFFFF;
+  --appbar-fg: #0C2340;
+  --appbar-fg2: #475569;
+  --appbar-sub: #475569;
+  --appbar-borda: #CBD5E1;
+  --appbar-ctl-borda: #64748B; /* contorno de botão e seletor: ≥ 3:1 */
+  --appbar-hover: rgb(12 35 64 / .08);
+  --appbar-foco: #1D4ED8;
+  --appbar-cta-bg: #007A3D;
+  --appbar-cta-fg: #FFFFFF;
+  --appbar-destaque: #007A3D;
+  --nav-bg: #FFFFFF;
+  --nav-fg: #475569;
+  --nav-fg-ativo: #007A3D;
+  --nav-ativo: #007A3D;
+  --so-claro: block;
+  --so-escuro: none;
   --fs: 1;
   --fonte: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --fonte-marca: "Poppins", var(--fonte);
@@ -46,6 +64,10 @@
     --primary-c: #14532D; --on-primary-c: #BBF7D0; --sec: #FBBF24; --on-sec: #451A03; --sec-c: #78350F;
     --on-sec-c: #FEF3C7; --err: #F87171; --err-c: #450A0A; --foco: #93C5FD;
     --sombra: 0 0 0 1px rgb(255 255 255 / .06);
+    --appbar-bg: #0C2340; --appbar-fg: #FFFFFF; --appbar-fg2: #E2E8F0; --appbar-sub: #FFB81C; --appbar-borda: transparent;
+    --appbar-ctl-borda: rgb(255 255 255 / .35); --appbar-hover: rgb(255 255 255 / .12); --appbar-foco: #FFD166;
+    --appbar-cta-bg: #FFB81C; --appbar-cta-fg: #0F172A; --nav-bg: #143A66; --nav-fg: #E2E8F0; --nav-fg-ativo: #FFFFFF;
+    --nav-ativo: #FFB81C; --appbar-destaque: #FFB81C; --so-claro: none; --so-escuro: block;
   }
 }
 :root[data-theme="light"] {
@@ -58,6 +80,10 @@
   --primary-c: #14532D; --on-primary-c: #BBF7D0; --sec: #FBBF24; --on-sec: #451A03; --sec-c: #78350F;
   --on-sec-c: #FEF3C7; --err: #F87171; --err-c: #450A0A; --foco: #93C5FD;
   --sombra: 0 0 0 1px rgb(255 255 255 / .06);
+  --appbar-bg: #0C2340; --appbar-fg: #FFFFFF; --appbar-fg2: #E2E8F0; --appbar-sub: #FFB81C; --appbar-borda: transparent;
+  --appbar-ctl-borda: rgb(255 255 255 / .35); --appbar-hover: rgb(255 255 255 / .12); --appbar-foco: #FFD166;
+  --appbar-cta-bg: #FFB81C; --appbar-cta-fg: #0F172A; --nav-bg: #143A66; --nav-fg: #E2E8F0; --nav-fg-ativo: #FFFFFF;
+  --nav-ativo: #FFB81C; --appbar-destaque: #FFB81C; --so-claro: none; --so-escuro: block;
 }
 
 *, *::before, *::after { box-sizing: border-box; }

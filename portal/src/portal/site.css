@@ -1,26 +1,26 @@
 /* SaibaTudo — home e páginas institucionais. Requer base.css. */
 .topo {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; padding: max(8px, env(safe-area-inset-top)) 16px 8px;
-  min-height: 60px; background: var(--navy); color: #fff; --foco: #FFD166;
+  min-height: 60px; background: var(--appbar-bg); color: var(--appbar-fg); box-shadow: inset 0 -1px 0 var(--appbar-borda); --foco: var(--appbar-foco);
 }
-.topo-marca { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; border-radius: 8px; }
+.topo-marca { display: inline-flex; align-items: center; gap: 10px; color: var(--appbar-fg); text-decoration: none; font-family: var(--fonte-marca); font-weight: 600; font-size: 1.125rem; border-radius: 8px; }
 .topo-marca img { border-radius: 9px; }
 .topo-nav { margin-left: auto; display: flex; gap: 4px; }
-.topo-nav a { color: #E2E8F0; text-decoration: none; padding: 10px 12px; border-radius: 10px; font-size: .875rem; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
-.topo-nav a:hover { background: rgb(255 255 255 / .12); color: #fff; }
+.topo-nav a { color: var(--appbar-fg2); text-decoration: none; padding: 10px 12px; border-radius: 10px; font-size: .875rem; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.topo-nav a:hover { background: var(--appbar-hover); color: var(--appbar-fg); }
 .btn-tema {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 22px;
-  background: transparent; color: #fff; font-size: .8125rem; font-weight: 600; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--appbar-ctl-borda); border-radius: 22px;
+  background: transparent; color: var(--appbar-fg); font-size: .8125rem; font-weight: 600; cursor: pointer;
 }
-.btn-tema:hover { background: rgb(255 255 255 / .12); }
+.btn-tema:hover { background: var(--appbar-hover); }
 @media (max-width: 640px) { .topo-nav { display: none; } .btn-tema { margin-left: auto; } }
 
 /* Seletor de idiomas (links; sem JS) e aviso "esta página existe em…" (home.js, só em /) */
-.idiomas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 2px; padding: 6px 16px 0; background: var(--navy); color: #CBD5E1; font-size: .8125rem; --foco: #FFD166; }
+.idiomas { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 2px; padding: 6px 16px 0; background: var(--appbar-bg); color: var(--appbar-fg2); font-size: .8125rem; --foco: var(--appbar-foco); }
 .idiomas-ic { display: inline-flex; margin-right: 6px; opacity: .8; }
-.idiomas a { color: #CBD5E1; text-decoration: none; padding: 0 10px; min-height: 40px; display: inline-flex; align-items: center; border-radius: 10px; font-weight: 600; }
-.idiomas a:hover { background: rgb(255 255 255 / .12); color: #fff; }
-.idiomas a[aria-current="page"] { color: #fff; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; text-decoration-color: var(--ouro); }
+.idiomas a { color: var(--appbar-fg2); text-decoration: none; padding: 0 10px; min-height: 40px; display: inline-flex; align-items: center; border-radius: 10px; font-weight: 600; }
+.idiomas a:hover { background: var(--appbar-hover); color: var(--appbar-fg); }
+.idiomas a[aria-current="page"] { color: var(--appbar-fg); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; text-decoration-color: var(--nav-ativo); }
 .aviso-idioma { display: flex; justify-content: center; align-items: center; gap: 8px; padding: 6px 16px; background: var(--sec-c); color: var(--on-sec-c); font-size: .875rem; }
 .aviso-idioma a { color: inherit; font-weight: 600; min-height: 36px; display: inline-flex; align-items: center; }
 .aviso-fechar { background: transparent; border: 0; color: inherit; cursor: pointer; min-width: 36px; min-height: 36px; border-radius: 8px; font-size: 1.25rem; line-height: 1; }
@@ -28,13 +28,15 @@
 .selo-idioma { vertical-align: top; margin-left: 4px; margin-bottom: 6px; }
 
 main:focus { outline: none; }
-.hero { background: var(--navy); color: #fff; padding: 28px 16px 44px; text-align: center; }
+.hero { background: var(--appbar-bg); color: var(--appbar-fg); box-shadow: inset 0 -1px 0 var(--appbar-borda); padding: 28px 16px 44px; text-align: center; }
 .hero-in { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .hero-logo { width: min(440px, 100%); height: auto; }
-.hero h1 { font-family: var(--fonte-marca); font-weight: 600; font-size: clamp(1.5rem, 4.5vw, 2.25rem); line-height: 1.2; color: #fff; }
-.hero-sub { color: #CBD5E1; font-size: 1.0625rem; max-width: 36rem; }
+.hero-logo.so-claro { display: var(--so-claro); }
+.hero-logo.so-escuro { display: var(--so-escuro); }
+.hero h1 { font-family: var(--fonte-marca); font-weight: 600; font-size: clamp(1.5rem, 4.5vw, 2.25rem); line-height: 1.2; color: var(--appbar-fg); }
+.hero-sub { color: var(--appbar-fg2); font-size: 1.0625rem; max-width: 36rem; }
 .hero-acoes { margin-top: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.hero .btn-ouro { background: var(--ouro); color: #0C2340; --foco: #FFD166; }
+.hero .btn-ouro { background: var(--appbar-cta-bg); color: var(--appbar-cta-fg); --foco: var(--appbar-foco); }
 
 .secao { max-width: 1040px; margin: 0 auto; padding: 36px 16px 8px; }
 .secao h2 { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.5rem; margin-bottom: 14px; line-height: 1.25; }
