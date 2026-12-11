@@ -259,6 +259,11 @@ class CorrecoesQuimicaSiteTest {
         // o sinônimo exato continua valendo, e a aproximação pelos nomes principais também
         assertEquals(2160L, d.compostoPorNome("Equilibrin"))
         assertEquals(Intent.ELEMENTO, LocalNlu.parse("oxigenioo", d, null, d.lexico).intent)
+        // as chaves do índice misturam nomes e sinônimos: termos corretos parecidos com uma marca não são erro de digitação (pacote de 20/10/2026 em diante)
+        for (termo in listOf("equilibrio quimico", "estrutura cristalina", "agente redutor", "limite de deteccao")) assertNull(termo, d.aproximar(termo))
+        assertNull(LocalNlu.parse("O que é equilíbrio químico?", d, null, d.lexico).composto)
+        assertEquals(2160L, d.aproximar("amitriptilna")?.cid)
+        assertEquals(1118L, d.aproximar("acido sulfuico")?.cid)
     }
 
     // ---- textos traduzidos automaticamente (pt-BR) ---------------------------------------------------------------------------------------

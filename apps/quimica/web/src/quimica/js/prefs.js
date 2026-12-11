@@ -6,6 +6,11 @@
 import { normalizarIdioma } from './i18n/idiomas.js';
 
 const CHAVE = 'stq:prefs';
+// O tema é um só para o site todo: a escolha feita na página principal (ou em outro app) vale aqui, e a feita aqui vale lá.
+const CHAVE_SITE = 'st26:prefs';
+function lerSite() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_SITE) ?? 'null') ?? {}; } catch { return {}; }
+}
 
 /** Chaves das opções (os rótulos exibidos vêm do catálogo: ui.prefs.tema / ui.prefs.fonte). Os valores em português são os rótulos de referência. */
 export const TEMAS = { SISTEMA: 'Seguir o sistema', CLARO: 'Claro', ESCURO: 'Escuro' };
@@ -64,12 +69,18 @@ export function carregar() {
   let bruto = null;
   try { bruto = JSON.parse(localStorage.getItem(CHAVE) ?? 'null'); } catch { bruto = memoria; }
   memoria = sanear(bruto);
+  const temaSite = lerSite().tema;
+  if (temaSite in TEMAS) memoria = { ...memoria, tema: temaSite };
   return memoria;
 }
 
 export function salvar(p) {
   memoria = p;
-  try { localStorage.setItem(CHAVE, JSON.stringify(p)); } catch { /* sem armazenamento: vale só nesta sessão */ }
+  try {
+    localStorage.setItem(CHAVE, JSON.stringify(p));
+    const site = lerSite();
+    if (p.tema in TEMAS && p.tema !== site.tema) localStorage.setItem(CHAVE_SITE, JSON.stringify({ ...site, tema: p.tema }));
+  } catch { /* sem armazenamento: vale só nesta sessão */ }
 }
 
 /** Grava só o idioma escolhido (mantendo as outras preferências). */
@@ -100,7 +111,11 @@ export function gerarUuid() {
 
 export function apagar() {
   memoria = null;
-  try { localStorage.removeItem(CHAVE); } catch { /* ignorado */ }
+  try {
+    localStorage.removeItem(CHAVE);
+    // a chave do site só sai se não guardar nada além do tema (as outras preferências são de outro app)
+    if (String(Object.keys(lerSite())) === 'tema') localStorage.removeItem(CHAVE_SITE);
+  } catch { /* ignorado */ }
 }
 
 /** Aplica tema e tamanho de texto ao documento. */

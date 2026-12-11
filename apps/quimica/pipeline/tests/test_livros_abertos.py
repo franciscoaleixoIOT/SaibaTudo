@@ -99,24 +99,36 @@ class CatalogoTest(unittest.TestCase):
             self.assertNotIn("NC", l["licenca"])
             self.assertNotIn("ND", l["licenca"])
 
-    def test_pasta_sa_separada_e_educapes_so_link(self):
+    def test_pasta_sa_separada_e_educapes_com_trechos(self):
         self.assertEqual(self.por_id["usp-1010"]["pasta"], "cc-by-sa")
         self.assertEqual(self.por_id["usp-1010"]["fonte"], "livros-usp-sa")
-        for lid in ("unila-73", "unila-67", "usp-1584", "usp-625"):
+        for lid in ("unila-73", "unila-67", "usp-1584", "usp-625", "educapes-203562"):
             self.assertEqual(self.por_id[lid]["pasta"], "cc-by")
             self.assertEqual(self.por_id[lid]["coleta"], "trechos")
-        self.assertEqual(self.por_id["educapes-203562"]["coleta"], "link")
 
     def test_fontes_registradas_com_politica(self):
         for l in self.livros:
             self.assertIn(l["fonte"], F.POR_ID, l["id"])
-        for fid in ("livros-unila", "livros-usp-by", "livros-usp-sa"):
+            self.assertEqual(F.POR_ID[l["fonte"]]["licenca"], l["licenca"], l["id"])
+        for fid in ("livros-unila", "livros-usp-by", "livros-usp-sa", "educapes-203562"):
             f = F.POR_ID[fid]
+            self.assertEqual(f["uso"], "textos")
             self.assertEqual((f["exibir"], f["dataset"], f["treino"]), ("sim", "sim", "sim"))
-        edu = F.POR_ID["educapes-203562"]
-        self.assertEqual(edu["uso"], "link")
-        self.assertEqual((edu["dataset"], edu["treino"]), ("nao", "nao"))
-        self.assertEqual(edu["exibir"], "cond.")
+
+    def test_gates_aceitam_cc_by_3_br_so_como_licenca_original(self):
+        # eduCAPES 203562 (aprovada em 10/12/2026): entra com a licença original; nenhuma outra versão/porte antigo de CC entra junto
+        import build as B
+        # a exceção vale para a obra, não para a licença: outra obra catalogada como "CC BY 3.0 BR" não passa
+        self.assertEqual(LA.EXCECOES_POR_OBRA, {("educapes-203562", "CC BY 3.0 BR")})
+        self.assertEqual(B.EXCECOES_LICENCA_POR_OBRA, {"CC BY 3.0 BR": "educapes-203562-"})
+        outra = {"id": "educapes-999", "licenca": "CC BY 3.0 BR", "coleta": "trechos"}
+        regs, stats = LA.coletar_livro(None, outra, "2026-12-10", log=lambda *a: None)
+        self.assertEqual(regs, [])
+        self.assertIn("fora do gate", stats["motivo"])
+        for fora in ("CC BY 3.0 BR", "CC BY 3.0", "CC BY 2.5", "CC BY-SA 3.0", "CC BY-NC-SA 3.0 BR", "CC BY-NC 4.0"):
+            self.assertNotIn(fora, LA.LICENCAS_GATE)
+            self.assertNotIn(fora, B.LICENCAS_TEXTO_PERMITIDAS)
+        self.assertEqual([l["id"] for l in self.livros if l["licenca"] == "CC BY 3.0 BR"], ["educapes-203562"])
 
 
 class LicencaTest(unittest.TestCase):
@@ -131,6 +143,9 @@ class LicencaTest(unittest.TestCase):
         self.assertIsNone(LA.detectar_licenca(FICHA_ND))
         self.assertIsNone(LA.detectar_licenca(FICHA_ANTI_IA))
         self.assertIsNone(LA.detectar_licenca("Texto de química sem licença alguma."))
+        # por extenso, com hífen e sem a sigla
+        self.assertIsNone(LA.detectar_licenca("Creative Commons Atribuição-NãoComercial 3.0 Brasil"))
+        self.assertIsNone(LA.detectar_licenca("Creative Commons Atribuição-SemDerivações 3.0 Brasil"))
 
     def test_conferencia_na_ficha(self):
         paginas = [(1, "capa"), (2, FICHA_BY), (3, P1)]
@@ -249,10 +264,47 @@ class ColetaTest(unittest.TestCase):
         self.assertEqual(regs, [])
         self.assertIn("não encontrada", stats["motivo"])
 
-    def test_educapes_fora_do_gate_nem_baixa(self):
+    def _educapes(self, ficha):
         edu = next(l for l in LA.ler_catalogo() if l["id"] == "educapes-203562")
+        url_pdf = "http://educapes.capes.gov.br/bitstream/handle/capes/203562/pratica.pdf?sequence=1"
+        html = '<a href="/bitstream/handle/capes/203562/pratica.pdf?sequence=1">PDF</a>'
+        http = _FakeHttp({edu["url"]: _FakeResp(200, html.encode("utf-8")), url_pdf: _FakeResp(200, b"%PDF-fake")})
+        paginas = [PAGINAS[0], ficha] + PAGINAS[2:]
+        with mock.patch.object(LA, "PdfReader", _reader(paginas)):
+            regs, stats = LA.coletar_livro(http, edu, "2026-12-10", log=lambda *_: None)
+        return edu, http, regs, stats
+
+    def test_educapes_cc_by_3_br_conferida_no_pdf_mantem_a_licenca_original(self):
+        edu, http, regs, stats = self._educapes(FICHA_30)
+        self.assertEqual(stats["motivo"], "")
+        self.assertEqual(stats["licencaConferida"], "CC BY 3.0")
+        self.assertEqual(http.urls[0], edu["url"])  # urlPdf descoberta na página da obra (DSpace)
+        self.assertEqual(len(regs), 2)
+        for r in regs:
+            self.assertEqual(r["licenca"], "CC BY 3.0 BR")
+            self.assertEqual(r["fontes"][0]["licenca"], "CC BY 3.0 BR")
+            self.assertEqual(r["url"], edu["url"])
+            self.assertTrue(r["id"].startswith("educapes-203562-"))
+
+    def test_educapes_com_outra_licenca_no_pdf_e_recusado(self):
+        for ficha, trecho in ((FICHA_BY, "difere"), (FICHA_NC, "restritiva"),
+                              ("Licença Creative Commons Atribuição-NãoComercial-CompartilhaIgual 3.0 Brasil (CC BY-NC-SA 3.0).", "restritiva")):
+            _, _, regs, stats = self._educapes(ficha)
+            self.assertEqual(regs, [], ficha)
+            self.assertIn(trecho, stats["motivo"], ficha)
+
+    def test_livro_marcado_como_link_nem_baixa(self):
+        edu = dict(next(l for l in LA.ler_catalogo() if l["id"] == "educapes-203562"), coleta="link")
         http = _FakeHttp({})
         regs, stats = LA.coletar_livro(http, edu, "2026-12-10", log=lambda *_: None)
+        self.assertEqual(regs, [])
+        self.assertEqual(http.urls, [])
+        self.assertIn("gate", stats["motivo"])
+
+    def test_licenca_fora_do_gate_nem_baixa(self):
+        livro = dict(self.livro, licenca="CC BY 3.0")
+        http = _FakeHttp({})
+        regs, stats = LA.coletar_livro(http, livro, "2026-12-10", log=lambda *_: None)
         self.assertEqual(regs, [])
         self.assertEqual(http.urls, [])
         self.assertIn("gate", stats["motivo"])

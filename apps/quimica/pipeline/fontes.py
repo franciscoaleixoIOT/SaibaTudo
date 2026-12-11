@@ -96,11 +96,12 @@ FONTES = [
      "exibir": "sim", "dataset": "sim", "treino": "sim"},
     {"id": "educapes-203562", "nome": "eduCAPES — Prática Pedagógica em Química (UFPA, 2015)",
      "mantenedor": "CAPES / Universidade Federal do Pará",
-     "url": "http://educapes.capes.gov.br/handle/capes/203562", "licenca": "CC BY 3.0 BR", "uso": "link",
-     "atribuicao": "Somente link e citação com crédito. CC BY 3.0 BR tem compatibilidade unidirecional com CC BY 4.0 para "
-                   "adaptações, mas o gate de textos do build só aceita CC BY 4.0 / CC BY-SA 4.0 / domínio público: nenhum "
-                   "trecho entra até decisão do mantenedor sobre relicenciar os derivados como CC BY 4.0.",
-     "exibir": "cond.", "dataset": "nao", "treino": "nao"},
+     "url": "http://educapes.capes.gov.br/handle/capes/203562", "licenca": "CC BY 3.0 BR", "uso": "textos", "idioma": "pt-BR",
+     "atribuicao": "Trechos por seção com crédito aos autores, título, página e link da obra, sob a licença ORIGINAL CC BY 3.0 BR "
+                   "(versão anterior da CC BY, porte brasileiro; aprovada pelo mantenedor em 10/12/2026): o texto literal não é "
+                   "relicenciado como 4.0. Licença conferida na ficha catalográfica dentro do PDF antes do uso; o PDF nunca é "
+                   "re-hospedado. As demais obras do eduCAPES (CC BY-NC-SA 3.0 BR) seguem só como link.",
+     "exibir": "sim", "dataset": "sim", "treino": "sim"},
     {"id": "gutenberg-14474", "nome": "Project Gutenberg #14474 — The Chemical History of a Candle (Faraday, 1861)",
      "mantenedor": "Project Gutenberg", "url": "https://www.gutenberg.org/ebooks/14474", "licenca": "domínio público",
      "uso": "textos", "idioma": "en", "atribuicao": "Michael Faraday (1861), editado por William Crookes. Texto histórico em inglês; tradução "

@@ -110,9 +110,12 @@ class Dicionario private constructor(
         )
         val funcionais = Lexico.PALAVRAS_FUNCIONAIS_TODAS
         val co = LinkedHashMap<String, Long>()
-        // passes só de sinônimos dos lotes (PubChem/Wikidata): valem para casar o nome exato, mas não para a aproximação por erro de digitação
-        // ("equilíbrio" ≈ "Equilibrin", sinônimo da amitriptilina); o site aproxima só pelos nomes do índice
+        // Só os nomes PRINCIPAIS (no idioma, em português, popular, em inglês e IUPAC) valem na aproximação por erro de digitação. Sinônimos dos
+        // lotes (PubChem/Wikidata) e marcas casam pelo nome exato, mas "equilíbrio" não é erro de digitação de "Equilibrin" (marca da
+        // amitriptilina). As chaves do índice (passes 8 a 10) misturam nomes e sinônimos: só aproximam quando o lote não foi lido (pacote acima
+        // de LIMITE_LEITURA_LOTES), em que não há como distingui-los. Mesma regra no site (dicionario.js: `chavesPrincipais`).
         val passesDeSinonimos = setOf(1, 3, 5, 6)
+        val passesDeChaves = setOf(8, 9, 10)
         val aproximaveis = HashSet<String>()
         for ((ip, pega) in passes.withIndex()) {
             for (e in entradas) {
@@ -121,7 +124,8 @@ class Dicionario private constructor(
                     // um termo que é, ele mesmo, nome de ELEMENTO (ex.: "oxigênio" = O2) fica para o matcher de elementos; "gás oxigênio", "O2" seguem casando
                     if (k.length >= 3 && !k.all { it.isDigit() } && k !in funcionais && !el.containsKey(k)) {
                         if (!co.containsKey(k)) co[k] = e.cid
-                        if (ip !in passesDeSinonimos && co[k] == e.cid) aproximaveis += k
+                        val principal = ip !in passesDeSinonimos && (ip !in passesDeChaves || e.composto == null)
+                        if (principal && co[k] == e.cid) aproximaveis += k
                     }
                 }
             }

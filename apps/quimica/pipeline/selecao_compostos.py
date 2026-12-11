@@ -123,8 +123,11 @@ def e_molecula_neutra_composta(p):
     return len(c) > 1 and (p.get("Charge") in (0, None))
 
 
-def selecionar(http, pubchem, alvo=ALVO_PADRAO, rapido_n=None, max_cid=MAX_CID_VARREDURA, log=print):
-    """Devolve (lista de seleção na ordem final, stats). `rapido_n`: só a lista fixa, limitada a N."""
+def selecionar(http, pubchem, alvo=ALVO_PADRAO, rapido_n=None, max_cid=MAX_CID_VARREDURA, log=print, anteriores=()):
+    """Devolve (lista de seleção na ordem final, stats). `rapido_n`: só a lista fixa, limitada a N.
+
+    `anteriores`: CIDs do pacote anterior. Entram antes do ranking, porque o número de sitelinks muda de uma semana para outra e
+    composto já publicado não pode sumir. Ficam com `origem` "wikidata": o filtro de segurança continua valendo para eles."""
     itens = lista_fixa.parse_lista()
     if rapido_n is not None:  # modo rápido: resolve só o começo da lista (com folga para os descartes)
         itens = itens[: int(rapido_n * 1.25) + 5]
@@ -137,13 +140,16 @@ def selecionar(http, pubchem, alvo=ALVO_PADRAO, rapido_n=None, max_cid=MAX_CID_V
     stats["wikidataItens"], stats["lotesWikidataFalhos"] = len(itens_wd), falhos
     usados = {f["cid"] for f in fixos}
     ordem = sorted(itens_wd.items(), key=lambda kv: (-kv[1]["sl"], min(kv[1]["cids"])))
+    mantidos = [{"cid": c, "classes": [], "origem": "wikidata"} for c in sorted(set(anteriores) - usados)]
+    usados.update(m["cid"] for m in mantidos)
+    stats["mantidosDoPacoteAnterior"] = len(mantidos)
     extras = []
     pendentes = []
     for q, d in ordem:
         if d["cids"] & usados:
             continue
         pendentes.append((q, min(d["cids"]), d["sl"]))
-    faltam = max(0, alvo - len(fixos))
+    faltam = max(0, alvo - len(fixos) - len(mantidos))
     # confere propriedades em blocos (moléculas neutras, mais de um elemento) até completar o alvo
     i = 0
     while len(extras) < faltam and i < len(pendentes):
@@ -159,4 +165,4 @@ def selecionar(http, pubchem, alvo=ALVO_PADRAO, rapido_n=None, max_cid=MAX_CID_V
             if len(extras) >= faltam:
                 break
     stats["wikidataAdicionados"] = len(extras)
-    return fixos + extras, stats
+    return fixos + mantidos + extras, stats

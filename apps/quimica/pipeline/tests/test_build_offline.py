@@ -181,6 +181,42 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class BuildComScieloTest(unittest.TestCase):
+    """O build normal inclui os resumos do SciELO: sem isso a atualização semanal apagava os já publicados."""
+
+    def test_resumos_entram_no_pacote(self):
+        def registro(fonte, slug):
+            return {"_arquivo": f"{slug}.json", "_chave": slug, "id": f"{fonte}-{slug}", "fonte": "Química Nova (SBQ / SciELO)",
+                    "licenca": "CC BY 4.0", "url": "https://doi.org/10.0000/teste", "textoOriginal": "Resumo de teste com tamanho suficiente.",
+                    "textoPt": "Resumo de teste com tamanho suficiente.", "traducao": "não se aplica (original em português)", "idioma": "pt",
+                    "titulo": slug, "entidades": {"elementos": [], "compostos": []},
+                    "fontes": [{"nome": "teste", "url": "https://doi.org/10.0000/teste", "licenca": "CC BY 4.0", "acessadoEm": "2026-10-10"}]}
+
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            cache = tmp / "cache"
+            shutil.copytree(FIXTURES, cache)
+            sign.gerar(tmp / "k.pem", tmp / "pub.pem")
+            orig_clp, orig_scielo = clp.coletar, build.coleta_scielo.coletar_scielo
+            clp.coletar = lambda http, hoje, idiomas=None: ({c: dict(x) for c, x in FRASES_MULTI.items()},
+                                                            {"celex": "teste", "url": clp.URL_EURLEX.format(celex="32008R1272")})
+            build.coleta_scielo.coletar_scielo = lambda http, hoje, **kw: {"scielo-qn": [registro("scielo-qn", "artigo")]}
+            try:
+                rc = build.main(["--rapido", "--offline", "--cache", str(cache), "--out", str(tmp / "pacote"), "--limite-compostos", "12",
+                                 "--limite-textos", "6", "--hoje", "2026-10-10", "--sem-propriedades", "--assinar-com", str(tmp / "k.pem")])
+            finally:
+                clp.coletar, build.coleta_scielo.coletar_scielo = orig_clp, orig_scielo
+            self.assertEqual(rc, 0)
+            pacote = tmp / "pacote"
+            lote = json.loads((pacote / "textos" / "scielo-qn" / "lote-001.json").read_text(encoding="utf-8"))
+            self.assertEqual([t["id"] for t in lote], ["scielo-qn-artigo"])
+            self.assertNotIn("_arquivo", lote[0])
+            fontes = {f["id"]: f for f in json.loads((pacote / "fontes.json").read_text(encoding="utf-8"))["fontes"]}
+            self.assertEqual(fontes["scielo-qn"]["licenca"], "CC BY 4.0")
+            m = json.loads((pacote / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(m["contagens"]["textosPorFonte"]["scielo-qn"], 1)
+
+
 class BuildSemPropriedadesTest(unittest.TestCase):
     """`--sem-propriedades` desliga as duas famílias: as propriedades medidas do Wikidata e a termoquímica do chembox."""
 

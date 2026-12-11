@@ -33,6 +33,25 @@ export const CLASSES_DE_COMPOSTOS = new Set([
   'oxido', 'oxide', 'oxyde', 'oxid', 'alcool', 'alcohol', 'alkohol'
 ]);
 
+/** Posições, na lista `passes` do construtor, dos passes de nomes principais (os demais são sinônimos dos lotes e chaves do índice). */
+const PASSES_DE_NOMES_PRINCIPAIS = new Set([0, 2, 4, 7]);
+
+/**
+ * Antes de interpretar uma pergunta: confere nos lotes as aproximações por erro de digitação que ela provocaria, para o dicionário aprender os
+ * nomes principais dos compostos candidatos (o índice do pipeline não os distingue dos sinônimos). Cada rodada confere um composto; quem não tem
+ * nome principal parecido deixa de ser candidato e a próxima rodada vê o seguinte. Baixa no máximo um lote por rodada (os lotes ficam em cache).
+ * Sem o lote, o composto fica sem aproximação. Nunca lança.
+ */
+export async function conferirAproximacoes(dic, store, pergunta, max = 12) {
+  for (let i = 0; i < max; i++) {
+    const cid = dic.aproximacaoAConferir(pergunta);
+    if (cid == null) return;
+    let registro = null;
+    try { registro = await store.composto(cid); } catch { /* sem o lote, o composto fica sem aproximação */ }
+    dic.aprenderNomesPrincipais(cid, registro);
+  }
+}
+
 export class Dicionario {
   /**
    * @param {import('./data.js').DataStore} store
@@ -67,14 +86,23 @@ export class Dicionario {
       (e) => [e.nomes?.en, e.nomeIupac], (e) => e.sinonimosPorIdioma?.en ?? [], (e) => e.sinonimos ?? [], (e) => [e.nome, e.nomePopular],
       (e) => e.chavesPorIdioma?.[idioma] ?? [], (e) => e.chaves ?? [], (e) => (idioma !== 'en' ? e.chavesPorIdioma?.en ?? [] : [])
     ];
-    for (const pega of passes) {
+    // Nomes PRINCIPAIS (no idioma, em português, popular, em inglês e IUPAC): só eles valem na aproximação por erro de digitação. Sinônimos e marcas
+    // casam pelo nome exato, mas "equilíbrio" não é erro de digitação de "Equilibrin" (marca da amitriptilina), nem "limite" ou "agente" de um
+    // remédio. O índice do pipeline traz só chaves, sem dizer quais são nomes principais: nesse formato o dicionário aprende com o registro do lote
+    // (`aprenderNomesPrincipais`, chamado por `conferirAproximacoes` antes de responder) e, até lá, a chave não aproxima. Mesma regra em Dicionario.kt.
+    this.chavesPrincipais = new Set();
+    this.cidsConferidos = new Set();
+    passes.forEach((pega, ip) => {
       for (const e of this.entradas) {
         for (const nm of pega(e)) {
           const k = normalizar(nm);
-          if (k.length >= 3 && !/^\d+$/.test(k) && !PALAVRAS_FUNCIONAIS.has(k) && !nomesCo.has(k) && !nomesEl.has(k)) nomesCo.set(k, e.cid);
+          if (k.length < 3 || /^\d+$/.test(k) || PALAVRAS_FUNCIONAIS.has(k) || nomesEl.has(k)) continue;
+          if (!nomesCo.has(k)) nomesCo.set(k, e.cid);
+          if (PASSES_DE_NOMES_PRINCIPAIS.has(ip) && nomesCo.get(k) === e.cid) this.chavesPrincipais.add(k);
         }
       }
-    }
+    });
+    for (const e of this.entradas) if (e.nome != null || e.nomeIupac != null || e.nomes) this.cidsConferidos.add(e.cid); // o índice já traz os nomes
     this.nomesComposto = [...nomesCo].map(([chave, cid]) => ({ chave, cid })).sort((a, b) => b.chave.length - a.chave.length);
     this.nomesCompostoMap = nomesCo;
 
@@ -273,10 +301,14 @@ export class Dicionario {
     return !!m && m[0] === k;
   }
 
-  /** Erro de digitação em nomes (distância de edição 1 ou 2): "oxigenio" → "oxigênio", "acido sulfuico". */
+  /**
+   * Erro de digitação em nomes (distância de edição 1 ou 2): "oxigenio" → "oxigênio", "acido sulfuico". Compostos: só pelos nomes principais
+   * (`chavesPrincipais`).
+   */
   aproximar(n) {
     const palavras = n.split(' ').filter(Boolean);
     const funcionais = this.lex.palavrasFuncionais;
+    const aproximavel = (x) => this.chavesPrincipais.has(x.chave);
     let melhor = null;
     for (let tam = 3; tam >= 1; tam--) {
       for (let i = 0; i + tam <= palavras.length; i++) {
@@ -288,7 +320,7 @@ export class Dicionario {
         const lim = frase.length >= 10 && tam === 1 ? 2 : 1;
         const cand = [
           ...this.nomesElemento.filter((x) => Math.abs(x.chave.length - frase.length) <= lim).map((x) => ({ ...x, tipo: 'elemento' })),
-          ...this.nomesComposto.filter((x) => Math.abs(x.chave.length - frase.length) <= lim && x.chave.split(' ').length === tam).map((x) => ({ ...x, tipo: 'composto' }))
+          ...this.nomesComposto.filter((x) => Math.abs(x.chave.length - frase.length) <= lim && x.chave.split(' ').length === tam && aproximavel(x)).map((x) => ({ ...x, tipo: 'composto' }))
         ];
         for (const c of cand) {
           const d = distancia(frase, c.chave, lim);
@@ -303,6 +335,37 @@ export class Dicionario {
       }
     }
     return null;
+  }
+
+  /** CID de um composto ainda não conferido cujo nome estaria a um erro de digitação de algum trecho da pergunta; null se não há o que
+   *  conferir. Olha todos os trechos: a pergunta pode ter outra substância escrita certo, e o trecho com erro só é relido depois
+   *  (quantidades da estequiometria, entidades vindas da nuvem). */
+  aproximacaoAConferir(original) {
+    const palavras = normalizar(original).split(' ').filter(Boolean);
+    const funcionais = this.lex.palavrasFuncionais;
+    for (let tam = 3; tam >= 1; tam--) {
+      for (let i = 0; i + tam <= palavras.length; i++) {
+        const frase = palavras.slice(i, i + tam).join(' ');
+        if (frase.length < 5 || palavras.slice(i, i + tam).every((p) => funcionais.has(p))) continue;
+        if (tam === 1 && this.ehClasseDeCompostos(frase)) continue;
+        const lim = frase.length >= 10 && tam === 1 ? 2 : 1;
+        const x = this.nomesComposto.find((c) => !this.cidsConferidos.has(c.cid) && !this.chavesPrincipais.has(c.chave)
+          && Math.abs(c.chave.length - frase.length) <= lim && c.chave.split(' ').length === tam && distancia(frase, c.chave, lim) <= lim);
+        if (x) return x.cid;
+      }
+    }
+    return null;
+  }
+
+  /** Aprende os nomes principais de um composto com o registro do lote (null = lote indisponível: o composto fica sem aproximação). */
+  aprenderNomesPrincipais(cid, registro) {
+    cid = Number(cid);
+    this.cidsConferidos.add(cid);
+    if (!registro) return;
+    for (const nm of [registro.nomes?.[this.idioma], registro.nome, registro.nomePopular, registro.nomes?.en, registro.nomeIupac]) {
+      const k = normalizar(nm);
+      if (k && this.nomesCompostoMap.get(k) === cid) this.chavesPrincipais.add(k);
+    }
   }
 
   /** Propriedades citadas no texto normalizado, na ordem em que aparecem: [{id, alvo}]. */

@@ -30,6 +30,8 @@ except ImportError:
 
 CATALOGO = Path(__file__).resolve().parent / "livros_abertos.json"
 LICENCAS_GATE = {"CC BY 4.0", "CC BY-SA 4.0"}
+# decisões do mantenedor, obra a obra (FONTES_E_LICENCAS §6.1): a licença só vale para o id listado
+EXCECOES_POR_OBRA = {("educapes-203562", "CC BY 3.0 BR")}
 PAGINAS_FICHA = 8
 
 _CC = re.compile(r"\b(?:creative\s+commons|cc)\b", re.I)
@@ -37,7 +39,7 @@ _BY = re.compile(r"\bby\b|atribui[cç][aã]o|attribution", re.I)
 _SA = re.compile(r"by-sa|share\s*-?\s*alike|compartilha\s*-?\s*igual|compartilhamento pela mesma licen[cç]a", re.I)
 _VERSAO = re.compile(r"\b(?:creative\s+commons|cc)\b.{0,100}?(\d\.\d)", re.I)
 _NC_ND = re.compile(
-    r"non\s*-?\s*commercial|n[aã]o\s+comercial|by-nc|nc-sa|no\s*-?\s*derivatives|sem\s+deriva|by-nd|noderiv", re.I)
+    r"non\s*-?\s*commercial|n[aã]o\s*-?\s*comercial|by-nc|nc-sa|no\s*-?\s*derivatives|sem\s*-?\s*deriva|by-nd|noderiv", re.I)
 _ANTI_IA = re.compile(
     r"training of (?:large )?language models|ingested into large language models|treinamento de modelos de linguagem|"
     r"modelos de linguagem de grande porte|intelig[eê]ncia artificial generativa", re.I)
@@ -70,7 +72,11 @@ def detectar_licenca(texto):
 
 
 def conferir_licenca(paginas, esperada):
-    """Confere a licença nas primeiras páginas do PDF (ficha catalográfica). Devolve {ok, detectada, pagina, motivo}."""
+    """Confere a licença nas primeiras páginas do PDF (ficha catalográfica). Devolve {ok, detectada, pagina, motivo}.
+
+    Licença portada ("CC BY 3.0 BR"): a ficha costuma trazer "Atribuição 3.0 Brasil (CC BY 3.0)"; família e versão têm de bater,
+    o sufixo do país do catálogo não é exigido no texto da ficha."""
+    esperada_sem_pais = re.sub(r"\s+[A-Z]{2}$", "", esperada or "")
     for numero, texto in paginas[:PAGINAS_FICHA]:
         t = T.limpar(texto or "")
         if _CC.search(t) and (_NC_ND.search(t) or _ANTI_IA.search(t)):
@@ -79,7 +85,7 @@ def conferir_licenca(paginas, esperada):
         detectada = detectar_licenca(texto)
         if detectada is None:
             continue
-        if detectada == esperada:
+        if detectada in (esperada, esperada_sem_pais):
             return {"ok": True, "detectada": detectada, "pagina": numero, "motivo": ""}
         return {"ok": False, "detectada": detectada, "pagina": numero,
                 "motivo": f"licença do PDF ({detectada}) difere da catalogada ({esperada})"}
@@ -246,7 +252,8 @@ def registros_do_livro(livro, secoes, hoje, autor=None, chaves_temas=None):
 def coletar_livro(http, livro, hoje, chaves_temas=None, log=print):
     """(registros, stats) de um livro do catálogo. Recusa (com motivo) fora do gate, sem pypdf ou com licença divergente."""
     stats = {"trechos": 0, "secoes": 0, "paginas": 0, "motivo": ""}
-    if livro.get("coleta", "trechos") != "trechos" or livro.get("licenca") not in LICENCAS_GATE:
+    no_gate = livro.get("licenca") in LICENCAS_GATE or (livro.get("id"), livro.get("licenca")) in EXCECOES_POR_OBRA
+    if livro.get("coleta", "trechos") != "trechos" or not no_gate:
         stats["motivo"] = f"fora do gate de trechos (licenca={livro.get('licenca')}, coleta={livro.get('coleta', 'trechos')})"
         log(f"  [{livro['id']}] pulado: {stats['motivo']}")
         return [], stats

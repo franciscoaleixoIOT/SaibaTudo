@@ -199,6 +199,21 @@ Pesquisa web por agente; nada foi coletado ainda. Vale a licença da **ficha da 
 
 **Decisão derivada (sem mudar a §5):** entram como `textos/<fonte>/` com PDF→trechos: UNILA (2 livros, CC BY), USP 1584 (CC BY), USP 625 (CC BY), USP 1010 (CC BY-SA, pasta separada), eduCAPES 203562 (CC BY 3.0 BR), Wikiversidade (dump, CC BY-SA), Química Nova ≥ 39-9 (CC BY). Nenhum PDF é redistribuído: o pacote leva trechos com `url`, `licenca`, página e atribuição. LibreTexts/OpenStax em português fica como pergunta aberta para o mantenedor.
 
+### 6.1 eduCAPES 203562 sob CC BY 3.0 BR: decisão do mantenedor (10/12/2026)
+A obra *Prática Pedagógica em Química* (UFPA, 2015) é a única do catálogo sob uma versão anterior da CC BY. Estava como "só link" porque o gate de textos
+só aceitava CC BY 4.0, CC BY-SA 4.0 e domínio público. **Aprovado pelo mantenedor em 10/12/2026:** os trechos entram.
+
+- **Licença do trecho:** a ORIGINAL, `CC BY 3.0 BR`, com atribuição (autores, título, página e link da obra). O texto literal **não** é relicenciado como
+  4.0. A CC BY (sem SA, NC nem ND) permite reproduzir e adaptar com crédito; obras derivadas (pares do dataset) citam a fonte e a licença original.
+- **Gate:** a exceção vale para a OBRA, não para a licença: `EXCECOES_LICENCA_POR_OBRA` (`pipeline/build.py`) e `EXCECOES_POR_OBRA` (`pipeline/coleta_livros_abertos.py`). A exceção é
+  só desta obra: `CC BY 3.0` sem porte, `CC BY-SA 3.0`, `CC BY 2.5` e qualquer NC/ND seguem fora (teste `test_gates_aceitam_cc_by_3_br_so_como_licenca_original`).
+- **Conferência no PDF:** o coletor exige a licença na ficha catalográfica (família BY, versão 3.0; o sufixo do país não precisa estar escrito) e recusa o
+  livro se a ficha trouxer outra versão, NC, ND ou cláusula anti-IA.
+- **Registro:** `pipeline/livros_abertos.json` (`coleta: "trechos"`) e `pipeline/fontes.py` (`uso: "textos"`, exibir/dataset/treino: sim).
+- **Estado:** nenhum trecho foi coletado ainda. O coletor de livros abertos (`coletar_livros`) não está ligado ao pipeline de textos: os trechos de UNILA,
+  USP e eduCAPES só entram quando ele for ligado e a coleta rodar com rede (pendência em `docs/PENDENCIAS.md`).
+- As demais obras do eduCAPES (CC BY-NC-SA 3.0 BR) continuam **só link**.
+
 ## 7. Verificação complementar (10/10/2026, noite): dados estruturados adicionais
 Pesquisa web por agente (P = lido na página de termos; S = só em resultado de busca). Nada coletado ainda. Ordenado por utilidade para o que o estudante pergunta.
 

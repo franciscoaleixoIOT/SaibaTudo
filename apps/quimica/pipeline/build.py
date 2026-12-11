@@ -33,6 +33,7 @@ import coleta_compostos  # noqa: E402
 import coleta_constantes  # noqa: E402
 import coleta_elementos  # noqa: E402
 import coleta_propriedades  # noqa: E402
+import coleta_scielo  # noqa: E402
 import coleta_termo_wikipedia  # noqa: E402
 import coleta_textos  # noqa: E402
 import coleta_wikimedia  # noqa: E402
@@ -53,13 +54,17 @@ TOPICOS_PADRAO = RAIZ / "dataset" / "topicos.json"
 TRADUCOES_PADRAO = Path(__file__).resolve().parent / "traducoes"  # <fonte>.jsonl de pipeline/traduzir_textos.py (DATA_CONTRACT §5.1)
 SCHEMA_VERSION = 1
 BASE_URL = "https://saibatudo.net/quimica/data/"
+# "CC BY 3.0 BR": só a obra eduCAPES 203562 (decisão do mantenedor em 10/12/2026, FONTES_E_LICENCAS §6.1); o trecho mantém a licença ORIGINAL
+# com atribuição (nada é relicenciado como 4.0). Outras versões/portes de CC continuam fora até decisão própria.
 LICENCAS_TEXTO_PERMITIDAS = {"CC BY-SA 4.0", "CC BY 4.0", "domínio público"}
+EXCECOES_LICENCA_POR_OBRA = {"CC BY 3.0 BR": "educapes-203562-"}  # licença → prefixo do id dos trechos da única obra aprovada
 PICTOGRAMAS_VALIDOS = {f"GHS0{i}" for i in range(1, 10)}
 LOTE_TEXTOS = 200  # trechos por arquivo em textos/<fonte>/lote-NNN.json
 INDEX_TEXTOS = "textos/index.json"
 INDEX_TEXTOS_VERSAO = 1
 # idioma (código do projeto) dos textos de cada fonte que não é Wikipédia em outro idioma
-IDIOMA_DA_FONTE = {"wikipedia-pt": "pt-BR", "wikibooks-pt": "pt-BR", "scielo-qn": "pt-BR", "scielo-polimeros": "pt-BR", "chebi": "en", "gutenberg-14474": "en"}
+IDIOMA_DA_FONTE = {"wikipedia-pt": "pt-BR", "wikibooks-pt": "pt-BR", "scielo-qn": "pt-BR", "scielo-polimeros": "pt-BR", "scielo-jbcs": "pt-BR",
+                   "chebi": "en", "gutenberg-14474": "en"}
 
 # Decisões de fonte/licença que o pipeline aplica (docs/FONTES_E_LICENCAS.md §5); vão para stats.json
 DECISOES = [
@@ -401,7 +406,8 @@ def validar(out: Path, previo=None, minimos=None):
             for k in ("id", "fonte", "licenca", "url", "textoOriginal", "traducao", "fontes"):
                 if not t.get(k):
                     erros.append(f"texto {t.get('id')}: campo obrigatório ausente {k}")
-            if t.get("licenca") not in LICENCAS_TEXTO_PERMITIDAS:
+            excecao = EXCECOES_LICENCA_POR_OBRA.get(t.get("licenca"))
+            if t.get("licenca") not in LICENCAS_TEXTO_PERMITIDAS and not (excecao and str(t.get("id", "")).startswith(excecao)):
                 erros.append(f"texto {t.get('id')}: licença não permitida {t.get('licenca')!r}")
             if "openstax" in (t.get("fonte", "") + t.get("id", "")).lower():
                 erros.append(f"texto {t.get('id')}: OpenStax não pode entrar")
@@ -486,6 +492,14 @@ def tentar(stats, nome, fn, log, obrigatoria=False, vazio=None):
         return vazio
 
 
+def cids_do_pacote(pasta: Path):
+    """CIDs do pacote que já está em `pasta` (o anterior, antes da troca atômica); vazio se não houver."""
+    indice = pasta / "compostos" / "index.json"
+    if not indice.is_file():
+        return []
+    return [int(c) for c in json.loads(indice.read_text(encoding="utf-8")).get("porCid", {})]
+
+
 def construir(opts, log=print):
     t0 = time.time()
     agora = Q.agora_utc()
@@ -543,7 +557,8 @@ def construir(opts, log=print):
             pubchem = PubChem(http)
         rapido_n = opts.limite_compostos if opts.limite_compostos is not None else (300 if opts.rapido else None)
         selecao, st_sel = tentar(stats, "selecaoCompostos",
-                                 lambda: selecao_compostos.selecionar(http, pubchem, alvo=opts.alvo, rapido_n=rapido_n, log=log),
+                                 lambda: selecao_compostos.selecionar(http, pubchem, alvo=opts.alvo, rapido_n=rapido_n, log=log,
+                                                                      anteriores=cids_do_pacote(Path(opts.out))),
                                  log, obrigatoria=True)
         stats["familias"]["selecaoCompostos"].update(st_sel)
         compostos, meta, st_cmp = tentar(stats, "compostos",
@@ -621,6 +636,15 @@ def construir(opts, log=print):
                 rels += escrever_lotes(novo, "wikibooks-pt", regs, "pt-BR", indice_textos)
                 fontes_usadas.add("wikibooks-pt")
             n_textos["wikibooks-pt"] = len(regs)
+        # resumos CC BY 4.0 do SciELO (Química Nova, Polímeros, JBCS) via OpenAlex. Até 10/12/2026 só entravam pelo script manual
+        # enriquecer_wikimedia.py, e cada atualização semanal os apagava (a guarda de divergência bloqueava a publicação). Sem filtro por tema.
+        if not getattr(opts, "sem_scielo", False):
+            por_fonte = tentar(stats, "scielo", lambda: coleta_scielo.coletar_scielo(
+                http, hoje, por_revista=(10 if opts.rapido else 80), log=log), log, vazio={})
+            for fonte, regs in (por_fonte or {}).items():
+                rels += escrever_lotes(novo, fonte, regs, "pt-BR", indice_textos)
+                fontes_usadas.add(fonte)
+                n_textos[fonte] = len(regs)
         # opts sem `traducoes` (testes que montam opts à mão) = nenhuma tradução; a linha de comando usa pipeline/traducoes por padrão
         pasta_trad = None if getattr(opts, "sem_traducoes", False) else getattr(opts, "traducoes", None)
         stats["traducoes"] = {}
@@ -731,6 +755,7 @@ def main(argv=None):
     ap.add_argument("--limite-compostos", type=int, help="limita o núcleo a N compostos da lista fixa (testes)")
     ap.add_argument("--limite-textos", type=int, help="limita os textos da Wikimedia (testes)")
     ap.add_argument("--sem-wikimedia", action="store_true", help="não coleta Wikipédia/Wikilivros")
+    ap.add_argument("--sem-scielo", action="store_true", help="não coleta os resumos CC BY 4.0 do SciELO (OpenAlex)")
     ap.add_argument("--sem-propriedades", action="store_true", help="não coleta as propriedades físicas medidas (Wikidata) nem a termoquímica do chembox (Wikipédia em inglês)")
     ap.add_argument("--idiomas", default=",".join(IDIOMAS),
                     help="idiomas do pacote, separados por vírgula (pt-BR sempre entra); padrão: %(default)s")

@@ -283,6 +283,20 @@ PubChem voltam com `cid=`), +11 compostos e 2 apelidos; 7 lacunas das regras do 
 4. ~~Tokens do Modal~~ (par de Proxy Auth criado pelo mantenedor em 13/10, em `secrets/modal_proxy_quimica.env` da raiz e na Vercel); conta do Hugging Face para o explicador; **teto de gasto no Modal** (ainda não definido).
 5. ~~Chave de upload~~ (criada em 14/10, fazer backup) e conta da Play para o Android (criar o app, subir o AAB, teste interno → fechado). **AAB 1.0.3 (versionCode 4) gerado em 18/10** (`docs/RELEASE_1.0.3.md`, notas em `store/play/release-notes-1.0.3.json`); testar num aparelho antes de enviar (nenhum conectado em 18/10 de madrugada).
 
+## 13.b Revisão de 10/12/2026 (contexto em `PROJECT_MEMORY.md` §6.ai)
+- [x] CI do dataset verde de novo (família `calculos_q2` mapeada, cianogênio fora dos conceitos, 69.360 pares).
+- [x] Aproximação por erro de digitação só pelos nomes principais do composto (site e Android); teste Android `constanteDeEquilibrioNaoViraComposto` verde.
+- [x] Pacote embutido no app Android igual a `data/quimica` (estava em 18/10).
+- [x] eduCAPES 203562 aceito nos gates (CC BY 3.0 BR, licença original; `FONTES_E_LICENCAS.md` §6.1).
+- [ ] **Ligar `coletar_livros` ao pipeline de textos** (`pipeline/coleta_livros_abertos.py` existe e é testado, mas nada o chama): UNILA, USP e eduCAPES só entram no pacote depois disso e de uma coleta com rede (precisa de `pypdf` no ambiente do refresh).
+- [~] **Refresh semanal bloqueado por divergência** (issue `divergencia-dados-quimica`): duas causas no build, corrigidas em 10/12 e ainda não
+  rodadas no CI. (1) os resumos do SciELO só entravam pelo script manual `enriquecer_wikimedia.py`, então cada build os apagava
+  (`queda-textos` e `licenca`): agora o `build.py` coleta (`--sem-scielo` desliga). (2) `compostos-sumiram`: a lista era completada até o alvo
+  pelo ranking de sitelinks, que muda toda semana: a seleção agora mantém os CIDs do pacote anterior. Conferir no próximo
+  `gh workflow run quimica-data-refresh.yml`; se ainda divergir, ler o relatório antes de usar `-f permitir=`.
+- [ ] Palavras a uma letra do nome de um ELEMENTO ainda aproximam quando a pergunta é só o termo ("gás nobre" → cobre, "curso" → cúrio, "outro" → ouro; também "rutherford" → rutherfórdio). Já existia; pede uma regra própria (por exemplo, não aproximar palavra que aparece nos títulos/palavras-chave dos textos do pacote).
+- [ ] Próximo release Android (depois de 1.0.4): leva a correção da aproximação e o pacote de 07/12 embutido.
+
 ## 14. Bot de mensagens (04/11/2026) — spec `docs/superpowers/specs/2026-11-04-quimica-bot-mensagens-design.md` (raiz)
 1. **Publicar a F1 (Telegram)** — Task 11 do plano: variáveis `BOT_ENABLED`, `BOT_TELEGRAM_TOKEN`, `BOT_TELEGRAM_SECRET`, `BOT_TELEGRAM_IDS` na Vercel (valores em
    `secrets/telegram_bot.env` e `secrets/telegram_token.txt`), `vercel deploy --prod` em `apps/quimica`, `python tools/bot_telegram_webhook.py --registrar

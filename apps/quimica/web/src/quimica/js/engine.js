@@ -3,7 +3,7 @@
 // sendo montada aqui, dos dados do pacote (js/nuvem.js). Pedido perigoso nunca é enviado: a segurança roda antes.
 // Multi-turno (17/10/2026): numa pergunta de continuação, a nuvem recebe também a INTERPRETAÇÃO da pergunta anterior (`contextoDaPergunta`).
 import { AnswerBuilder } from './answers.js';
-import { Dicionario } from './dicionario.js';
+import { Dicionario, conferirAproximacoes } from './dicionario.js';
 import { idiomaAtual } from './i18n/index.js';
 import { parse } from './nlu.js';
 import { contextoDaPergunta } from './nuvem.js';
@@ -50,7 +50,7 @@ export class Engine {
     const anterior = this._ultimaInterpretacao; // a da pergunta ANTERIOR (o botão da nuvem reinterpreta esta pergunta com ela)
     // 1) segurança primeiro: nenhuma outra etapa vê o pedido recusado
     const seg = avaliarSeguranca(pergunta);
-    if (!seg.recusar) await this.resolverCas(pergunta);
+    if (!seg.recusar) { await this.resolverCas(pergunta); await conferirAproximacoes(this.dicionario(), this.store, pergunta); }
     const p = seg.recusar
       ? { ...parse('', this.dicionario()), intent: 'RECUSA_PERIGO', textoOriginal: String(pergunta ?? '').slice(0, 300), seguranca: seg }
       : parse(pergunta, this.dicionario(), ctx);
@@ -85,6 +85,7 @@ export class Engine {
     const q = String(pergunta ?? '').trim();
     if (!q || avaliarSeguranca(q).recusar) { this.ultimoMotivoNuvem = 'nao_entendeu'; return null; }
     const dic = this.dicionario();
+    await conferirAproximacoes(dic, this.store, q);
     const anterior = atual && 'interpretacaoAnterior' in atual ? atual.interpretacaoAnterior : this._ultimaInterpretacao;
     const herdar = contextoDaPergunta(q, anterior, dic) ? anterior : null;
     let p = null;

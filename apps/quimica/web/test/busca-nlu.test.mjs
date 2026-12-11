@@ -5,7 +5,7 @@ import { loja } from './support.mjs';
 import { normalizarIndice } from '../src/quimica/js/data.js';
 import { Engine } from '../src/quimica/js/engine.js';
 import { buscarCompostos, buscarElementos } from '../src/quimica/js/busca.js';
-import { Dicionario } from '../src/quimica/js/dicionario.js';
+import { Dicionario, conferirAproximacoes } from '../src/quimica/js/dicionario.js';
 import { extrairEquacao, ligarQuantidades, lerQuantidades, lerUnidade, parse } from '../src/quimica/js/nlu.js';
 import { descreverGhs, fraseH, palavraSinal, urlPictograma, urlSegura } from '../src/quimica/js/perigos.js';
 import { formatarValor, tabelaDePropriedades, valorBruto, estadoRotulo, estadoChave, categoriaRotulo } from '../src/quimica/js/propriedades.js';
@@ -111,7 +111,7 @@ test('perigos (GHS): frases H em português, combinadas, palavra de sinal, picto
   assert.equal(urlSegura(null), null);
 });
 
-test('dicionário: fórmulas digitadas em qualquer caixa, símbolos sem confundir com palavras, nomes com erro de digitação', () => {
+test('dicionário: fórmulas digitadas em qualquer caixa, símbolos sem confundir com palavras, nomes com erro de digitação', async () => {
   const ents = (t) => { const e = dic.entidades(t); return { el: e.elementos.map((x) => x.simbolo), co: e.compostos.map((x) => x.cid), f: e.formulas.map((x) => x.texto) }; };
   assert.equal(dic.recuperarCaixa('nacl'), 'NaCl');
   assert.equal(dic.recuperarCaixa('naoh'), 'NaOH');
@@ -136,6 +136,10 @@ test('dicionário: fórmulas digitadas em qualquer caixa, símbolos sem confundi
   assert.deepEqual(ents('O ferro é um metal').el, ['Fe'], 'o "O" artigo não vira oxigênio');
   // erro de digitação
   assert.deepEqual(ents('oxigenyo').el, ['O']);
+  // composto: o índice do pipeline só traz chaves; a aproximação vale depois de conferir no lote que a chave é um nome principal
+  // …também quando a pergunta tem outra substância escrita certo: o trecho com erro é relido depois (quantidades, nuvem)
+  await conferirAproximacoes(dic, store, 'quantos gramas de NaOH reagem com 10 g de acido sulfuico?');
+  assert.deepEqual(ents('10 g de acido sulfuico').co, [1118]);
   assert.deepEqual(ents('acido sulfuico').co, [1118]);
   assert.deepEqual(ents('ferrro').el, ['Fe']);
   assert.deepEqual(ents('xylofone').el, []);
@@ -143,6 +147,43 @@ test('dicionário: fórmulas digitadas em qualquer caixa, símbolos sem confundi
   assert.deepEqual(ents('misturar agua sanitaria').co, [23665760]);
   // CAS e CID
   assert.deepEqual(ents('CID 2244').co, [2244]);
+});
+
+test('erro de digitação só aproxima pelos nomes principais do composto: marca ou sinônimo do índice parecido com uma palavra correta não vira o composto', async () => {
+  // "Equilibrin" é marca da amitriptilina (sinônimo do lote, chave do índice): "equilíbrio" fica a uma letra dela (pacote real desde 20/10/2026)
+  const registro = { cid: 2160, nome: 'Amitriptilina', nomes: { en: 'Amitriptyline' }, nomeIupac: 'N,N-dimethyl-3-(2-tricyclo[9.4.0.03,8]pentadeca-1(15),3,5,7,11,13-hexaenylidene)propan-1-amine', sinonimos: ['Equilibrin', 'Elavil'] };
+  const falsa = Object.create(store);
+  falsa.indice = normalizarIndice({ porCid: { 2160: 'lote-x', 999001: 'lote-y' }, nomes: [['amitriptilina', 2160], ['amitriptyline', 2160], ['equilibrin', 2160], ['elavil', 2160], ['cristalinox', 999001]] });
+  let baixados = 0;
+  falsa.composto = async (cid) => { baixados++; if (Number(cid) === 2160) return registro; throw new Error('lote indisponível'); };
+  const d = new Dicionario(falsa);
+  const co = (t) => d.entidades(t).compostos.map((x) => x.cid);
+  // antes de conferir, nenhuma chave do índice aproxima (nem a que é nome principal)
+  assert.deepEqual([co('equilibrio'), co('amitriptilna')], [[], []]);
+  assert.equal(d.aproximacaoAConferir('equilibrio quimico'), 2160);
+  await conferirAproximacoes(d, falsa, 'equilibrio quimico');
+  assert.equal(d.aproximacaoAConferir('equilibrio quimico'), null);
+  assert.deepEqual(co('equilibrio quimico'), [], '"equilíbrio" não é erro de digitação de "Equilibrin"');
+  assert.equal(parse('O que é equilíbrio químico?', d).composto, null);
+  assert.deepEqual(co('amitriptilna'), [2160], 'o nome principal continua aproximando');
+  assert.deepEqual(co('amitriptylinee'), [2160], 'o nome em inglês também');
+  assert.deepEqual(co('Equilibrin'), [2160], 'o sinônimo exato continua valendo');
+  await conferirAproximacoes(d, falsa, 'amitriptilna');
+  assert.equal(baixados, 1, 'composto já conferido não é baixado de novo');
+  // lote indisponível: o composto fica sem aproximação e nada lança
+  await conferirAproximacoes(d, falsa, 'cristalino');
+  assert.deepEqual(co('cristalino'), []);
+  assert.deepEqual(co('cristalinox'), [999001]);
+  // o motor confere antes de interpretar
+  const motor = new Engine({ store: falsa });
+  assert.equal((await motor.responder('equilíbrio químico')).parsed.composto, null);
+  assert.equal((await motor.responder('amitriptilna')).parsed.composto, 2160);
+  // índice que já traz os nomes (formato com objetos): aproxima de imediato, e só pelos nomes principais
+  const comNomes = Object.create(store);
+  comNomes.indice = normalizarIndice([{ cid: 2160, lote: 'lote-x', nome: 'Amitriptilina', sinonimos: ['Equilibrin'] }]);
+  const d2 = new Dicionario(comNomes);
+  assert.deepEqual(d2.entidades('amitriptilna').compostos.map((x) => x.cid), [2160]);
+  assert.deepEqual(d2.entidades('equilibrio').compostos.map((x) => x.cid), []);
 });
 
 test('NLU: unidades por extenso e símbolos, quantidades com notação científica e vírgula decimal', () => {

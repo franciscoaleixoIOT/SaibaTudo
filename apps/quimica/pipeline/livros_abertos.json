@@ -90,8 +90,8 @@
       "idioma": "pt-BR",
       "pasta": "cc-by",
       "fonte": "educapes-203562",
-      "coleta": "link",
-      "nota": "CC BY 3.0 BR tem compatibilidade unidirecional com CC BY 4.0 para adaptações, mas o gate de textos do build só aceita CC BY 4.0 / CC BY-SA 4.0 / domínio público: só link/exibição com crédito até decisão do mantenedor. Demais obras do eduCAPES são CC BY-NC-SA 3.0 BR (fora)."
+      "coleta": "trechos",
+      "nota": "Aprovada pelo mantenedor em 10/12/2026 (FONTES_E_LICENCAS §6.1): trechos entram com a licença ORIGINAL CC BY 3.0 BR e atribuição (nada é relicenciado como 4.0); o gate do build e o do coletor aceitam essa licença só para esta obra. urlPdf descoberta na página da obra (DSpace, /bitstream/). Autoria a conferir na ficha catalográfica do PDF. Demais obras do eduCAPES são CC BY-NC-SA 3.0 BR (fora)."
     }
   ]
 }

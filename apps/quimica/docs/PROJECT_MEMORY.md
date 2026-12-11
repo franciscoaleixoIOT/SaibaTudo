@@ -429,6 +429,34 @@ enumerável), erro inesperado vira "dados indisponíveis" em vez de 500, políti
 o que "Explicar com IA" envia). Adiados (menores): leitura do Redis antes da memória, dedup de duplo toque, poda do Map de contextos, `--remetentes` na
 ferramenta do webhook, HTTPError com descrição, callback de não autorizado respondido.
 
+### 6.ai. 10/12/2026 (tarde/noite): CI de volta ao verde, aproximação só por nomes principais, eduCAPES aprovado
+Revisão do que o Kilo deixou pela metade às 14h15 (sessão interrompida com o dataset regerado e não testado) mais o que o CI escondia.
+- **Dataset (CI vermelho desde 06/12):** causa raiz = a família `calculos_q2` (calculadoras de cinética/eletroquímica/coligativas) não estava em
+  `ARQUIVOS` de `gerar_qa.py`, então os 350 pares não iam para `qa/calculos.jsonl` e o catálogo divergia (69049 × 69399). Corrigido, e os dois
+  geradores agora **falham** se houver família sem arquivo ou arquivo sem família. Cianogênio: `artigo_sensivel` ganhou `cianogen` e passou a
+  olhar TODOS os trechos do artigo (antes só o primeiro). Dataset regerado: **69.360 pares**, `python -m unittest discover -s dataset` 94/94.
+- **Bug de produção (site e app, desde o pacote de 20/10):** a aproximação por erro de digitação comparava a pergunta com TODAS as chaves do
+  índice, que misturam nomes, sinônimos e marcas. "Equilíbrio químico" virava amitriptilina ("Equilibrin"), "estrutura cristalina", "agente
+  redutor", "limite de detecção" e dezenas de termos corretos (41 a 48 por idioma entre os títulos dos textos do pacote) viravam um remédio.
+  Era também o teste Android vermelho desde 01/12 (`constanteDeEquilibrioNaoViraComposto`). **Regra nova, igual nos dois lados:** só os nomes
+  PRINCIPAIS (no idioma, português, popular, inglês, IUPAC) aproximam; sinônimo e marca só casam pelo nome exato. Android: `Dicionario.kt` já lê
+  os lotes e tira as chaves do índice da aproximação. Site: o índice não diz quais chaves são principais, então `Engine.responder` chama
+  `conferirAproximacoes` (dicionario.js) antes de interpretar; ela baixa o lote do candidato (um por rodada, em cache), o dicionário aprende os
+  nomes principais e a chave que não é principal deixa de aproximar. `parse` síncrono sem essa conferência não aproxima composto por chave do
+  índice (conservador). Medido no pacote real: sobram só aproximações a nomes principais e a elementos. **Não resolvido (já existia):**
+  palavras a uma letra de um ELEMENTO ainda aproximam quando a pergunta inteira é só o termo ("gás nobre" → cobre, "curso" → cúrio, "outro" →
+  ouro); precisa de desenho próprio.
+- **Pacote embutido no app Android estava em 18/10** (o verificador de release exige igual a `data/quimica`; a falha ficava atrás do teste
+  vermelho): `python app/tools/copiar_pacote_para_assets.py` → assets = pacote 20261207 com `regras.coligativas`. Sequência do CI local:
+  `gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease` + `tools/verificar_release.py` OK.
+- **eduCAPES 203562 (CC BY 3.0 BR) aprovado pelo mantenedor:** gate do build e do coletor aceitam a licença original só para essa obra
+  (`FONTES_E_LICENCAS.md` §6.1). Nenhum trecho coletado: `coletar_livros` ainda não está ligado ao pipeline de textos.
+- **Refresh semanal travado desde novembro:** o `build.py` não coletava o SciELO (só o script manual coletava) e a lista de compostos era
+  completada pelo ranking da semana. Agora o build coleta o SciELO e `selecao_compostos.selecionar(anteriores=...)` mantém os CIDs já
+  publicados (continuam sujeitos ao filtro de segurança). Coleta conferida em 10/12: QN 3, Polímeros 56, JBCS 0 (quase tudo em inglês).
+- Verificado: web 243 (240 ok, 3 pulados; com `E2E=1` 241 ok), api 302, pipeline 297, dataset 94, `tools/test_workflows.py` 9 (com o Git Bash
+  no PATH; o `bash.exe` do System32 é o lançador do WSL). `tools/test_verificar_release.py` falha localmente só se houver APK antigo em `app/build`.
+
 ## 7. Contas e segredos
 Vercel `saibatudo-quimica` (time `franciscoaleixo-9696`); GitHub `franciscoaleixoIOT`; Hugging Face `franciscoaleixo` (PRO, 40 min/dia de ZeroGPU); Modal `franciscoaleixo/main` (US$ 30/mês grátis; já usados pelo app de eleições, ~US$ 5/mês).
 `secrets/data_signing_key.pem` (nova, exclusiva deste app; pública em `pipeline/data_signing_public.pem`). Fazer backup offline. Bot do Telegram (04/11/2026): `secrets/telegram_token.txt` (BotFather,
