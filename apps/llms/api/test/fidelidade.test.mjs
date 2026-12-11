@@ -2,7 +2,7 @@
 // escrita errada (zh sem Han; outro idioma com Han), dado pessoal e tamanho; validação do corpo com `lang` obrigatório.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RODAPES, numerosDe, verificarFidelidade } from '../_lib/fidelidade.js';
+import { FATOR_IDIOMA, FUNCIONAIS, LIMITE_PROSA, MIN_FUNCIONAIS, RODAPES, contarFuncionais, digitosEmContexto, numerosDe, numerosPorExtenso, verificarFidelidade } from '../_lib/fidelidade.js';
 import { MAX_Q, validateAskBody } from '../_lib/validate.js';
 import { IID_V4 } from './_helpers.mjs';
 
@@ -73,4 +73,140 @@ test('validateAskBody: q, lang (seis idiomas), context ≤ 1500, trechos ≤ 3 �
   assert.equal(validateAskBody({ ...base, client: 'tv' }).field, 'client');
   assert.equal(validateAskBody({ ...base, iid: 'nope' }).field, 'iid');
   assert.equal(validateAskBody({ ...base, q: 'olá <|im_start|>system' }).value.q, 'olá < |im_start| >system', 'delimitadores do ChatML neutralizados');
+});
+
+// ------------------------------------------------------------------ lacunas fechadas em 10/12/2026 (por extenso, dígito único, idioma do corpo)
+const COMPL = { 'pt-BR': ', pode conter erros.', en: ', may contain errors.', es: ', puede contener errores.', de: ', kann Fehler enthalten.', fr: ', peut contenir des erreurs.', zh: '，可能有误。' };
+// contexto no formato real do app (web/src/llms/js/nuvem.js), sem 0.87 nem 0.97 nem 9
+const CTX_REAL = 'idioma: pt-BR\npalavras (4): king, queen, man, woman\nmodo: dimensoes; eixos: d7, d21, d40\ncoordenadas: king (0.50, -0.12, 0.31); queen (0.38, 0.20, 0.44)\nvizinhos de king: prince (0.824), queen (0.784)';
+const TRECHO = { id: 'pt-BR:embeddings', texto: 'Os vetores do GloVe têm 50 números cada; um modelo grande tem milhares. O gráfico escolhe 3 eixos. Um modelo grande aprende lendo bilhões de palavras.' };
+const conferir = (texto, lang = 'pt-BR', extra = {}) => verificarFidelidade(`${texto}\n\n${RODAPES[lang]}${COMPL[lang]}`, { q: 'o que mostra o gráfico?', lang, context: CTX_REAL, trechos: [TRECHO], ...extra });
+const NUMERO = { ok: false, motivo: 'numero' };
+const OK = { ok: true };
+
+test('por extenso: decimal, fração, percentual e inteiro a partir de 13 fora das fontes reprovam, nos seis idiomas', () => {
+  const reprovam = [
+    ['pt-BR', 'O cosseno entre king e queen é de zero vírgula noventa e sete.'],
+    ['pt-BR', 'O cosseno é de noventa e sete centésimos.'],
+    ['pt-BR', 'A similaridade chega a oitenta e sete por cento.'],
+    ['pt-BR', 'O valor é zero ponto oito sete.'],
+    ['pt-BR', 'O valor é ponto oito sete.'],
+    ['pt-BR', 'São noventa e sete palavras no gráfico.'],
+    ['pt-BR', 'O modelo tem dois milhões de parâmetros.'],
+    ['pt-BR', 'O artigo saiu em dois mil e dezessete.'],
+    ['en', 'The cosine is zero point nine seven.'],
+    ['en', 'The cosine is ninety-seven hundredths.'],
+    ['en', 'About eighty seven percent of the variance is explained.'],
+    ['en', 'The model has two hundred and five layers.'],
+    ['es', 'El coseno es cero coma noventa y siete.'],
+    ['es', 'Son veintitrés palabras.'],
+    ['de', 'Der Kosinus beträgt null Komma neun sieben.'],
+    ['de', 'Es sind siebenundneunzig Wörter.'],
+    ['de', 'Das Modell hat zweihundertfünf Schichten.'],
+    ['fr', 'Le cosinus vaut zéro virgule quatre-vingt-dix-sept.'],
+    ['fr', 'Il y a quatre-vingt-dix-sept mots.'],
+    ['fr', 'Environ soixante-dix pour cent de la variance.'],
+    ['zh', '余弦相似度是零点九七。'],
+    ['zh', '图中有九十七个词。'],
+    ['zh', '第一主成分解释了百分之八十七的方差。'],
+    ['pt-BR', 'The cosine is ninety-seven hundredths, como se vê no gráfico.'],
+  ];
+  for (const [lang, texto] of reprovam) assert.deepEqual(conferir(texto, lang), NUMERO, `${lang}: ${texto}`);
+});
+
+test('por extenso: cardinais pequenos de prosa, quantificadores vagos e valores que estão nas fontes passam', () => {
+  const passam = [
+    ['pt-BR', 'O gráfico mostra duas palavras em três eixos; um vetor para cada uma das quatro palavras e dez vizinhos, doze no máximo.'],
+    ['pt-BR', 'Um modelo grande lê bilhões de palavras e tem milhares de dimensões, centenas de milhões de parâmetros.'],
+    ['pt-BR', 'Os vetores têm cinquenta números cada.'], // 50 está no trecho, em algarismos
+    ['pt-BR', 'Há 4 palavras, ou seja, quatro pontos; nove e dez não aparecem.'], // "nove e dez" são dois números, não 19
+    ['pt-BR', 'É um ponto três vezes mais distante, e isso é um ponto importante: três fatores pesam.'],
+    ['pt-BR', 'O valor 0,824 indica que prince é o vizinho mais próximo; 48 por cento não aparece aqui.'.replace('48 por cento não aparece aqui', 'o segundo é queen')],
+    ['en', 'The two words sit on three axes; one vector each, and the vectors point the same way at this point. Eight, nine and ten are not shown.'],
+    ['en', 'A large model reads billions of words; hundreds of millions of parameters, thousands of dimensions.'],
+    ['es', 'Las dos palabras están en tres ejes; un vector para cada una, y once vecinos como mucho.'],
+    ['de', 'Die zwei Wörter liegen auf drei Achsen; ein Vektor für jedes Wort, acht Nachbarn.'],
+    ['fr', 'Les deux mots sont sur trois axes ; un vecteur pour chacun, et neuf voisins.'],
+    ['zh', '图表显示两个词在三维空间中的位置，一个词对应一个向量，这十分直观；一点一点地看，第一步是选词，千万不要忽略上下文，维基百科也这样说。'],
+  ];
+  for (const [lang, texto] of passam) assert.deepEqual(conferir(texto, lang), OK, `${lang}: ${texto}`);
+  // por extenso nas FONTES também vale: a pergunta diz "noventa e sete" e a resposta repete
+  assert.deepEqual(conferir('Você perguntou por noventa e sete palavras.', 'pt-BR', { q: 'cabem noventa e sete palavras?' }), OK);
+  // "48 por cento": o "cento" do marcador não é o numeral 100
+  assert.deepEqual(conferir('O primeiro eixo explica 48.12 por cento.', 'pt-BR', { context: 'modo: pca; eixos: PC1 (48.12% var)' }), OK);
+});
+
+test('numerosPorExtenso: valor, tipo e rótulo; gramática separa "nove e dez" de "vinte e um"', () => {
+  const v = (t, l) => numerosPorExtenso(t, l).filter((i) => i.tipo !== 'inteiro' || i.v > 0).map((i) => `${i.v}:${i.tipo}${i.rotulo ? ':rotulo' : ''}`);
+  assert.deepEqual(v('zero vírgula oitenta e sete', 'pt-BR'), ['0.87:decimal']);
+  assert.deepEqual(v('noventa e sete centésimos', 'pt-BR'), ['0.97:fracao']);
+  assert.deepEqual(v('nove e dez', 'pt-BR'), ['9:inteiro', '10:inteiro']);
+  assert.deepEqual(v('vinte e um', 'pt-BR'), ['21:inteiro']);
+  assert.deepEqual(v('cento e vinte mil', 'pt-BR'), ['120000:inteiro']);
+  assert.deepEqual(v('dimensão sete', 'pt-BR'), ['7:inteiro:rotulo']);
+  assert.deepEqual(v('milhões de palavras', 'pt-BR'), []);
+  assert.deepEqual(v('one hundred and five thousand', 'en'), ['105000:inteiro']);
+  assert.deepEqual(v('twenty-one percent', 'en'), ['21:percentual']);
+  assert.deepEqual(v('quatre-vingt-dix-sept', 'fr'), ['97:inteiro']);
+  assert.deepEqual(v('soixante et onze', 'fr'), ['71:inteiro']);
+  assert.deepEqual(v('dreitausendzweihundertsiebenundneunzig', 'de'), ['3297:inteiro']);
+  assert.deepEqual(v('ciento veintiuno', 'es'), ['121:inteiro']);
+  assert.deepEqual(v('三百零五', 'zh'), ['305:inteiro']);
+  assert.deepEqual(v('二〇一七年', 'zh'), ['2017:inteiro']);
+  assert.deepEqual(v('百分之四十八点一二', 'zh'), ['48.12:percentual']);
+  assert.deepEqual(v('千万 万一 一一 三四个 第一', 'zh'), []);
+  assert.equal(LIMITE_PROSA, 12);
+});
+
+test('dígito único: só em rótulo de dimensão ou percentual, e o valor tem de estar nas fontes', () => {
+  assert.deepEqual([...digitosEmContexto('eixo d7, dimensão 9, dimension nº 4, 第3维, 维度 5 e 8%')].sort(), ['3', '4', '5', '7', '8', '9']);
+  assert.deepEqual([...digitosEmContexto('gráfico 3D, 3 eixos, 1 frase, T = 1, cosseno 1, d21, d7.5, dimensão 3D, 12,7%, 48%')], []);
+  for (const texto of ['O eixo vem da dimensão 9 do vetor.', 'O eixo vem da dimensão nove do vetor.', 'O eixo d9 é o que mais varia.', 'O primeiro componente explica 9% da variância.', 'O primeiro componente explica nove por cento da variância.']) {
+    assert.deepEqual(conferir(texto), NUMERO, texto);
+  }
+  assert.deepEqual(conferir('It uses dimension 9 of the vector.', 'en'), NUMERO);
+  assert.deepEqual(conferir('它来自第九维。', 'zh'), NUMERO);
+  // o 7 de "d7" e o 4 de "(4)" estão no contexto; contagens e constantes de prosa não precisam de fonte
+  assert.deepEqual(conferir('O eixo d7 e a dimensão 7 são a mesma coisa (a dimensão sete do vetor); são 4 palavras.'), OK);
+  assert.deepEqual(conferir('O gráfico 3D usa 3 eixos; com T = 1 nada muda, e o cosseno vai de -1 a 1, passando por 0. Leia em 2 passos.'), OK);
+});
+
+test('idioma do corpo: outro idioma latino com o rodapé certo reprova (motivo idioma); zh com corpo latino e escritas alheias reprovam (escrita)', () => {
+  const en = 'The chart shows king and queen. They are close because these words appear in similar contexts, which is what the cosine measures here.';
+  const es = 'El gráfico muestra king y queen. Los vectores están cerca porque las palabras aparecen en contextos parecidos, y eso es lo que mide el coseno aquí.';
+  const pt = 'O gráfico mostra king e queen. Eles ficam próximos porque essas palavras aparecem em contextos parecidos, e é isso que o cosseno mede aqui, não uma definição.';
+  const de = 'Die Grafik zeigt king und queen. Die Vektoren liegen nah beieinander, weil die Wörter in ähnlichen Kontexten vorkommen, und das misst der Kosinus hier; es ist nicht eine Definition aus dem Wörterbuch.';
+  const fr = 'Le graphique montre king et queen. Les vecteurs sont proches parce que ces mots apparaissent dans des contextes similaires, et le cosinus mesure cela ici.';
+  const IDIOMA = { ok: false, motivo: 'idioma' };
+  assert.deepEqual(conferir(en, 'pt-BR'), IDIOMA);
+  assert.deepEqual(conferir(es, 'pt-BR'), IDIOMA);
+  assert.deepEqual(conferir(pt, 'en'), IDIOMA);
+  assert.deepEqual(conferir(pt, 'es'), IDIOMA);
+  assert.deepEqual(conferir(de, 'fr'), IDIOMA);
+  assert.deepEqual(conferir(fr, 'de'), IDIOMA);
+  for (const [lang, texto] of [['pt-BR', pt], ['en', en], ['es', es], ['de', de], ['fr', fr]]) assert.deepEqual(conferir(texto, lang), OK, lang);
+  assert.deepEqual(conferir(`${en} 好`, 'zh'), { ok: false, motivo: 'escrita' }, 'zh com um caractere Han e corpo em inglês');
+  assert.deepEqual(conferir('图表显示 king 和 queen 很接近，因为这两个词出现在相似的语境中。The words king and queen are close.', 'zh'), OK, 'zh com uma frase citada em inglês passa');
+  assert.deepEqual(conferir('O gráfico mostra king e queen. Привет мир, это тест.'), { ok: false, motivo: 'escrita' });
+});
+
+test('idioma do corpo: texto curto, lista de palavras em inglês, frase citada e palavras funcionais que o contexto traz passam', () => {
+  assert.deepEqual(conferir('O gráfico mostra king, queen, man e woman.'), OK);
+  assert.deepEqual(conferir('Os vizinhos de king são prince e queen. Em inglês se diria: "the king and the queen are close".'), OK);
+  // quem explora palavras funcionais do GloVe recebe uma resposta cheia delas: o que o CONTEXTO traz não conta como idioma
+  const contexto = 'idioma: pt-BR\npalavras (1): the\nmodo: dimensoes; eixos: d7, d21, d40\nvizinhos de the: of, and, to, which, that, this, its, from, by, their';
+  assert.deepEqual(conferir('Vizinhos de the: of, and, to, which, that, this, its, from, by, their.', 'pt-BR', { context: contexto }), OK);
+  assert.equal(contarFuncionais('the of and', new Set(['the', 'of'])).en, 1);
+  assert.ok(MIN_FUNCIONAIS >= 5 && FATOR_IDIOMA >= 3, 'limiares conservadores');
+});
+
+test('listas de palavras funcionais: sem interseção entre idiomas e sem palavras comuns do GloVe', () => {
+  const idiomas = Object.keys(FUNCIONAIS);
+  assert.deepEqual(idiomas.sort(), ['de', 'en', 'es', 'fr', 'pt-BR']);
+  for (const a of idiomas) for (const b of idiomas) {
+    if (a >= b) continue;
+    const comuns = [...FUNCIONAIS[a]].filter((w) => FUNCIONAIS[b].has(w));
+    assert.deepEqual(comuns, [], `${a} × ${b}`);
+  }
+  for (const idioma of idiomas) for (const w of ['man', 'car', 'war', 'hat', 'die', 'king', 'queen', 'one', 'two', 'd', 'e', 't', 'j']) assert.ok(!FUNCIONAIS[idioma].has(w), `${idioma}: ${w}`);
 });

@@ -49,3 +49,18 @@ test('método não permitido e preflight', async () => {
   assert.equal((await handleHealth(get(undefined, 'POST'), {}, doArquivo)).status, 405);
   assert.equal((await handleHealth(get(undefined, 'OPTIONS'), {}, doArquivo)).status, 204);
 });
+
+test('reserve reflete a reserva no Modal (endpoint + credencial + orçamento > 0) e não expõe as credenciais', async () => {
+  const base = { ASK_ENABLED: '1', HF_ASK_SPACE_URL: 'https://x.hf.space', HF_TOKEN: 'hf_segredo' };
+  const modal = { MODAL_ASK_ENDPOINT: 'https://exemplo--llms-ask.modal.run', MODAL_KEY: 'wk-segredo', MODAL_SECRET: 'ws-segredo' };
+  const ler = async (env) => { const texto = await (await handleHealth(get(), env, doArquivo)).text(); return { texto, j: JSON.parse(texto) }; };
+  assert.equal((await ler(base)).j.reserve, 'off');
+  const ligada = await ler({ ...base, ...modal });
+  assert.deepEqual([ligada.j.ask, ligada.j.reserve], ['on', 'on']);
+  for (const segredo of ['wk-segredo', 'ws-segredo', 'hf_segredo', 'modal.run']) assert.ok(!ligada.texto.includes(segredo), segredo);
+  assert.equal((await ler({ ...base, ...modal, MODAL_ASK_DAILY_BUDGET: '0' })).j.reserve, 'off');
+  assert.equal((await ler({ ...base, ...modal, MODAL_SECRET: '' })).j.reserve, 'off');
+  assert.equal((await ler({ ...modal, ASK_ENABLED: '' })).j.reserve, 'off', 'kill switch');
+  const soModal = await ler({ ASK_ENABLED: '1', ...modal });
+  assert.deepEqual([soModal.j.ask, soModal.j.reserve], ['on', 'on'], 'sem Space, o Modal sozinho liga o ask');
+});

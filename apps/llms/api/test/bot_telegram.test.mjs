@@ -70,3 +70,31 @@ test('vercel.json: api/bot/telegram.js empacota data/llms/** e a chave pública'
   assert.ok(String(vercel.functions['api/bot/telegram.js']?.includeFiles).includes('data/llms/**'));
   assert.ok(String(vercel.functions['api/bot/telegram.js']?.includeFiles).includes('data_signing_public.b64'));
 });
+
+test('botão "Explicar com IA": Space fora do ar → o núcleo usa a reserva no Modal (mesmo verificador); sem reserva, mensagem de indisponível', async () => {
+  const { criarNucleo, TEXTOS } = await import('../_lib/bot/nucleo.js');
+  const { RODAPES } = await import('../_lib/fidelidade.js');
+  const envIa = { ASK_ENABLED: '1', HF_ASK_SPACE_URL: 'https://x-saibatudo-llms.hf.space', HF_TOKEN: 'hf_teste', MODAL_ASK_ENDPOINT: 'https://exemplo--llms-ask.modal.run', MODAL_KEY: 'wk', MODAL_SECRET: 'ws' };
+  const rodar = async (env) => {
+    const chamadas = [];
+    const fetchFn = async (url, init) => {
+      chamadas.push(String(url));
+      if (String(url).includes('.modal.run')) return new Response(JSON.stringify({ ok: true, answer: `Um token é um pedaço de texto. ${RODAPES['pt-BR']}, pode conter erros.`, model: 'reserva-modal' }), { status: 200 });
+      return new Response('erro', { status: 500 });
+    };
+    const nucleo = criarNucleo({ env: () => env, fetchFn, autorizado: () => true });
+    const base = { canal: 'teste', remetenteId: 'u1', conversaId: `c-${Math.random()}`, idioma: 'pt-BR', callbackId: null };
+    const r1 = await nucleo.processar({ ...base, texto: 'o que é token?', acao: null, eventoId: 'e1' });
+    assert.ok(r1.botoes.some((b) => String(b.acao).startsWith('explicar')), 'botão de explicar oferecido');
+    const r2 = await nucleo.processar({ ...base, texto: null, acao: r1.botoes.find((b) => String(b.acao).startsWith('explicar')).acao, eventoId: 'e2' });
+    return { r2, chamadas };
+  };
+  const comReserva = await rodar(envIa);
+  assert.equal(comReserva.r2.resposta.titulo, TEXTOS.tituloIa);
+  assert.match(comReserva.r2.resposta.blocos[0].texto, /Um token é um pedaço de texto/);
+  assert.match(comReserva.r2.resposta.rodape, /reserva-modal/);
+  assert.equal(comReserva.chamadas.filter((u) => u.includes('.modal.run')).length, 1);
+  const semReserva = await rodar({ ...envIa, MODAL_ASK_ENDPOINT: '' });
+  assert.equal(semReserva.r2.resposta.blocos[0].texto, TEXTOS.falhaIa.upstream);
+  assert.equal(semReserva.r2.motivo, 'ia_upstream');
+});

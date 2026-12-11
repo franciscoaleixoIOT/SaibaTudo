@@ -4,7 +4,10 @@
     python backend/hf_space_llms/publicar.py --space franciscoaleixo/saibatudo-llms [--hardware zero-a10g] [--teste]
 
 Token de ESCRITA: secrets/hf_token_write.txt na raiz do repositório (ignorado pelo Git) ou o login da CLI (hf auth login). Nunca no Git nem no chat.
-O que envia: app.py, ask_core.py, requirements.txt e README.md desta pasta. Variáveis gravadas no Space: ASK_MODEL_ID, ASK_MODEL_LABEL.
+O que envia: app.py, ask_core.py, carga.py, requirements.txt e README.md desta pasta. Variáveis gravadas no Space: ASK_MODEL_ID, ASK_MODEL_LABEL.
+
+`--adapter-dir` grava LORA_MODEL_ID SEM revisão fixa. O Space já aceita ASK_ADAPTER_ID + ASK_ADAPTER_REVISION (carga.py), mas nenhum
+script os grava ainda: levar este app ao ciclo unificado (ia/treino/publicar_explica.py, revisão imutável + model card) está pendente.
 """
 from __future__ import annotations
 
@@ -17,7 +20,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 RAIZ_REPO = AQUI.parents[3]
-ARQUIVOS = ("app.py", "ask_core.py", "requirements.txt", "README.md")
+ARQUIVOS = ("app.py", "ask_core.py", "carga.py", "requirements.txt", "README.md")
 
 
 def ler_token(caminho: Path) -> str:

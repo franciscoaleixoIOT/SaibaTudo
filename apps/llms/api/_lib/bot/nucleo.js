@@ -1,6 +1,6 @@
 // Núcleo do bot @SaibaTudoLLMNetBot: carrega o pacote assinado de vetores (data/llms/) do disco da função, interpreta com nlu.js nos
 // seis idiomas do app (pt-BR, en, es, de, fr, zh), monta respostas determinísticas com answers.js e oferece o botão "Explicar com IA"
-// via chamarHfAsk (mesmo orçamento diário e verificador de fidelidade do /api/ask).
+// via chamarAsk (mesmos provedores — Space e reserva no Modal —, orçamentos diários e verificador de fidelidade do /api/ask).
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { Vetores } from '../../../web/src/llms/js/data.js';
@@ -10,7 +10,7 @@ import { lexico } from '../../../web/src/llms/js/nlu/lex/index.js';
 import { definirIdioma, normalizarIdioma, t, tl } from '../../../web/src/llms/js/i18n/index.js';
 import { secao } from '../../../web/src/llms/js/conteudo/index.js';
 import { askAtivo, readConfig } from '../config.js';
-import { chamarHfAsk, createAskState } from '../ask-handler.js';
+import { chamarAsk, createAskState } from '../ask-handler.js';
 import { cleanText } from '../validate.js';
 import { criarConversas } from './telegram.js';
 
@@ -181,7 +181,7 @@ export function criarNucleo({
     const sec = secao(idioma, { embedding: 'embeddings', vetor: 'embeddings', token: 'tokens', atencao: 'atencao', transformer: 'atencao', mlp: 'camadas', softmax: 'softmax', temperatura: 'softmax', proximoToken: 'modelo' }[u.conceito] ?? 'embeddings');
     const trechos = sec ? [{ id: sec.id, texto: `${sec.resumo} ${sec.paragrafos?.[0] ?? ''}`.replace(/\*\*/g, '').slice(0, 900) }] : [];
     const dados = { q: cleanText(u.q).slice(0, MAX_Q), lang: idioma, context: cleanText(u.directAnswer).slice(0, 900), trechos };
-    const r = await chamarHfAsk(cfg, dados, { doFetch: fetchFn, budget: estadoAsk.budgetHf });
+    const r = await chamarAsk(cfg, dados, { doFetch: fetchFn, now: agora, state: estadoAsk });
     if (!r.ok) return { resposta: { titulo: null, blocos: [{ tipo: 'texto', texto: TEXTOS.falhaIa[r.kind] ?? TEXTOS.falhaIa.upstream }] }, botoes: [], motivo: `ia_${r.kind}` };
     return {
       resposta: { titulo: TEXTOS.tituloIa, blocos: [{ tipo: 'texto', texto: r.answer }, { tipo: 'aviso', texto: TEXTOS.avisoIa.replace('{modelo}', r.model) }], rodape: `Modelo: ${r.model}` },

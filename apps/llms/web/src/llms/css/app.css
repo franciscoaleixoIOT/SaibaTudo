@@ -378,3 +378,9 @@ canvas.molecula { max-width: 100%; height: auto; }
 .dialogo::backdrop { background: rgba(0, 0, 0, .45); }
 .dialogo h2 { margin: 0 0 8px; font-size: 1.1rem; }
 .dialogo .resposta-acoes { margin-top: 12px; }
+
+/* celular estreito: o nome do app inteiro (em duas linhas) vale mais que o subtítulo e o ícone decorativo do idioma */
+@media (max-width: 480px) {
+  .appbar-titulo { white-space: normal; font-size: .95rem; }
+  .appbar-sub, .appbar-idioma .btn-icone { display: none; }
+}

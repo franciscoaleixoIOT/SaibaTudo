@@ -1,9 +1,10 @@
 // GET /api/health — verificação de saúde (sem segredos e sem chamar o Hugging Face: não gera custo).
-//   Saída: { ok:true, version, model, ask:"on"|"off", shared:"on"|"off", data:{version, generatedAt, packageAgeDays, palavras}|null, time }
-// "ask":"off" = kill switch ativo (o cliente mostra a nuvem como indisponível). `data` descreve o PACOTE DE DADOS publicado: lido de
+//   Saída: { ok:true, version, model, ask:"on"|"off", reserve:"on"|"off", shared:"on"|"off", data:{version, generatedAt, packageAgeDays, palavras}|null, time }
+// "ask":"off" = kill switch ativo (o cliente mostra a nuvem como indisponível). "reserve":"on" = a reserva no Modal está configurada
+// (MODAL_ASK_ENDPOINT + credencial + orçamento > 0). `data` descreve o PACOTE DE DADOS publicado: lido de
 // data/llms/manifest.json quando o arquivo vai junto da função (vercel.json `includeFiles`) ou buscado no próprio site em até 2 s.
 import { readFile } from 'node:fs/promises';
-import { askAtivo, readConfig } from './_lib/config.js';
+import { askAtivo, askTemModal, readConfig } from './_lib/config.js';
 import { lerConfigCompartilhado } from './_lib/compartilhado.js';
 import { json, origemPermitida, toNodeHandler } from './_lib/http.js';
 
@@ -51,6 +52,7 @@ export async function handleHealth(request, env = process.env, deps = {}) {
     version: cfg.version,
     model: cfg.askModelVersion,
     ask: askAtivo(cfg) ? 'on' : 'off',
+    reserve: cfg.askEnabled && askTemModal(cfg) && cfg.askModalDailyBudget > 0 ? 'on' : 'off',
     shared: lerConfigCompartilhado(env).ativo ? 'on' : 'off',
     data,
     time: new Date().toISOString(),

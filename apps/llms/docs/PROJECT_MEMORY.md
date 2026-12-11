@@ -71,3 +71,8 @@ Guia do app: `../CLAUDE.md`. Plano e spec do S1 na raiz do repositório (`docs/s
 - Revisão por falante nativo das traduções (marcadas `pendente`).
 - 27/10: merge da `llms-dominio` na main, `gh run list`, `gh workflow run eleicoes-data-refresh.yml`, conferir saibatudo.net/llms/ e /zh/.
 - S2 (tokens), S3 (modelo por dentro), S4 (SaibaTudo IA), S5 (Android).
+- 10/12/2026 (código local, sem commit nem deploy; detalhes em `docs/OPERACAO.md` §4 e §7): verificador com número por extenso, dígito em
+  rótulo/percentual e idioma do corpo; reserva do explicador no Modal no proxy (`chamarAsk`) e `backend/modal/ask_app.py` (nunca implantado);
+  Space lendo `ASK_ADAPTER_ID/ASK_ADAPTER_REVISION` (`carga.py`); corpus v2 de 1 732 pares com contexto real. **Falta:** deploy do Modal e
+  variáveis na Vercel, republicar o Space, medir tokens e treinar a v2, rodar e registrar o gate (v1 e v2), levar o LLMs ao
+  `ia/treino/publicar_explica.py` (revisão imutável + model card), seleção de modelo por tipo de pergunta.

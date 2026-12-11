@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 """Space do Hugging Face (ZeroGPU) que gera a EXPLICAÇÃO do SaibaTudo LLMs, chamado só pelo servidor do projeto (api/ask.js).
 
-Modelo: Qwen3-4B-Instruct-2507 (base, sem ajuste, no S1). Quando o S4 publicar o explicador treinado, aponte ASK_MODEL_ID para o repositório do
-modelo e ASK_MODEL_REVISION para o SHA — nas "Variables" do Space, sem mexer no código. ASK_MODEL_LABEL é o rótulo que os apps mostram.
+Modelo: Qwen3-4B-Instruct-2507 (base) e, opcionalmente, o adaptador LoRA do explicador treinado (S4), fundido na carga. Quem decide são as
+"Variables" do Space, lidas por `carga.py` (sem mexer no código): ASK_MODEL_ID / ASK_MODEL_REVISION (base), ASK_ADAPTER_ID /
+ASK_ADAPTER_REVISION (adaptador na revisão fixa, o contrato do ciclo unificado dos outros apps; LORA_MODEL_ID é o nome que `publicar.py
+--adapter-dir` grava hoje, sem revisão) e ASK_MODEL_LABEL (o rótulo que os apps mostram).
 
 API (Gradio, api_name="ask"): entradas [pergunta, idioma, contexto, trechos (texto JSON: [{"id": "...", "texto": "..."}])];
 saída {ok, answer, model, gpu_s} (ou {ok: false, error}). Não registra pergunta nem resposta. A verificação da resposta é feita na Vercel.
@@ -17,15 +19,18 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 import ask_core as core
+import carga
 
-MODEL_ID = os.environ.get("ASK_MODEL_ID", "Qwen/Qwen3-4B-Instruct-2507")
-MODEL_REVISION = os.environ.get("ASK_MODEL_REVISION") or None
-LORA_MODEL_ID = os.environ.get("LORA_MODEL_ID", "").strip()
-ROTULO = os.environ.get("ASK_MODEL_LABEL", "SaibaTudo LLMs (Qwen3-4B)")
+CFG = carga.resolver(os.environ)
+MODEL_ID = CFG["base"]
+MODEL_REVISION = CFG["base_revision"]
+ROTULO = CFG["rotulo"]
 HF_TOKEN = os.environ.get("HF_TOKEN") or None
 GPU_SEGUNDOS = 45
 
-tok = AutoTokenizer.from_pretrained(LORA_MODEL_ID or MODEL_ID, revision=None if LORA_MODEL_ID else MODEL_REVISION, token=HF_TOKEN)
+tok = AutoTokenizer.from_pretrained(
+    CFG["adapter"] or MODEL_ID, revision=CFG["adapter_revision"] if CFG["adapter"] else MODEL_REVISION, token=HF_TOKEN
+)
 base_model = AutoModelForCausalLM.from_pretrained(
     MODEL_ID,
     revision=MODEL_REVISION,
@@ -33,8 +38,8 @@ base_model = AutoModelForCausalLM.from_pretrained(
     device_map={"": "cpu"},
     token=HF_TOKEN,
 )
-if LORA_MODEL_ID:
-    model = PeftModel.from_pretrained(base_model, LORA_MODEL_ID, token=HF_TOKEN, torch_device="cpu")
+if CFG["adapter"]:
+    model = PeftModel.from_pretrained(base_model, CFG["adapter"], revision=CFG["adapter_revision"], token=HF_TOKEN, torch_device="cpu")
     model = model.merge_and_unload()
 else:
     model = base_model

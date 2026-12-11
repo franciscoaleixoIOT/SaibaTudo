@@ -1,8 +1,10 @@
 // Núcleo do POST /api/ask (Request/Response padrão): explicação gerada, ANCORADA no contexto do gráfico e nos trechos das seções que o app
-// enviou. Provedor único no S1: Space privado do Hugging Face (ZeroGPU). A resposta só sai se passar no verificador (fidelidade.js).
-// O TEXTO DA PERGUNTA E A RESPOSTA NUNCA SÃO REGISTRADOS em log. Porte do ask-handler.js da química, sem Modal e sem segurança química.
+// enviou. Provedor principal: Space privado do Hugging Face (ZeroGPU). Reserva (10/12/2026): endpoint no Modal, com orçamento diário próprio
+// e baixo, usado só quando o Space falha (cota do dia esgotada, fora do ar, tempo esgotado, orçamento do dia). A resposta só sai se passar
+// no MESMO verificador (fidelidade.js), venha de onde vier. O TEXTO DA PERGUNTA E A RESPOSTA NUNCA SÃO REGISTRADOS em log.
+// Porte do ask-handler.js da química, sem a segurança química.
 import { createHash } from 'node:crypto';
-import { askAtivo, readConfig } from './config.js';
+import { askAtivo, askTemHf, askTemModal, readConfig } from './config.js';
 import { createSharedLimiter, orcamentoComCompartilhado } from './compartilhado.js';
 import { temDadoPessoal } from './dadopessoal.js';
 import { verificarFidelidade } from './fidelidade.js';
@@ -12,9 +14,9 @@ import { createDailyBudget, createSlidingWindow, JANELAS } from './ratelimit.js'
 import { MAX_ASK_BODY_BYTES, validateAskBody } from './validate.js';
 
 export function defaultLog(evento) {
-  // Whitelist de campos: status, latência, cache, client, motivo — nunca pergunta, resposta, IP ou iid.
-  const { evt, status, ms, cache, client, err, provider } = evento;
-  console.log(JSON.stringify({ evt, status, ms, cache, client, err, provider }));
+  // Whitelist de campos: status, latência, cache, client, motivo, provedor e por que a reserva entrou — nunca pergunta, resposta, IP ou iid.
+  const { evt, status, ms, cache, client, err, provider, reserva } = evento;
+  console.log(JSON.stringify({ evt, status, ms, cache, client, err, provider, reserva }));
 }
 
 /** Estado em memória da instância (limitadores, orçamento, cache, requisições em andamento). */
@@ -26,10 +28,65 @@ export function createAskState({ now = Date.now, cacheMax = 500, cacheTtlMs = 36
     shared: compartilhado,
     ipWindow: createSlidingWindow({ windowMs: JANELAS.MINUTO, now }),
     iidWindow: createSlidingWindow({ windowMs: JANELAS.DIA, now }),
+    // um orçamento para o Hugging Face (protege a cota diária da conta, chave compartilhada com os outros apps) e outro, pequeno e só
+    // deste app, para a reserva no Modal (a GPU cobra o contêiner inteiro)
     budgetHf: orcamentoComCompartilhado(createDailyBudget({ now }), compartilhado, 'ask-hf'),
+    budgetModal: orcamentoComCompartilhado(createDailyBudget({ now }), compartilhado, 'ask-modal-llms'),
     cache: createCache({ maxEntries: cacheMax, ttlMs: cacheTtlMs, now }),
     inflight: new Map(),
   };
+}
+
+/** Verificação pós-geração comum aos dois provedores: o mesmo verificador, o mesmo formato de saída. */
+function conferir(resposta, dados, modelo, provedor) {
+  const v = verificarFidelidade(resposta, dados);
+  if (!v.ok) return { ok: false, kind: 'rejected', motivo: v.motivo };
+  return { ok: true, answer: resposta, model: modelo, provedor };
+}
+
+/**
+ * Chama o endpoint de texto no Modal (reserva; backend/modal/ask_app.py). Corpo: { question, lang, context, trechos }. Uma repetição em 5xx
+ * (partida a frio), dentro do prazo `ate` (instante limite, em ms do relógio `now`). Cada tentativa consome o orçamento da reserva.
+ * @returns {Promise<{ok:true, answer, model, provedor:'modal'} | {ok:false, kind:'budget'|'auth'|'upstream'|'bad_output'|'timeout'|'rejected', motivo?}>}
+ */
+export async function chamarModalAsk(cfg, dados, { doFetch, now, budget, ate = null }) {
+  const limite = Math.min(now() + cfg.askModalTimeoutMs, ate ?? Infinity);
+  const cab = { 'Content-Type': 'application/json' };
+  if (cfg.modalKey && cfg.modalSecret) { cab['Modal-Key'] = cfg.modalKey; cab['Modal-Secret'] = cfg.modalSecret; }
+  if (cfg.modalAskBearer) cab.Authorization = `Bearer ${cfg.modalAskBearer}`;
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    const restante = limite - now();
+    if (restante < 1000) return { ok: false, kind: tentativa === 0 ? 'timeout' : 'upstream' };
+    if (!(await budget.consume(cfg.askModalDailyBudget))) return { ok: false, kind: tentativa === 0 ? 'budget' : 'upstream' };
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), Math.max(1, restante));
+    try {
+      const resp = await doFetch(cfg.modalAskEndpoint, {
+        method: 'POST',
+        headers: cab,
+        body: JSON.stringify({ question: dados.q, lang: dados.lang, context: dados.context || '', trechos: dados.trechos }),
+        signal: ctl.signal,
+      });
+      if (resp.status >= 500) continue; // repete uma vez em 5xx
+      if (resp.status === 401 || resp.status === 403) return { ok: false, kind: 'auth' };
+      if (resp.status === 429) return { ok: false, kind: 'budget' }; // teto diário do próprio endpoint (defesa em profundidade)
+      if (!resp.ok) return { ok: false, kind: 'upstream' };
+      const texto = await resp.text();
+      if (texto.length > 50_000) return { ok: false, kind: 'bad_output' };
+      let corpo;
+      try { corpo = JSON.parse(texto); } catch { return { ok: false, kind: 'bad_output' }; }
+      if (corpo && corpo.ok === false) return { ok: false, kind: corpo.error === 'daily_cap' ? 'budget' : 'upstream' };
+      const resposta = typeof corpo?.answer === 'string' ? corpo.answer.trim() : null;
+      if (!resposta) return { ok: false, kind: 'bad_output' };
+      return conferir(resposta, dados, typeof corpo.model === 'string' ? corpo.model : cfg.askModelVersion, 'modal');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return { ok: false, kind: 'timeout' };
+      return { ok: false, kind: 'upstream' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { ok: false, kind: 'upstream' };
 }
 
 const RX_EVENT_ID = /^[A-Za-z0-9_-]{1,80}$/;
@@ -49,12 +106,12 @@ export function lerSseGradio(texto) {
  * Chama o Space (Gradio): POST /gradio_api/call/ask → event_id; GET .../<event_id> → SSE. Entradas do Space: [pergunta, idioma, contexto, trechos (JSON)].
  * @returns {Promise<{ok:true, answer, model, provedor:'hf'} | {ok:false, kind:'budget'|'auth'|'upstream'|'bad_output'|'timeout'|'rejected', motivo?}>}
  */
-export async function chamarHfAsk(cfg, dados, { doFetch, budget }) {
+export async function chamarHfAsk(cfg, dados, { doFetch, budget, prazoMs = null }) {
   if (!(await budget.consume(cfg.askHfDailyBudget))) return { ok: false, kind: 'budget' };
   const base = `${cfg.hfAskUrl.replace(/\/+$/, '')}/gradio_api/call/ask`;
   const cab = { Authorization: `Bearer ${cfg.hfToken}`, 'Content-Type': 'application/json' };
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), Math.max(1, cfg.askHfTimeoutMs));
+  const timer = setTimeout(() => ctl.abort(), Math.max(1, Math.min(cfg.askHfTimeoutMs, prazoMs ?? Infinity)));
   try {
     const corpo = JSON.stringify({ data: [dados.q, dados.lang, dados.context || '', JSON.stringify(dados.trechos)] });
     const r1 = await doFetch(base, { method: 'POST', headers: cab, body: corpo, signal: ctl.signal });
@@ -74,15 +131,31 @@ export async function chamarHfAsk(cfg, dados, { doFetch, budget }) {
     if (!saida || saida.ok === false) return { ok: false, kind: 'upstream' };
     const resposta = typeof saida.answer === 'string' ? saida.answer.trim() : null;
     if (!resposta) return { ok: false, kind: 'bad_output' };
-    const v = verificarFidelidade(resposta, dados);
-    if (!v.ok) return { ok: false, kind: 'rejected', motivo: v.motivo };
-    return { ok: true, answer: resposta, model: typeof saida.model === 'string' ? saida.model : cfg.askModelVersion, provedor: 'hf' };
+    return conferir(resposta, dados, typeof saida.model === 'string' ? saida.model : cfg.askModelVersion, 'hf');
   } catch (e) {
     if (e && e.name === 'AbortError') return { ok: false, kind: 'timeout' };
     return { ok: false, kind: 'upstream' };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Escolhe o provedor do texto gerado. Com o Space do Hugging Face configurado ele é o principal; o Modal só entra como RESERVA quando o
+ * Space falha (cota do dia esgotada, fora do ar, credencial, saída inválida, tempo esgotado, orçamento do dia), com orçamento diário
+ * próprio e baixo, e só se sobrar pelo menos 1 s do prazo total (ASK_TOTAL_TIMEOUT_MS). Resposta REPROVADA no verificador não é refeita
+ * no outro provedor: é o mesmo modelo e o mesmo risco. Sem Hugging Face configurado, vale só o Modal.
+ * O resultado da reserva leva `reserva: <motivo da falha do principal>` (vai para o log, sem texto).
+ */
+export async function chamarAsk(cfg, dados, { doFetch, now, state }) {
+  const ate = now() + cfg.askTotalTimeoutMs;
+  if (!askTemHf(cfg)) return chamarModalAsk(cfg, dados, { doFetch, now, budget: state.budgetModal, ate });
+  const r = await chamarHfAsk(cfg, dados, { doFetch, budget: state.budgetHf, prazoMs: cfg.askTotalTimeoutMs });
+  if (r.ok || r.kind === 'rejected' || !askTemModal(cfg) || ate - now() < 1000) return r;
+  const reserva = await chamarModalAsk(cfg, dados, { doFetch, now, budget: state.budgetModal, ate });
+  if (reserva.ok || reserva.kind === 'rejected') return { ...reserva, reserva: r.kind };
+  // a reserva também falhou: devolve o motivo do principal (é o que o usuário e o operador precisam saber: cota, tempo, fora do ar)
+  return r;
 }
 
 export function createAskHandler(deps = {}) {
@@ -143,13 +216,14 @@ export function createAskHandler(deps = {}) {
     if (emCache) { meta.cache = 'hit'; return responder(200, { ok: true, answer: emCache.answer, model: emCache.model, cached: true }); }
     meta.cache = 'miss';
 
-    // --- chamada ao Space (coalescida: pedidos idênticos simultâneos compartilham 1 chamada)
+    // --- chamada ao modelo: Space e, se ele falhar, a reserva (coalescida: pedidos idênticos simultâneos compartilham 1 chamada)
     let pendente = state.inflight.get(chave);
     if (!pendente) {
-      pendente = chamarHfAsk(cfg, dados, { doFetch, budget: state.budgetHf }).finally(() => state.inflight.delete(chave));
+      pendente = chamarAsk(cfg, dados, { doFetch, now, state }).finally(() => state.inflight.delete(chave));
       state.inflight.set(chave, pendente);
     }
     const r = await pendente;
+    if (r.reserva) meta.reserva = r.reserva;
     if (!r.ok) {
       meta.err = r.kind;
       if (r.kind === 'budget') return responder(503, { ok: false, error: 'budget' });

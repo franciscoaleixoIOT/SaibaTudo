@@ -1,6 +1,7 @@
 // Configuração lida das variáveis de ambiente A CADA requisição (o "kill switch" — esvaziar ASK_ENABLED na Vercel — e os testes funcionam sem
-// reiniciar nada). Segredos (HF_TOKEN, UPSTASH_*) só existem nas variáveis de ambiente da Vercel. Neste app só há a explicação gerada (/api/ask)
-// num Space do Hugging Face; não há NLU na nuvem nem reserva no Modal (S4 do plano).
+// reiniciar nada). Segredos (HF_TOKEN, MODAL_KEY, MODAL_SECRET, MODAL_ASK_BEARER, UPSTASH_*) só existem nas variáveis de ambiente da Vercel.
+// Neste app só há a explicação gerada (/api/ask): Space do Hugging Face como provedor principal e, desde 10/12/2026, um endpoint no Modal
+// como RESERVA opcional (desligada enquanto MODAL_ASK_ENDPOINT estiver vazio). Não há NLU na nuvem.
 
 const ORIGENS_PADRAO = ['https://saibatudo.net', 'https://www.saibatudo.net', 'https://saibatudo-llms.vercel.app'];
 
@@ -37,6 +38,17 @@ export function readConfig(env = process.env) {
     hfToken: (env.HF_TOKEN ?? '').trim(),
     askHfDailyBudget: inteiro(env.HF_ASK_DAILY_BUDGET, 200, 0, 100_000),
     askHfTimeoutMs: inteiro(env.HF_ASK_TIMEOUT_MS, 25000, 1000, 60000),
+    // RESERVA: endpoint de texto no Modal (backend/modal/ask_app.py; a GPU cobra o contêiner inteiro), com orçamento diário próprio e baixo.
+    // Autenticação: Modal-Key + Modal-Secret (proxy auth do Modal) e/ou Authorization: Bearer (MODAL_ASK_BEARER). Esvaziar o endpoint
+    // ou zerar o orçamento desliga só a reserva; ASK_ENABLED vazio desliga tudo.
+    modalAskEndpoint: urlSegura(env.MODAL_ASK_ENDPOINT),
+    modalKey: (env.MODAL_KEY ?? '').trim(),
+    modalSecret: (env.MODAL_SECRET ?? '').trim(),
+    modalAskBearer: (env.MODAL_ASK_BEARER ?? '').trim(),
+    askModalDailyBudget: inteiro(env.MODAL_ASK_DAILY_BUDGET, 15, 0, 100_000),
+    askModalTimeoutMs: inteiro(env.MODAL_ASK_TIMEOUT_MS, 30000, 1000, 45000),
+    // Prazo da requisição inteira (principal + reserva): a função da Vercel tem maxDuration 50 s (api/ask.js).
+    askTotalTimeoutMs: inteiro(env.ASK_TOTAL_TIMEOUT_MS, 45000, 5000, 48000),
 
     // --- limites por cliente
     rateIpPerMin: inteiro(env.RATE_IP_PER_MIN, 20, 1, 10_000),
@@ -55,5 +67,8 @@ export function readConfig(env = process.env) {
 /** Space do Hugging Face configurado (URL https + token)? */
 export const askTemHf = (cfg) => Boolean(cfg.hfAskUrl && cfg.hfToken);
 
-/** O /api/ask está ligado? O kill switch tem de ser inequívoco: chave + provedor. */
-export const askAtivo = (cfg) => Boolean(cfg.askEnabled && askTemHf(cfg));
+/** Endpoint de texto do Modal configurado (URL https explícita + credencial: par Modal-Key/Modal-Secret ou Bearer)? */
+export const askTemModal = (cfg) => Boolean(cfg.modalAskEndpoint && ((cfg.modalKey && cfg.modalSecret) || cfg.modalAskBearer));
+
+/** O /api/ask está ligado? O kill switch tem de ser inequívoco: chave + pelo menos um provedor. */
+export const askAtivo = (cfg) => Boolean(cfg.askEnabled && (askTemHf(cfg) || askTemModal(cfg)));

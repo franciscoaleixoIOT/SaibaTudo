@@ -47,11 +47,23 @@
 - Resposta rejeitada pelo verificador: o app mostra o aviso e mantém a resposta local; o log tem só `rejected_<motivo>`.
 - Pacote inválido no ar: o app avisa e desliga o explorador; republicar com o pacote correto.
 
-### Limites aceitos do verificador (S1)
-O verificador (`api/_lib/fidelidade.js`) desconta só a frase do rodapé e confere TODO o resto (antes e depois): números fora do enviado, escrita
-(Han) e dado pessoal. Ficam de fora, por decisão do S1: número por extenso ("noventa e sete centésimos"), dígito único ("dimensão 7"), corpo em
-outro idioma latino com o rodapé certo e resposta zh com um único caractere Han. O cliente mostra o texto sempre rotulado com o modelo, abaixo da
-resposta local, que permanece.
+### Limites aceitos do verificador (revisto em 10/12/2026)
+O verificador (`api/_lib/fidelidade.js`) desconta só a frase do rodapé e confere TODO o resto (antes e depois): números fora do enviado, escrita,
+idioma do corpo e dado pessoal. As lacunas do S1 foram fechadas em 10/12/2026 (código local, ainda não publicado), com estes critérios:
+- **Número por extenso** (pt-BR, en, es, de, fr e chinês): decimal ("zero vírgula oito sete"), fração, percentual, inteiro a partir de 13
+  (`LIMITE_PROSA = 12`) e rótulo ("dimensão sete") precisam estar nas fontes. Cardinais de 0 a 12 ("duas palavras", "três eixos") e
+  quantificadores vagos ("milhões de", "hundreds") passam: são prosa.
+- **Dígito único**: só conta em rótulo de dimensão (`d7`, "dimensão 7", `第7维`) e em percentual ("7%"); o valor precisa aparecer isolado nas
+  fontes. "3 eixos", "3D", "T = 1" e "cosseno 1" não são conferidos.
+- **Idioma do corpo**: reprova (`idioma`; `escrita` para zh) quando outro idioma latino tem 5 ou mais palavras funcionais exclusivas
+  (`MIN_FUNCIONAIS`) e pelo menos 3 vezes o idioma esperado (`FATOR_IDIOMA`). Palavras que estão no CONTEXTO não contam (quem explora "the, of,
+  and" recebe uma resposta cheia delas). Cinco letras ou mais de cirílico, árabe, hebraico, devanágari, tailandês, kana ou hangul → `escrita`.
+- Medição (10/12/2026, verificador novo × o do HEAD, sobre textos legítimos): corpus antigo 187/187, corpus novo 1 732/1 732, seções do app como
+  resposta nos seis idiomas 468/468, as mesmas com trecho de outra seção 384/468 antes e depois (número fora das fontes, já reprovava): **0
+  reprovação nova**. Corpo em outro idioma com o rodapé certo: 260 de 780 reprovados antes, 768 depois.
+Continuam de fora, por decisão: sinal trocado ("-0.5" por "0.5": o sinal é descartado), cardinal pequeno errado ("três palavras" quando são
+quatro), parágrafo curto em outro idioma (menos de 5 palavras funcionais: 12 dos 780 da medição) e tradução entre idiomas não latinos além do
+chinês. O cliente mostra o texto sempre rotulado com o modelo, abaixo da resposta local, que permanece.
 
 ## 5. Domínio e home (no ar em 26/10/2026)
 Merge 1bf75fa2 da branch `llms-dominio` (com `[congelamento-ok]`: eleições encerradas em 25/10, mantenedor autorizou descongelar): três rewrites `/llms*` e três `/zh*` em `apps/eleicoes2026/vercel.json`, exclusão `/llms/` em `portal/src/sw.js`, cartão fixo
@@ -61,3 +73,55 @@ do app em `portal/src/index.html` + catálogos (6, com `zh.js`), `IDIOMAS` do po
 ## 6. Checagens antes de dizer "pronto"
 `cd web && npm test` · `E2E=1 npm test` (Chrome) · `cd api && npm test` · Python (pipeline, tools, backend) · `gh run list --limit 6` depois do push ·
 teste ao vivo com Playwright em pt, en e zh (explorador, Aprenda, nuvem).
+
+## 7. Reserva no Modal, corpus e ciclo de publicação (10/12/2026: código local, NADA publicado)
+
+### Reserva do explicador no Modal
+`api/_lib/ask-handler.js` (`chamarAsk`) tenta o Space e, se ele falhar (5xx, erro no SSE, tempo esgotado, autenticação) ou se o orçamento do dia
+do Space acabar, chama a reserva (`chamarModalAsk`). A resposta da reserva passa pelo MESMO `fidelidade.js`; resposta do Space reprovada pelo
+verificador NÃO vai à reserva (mesmo modelo, mesmo risco). O bot do Telegram usa o mesmo caminho. O health ganhou `reserve: on|off`.
+
+| Variável (Vercel) | Para quê | Padrão |
+|---|---|---|
+| `MODAL_ASK_ENDPOINT` | URL https do endpoint do Modal; vazio = reserva desligada | vazio |
+| `MODAL_KEY` + `MODAL_SECRET` | Proxy Auth Token do Modal (cabeçalhos `Modal-Key`/`Modal-Secret`) | vazio |
+| `MODAL_ASK_BEARER` | alternativa: `Authorization: Bearer` (endpoint próprio com token) | vazio |
+| `MODAL_ASK_DAILY_BUDGET` | chamadas por dia à reserva (cada tentativa conta); `0` desliga | 15 |
+| `MODAL_ASK_TIMEOUT_MS` | tempo por tentativa na reserva (máx. 45 000) | 30 000 |
+| `ASK_TOTAL_TIMEOUT_MS` | prazo total de uma pergunta, Space + reserva (5 000 a 48 000) | 45 000 |
+
+- Kill switch: `ASK_ENABLED` vazio desliga tudo; `MODAL_ASK_DAILY_BUDGET=0` (ou `MODAL_ASK_ENDPOINT` vazio) desliga só a reserva.
+- O orçamento da reserva tem chave própria (`ask-modal-llms`) e não entra na cota compartilhada do ZeroGPU (`ask-hf`).
+- Limites conhecidos: o site aborta a pergunta em 30 s (`TIMEOUT_NUVEM_MS`) e a função da Vercel em 50 s; se o Space gastar o tempo dele antes
+  de falhar, a reserva pode responder depois de o site ter desistido. Partida a frio do Modal não foi medida.
+- Backend: `backend/modal/ask_app.py` (Qwen3-4B + adaptador pelas mesmas variáveis do Space, L4, `requires_proxy_auth`, `max_containers=1`,
+  teto diário próprio `ASK_MODAL_DAILY_CAP`, padrão 40, num `modal.Dict`). **Nunca foi implantado nem executado**: o pacote `modal` não está
+  instalado aqui; só a parte pura (`reserva_core.py`) e a estrutura do arquivo têm teste. Passos do deploy no cabeçalho do arquivo.
+- Seleção por tipo de pergunta (conceito → modelo pequeno; gráfico → 4B): **não implementada**. Não existe hoje um provedor de modelo pequeno
+  nem gate para ele; o critério seria o contexto (`grafico: vazio` = conceito), mas sem um segundo modelo seria código morto.
+
+### Space: adaptador por revisão
+`backend/hf_space_llms/carga.py` resolve o que carregar: `ASK_ADAPTER_ID` + `ASK_ADAPTER_REVISION` (novo, revisão fixa) ou `LORA_MODEL_ID`
+(o que `publicar.py --adapter-dir` grava hoje, sem revisão). `app.py` passou a usá-lo; **precisa republicar o Space para valer** (não feito).
+O ciclo unificado (`ia/treino/publicar_explica.py`, etiqueta `vX.Y-AAAAMMDD` + model card Apache 2.0) **não foi estendido ao LLMs**: pendente.
+
+### Corpus do explicador (v2)
+`python backend/treino/gerar_dataset.py` (precisa do Node) grava `backend/treino/data/{train,eval,holdout}.jsonl` e `resumo.json` (pasta
+ignorada pelo Git). Contexto e trechos são os que o site envia (`backend/treino/contextos_reais.mjs` roda `contextoDoEstado` e `trechosPara`
+com o pacote GloVe assinado); textos em `backend/treino/corpus_textos.py`. Gerado em 10/12/2026 com o pacote `20261026T025754Z-2fe6548eff37`:
+
+| arquivo | exemplos | grupos | SHA-256 (início) |
+|---|---|---|---|
+| train.jsonl | 1 400 | 85 | `2fa93645abc22c3d` |
+| eval.jsonl | 180 | 12 | `07ab70554a9a8e68` |
+| holdout.jsonl | 152 | 12 | `7edd54bf6d4e500e` |
+
+1 732 exemplos (289 por idioma; 287 em francês, cuja seção de embeddings perde o último parágrafo no corte de 2 000 caracteres), 100% aprovados
+em `fidelidade.js`. A divisão é por grupo (tema, conjunto de palavras, analogia, direção, pedido fora de escopo), sem vazamento entre arquivos.
+- **Não treinado.** O corpus antigo (161 de treino + 26 de eval, o da LoRA v1) foi substituído em `data/`; a LoRA v1 local continua em `output/`.
+- **Gate não rodado** sobre o corpus novo (`avaliar_gate.py --eval_file backend/treino/data/holdout.jsonl`): pendente, assim como o registro do
+  gate da LoRA v1.
+- **Antes de treinar:** os prompts agora têm o tamanho real de produção (um trecho de até 2 000 caracteres em todo exemplo, até três em
+  alguns) e o `train_qlora.py` corta em `--max_length 896` sem avisar. O tamanho em tokens do corpus novo **não foi medido**; medir e ajustar
+  `--max_length` (ou fazer o script recusar exemplo cortado) antes do treino, senão a resposta e o rodapé podem ficar fora da perda.
+- O formato do bot (contexto = resposta por regras; trecho = resumo + primeiro parágrafo) só está coberto em parte (`licao_curta`).
