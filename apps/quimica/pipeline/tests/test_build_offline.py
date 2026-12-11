@@ -217,6 +217,138 @@ class BuildComScieloTest(unittest.TestCase):
             self.assertEqual(m["contagens"]["textosPorFonte"]["scielo-qn"], 1)
 
 
+class BuildComLivrosAbertosTest(unittest.TestCase):
+    """O build inclui os trechos dos livros abertos do catálogo (PDF -> trechos), no idioma da obra, e segue quando uma obra falha.
+
+    Sem rede e sem pypdf: o PDF é uma fixture (páginas sintéticas + a frase de licença real da obra) e o HTTP é falso."""
+
+    FIX = json.loads((Path(__file__).resolve().parent / "fixtures" / "livros_abertos" / "fichas_e_paginas.json").read_text(encoding="utf-8"))
+
+    class _Resp:
+        def __init__(self, status, corpo=b""):
+            self.status, self.corpo = status, corpo
+
+        def texto(self, encoding=None):
+            return self.corpo.decode("utf-8")
+
+    class _Http:
+        """Responde só o PDF das obras da fixture; qualquer outra URL (inclusive robots.txt) é 404, como numa obra fora do ar."""
+
+        def __init__(self, pdfs):
+            self.pdfs, self.urls = pdfs, []
+
+        def get(self, url, **kw):
+            self.urls.append(url)
+            return BuildComLivrosAbertosTest._Resp(200, self.pdfs[url]) if url in self.pdfs else BuildComLivrosAbertosTest._Resp(404)
+
+    class _Leitor:
+        def __init__(self, corpo):
+            lid, idioma = corpo.getvalue().decode("utf-8").split("|")
+            fix = BuildComLivrosAbertosTest.FIX
+            textos = [fix["fichas"][lid] if t == "FICHA" else t for t in fix["paginas"][idioma]]
+            self.pages = [type("Pagina", (), {"extract_text": (lambda self, t=t: t)})() for t in textos]
+            self.metadata = {}
+
+    def _build(self, tmp, extra=()):
+        LA = build.coleta_livros_abertos
+        cat = {l["id"]: l for l in LA.ler_catalogo()}
+        http = self._Http({cat["bipm-si9-en"]["urlPdf"]: b"bipm-si9-en|en", cat["bipm-si9-fr"]["urlPdf"]: b"bipm-si9-fr|fr",
+                           cat["niosh-2007-107"]["urlPdf"]: b"niosh-2007-107|en"})
+        cache = tmp / "cache"
+        shutil.copytree(FIXTURES, cache)
+        sign.gerar(tmp / "k.pem", tmp / "pub.pem")
+        orig = clp.coletar, build.coleta_scielo.coletar_scielo, LA.coletar_livros, LA.PdfReader
+        clp.coletar = lambda h, hoje, idiomas=None: ({c: dict(x) for c, x in FRASES_MULTI.items()},
+                                                     {"celex": "teste", "url": clp.URL_EURLEX.format(celex="32008R1272")})
+        build.coleta_scielo.coletar_scielo = lambda h, hoje, **kw: {}
+        real = LA.coletar_livros
+        chamadas = []
+
+        # o catálogo de verdade, só com a faixa de páginas ajustada ao tamanho da fixture (a obra real tem centenas de páginas)
+        livros = [{k: v for k, v in l.items() if k not in ("paginaInicial", "paginaFinal")} for l in cat.values()]
+        next(l for l in livros if l["id"] == "bipm-si9-fr").update(paginaInicial=1, paginaFinal=3)
+        (tmp / "catalogo.json").write_text(json.dumps({"livros": livros}, ensure_ascii=False), encoding="utf-8")
+
+        def coletar(h, hoje, **kw):
+            chamadas.append(kw)
+            return real(http, hoje, **dict(kw, robots=None, catalogo=tmp / "catalogo.json"))
+
+        LA.coletar_livros, LA.PdfReader = coletar, self._Leitor
+        try:
+            rc = build.main(["--rapido", "--offline", "--cache", str(cache), "--out", str(tmp / "pacote"), "--limite-compostos", "12",
+                             "--limite-textos", "6", "--hoje", "2026-12-11", "--sem-propriedades", "--assinar-com", str(tmp / "k.pem"), *extra])
+        finally:
+            clp.coletar, build.coleta_scielo.coletar_scielo, LA.coletar_livros, LA.PdfReader = orig
+        return rc, tmp / "pacote", http, chamadas
+
+    def test_trechos_entram_no_idioma_da_obra_e_obra_fora_do_ar_nao_derruba(self):
+        with tempfile.TemporaryDirectory() as d:
+            rc, pacote, http, chamadas = self._build(Path(d))
+            self.assertEqual(rc, 0)  # build.validar passou: licença no gate, tamanho 30–1600, ids únicos
+            self.assertEqual(chamadas[0]["max_por_obra"], 8)  # teto do modo rápido
+            indice = {(x["fonte"], x["idioma"]): x for x in json.loads((pacote / "textos" / "index.json").read_text(encoding="utf-8"))["lotes"]}
+            self.assertIn(("bipm-si-en", "en"), indice)
+            self.assertIn(("bipm-si-fr", "fr"), indice)
+            self.assertIn(("niosh-2007-107", "en"), indice)
+            fr = json.loads((pacote / "textos" / "bipm-si-fr" / "lote-001.json").read_text(encoding="utf-8"))
+            self.assertEqual([t["idioma"] for t in fr], ["fr"])  # só o trecho da faixa de páginas em francês
+            self.assertIsNone(fr[0]["textoPt"])
+            self.assertIn("sem tradução", fr[0]["traducao"])
+            self.assertEqual(fr[0]["licenca"], "CC BY 4.0")
+            self.assertNotIn("_arquivo", fr[0])
+            niosh = json.loads((pacote / "textos" / "niosh-2007-107" / "lote-001.json").read_text(encoding="utf-8"))
+            self.assertEqual({t["licenca"] for t in niosh}, {"domínio público"})
+            fontes = {f["id"]: f for f in json.loads((pacote / "fontes.json").read_text(encoding="utf-8"))["fontes"]}
+            self.assertEqual(fontes["bipm-si-fr"]["idioma"], "fr")
+            self.assertEqual(fontes["niosh-2007-107"]["licenca"], "domínio público")
+            # obra só link: aparece em fontes.json como link, sem nenhum trecho e sem nenhuma requisição
+            self.assertEqual((fontes["link-harvey-analytical"]["uso"], fontes["link-harvey-analytical"]["treino"]), ("link", "nao"))
+            self.assertFalse((pacote / "textos" / "link-harvey-analytical").exists())
+            self.assertFalse(any("depauw" in u or "wikiwijs" in u for u in http.urls))
+            # as obras cujo PDF não respondeu (404) ficam fora, com o motivo nas estatísticas, e o build segue
+            self.assertNotIn("livros-unila", fontes)
+            self.assertFalse((pacote / "textos" / "livros-unila").exists())
+            m = json.loads((pacote / "manifest.json").read_text(encoding="utf-8"))
+            por_fonte = m["contagens"]["textosPorFonte"]
+            self.assertEqual(por_fonte["bipm-si-fr"], 1)
+            self.assertEqual(por_fonte["bipm-si-en"], len(json.loads((pacote / "textos" / "bipm-si-en" / "lote-001.json").read_text(encoding="utf-8"))))
+            self.assertNotIn("livros-unila", por_fonte)
+
+    def test_sem_livros_desliga_a_coleta(self):
+        with tempfile.TemporaryDirectory() as d:
+            rc, pacote, http, chamadas = self._build(Path(d), extra=["--sem-livros"])
+            self.assertEqual(rc, 0)
+            self.assertEqual((chamadas, http.urls), ([], []))
+            fontes = {f["id"] for f in json.loads((pacote / "fontes.json").read_text(encoding="utf-8"))["fontes"]}
+            self.assertFalse({"bipm-si-en", "niosh-2007-107", "link-harvey-analytical"} & fontes)
+            self.assertFalse((pacote / "textos" / "bipm-si-en").exists())
+
+    def test_coletor_que_quebra_inteiro_nao_derruba_o_build(self):
+        LA = build.coleta_livros_abertos
+        with tempfile.TemporaryDirectory() as d:
+            tmp = Path(d)
+            cache = tmp / "cache"
+            shutil.copytree(FIXTURES, cache)
+            sign.gerar(tmp / "k.pem", tmp / "pub.pem")
+            orig = clp.coletar, build.coleta_scielo.coletar_scielo, LA.coletar_livros
+            clp.coletar = lambda h, hoje, idiomas=None: ({c: dict(x) for c, x in FRASES_MULTI.items()},
+                                                         {"celex": "teste", "url": clp.URL_EURLEX.format(celex="32008R1272")})
+            build.coleta_scielo.coletar_scielo = lambda h, hoje, **kw: {}
+
+            def quebra(*a, **kw):
+                raise RuntimeError("catálogo ilegível")
+
+            LA.coletar_livros = quebra
+            try:
+                rc = build.main(["--rapido", "--offline", "--cache", str(cache), "--out", str(tmp / "pacote"), "--limite-compostos", "12",
+                                 "--limite-textos", "6", "--hoje", "2026-12-11", "--sem-propriedades", "--assinar-com", str(tmp / "k.pem")])
+            finally:
+                clp.coletar, build.coleta_scielo.coletar_scielo, LA.coletar_livros = orig
+            self.assertEqual(rc, 0)
+            fontes = {f["id"] for f in json.loads((tmp / "pacote" / "fontes.json").read_text(encoding="utf-8"))["fontes"]}
+            self.assertFalse({f for f in fontes if f.startswith(("livro", "bipm", "niosh", "link-"))})
+
+
 class BuildSemPropriedadesTest(unittest.TestCase):
     """`--sem-propriedades` desliga as duas famílias: as propriedades medidas do Wikidata e a termoquímica do chembox."""
 

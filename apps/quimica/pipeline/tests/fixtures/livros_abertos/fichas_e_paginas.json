@@ -1,0 +1,27 @@
+{
+ "descricao": "Fixture offline do coletor de livros abertos. `fichas`: a frase de licença como aparece na própria obra (lida em 11/12/2026; citação curta). `paginas`: texto SINTÉTICO (escrito para o teste, não copiado das obras) no formato que o pypdf devolve, uma string por página.",
+ "fichas": {
+  "devoe-termodinamica-2e": "The second edition, version 10 is copyright ©2020 by Howard DeVoe. This work is licensed under a Creative Commons Attribution 4.0 International License: https://creativecommons.org/licenses/by/4.0/",
+  "bipm-si9-en": "Copyright statement The SI Brochure is distributed under the terms of the Creative Commons Attribution 4.0 International License (http://creativecommons.org/licenses/by/4.0/), which permits unrestricted use, distribution, and reproduction in any medium",
+  "bipm-si9-fr": "Note concernant les droits d’auteur La Brochure sur le SI est distribuée selon les termes et conditions de la licence Creative Commons Attribution 4.0 International (http://creativecommons.org/licenses/by/4.0/)",
+  "tudelft-176": "This Open Textbook is licensed under a Creative Commons Attribution 4.0 Interna- tional License.",
+  "paadopt-quimica-lab-2023": "This work is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License (CC BY- SA 4.0) as a part of PA-ADOPT, except where otherwise noted.",
+  "niosh-2007-107": "This document is in the public domain and may be freely copied or reprinted. Disclaimer Mention of the name of any company or product does not constitute endorsement"
+ },
+ "paginas": {
+  "en": [
+   "A Short Open Guide to Laboratory Measurements\nExample Author\n2024",
+   "FICHA",
+   "12 • Introduction\n1 Introduction\nEvery measurement made in a teaching laboratory carries an uncertainty, and a careful student records it together with the value and the unit. A balance that reads to the nearest milligram cannot justify a mass reported to the nearest microgram, and a volume read from a graduated cylinder is less certain than one delivered by a volumetric pipet. Writing down the unit every time is not a formality: a number without its unit cannot be checked, compared or converted by anybody else. Before starting an experi-\nment, read the whole procedure, locate the safety equipment and make sure that every container on the bench is labelled with its contents and the date.\nFigure 1.1: A balance on the bench, photograph by Somebody.",
+   "Introduction • 13\n1.2 Reporting results\nA result is reported as a value, an estimate of its uncertainty and a unit, in that order, and the number of signiﬁcant digits follows from the uncertainty. When two quantities are multiplied the relative uncertainties combine, and when they are added the absolute uncertainties combine, which is why a small difference between two large numbers is always poorly known. Tables and graphs should carry the quantity and the unit in every heading so that the reader never has to guess what a column means. Good laboratory practice also asks the student to keep the raw readings, because a rounded number can never be turned back into the reading it came from.",
+   "Contents\n1 Introduction . . . . . . . . . . . . . . . . . 12\n1.2 Reporting results . . . . . . . . . . . . 13",
+   "2 Equations\nThe molar enthalpy is then A D B C RT ln x at 298:15 K and the result follows from Eq. (2.4) for every mixture that behaves ideally over the whole range of composition that the experiment can reach in the laboratory, as long as the pressure stays close to the standard pressure and the temperature of the bath is kept constant during the whole run of the experiment by the thermostat."
+  ],
+  "fr": [
+   "Petit guide ouvert des mesures au laboratoire\nAuteur Exemple\n2024",
+   "FICHA",
+   "1 Introduction\nToute mesure faite au laboratoire d’enseignement comporte une incertitude, et l’élève soigneux la note avec la valeur et l’unité. Une balance qui affiche le milligramme ne permet pas d’annoncer une masse au microgramme près, et un volume lu sur une éprouvette graduée est moins sûr qu’un volume délivré par une pipette jaugée. Écrire l’unité à chaque fois n’est pas une formalité : un nombre sans unité ne peut être ni vérifié, ni comparé, ni converti par quelqu’un d’autre. Avant de commencer une expérience, lisez tout le mode opératoire, repérez les équipements de sécurité et vérifiez que chaque récipient porte une étiquette.",
+   "2 The English half\nEvery measurement made in a teaching laboratory carries an uncertainty, and a careful student records it together with the value and the unit. A balance that reads to the nearest milligram cannot justify a mass reported to the nearest microgram, and a volume read from a graduated cylinder is less certain than one delivered by a volumetric pipet. Writing down the unit every time is not a formality at all."
+  ]
+ }
+}

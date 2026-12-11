@@ -457,6 +457,19 @@ Revisão do que o Kilo deixou pela metade às 14h15 (sessão interrompida com o 
 - Verificado: web 243 (240 ok, 3 pulados; com `E2E=1` 241 ok), api 302, pipeline 297, dataset 94, `tools/test_workflows.py` 9 (com o Git Bash
   no PATH; o `bash.exe` do System32 é o lançador do WSL). `tools/test_verificar_release.py` falha localmente só se houver APK antigo em `app/build`.
 
+### 6.aj. 11/12/2026: livros abertos internacionais e coletor de livros ligado ao build
+- **Catálogo** (`pipeline/livros_abertos.json`, versão 2): 17 obras. Trechos novos: DeVoe *Thermodynamics and Chemistry* (CC BY 4.0), Brochura do SI
+  do BIPM em inglês e em francês (CC BY 4.0), TU Delft *Electrolysers, Fuel Cells and Batteries* (CC BY 4.0), PA-ADOPT *Chemistry Techniques and
+  Explorations* (CC BY-SA 4.0) e o guia de segurança CPSC/NIOSH 2007-107 (domínio público). Só link: Environmental Toxicology (host barra robôs de IA),
+  Harvey, Soderberg e UNLP (NC), TRU (derivada do OpenStax). Evidência de cada licença: `docs/FONTES_E_LICENCAS.md` §6.2.
+- **Build:** `coletar_livros` roda depois do SciELO dentro de `tentar(...)`; `--sem-livros` desliga; teto de 80 trechos por obra (8 no rápido); obra
+  que falha fica em `stats.familias.livrosAbertos.obras`. Trecho em outro idioma nunca é traduzido (`textoPt: null`).
+- **Achado da coleta de conferência:** UNILA 73/67 e USP 625 são recusadas pelo gate (o PDF não confirma a CC BY da página; o da UNILA diz "Todos os
+  direitos reservados") e o eduCAPES devolveu PDF vazio. Das 6 obras em português do catálogo, só USP 1584 e USP 1010 rendem trechos hoje.
+- **Guarda de divergência:** fonte nova não bloqueia (`fontesNovas` é aceita); não precisa de `permitir`. Se uma obra já publicada falhar numa semana
+  seguinte, a guarda acusa `licenca:<fonte>` e `queda-textos:<fonte>`: conferir o motivo em `stats.json` antes de liberar.
+- Nada foi publicado: `data/quimica` só muda no próximo `quimica-data-refresh.yml`.
+
 ## 7. Contas e segredos
 Vercel `saibatudo-quimica` (time `franciscoaleixo-9696`); GitHub `franciscoaleixoIOT`; Hugging Face `franciscoaleixo` (PRO, 40 min/dia de ZeroGPU); Modal `franciscoaleixo/main` (US$ 30/mês grátis; já usados pelo app de eleições, ~US$ 5/mês).
 `secrets/data_signing_key.pem` (nova, exclusiva deste app; pública em `pipeline/data_signing_public.pem`). Fazer backup offline. Bot do Telegram (04/11/2026): `secrets/telegram_token.txt` (BotFather,

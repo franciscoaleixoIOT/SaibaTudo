@@ -6,6 +6,7 @@ Orquestra a coleta, valida e publica o pacote de dados `data/quimica/` (DATA_CON
     python pipeline/build.py --rapido --assinar-com secrets/data_signing_key.pem   # 300 compostos, textos reduzidos
     python pipeline/build.py --rapido --offline --cache pipeline/tests/fixtures/cache --out /tmp/pacote   # sem rede
     python pipeline/build.py --idiomas pt-BR,en --sem-textos-idiomas ...   # só nomes/GHS multilíngues, sem Wikipédia en/es/de/fr
+    python pipeline/build.py --sem-livros ...   # sem os livros abertos do catálogo (pipeline/livros_abertos.json; precisa de pypdf)
 
 Idiomas (docs/I18N.md §4): `--idiomas` (padrão: pt-BR,en,es,de,fr) controla `elementos[].nomes`, `compostos[].nomes`/
 `sinonimosPorIdioma`, `ghs_frases.json` por idioma, `regras.propriedades[].rotulos` e as pastas `textos/wikipedia-<lang>/`.
@@ -32,6 +33,7 @@ import coleta_chebi  # noqa: E402
 import coleta_compostos  # noqa: E402
 import coleta_constantes  # noqa: E402
 import coleta_elementos  # noqa: E402
+import coleta_livros_abertos  # noqa: E402
 import coleta_propriedades  # noqa: E402
 import coleta_scielo  # noqa: E402
 import coleta_termo_wikipedia  # noqa: E402
@@ -65,6 +67,10 @@ INDEX_TEXTOS_VERSAO = 1
 # idioma (código do projeto) dos textos de cada fonte que não é Wikipédia em outro idioma
 IDIOMA_DA_FONTE = {"wikipedia-pt": "pt-BR", "wikibooks-pt": "pt-BR", "scielo-qn": "pt-BR", "scielo-polimeros": "pt-BR", "scielo-jbcs": "pt-BR",
                    "chebi": "en", "gutenberg-14474": "en"}
+# livros abertos (pipeline/livros_abertos.json): o lote vai para o idioma da OBRA, declarado em fontes.py; nenhum trecho é traduzido
+IDIOMA_DA_FONTE.update({f["id"]: f["idioma"] for f in F.FONTES if f["uso"] == "textos" and f.get("idioma") and f["id"] not in IDIOMA_DA_FONTE
+                        and not f["id"].startswith("wikipedia-")})
+MAX_TRECHOS_POR_LIVRO = coleta_livros_abertos.MAX_TRECHOS_POR_OBRA  # teto de trechos por obra do catálogo (8 no modo rápido)
 
 # Decisões de fonte/licença que o pipeline aplica (docs/FONTES_E_LICENCAS.md §5); vão para stats.json
 DECISOES = [
@@ -86,6 +92,9 @@ DECISOES = [
     "APIs oficiais (PUG REST, WDQS, /w/api.php) são acessadas apesar do Disallow genérico do robots.txt, conforme robots.EXCECOES.",
     "Tradução automática só dos textos em inglês sem versão em português (ChEBI, Faraday): pipeline/traducoes/<fonte>.jsonl, aplicada "
     "pelo hash do textoOriginal (texto mudou = tradução ignorada); textoOriginal preservado, traducao: automatica, modelo e data registrados.",
+    "Livros abertos (pipeline/livros_abertos.json; FONTES_E_LICENCAS §6 e §6.2): só CC BY 4.0, CC BY-SA 4.0 e domínio público (CC BY 3.0 BR só "
+    "na obra educapes-203562), com a licença conferida DENTRO do PDF e o robots.txt do host conferido antes do download; teto de trechos por "
+    "obra; trecho no idioma da obra, sem tradução; obra NC/ND, derivada do OpenStax ou de host com sinal contra IA entra só como link.",
 ]
 
 
@@ -645,6 +654,23 @@ def construir(opts, log=print):
                 rels += escrever_lotes(novo, fonte, regs, "pt-BR", indice_textos)
                 fontes_usadas.add(fonte)
                 n_textos[fonte] = len(regs)
+        # livros abertos do catálogo (UNILA, USP, eduCAPES e, desde 11/12/2026, obras internacionais): PDF -> trechos, com a licença
+        # conferida dentro do PDF. A falha de uma obra (rede, 403, licença divergente, robots.txt) fica em stats e não derruba o build;
+        # as obras só link do catálogo entram em fontes.json sem nenhum trecho.
+        if not getattr(opts, "sem_livros", False):
+            por_fonte, st_livros = tentar(stats, "livrosAbertos", lambda: coleta_livros_abertos.coletar_livros(
+                http, hoje, topicos_json=getattr(opts, "topicos", None), log=log, robots=Robots(http),
+                max_por_obra=(8 if opts.rapido else MAX_TRECHOS_POR_LIVRO)), log, vazio=({}, {}))
+            stats["familias"]["livrosAbertos"]["obras"] = st_livros
+            for fonte, regs in sorted((por_fonte or {}).items()):
+                if fonte not in F.POR_ID or fonte not in IDIOMA_DA_FONTE:  # catálogo sem fonte registrada: não entra (fontes.py é a lista de permissão)
+                    stats["avisos"].append(f"livros abertos: fonte {fonte!r} sem registro em fontes.py; {len(regs)} trechos descartados")
+                    continue
+                rels += escrever_lotes(novo, fonte, regs, IDIOMA_DA_FONTE[fonte], indice_textos)
+                fontes_usadas.add(fonte)
+                n_textos[fonte] = len(regs)
+            if st_livros:  # a coleta rodou (mesmo sem trechos): os links do catálogo valem
+                fontes_usadas.update(f for f in tentar(stats, "livrosAbertosLinks", coleta_livros_abertos.fontes_link, log, vazio=[]) if f in F.POR_ID)
         # opts sem `traducoes` (testes que montam opts à mão) = nenhuma tradução; a linha de comando usa pipeline/traducoes por padrão
         pasta_trad = None if getattr(opts, "sem_traducoes", False) else getattr(opts, "traducoes", None)
         stats["traducoes"] = {}
@@ -756,6 +782,8 @@ def main(argv=None):
     ap.add_argument("--limite-textos", type=int, help="limita os textos da Wikimedia (testes)")
     ap.add_argument("--sem-wikimedia", action="store_true", help="não coleta Wikipédia/Wikilivros")
     ap.add_argument("--sem-scielo", action="store_true", help="não coleta os resumos CC BY 4.0 do SciELO (OpenAlex)")
+    ap.add_argument("--sem-livros", action="store_true",
+                    help="não coleta os livros abertos do catálogo (pipeline/livros_abertos.json; PDF -> trechos com a licença conferida no PDF)")
     ap.add_argument("--sem-propriedades", action="store_true", help="não coleta as propriedades físicas medidas (Wikidata) nem a termoquímica do chembox (Wikipédia em inglês)")
     ap.add_argument("--idiomas", default=",".join(IDIOMAS),
                     help="idiomas do pacote, separados por vírgula (pt-BR sempre entra); padrão: %(default)s")

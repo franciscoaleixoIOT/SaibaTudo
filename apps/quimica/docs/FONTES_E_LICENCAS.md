@@ -210,9 +210,94 @@ só aceitava CC BY 4.0, CC BY-SA 4.0 e domínio público. **Aprovado pelo manten
 - **Conferência no PDF:** o coletor exige a licença na ficha catalográfica (família BY, versão 3.0; o sufixo do país não precisa estar escrito) e recusa o
   livro se a ficha trouxer outra versão, NC, ND ou cláusula anti-IA.
 - **Registro:** `pipeline/livros_abertos.json` (`coleta: "trechos"`) e `pipeline/fontes.py` (`uso: "textos"`, exibir/dataset/treino: sim).
-- **Estado:** nenhum trecho foi coletado ainda. O coletor de livros abertos (`coletar_livros`) não está ligado ao pipeline de textos: os trechos de UNILA,
-  USP e eduCAPES só entram quando ele for ligado e a coleta rodar com rede (pendência em `docs/PENDENCIAS.md`).
+- **Estado (11/12/2026):** o coletor está ligado ao build (§6.2), mas nenhum trecho desta obra foi coletado ainda: na coleta de conferência o eduCAPES
+  devolveu o PDF vazio (HTTP 200, 0 byte). Entra sozinha quando o download voltar e a ficha do PDF confirmar a CC BY 3.0 BR.
 - As demais obras do eduCAPES (CC BY-NC-SA 3.0 BR) continuam **só link**.
+
+### 6.2 Livros abertos internacionais e ligação ao build (11/12/2026)
+
+Pedido do mantenedor: mais tópicos vindos de livros abertos, inclusive internacionais e de universidades de outros países. A regra não mudou: só
+entra **texto** de obra sob CC BY 4.0, CC BY-SA 4.0 ou domínio público (CC BY 3.0 BR só na obra `educapes-203562`), com a licença lida **na própria
+obra** em 11/12/2026 (ficha do PDF ou página oficial; agregadores serviram só para achar a obra). NC, ND, "todos os direitos reservados", cláusula
+contra IA ou licença não declarada na obra = só link. OpenStax e LibreTexts não foram reabertos (§4), e obra derivada deles também fica só como link.
+
+**Aprovadas para trechos** (`coleta: "trechos"` em `pipeline/livros_abertos.json`; fonte em `pipeline/fontes.py`; texto no idioma da obra, nunca traduzido):
+
+| Obra (instituição, idioma) | Página oficial / PDF | Licença e onde está declarada | Temas que reforça | Fonte |
+|---|---|---|---|---|
+| *Thermodynamics and Chemistry*, 2ª ed. (H. DeVoe, Univ. of Maryland; en) | https://open.umn.edu/opentextbooks/textbooks/715 · PDF: cópia do Wikimedia Commons (o site do autor, www2.chem.umd.edu/thermobook, estava fora do ar em 11/12) | CC BY 4.0, p. 3 do PDF: "This work is licensed under a Creative Commons Attribution 4.0 International License" | termodinâmica, equilíbrio de fases, termoquímica, equilíbrio, coligativas, eletroquímica avançada | `livro-devoe-termodinamica` |
+| *The International System of Units (SI)*, 9ª ed. (BIPM; en) | https://www.bipm.org/en/publications/si-brochure · `SI-Brochure-9-EN.pdf` | CC BY 4.0, "Copyright statement" na p. 2 do PDF | medidas e unidades, mol | `bipm-si-en` |
+| *Le Système international d'unités (SI)*, 9ª ed. (BIPM; fr) | https://www.bipm.org/fr/publications/si-brochure · `SI-Brochure-9.pdf` (bilíngue: só as páginas 13–42, em francês) | CC BY 4.0, "Note concernant les droits d'auteur" na p. 6 do PDF | medidas e unidades, mol | `bipm-si-fr` |
+| *Electrolysers, Fuel Cells and Batteries: Analytical Modelling* (J. W. Haverkort, TU Delft OPEN; en) | https://books.open.tudelft.nl/home/catalog/book/176 | CC BY 4.0, na página da obra e na p. 3 do PDF | eletroquímica, eletroquímica avançada, energia e combustíveis, materiais para energia | `livros-tudelft` |
+| *Chemistry Techniques and Explorations: An Introductory Chemistry Laboratory Manual* (D. Albert, PA-ADOPT, Pensilvânia; en) | https://paadopt.org/bookshelf/chemistry-techniques-and-explorations-an-introductory-chemistry-laboratory-manual/ | CC BY-SA 4.0, na página da obra e na p. 2 do PDF (pasta `cc-by-sa`) | segurança de laboratório, medidas, analítica clássica | `livros-paadopt-sa` |
+| *School Chemistry Laboratory Safety Guide*, DHHS (NIOSH) Publ. 2007-107 (CPSC/NIOSH, EUA; en) | https://www.cdc.gov/niosh/docs/2007-107/ · PDF na CPSC, coeditora (`cpsc.gov/s3fs-public/NIOSH2007107.pdf`; o cdc.gov devolve 403 a clientes automáticos e o bloqueio não é contornado) | domínio público, p. 4 do PDF: "This document is in the public domain and may be freely copied or reprinted" | segurança de laboratório (só o corpo do guia, p. 9–38; apêndices e a ficha MSDS de exemplo ficam fora) | `niosh-2007-107` |
+
+**Só link** (`coleta: "link"`; `uso: "link"`, dataset e treino `nao`; nenhum trecho é copiado):
+
+| Obra (instituição, idioma) | Página oficial | Licença lida e onde | Motivo |
+|---|---|---|---|
+| *Environmental Toxicology, an open online textbook* (VU Amsterdam e parceiros, 2019; en) | https://maken.wikiwijs.nl/147644/Environmental_Toxicology__an_open_online_textbook | CC BY 4.0 na página da obra | O `robots.txt` do host barra GPTBot, ClaudeBot, anthropic-ai, CCBot e Google-Extended no site inteiro: tratado como reserva contra IA. O PDF baixado para conferência foi apagado. |
+| *Analytical Chemistry 2.1* (D. Harvey, DePauw University; en) | https://scholarship.depauw.edu/chem_facpubs/8/ | CC BY-NC-SA 4.0 na página do autor/repositório | NC |
+| *Organic Chemistry with a Biological Emphasis* (T. Soderberg, Univ. of Minnesota Morris; en) | https://digitalcommons.morris.umn.edu/chem_facpubs/1/ | CC BY-NC-SA 4.0 na página do repositório | NC |
+| *Las raíces de la química* (EDULP, Libros de Cátedra, Univ. Nacional de La Plata; es) | https://sedici.unlp.edu.ar/handle/10915/177709 | CC BY-NC-SA 4.0 no registro do SEDICI | NC |
+| *Chemical Bonding and Organic Chemistry* (Thompson Rivers University; en) | https://openintrochemistry.pressbooks.tru.ca/ | rótulo CC BY 4.0 | Capítulos 1–5 adaptados do OpenStax Chemistry (só link, §4) e 6–8 de obra CC BY-NC-SA: o rótulo não cobre o conteúdo. |
+
+**Avaliadas e não cadastradas** (sem conferência possível na própria obra, ou fora do gate):
+- uOttawa, *Chimie générale pour les Gee-Gees* (fr) e Universität Wien, *Grundlagen der Chemie* (de): os buscadores indicam CC BY-NC-SA; as páginas
+  oficiais não abriram para leitura automática (403 / download vazio). Não conferidas na obra; de todo modo NC = só link.
+- Universidad Católica de Colombia, *Introducción a la química básica* (es): busca indica CC BY-SA 4.0, mas o PDF oficial não foi localizado. **Pendente**:
+  seria a primeira obra em espanhol com trechos.
+- Universidad Politécnica Salesiana (Equador), *Química inorgánica básica*: só ©, sem licença declarada. UNLP, livro 2646 do SEDICI: sem licença nas 12
+  primeiras páginas do PDF.
+- NCSU, *Key Elements of Green Chemistry* e Univ. of Winnipeg, *Chemistry and the Environment*: páginas atrás de muro anti-robô (não contornado).
+- Qualquer livro em `pressbooks.pub`: o `robots.txt` da plataforma traz `Content-Signal: ai-train=no` = só link.
+- *Chemical Process Dynamics and Controls* (Univ. of Michigan): CC BY 3.0, fora do gate (a exceção 3.0 BR vale só para `educapes-203562`).
+- *Concept Development Studies in Chemistry* (Hutchinson, Rice/OpenStax CNX): fica no veredito do OpenStax (§4).
+- SciELO Livros (química): obras sob CC BY-NC-SA 3.0. Open Textbook Library (química): quase tudo NC-SA; o que era CC BY/BY-SA e de química está acima.
+- Wikibooks em inglês (*General Chemistry*, *Organic Chemistry*, *Inorganic Chemistry*, *Physical Chemistry*, *Structural Biochemistry*): CC BY-SA 4.0,
+  aprovável pela mesma regra do Wikilivros em português, mas **não implementado** nesta rodada (o coletor do Wikilivros só conhece pt; a API devolveu 429
+  ao cliente genérico usado na pesquisa). Pendência registrada.
+
+**Regras novas do coletor** (`pipeline/coleta_livros_abertos.py`, todas com teste):
+1. *Domínio público* só vale por declaração da própria obra ("This document is in the public domain…"); menção solta não conta, e "all rights reserved" ou
+   uma licença CC nas páginas da ficha recusam a obra.
+2. *Sinal contra IA no `robots.txt` do host* (bloqueio total de robô de IA ou `Content-Signal: ai-train=no`) recusa o download; o caminho do PDF também
+   tem de estar liberado ao nosso robô. `robots.txt` ilegível não bloqueia (a licença do PDF continua obrigatória).
+3. Cláusula contra IA no PDF recusa a obra mesmo sem licença CC detectada.
+4. *Qualidade do trecho*: cabeçalho corrido, legenda de figura/tabela, sumário pontilhado, tabela de números, palavras coladas pela extração e crédito de
+   figura de terceiro ("… is licensed under CC BY-SA 3.0") ficam fora. Em obra com muita matemática (`filtroMatematica`: DeVoe e TU Delft) só entra
+   prosa sem fórmula nem referência a equação numerada, para que nenhum número de fórmula mal extraída chegue ao pacote.
+5. *Teto por obra*: 80 trechos (8 no modo rápido), amostrados de forma espaçada e determinística; `maxTrechos`, `paginaInicial` e `paginaFinal` por obra.
+6. *Idioma*: uma fonte = um idioma. O trecho de obra em outro idioma leva `textoPt: null` e `traducao: "não se aplica (texto no idioma da obra; sem
+   tradução)"`; os temas vêm curados do catálogo (as chaves de tema são em português).
+7. *Portal OMP que só mostra o visualizador* (`catalog/view/…`, caso do Livros Abertos USP): o download é o mesmo caminho com `download`.
+
+**Ligação ao build:** `build.py` chama `coletar_livros` logo depois do SciELO, dentro de `tentar(...)`; `--sem-livros` desliga. A falha de uma obra (rede,
+403, licença divergente, robots) fica em `stats.familias.livrosAbertos.obras` e não derruba o build nem as outras obras. As obras só link entram em
+`fontes.json` como link. Não foi escrito leitor de HTML/Pressbooks: nenhuma obra em HTML passou nos gates (NC, derivada do OpenStax, `ai-train=no` ou muro
+anti-robô).
+
+**Coleta real de conferência (11/12/2026, pasta temporária fora do repositório, cliente com User-Agent genérico; `data/quimica` não foi regravado):**
+
+| Obra | Resultado | Licença detectada no PDF |
+|---|---|---|
+| devoe-termodinamica-2e | 80 trechos (de 385 aproveitáveis) | CC BY 4.0, p. 3 |
+| bipm-si9-en | 62 | CC BY 4.0, p. 2 |
+| bipm-si9-fr | 77 | CC BY 4.0, p. 6 |
+| tudelft-176 | 17 (a extração do PDF cola palavras; o filtro deixa passar só a prosa limpa) | CC BY 4.0, p. 3 |
+| paadopt-quimica-lab-2023 | 80 (de 116) | CC BY-SA 4.0, p. 2 |
+| niosh-2007-107 | 43 | domínio público, p. 4 |
+| usp-1584 | 57 | CC BY 4.0, p. 3 |
+| usp-1010 | 80 (de 95) | CC BY-SA 4.0, p. 2 |
+| **unila-73, unila-67** | **recusadas pelo gate** | A ficha do PDF (p. 4) diz "Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida… sem prévia autorização por escrito da EDUNILA"; a CC BY 4.0 está só na página do catálogo. |
+| **usp-625** | **recusada pelo gate** | Nenhuma licença nas 12 primeiras páginas do PDF (a CC BY 4.0 está só na página do portal). |
+| **educapes-203562** | sem trechos | O eduCAPES devolveu o PDF vazio (HTTP 200, 0 byte) em 11/12; a licença não pôde ser conferida. |
+
+Os 496 trechos coletados passaram em `build.validar` num pacote de teste (licença no gate, 30–1600 caracteres, ids únicos, lote no idioma da obra).
+
+**A decidir pelo mantenedor:** as duas obras da UNILA têm a página do catálogo (CC BY 4.0) em conflito com a ficha do próprio PDF (todos os direitos
+reservados). Enquanto a EDUNILA não corrigir o PDF ou confirmar por escrito, o gate as mantém fora; o correto é rebaixá-las para `coleta: "link"` se o
+conflito persistir. A USP 625 fica na mesma situação (licença só na página do portal).
 
 ## 7. Verificação complementar (10/10/2026, noite): dados estruturados adicionais
 Pesquisa web por agente (P = lido na página de termos; S = só em resultado de busca). Nada coletado ainda. Ordenado por utilidade para o que o estudante pergunta.
