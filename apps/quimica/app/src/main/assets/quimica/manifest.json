@@ -1,11 +1,11 @@
 {
-  "version": "20261212T141115Z-ece8ae6988b6",
-  "generatedAt": "2026-12-12T14:11:15Z",
+  "version": "20261212T163256Z-58a682bd9645",
+  "generatedAt": "2026-12-12T16:32:56Z",
   "schemaVersion": 1,
   "files": {
     "compostos/index.json": {
       "bytes": 820055,
-      "sha256": "61e75ccbf8857c88f142b5b9d4b4177a47a41d42e02986e323c5905b645a4c61"
+      "sha256": "e6e74f420e7ffaad0fb32d8e5b13e48e10d105301725957c44449e18c163d32c"
     },
     "compostos/lote-001.json": {
       "bytes": 626233,
@@ -16,36 +16,36 @@
       "sha256": "4d4a4df9e195da61764a36eeb693d18ff2c35207e8e9cc496f358196ab6e67a3"
     },
     "compostos/lote-003.json": {
-      "bytes": 492184,
-      "sha256": "6e9d20c1dca109b8b252db87530d1719f8aac914f902b9991e3c807f14e9f4c8"
+      "bytes": 490800,
+      "sha256": "d9fe9d4bbce1860ba925dd3ebe6029e7bb67e3917bc4d2c526097cd07a707abb"
     },
     "compostos/lote-004.json": {
-      "bytes": 401941,
-      "sha256": "1c36d1132b0fbd625782977bcd3ea699f7f883b85ef87596925d773de0a4db88"
+      "bytes": 405224,
+      "sha256": "41ccd1ca6943c84a6d25345b9daf5d18ebae314e3b40f6c3e9f8f7f0fb99103e"
     },
     "compostos/lote-005.json": {
-      "bytes": 391577,
-      "sha256": "f3fd47402e4759d27cae1d56f15f7e1f9b63a35338f7fd6c24aa9ec80a0daba4"
+      "bytes": 387982,
+      "sha256": "5f6a16aa4188e1f2c6911ea7a508ef68149e0dae8b0b83da5206b02a545c2fa3"
     },
     "compostos/lote-006.json": {
-      "bytes": 606101,
-      "sha256": "1e4706799f0a2178ce5b1db6e3016192c0c92e721407bf202b7808a3c2538c08"
+      "bytes": 595382,
+      "sha256": "df75c49e5257eaf311c348d9a512054cd639655153d5397f8db517b40eec25a1"
     },
     "compostos/lote-007.json": {
-      "bytes": 527990,
-      "sha256": "cfb420a0d5bc566e1c92489997674385c6eef6b8c8ea0063df207179da9fa81b"
+      "bytes": 543495,
+      "sha256": "3e6b69291ecdc5c9b41029df776ff53346bbbbcf0ef421e6fac74c9e9aa3caef"
     },
     "compostos/lote-008.json": {
-      "bytes": 445770,
-      "sha256": "ed062fd45b6aa04745984cbf8d725134d56486efd583bbe6023ab098aea3c4b8"
+      "bytes": 439451,
+      "sha256": "7df0925f18b99353ea8803f592f2b4ae3ba90f5da06194996d3ff8a2e1e88a49"
     },
     "compostos/lote-009.json": {
-      "bytes": 408107,
-      "sha256": "0a8aa178694a3ccd82f0db69c1d5c6ab798560ab1e163e0a51c8bde0c4bef1a7"
+      "bytes": 415498,
+      "sha256": "df1966f9f74d4afad6a3e6c58e91729ac796dbe507ec852d9cf268295243e12e"
     },
     "compostos/lote-010.json": {
-      "bytes": 307019,
-      "sha256": "67b138913cbf8b9d203239339c15e44271f52cd5a683178e07f1119318cd5c7e"
+      "bytes": 302857,
+      "sha256": "a7a61733b017929fb31daacc87277a0b7fbc3804f428eadfa0808f661e3f3b38"
     },
     "constantes.json": {
       "bytes": 20394,

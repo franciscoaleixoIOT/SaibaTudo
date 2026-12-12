@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-12T14:11:15Z",
+  "geradoEm": "2026-12-12T16:32:56Z",
   "modo": "completo",
   "idiomas": [
     "pt-BR",
@@ -17,7 +17,7 @@
   "familias": {
     "elementos": {
       "status": "ok",
-      "segundos": 6.3,
+      "segundos": 0.0,
       "pubchemLinhas": 118,
       "wikidata": "ok",
       "nomesDivergentesWikidata": [
@@ -281,14 +281,14 @@
     },
     "constantes": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 0.0,
       "constantes": 59,
       "linhasCodata": 355,
       "ausentesNoCodata": []
     },
     "clp": {
       "status": "ok",
-      "segundos": 8.0,
+      "segundos": 0.7,
       "celex": "02008R1272-20260701",
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:02008R1272-20260701",
       "idiomas": [
@@ -323,18 +323,18 @@
     },
     "selecaoCompostos": {
       "status": "ok",
-      "segundos": 1615.1,
+      "segundos": 6.8,
       "listaFixaEntradas": 501,
       "listaFixaResolvidas": 501,
       "listaFixaDescartadas": [],
       "wikidataItens": 2956,
-      "wikidataAdicionados": 27,
+      "wikidataAdicionados": 19,
       "lotesWikidataFalhos": [],
-      "mantidosDoPacoteAnterior": 1472
+      "mantidosDoPacoteAnterior": 1480
     },
     "compostos": {
       "status": "ok",
-      "segundos": 4418.2,
+      "segundos": 37.5,
       "compostos": 1993,
       "descartados": [],
       "duplicados": [
@@ -544,7 +544,7 @@
     },
     "propriedadesFisicas": {
       "status": "ok",
-      "segundos": 117.2,
+      "segundos": 0.1,
       "itensConsultados": 1972,
       "itensComDeclaracao": 1052,
       "falhas": [],
@@ -606,7 +606,7 @@
     },
     "termoquimicaWikipedia": {
       "status": "ok",
-      "segundos": 9.5,
+      "segundos": 28.8,
       "compostos": 1981,
       "comTituloEn": 1942,
       "paginasLidas": 1942,
@@ -892,7 +892,7 @@
     },
     "wikipedia": {
       "status": "ok",
-      "segundos": 398.7,
+      "segundos": 0.3,
       "elementos": 118,
       "compostos": 745,
       "conceitos": 619,
@@ -1015,11 +1015,11 @@
     },
     "sitelinksConceitos": {
       "status": "ok",
-      "segundos": 4.2
+      "segundos": 0.0
     },
     "wikipedia-en": {
       "status": "ok",
-      "segundos": 72.5,
+      "segundos": 0.2,
       "idioma": "en",
       "elementos": 118,
       "compostos": 747,
@@ -1039,7 +1039,7 @@
     },
     "wikipedia-es": {
       "status": "ok",
-      "segundos": 65.5,
+      "segundos": 0.3,
       "idioma": "es",
       "elementos": 118,
       "compostos": 704,
@@ -1059,7 +1059,7 @@
     },
     "wikipedia-de": {
       "status": "ok",
-      "segundos": 70.3,
+      "segundos": 0.2,
       "idioma": "de",
       "elementos": 118,
       "compostos": 738,
@@ -1079,7 +1079,7 @@
     },
     "wikipedia-fr": {
       "status": "ok",
-      "segundos": 104.8,
+      "segundos": 0.3,
       "idioma": "fr",
       "elementos": 118,
       "compostos": 735,
@@ -1099,7 +1099,7 @@
     },
     "wikilivros": {
       "status": "ok",
-      "segundos": 102.1,
+      "segundos": 0.1,
       "livros": {
         "Introdução à Química": 72,
         "Química Orgânica": 11,
@@ -1165,7 +1165,7 @@
     },
     "livrosAbertos": {
       "status": "ok",
-      "segundos": 756.2,
+      "segundos": 764.2,
       "obras": {
         "unila-73": {
           "trechos": 0,
@@ -1384,7 +1384,7 @@
     },
     "faraday": {
       "status": "ok",
-      "segundos": 0.2,
+      "segundos": 0.1,
       "secoes": 8,
       "trechos": 235,
       "trechosCurtos": 15,
@@ -1392,7 +1392,7 @@
     },
     "goldBook": {
       "status": "bloqueado",
-      "segundos": 0.0,
+      "segundos": 0.1,
       "motivo": "HTTP 403 em https://goldbook.iupac.org/"
     }
   },
@@ -1525,31 +1525,19 @@
     "icsc-oit"
   ],
   "http": {
-    "requisicoes": 668,
-    "doCache": 392,
-    "revalidadas304": 3,
-    "tentativasExtras": 9,
-    "erros": 10,
+    "requisicoes": 37,
+    "doCache": 1020,
+    "revalidadas304": 0,
+    "tentativasExtras": 6,
+    "erros": 7,
     "cacheVencido": 0,
     "porHost": {
-      "pubchem.ncbi.nlm.nih.gov": 1,
-      "query.wikidata.org": 85,
-      "www.wikidata.org": 46,
-      "physics.nist.gov": 1,
-      "publications.europa.eu": 2,
-      "www.ebi.ac.uk": 28,
-      "en.wikipedia.org": 83,
-      "pt.wikipedia.org": 103,
-      "es.wikipedia.org": 66,
-      "de.wikipedia.org": 71,
-      "fr.wikipedia.org": 70,
-      "pt.wikibooks.org": 103,
+      "en.wikipedia.org": 29,
       "educapes.capes.gov.br": 7,
-      "www.gutenberg.org": 1,
       "goldbook.iupac.org": 1
     }
   },
-  "duracaoSegundos": 7749.5,
-  "versao": "20261212T141115Z-ece8ae6988b6",
+  "duracaoSegundos": 840.3,
+  "versao": "20261212T163256Z-58a682bd9645",
   "erros": []
 }
