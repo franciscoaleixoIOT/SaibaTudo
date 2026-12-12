@@ -269,12 +269,15 @@
 .estado-vazio p { max-width: 52ch; font-size: .9375rem; }
 
 /* celular estreito: uma faixa só, como nos outros apps — o nome do app inteiro (quebrando em linhas) à esquerda e os controles
-   compactos à direita: página principal e tema viram ícones de 40 px (o nome fica no aria-label e no title). O ícone do app some
-   já aqui (nos outros, até 380 px) porque o nome é mais longo. Nada é cortado nem rola para o lado. */
-@media (max-width: 480px) {
+   compactos à direita: página principal e tema viram ícones de 40 px (o nome fica no aria-label e no title). O ícone do app fica
+   menor (28 px) e some até 380 px, como nos outros apps. A faixa compacta vale até 800 px: acima de 480 px o título
+   sumia espremido pelos controles com rótulo. Nada é cortado nem rola para o lado. */
+@media (max-width: 800px) {
   .appbar { gap: 4px; }
   .appbar-titulo { white-space: normal; overflow: visible; text-overflow: clip; font-size: .95rem; }
-  .appbar-sub, .appbar-logo, .appbar-idioma .btn-icone { display: none; }
+  .appbar-logo { width: 28px; height: 28px; border-radius: 7px; }
+  .appbar-marca { gap: 8px; }
+  .appbar-sub, .appbar-idioma .btn-icone { display: none; }
   .appbar-acoes { gap: 0; }
   .appbar-acoes .btn-icone { width: 40px; height: 40px; }
   .appbar-portal, .btn-tema { width: 40px; min-height: 40px; margin: 0; padding: 0; justify-content: center; border: 0; border-radius: 50%; }
@@ -282,4 +285,5 @@
   .appbar-select { max-width: 4.5rem; }
 }
 /* 320 px: a instalação continua disponível pelo menu do navegador */
+@media (max-width: 380px) { .appbar-logo { display: none; } }
 @media (max-width: 340px) { .appbar-select { max-width: 3.25rem; } .appbar-titulo { font-size: .875rem; } .btn-instalar-barra { display: none; } }
