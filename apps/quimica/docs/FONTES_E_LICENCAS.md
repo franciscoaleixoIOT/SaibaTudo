@@ -216,6 +216,8 @@ só aceitava CC BY 4.0, CC BY-SA 4.0 e domínio público. **Aprovado pelo manten
 - **Registro:** `pipeline/livros_abertos.json` (`coleta: "trechos"`) e `pipeline/fontes.py` (`uso: "textos"`, exibir/dataset/treino: sim).
 - **Estado (11/12/2026):** o coletor está ligado ao build (§6.2), mas nenhum trecho desta obra foi coletado ainda: na coleta de conferência o eduCAPES
   devolveu o PDF vazio (HTTP 200, 0 byte). Entra sozinha quando o download voltar e a ficha do PDF confirmar a CC BY 3.0 BR.
+- **Diagnóstico do download (12/12/2026, §6.3):** não é problema do coletor. A página da obra abre, o `robots.txt` permite o caminho e o endereço do
+  arquivo está certo, mas o servidor responde HTTP 200 com `Content-Length: 0`. O endereço da obra no catálogo passou a `https://`.
 - As demais obras do eduCAPES (CC BY-NC-SA 3.0 BR) continuam **só link**.
 
 ### 6.2 Livros abertos internacionais e ligação ao build (11/12/2026)
@@ -322,6 +324,46 @@ reuso vira texto, e vale o que está na obra; obra protegida nunca é usada como
   de `livros-usp-by`. **Dataset:** nenhum par de `dataset/` cita essas obras.
 - **Para voltar a trechos:** a editora corrige o PDF (licença impressa na obra) ou autoriza por escrito; aí o catálogo volta a `trechos` com a evidência
   em `licencaConferidaEm` e o gate do PDF confere de novo.
+
+### 6.3 Conferência dos PDFs publicados, gate de conflito e eduCAPES (12/12/2026)
+
+Pedido do mantenedor: conferir, obra por obra, se o PDF das obras com trechos traz "todos os direitos reservados" junto com a licença aberta, e só então
+endurecer o gate. Os PDFs foram baixados pela URL do catálogo para uma pasta temporária fora do repositório (cliente com User-Agent genérico, `robots.txt`
+de cada host conferido, uma requisição a cada 2 s por host) e lidos com `pypdf`, o PDF **inteiro**, também com as palavras coladas ("AllRightsReserved").
+
+| Obra | Licença encontrada no PDF | Texto conflitante? | Página |
+|---|---|---|---|
+| usp-1584 | CC BY 4.0 (p. 3) | não (73 páginas) | — |
+| usp-1010 | CC BY-SA 4.0 (p. 2: "Licença de uso: CC BY-SA 4.0. É permitida a reprodução de todo o conteúdo…") | não (101 páginas) | — |
+| devoe-termodinamica-2e | CC BY 4.0 (p. 3) | não (644 páginas) | — |
+| bipm-si9-en | CC BY 4.0 (p. 2) | não (102 páginas) | — |
+| bipm-si9-fr | CC BY 4.0 (p. 6) | não (214 páginas) | — |
+| tudelft-176 | CC BY 4.0 (p. 3; a licença não se estende a material de terceiros usado com permissão especial) | não (223 páginas) | — |
+| paadopt-quimica-lab-2023 | CC BY-SA 4.0 (p. 2; cita o copyright das fontes tipográficas, sem reserva) | não (78 páginas) | — |
+| niosh-2007-107 | domínio público (p. 4) | **na ficha, não; no corpo, sim**: "© 2006, Flinn Scientific, Inc. All Rights Reserved. Reproduction for one-time use with permission… No part of this material may be reproduced" no quadro *Suggested Shelf Storage Pattern* | 29, 30, 31 (e 84 a 86, no apêndice, já fora da faixa coletada) |
+| educapes-203562 | não conferido: o servidor entrega o PDF vazio | — | — |
+
+**Gate endurecido** (`conferir_licenca`, `reservas_de_direitos`; testes em `ConflitoDeReservaTest`):
+1. *Conflito na ficha*: licença aberta (CC BY, CC BY-SA, CC BY 3.0 BR ou domínio público) **e** frase de reserva de direitos (pt, en, es, fr, de, com ou
+   sem espaços) nas 8 primeiras páginas do mesmo PDF = obra recusada, só link. Nenhuma das 8 obras conferidas cai nesta regra.
+2. *Exceção*, só documentada no catálogo: `reservasAceitas: [{trecho, motivo}]`, para o PDF que deixa claro que a reserva é de marca, logotipo ou
+   material de terceiros e que o texto está sob a licença aberta. A exceção cobre só a frase registrada (o `trecho` tem de aparecer junto da reserva);
+   outra reserva no mesmo PDF, ou um PDF trocado, volta a recusar. **Nenhuma obra tem exceção hoje.**
+3. *Página do corpo com reserva de terceiro não rende trecho* (a obra continua valendo): as páginas vão para
+   `stats.familias.livrosAbertos.obras.<id>.paginasComReservaDeTerceiros`. É o caso do guia CPSC/NIOSH: o pacote publicado em 11/12 tem **3 trechos**
+   das páginas 29 e 30 (`…-3-amides-azides-nitrates-except-001` e `…-water-001`, que são a lista da Flinn, e `…-what-are-some-strategie-008`, texto do
+   NIOSH que a apresenta). Na próxima regeneração a obra passa de 43 para 40 trechos (queda de 7%, abaixo do limite de 10% da guarda) e 7 ids mudam de
+   número. Nenhum par do dataset cita esses trechos. As outras sete obras rendem exatamente os mesmos trechos de hoje (conferido com os PDFs baixados).
+4. O catálogo (versão 4) registra o resultado em `conflitoReservaConferidoEm` de cada obra com trechos.
+
+**eduCAPES 203562 — por que o download falha.** Conferido em 12/12/2026 com cliente genérico: `robots.txt` permite `/handle/` e `/bitstream/` (só barra
+`/discover` e `/simple-search`); a página da obra responde 200 (http redireciona para https) e traz um único arquivo,
+`/bitstream/capes/203562/2/Prática Pedagógica em Química.pdf`; esse arquivo responde **HTTP 200, `Content-Type: application/pdf`, `Content-Length: 0`**
+(`Last-Modified` de 2018) a GET, HEAD, `Range`, `Accept: application/pdf` com `Referer`, com e sem compressão. Não é URL errada, tempo limite, certificado
+nem cabeçalho. Ou o arquivo está vazio no repositório, ou o servidor não o entrega a cliente automático; não dá para distinguir sem se passar por
+navegador, o que o coletor não faz. No CI (GitHub) o host nem responde ("Network is unreachable"). O que mudou no pipeline: endereço em `https`, e o PDF
+vazio tem motivo próprio nas stats ("PDF vazio (HTTP 200 com 0 byte)") em vez de "PDF ilegível". A obra continua `coleta: "trechos"` (aprovada em §6.1),
+sem nenhum trecho, até o mantenedor decidir (ver `PENDENCIAS.md` §13.b).
 
 ## 7. Verificação complementar (10/10/2026, noite): dados estruturados adicionais
 Pesquisa web por agente (P = lido na página de termos; S = só em resultado de busca). Nada coletado ainda. Ordenado por utilidade para o que o estudante pergunta.

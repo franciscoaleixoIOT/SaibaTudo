@@ -5,9 +5,11 @@ Wikimedia (`/w/api.php`, requisições em série, 1 req/s por host, `User-Agent`
 
 Wikipédia em português: introdução (seção 0) via `prop=extracts&exintro&explaintext`. Artigos escolhidos por:
   1. os 118 elementos (título do artigo = sitelink ptwiki do item do elemento no Wikidata);
-  2. os compostos do núcleo que têm artigo (até MAX_COMPOSTOS): primeiro os que JÁ ESTÃO no pacote publicado (se o composto
-     continua no pacote, o artigo ainda existe e a licença do trecho continua valendo), depois, nas vagas que sobram, os de
-     mais sitelinks (`escolher_compostos`; o ranking de sitelinks muda toda semana e artigo publicado não pode ser trocado por isso);
+  2. os compostos do núcleo que têm artigo: primeiro os FIXADOS — os que já estão no pacote publicado mais os da semente
+     versionada `artigos_compostos_semente.json` (lista do pacote de 07/12/2026; decisão do mantenedor de 12/12/2026: a lista é a
+     união das duas, sem repetição) —, se o composto continua no pacote, o artigo ainda existe e a licença do trecho continua
+     valendo; depois, só se os fixados não chegarem a MAX_COMPOSTOS, os de mais sitelinks (`escolher_compostos`; o ranking de
+     sitelinks muda toda semana e artigo publicado não pode ser trocado por isso). Nunca mais do que TETO_COMPOSTOS;
   3. conceitos: cada `chave` de cada tema de `dataset/topicos.json` (título exato; se não existir ou for página de
      desambiguação, a busca `list=search` e o melhor resultado relevante) e uma lista fixa de títulos (FIXOS_CONCEITOS).
 Wikipédia nos outros idiomas (docs/I18N.md §4): os MESMOS artigos, escolhidos pelo item do Wikidata — sitelink `<lang>wiki`
@@ -35,7 +37,11 @@ NOME_WB = "Wikilivros em português"
 NOME_WP_POR_IDIOMA = {"pt-BR": NOME_WP, "en": "Wikipedia (en)", "es": "Wikipedia (es)", "de": "Wikipedia (de)", "fr": "Wikipedia (fr)"}
 LICENCA = "CC BY-SA 4.0"
 LOTE_TITULOS = 20
-MAX_COMPOSTOS = 500
+MAX_COMPOSTOS = 500  # alvo do ranking: vaga só é preenchida por sitelinks enquanto houver menos artigos de compostos do que isto
+# teto rígido de artigos de compostos por idioma. Comporta a união da lista de 07/12/2026 (semente) com a publicada em 11/12/2026:
+# pt 745, en 748, es 704, de 738, fr 735. Acima do teto, os fixados de menos sitelinks ficam fora.
+TETO_COMPOSTOS = 750
+SEMENTE = Path(__file__).resolve().parent / "artigos_compostos_semente.json"
 
 
 def api_wikipedia(idioma="pt-BR"):
@@ -362,17 +368,46 @@ def compostos_publicados(pasta_pacote, fonte="wikipedia-pt", log=print):
     return cids
 
 
-def escolher_compostos(candidatos, meta, maximo, publicados=()):
-    """(compostos escolhidos, quantos foram mantidos). `candidatos`: compostos do pacote que têm artigo; `publicados`: CIDs com
-    artigo já publicado (compostos_publicados).
+def semente_compostos(fonte="wikipedia-pt", caminho=None, log=print):
+    """CIDs da semente versionada (artigos_compostos_semente.json) para `fonte`: os compostos que tinham artigo no pacote de
+    07/12/2026. Valem como publicados (decisão do mantenedor de 12/12/2026: lista = união das duas, sem repetição). A semente só
+    vale enquanto a licença registrada nela for a que o coletor aplica; arquivo ausente ou ilegível = conjunto vazio, com aviso."""
+    try:
+        d = json.loads(Path(caminho or SEMENTE).read_text(encoding="utf-8"))
+        if d.get("licenca") != LICENCA:
+            log(f"  [{fonte}] semente ignorada: licença {d.get('licenca')!r} não é a vigente ({LICENCA})")
+            return set()
+        return {int(a["cid"]) for a in (d.get("fontes") or {}).get(fonte) or []}
+    except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+        log(f"  [{fonte}] semente de artigos de compostos ilegível ({type(exc).__name__}: {exc}); ignorada")
+        return set()
 
-    Quem já está publicado continua; só as vagas que sobram até `maximo` são preenchidas pelo número de sitelinks, como antes.
-    Sem pacote anterior o resultado é o de sempre (os `maximo` com mais sitelinks). O composto que saiu do pacote ou perdeu o
-    artigo não está em `candidatos`, então libera a vaga. A lista sai na ordem do ranking (a ordem de emissão não muda)."""
+
+def compostos_fixados(pasta_pacote, fonte="wikipedia-pt", log=print, semente=None):
+    """CIDs que têm prioridade sobre o ranking: os já publicados em `pasta_pacote` mais os da semente (união, sem repetição)."""
+    return compostos_publicados(pasta_pacote, fonte, log=log) | semente_compostos(fonte, semente, log=log)
+
+
+def escolher_compostos(candidatos, meta, maximo, publicados=(), teto=None, artigo=None):
+    """(compostos escolhidos, quantos foram mantidos). `candidatos`: compostos do pacote que têm artigo; `publicados`: CIDs
+    fixados (compostos_fixados: artigo já publicado ou na semente).
+
+    Os fixados continuam todos, até `teto` (padrão: `maximo`); se forem menos do que `maximo`, as vagas até `maximo` são preenchidas
+    pelo número de sitelinks, como antes. Sem fixados o resultado é o de sempre (os `maximo` com mais sitelinks). O composto que
+    saiu do pacote ou perdeu o artigo não está em `candidatos`, então sai. `artigo`: função composto -> título do artigo; dois
+    compostos que apontam para o mesmo artigo contam uma vez só (fica o fixado; entre iguais, o de mais sitelinks). A lista sai na
+    ordem do ranking (a ordem de emissão não muda)."""
     ordem = sorted(candidatos, key=lambda c: -meta[c["cid"]]["sl"])  # estável: empate fica na ordem do pacote
     maximo = max(0, maximo)
+    teto = maximo if teto is None else max(0, teto)
     publicados = set(publicados)
-    mantidos = [c["cid"] for c in ordem if c["cid"] in publicados][:maximo]  # acima do teto (não deve ocorrer): vale o ranking
+    if artigo is not None:  # sem repetição: um composto por artigo
+        dono = {}
+        for c in sorted(ordem, key=lambda c: c["cid"] not in publicados):  # estável: fixados na frente, cada grupo na ordem do ranking
+            dono.setdefault(artigo(c), c["cid"])
+        unicos = set(dono.values())
+        ordem = [c for c in ordem if c["cid"] in unicos]
+    mantidos = [c["cid"] for c in ordem if c["cid"] in publicados][:teto]  # acima do teto: ficam os de mais sitelinks
     escolhidos = set(mantidos)
     for c in ordem:
         if len(escolhidos) >= maximo:
@@ -394,8 +429,8 @@ def ler_topicos(caminho):
 
 
 def coletar_wikipedia(http, elementos, compostos, meta, topicos_json, hoje, limites=None, log=print, publicados=()):
-    """Devolve (registros, stats). `limites`: {"elementos": n, "compostos": n, "conceitos": n} (modo rápido).
-    `publicados`: CIDs com artigo de composto no pacote anterior (compostos_publicados); têm prioridade sobre o ranking."""
+    """Devolve (registros, stats). `limites`: {"elementos": n, "compostos": n, "conceitos": n} (modo rápido: alvo e teto).
+    `publicados`: CIDs fixados (compostos_fixados: artigo no pacote anterior ou na semente); têm prioridade sobre o ranking."""
     lim = limites or {}
     stats = {"elementos": 0, "compostos": 0, "conceitos": 0, "trechos": 0, "trechosPorTema": {}, "temasSemArtigo": [],
              "chavesSemArtigo": [], "descartados": [], "trechosCurtos": 0}
@@ -429,7 +464,8 @@ def coletar_wikipedia(http, elementos, compostos, meta, topicos_json, hoje, limi
 
     # 2. compostos: os que já têm artigo publicado continuam; as vagas restantes vão para os de mais sitelinks
     cand, stats["compostosMantidos"] = escolher_compostos(
-        [c for c in compostos if meta.get(c["cid"], {}).get("ptwiki")], meta, lim.get("compostos", MAX_COMPOSTOS), publicados)
+        [c for c in compostos if meta.get(c["cid"], {}).get("ptwiki")], meta, lim.get("compostos", MAX_COMPOSTOS), publicados,
+        teto=lim.get("compostos", TETO_COMPOSTOS), artigo=lambda c: meta[c["cid"]]["ptwiki"])
     paginas = paginas_intro(http, sorted({meta[c["cid"]]["ptwiki"] for c in cand}))
     for c in cand:
         pg = paginas.get(meta[c["cid"]]["ptwiki"])
@@ -548,7 +584,8 @@ def coletar_wikipedia_idioma(http, idioma, elementos, compostos, meta, conceitos
                                                     "palavras": [nome_idioma.lower(), e["simbolo"]], "extra": {"tipo": "elemento"}}))
     cand, stats["compostosMantidos"] = escolher_compostos(
         [c for c in compostos if meta.get(c["cid"], {}).get("qid") and titulos.get(meta[c["cid"]]["qid"])], meta,
-        lim.get("compostos", MAX_COMPOSTOS), publicados)
+        lim.get("compostos", MAX_COMPOSTOS), publicados, teto=lim.get("compostos", TETO_COMPOSTOS),
+        artigo=lambda c: titulos[meta[c["cid"]]["qid"]])
     for c in cand:
         nome_idioma = (c.get("nomes") or {}).get(idioma) or c.get("nomeIupac") or c["nome"]
         pedidos.append((meta[c["cid"]]["qid"], "composto", {"entidades": {"elementos": [], "compostos": [c["cid"]]},

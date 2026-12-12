@@ -90,7 +90,7 @@ FONTES = [
      "exibir": "sim", "dataset": "sim", "treino": "sim"},
     {"id": "educapes-203562", "nome": "eduCAPES — Prática Pedagógica em Química (UFPA, 2015)",
      "mantenedor": "CAPES / Universidade Federal do Pará",
-     "url": "http://educapes.capes.gov.br/handle/capes/203562", "licenca": "CC BY 3.0 BR", "uso": "textos", "idioma": "pt-BR",
+     "url": "https://educapes.capes.gov.br/handle/capes/203562", "licenca": "CC BY 3.0 BR", "uso": "textos", "idioma": "pt-BR",
      "atribuicao": "Trechos por seção com crédito aos autores, título, página e link da obra, sob a licença ORIGINAL CC BY 3.0 BR "
                    "(versão anterior da CC BY, porte brasileiro; aprovada pelo mantenedor em 10/12/2026): o texto literal não é "
                    "relicenciado como 4.0. Licença conferida na ficha catalográfica dentro do PDF antes do uso; o PDF nunca é "

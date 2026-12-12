@@ -613,11 +613,18 @@ def construir(opts, log=print):
         if opts.rapido or opts.limite_textos is not None:
             n = opts.limite_textos if opts.limite_textos is not None else 30
             lim = {"elementos": n, "compostos": max(1, n // 2), "conceitos": n}
+
+        def fixados(fonte):
+            if lim:  # modo rápido / --limite-textos: só o que já está no pacote de saída
+                return coleta_wikimedia.compostos_publicados(out, fonte, log=log)
+            return coleta_wikimedia.compostos_fixados(out, fonte, log=log)
+
         if not opts.sem_wikimedia:
-            # artigos de compostos: os já publicados continuam (o ranking de sitelinks muda toda semana); só as vagas são do ranking
+            # artigos de compostos: os já publicados e os da semente de 07/12/2026 continuam (o ranking de sitelinks muda toda semana);
+            # o ranking só preenche vaga abaixo de MAX_COMPOSTOS. No modo rápido a semente não entra (o pacote de teste fica pequeno).
             regs, st = tentar(stats, "wikipedia", lambda: coleta_wikimedia.coletar_wikipedia(
                 http, elementos, compostos, meta, opts.topicos, hoje, limites=lim, log=log,
-                publicados=coleta_wikimedia.compostos_publicados(out, "wikipedia-pt", log=log)), log, vazio=([], {}))
+                publicados=fixados("wikipedia-pt")), log, vazio=([], {}))
             conceitos, temas = st.pop("_conceitos", []), st.pop("_temas", {})
             stats["familias"]["wikipedia"].update(st)
             if regs:
@@ -636,7 +643,7 @@ def construir(opts, log=print):
                     titulos.update({q: e["artigos"][idioma] for q, e in (titulos_conceitos or {}).items() if e.get("artigos", {}).get(idioma)})
                     regs, st = tentar(stats, f"wikipedia-{lang}", lambda: coleta_wikimedia.coletar_wikipedia_idioma(
                         http, idioma, elementos, compostos, meta, conceitos, titulos, temas, hoje, limites=lim, log=log,
-                        publicados=coleta_wikimedia.compostos_publicados(out, f"wikipedia-{lang}", log=log)), log, vazio=([], {}))
+                        publicados=fixados(f"wikipedia-{lang}")), log, vazio=([], {}))
                     stats["familias"][f"wikipedia-{lang}"].update(st)
                     if regs:
                         rels += escrever_lotes(novo, f"wikipedia-{lang}", regs, idioma, indice_textos)

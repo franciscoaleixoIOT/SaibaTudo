@@ -166,11 +166,140 @@ class ArtigosDeCompostosEstaveisTest(_SemRede):
         self.assertEqual([x["qid"] for x in st3["descartados"]], ["Q3"])
 
 
+class UniaoComASementeTest(_SemRede):
+    """Decisão do mantenedor (12/12/2026): lista = união, sem repetição, da lista de 07/12/2026 (semente) com a publicada."""
+    SL = {1: 100, 2: 90, 3: 80, 4: 79, 5: 10}
+
+    def semente(self, pasta, fontes, licenca="CC BY-SA 4.0"):
+        arq = Path(pasta) / "semente.json"
+        arq.write_text(json.dumps({"versao": 1, "licenca": licenca,
+                                   "fontes": {f: [{"cid": c, "titulo": NOMES.get(c, "?")} for c in cids] for f, cids in fontes.items()}}),
+                       encoding="utf-8")
+        return arq
+
+    def test_uniao_sem_duplicata(self):
+        with tempfile.TemporaryDirectory() as d:
+            regs, _ = self.coletar_pt(self.SL, maximo=2)  # publicado: Alfa e Beta
+            self.publicar(d, regs)
+            sem = self.semente(d, {"wikipedia-pt": [2, 5], "wikipedia-en": [4]})  # Beta está nas duas listas
+            fixados = WM.compostos_fixados(d, "wikipedia-pt", semente=sem)
+            self.assertEqual(fixados, {1, 2, 5})
+            self.assertEqual(WM.compostos_fixados(d, "wikipedia-en", semente=sem), {4})  # cada idioma tem a sua lista
+        cand, mantidos = WM.escolher_compostos(_compostos(), _meta(self.SL), 2, fixados, teto=4, artigo=lambda c: NOMES[c["cid"]])
+        self.assertEqual(([c["cid"] for c in cand], mantidos), ([1, 2, 5], 3))  # a união inteira, cada composto uma vez, sem vaga do ranking
+
+    def test_dois_compostos_no_mesmo_artigo_entram_uma_vez_so(self):
+        meta = _meta(self.SL)
+        meta[4]["ptwiki"] = "Gama"  # Delta e Gama apontam para o mesmo artigo
+        artigo = lambda c: meta[c["cid"]]["ptwiki"]  # noqa: E731
+        # fica o fixado, mesmo com menos sitelinks; sem fixado, o de mais sitelinks
+        self.assertEqual([c["cid"] for c in WM.escolher_compostos(_compostos(), meta, 5, {4}, artigo=artigo)[0]], [1, 2, 4, 5])
+        self.assertEqual([c["cid"] for c in WM.escolher_compostos(_compostos(), meta, 5, (), artigo=artigo)[0]], [1, 2, 3, 5])
+        self.assertEqual([c["cid"] for c in WM.escolher_compostos(_compostos(), meta, 5, {3, 4}, artigo=artigo)[0]], [1, 2, 3, 5])
+        # na coleta: o artigo sai uma vez, com um só composto, e não gasta duas vagas
+        regs, st = WM.coletar_wikipedia(None, [], _compostos(), meta, None, HOJE, limites={"compostos": 4}, log=lambda m: None, publicados={4})
+        self.assertEqual(self.cids(regs), [1, 2, 4, 5])
+        self.assertEqual(len({r["capitulo"] for r in regs}), 4)
+        self.assertEqual(st["compostos"], 4)
+
+    def test_semente_so_vale_com_composto_no_pacote_artigo_existente_e_licenca_vigente(self):
+        with tempfile.TemporaryDirectory() as d:
+            sem = self.semente(d, {"wikipedia-pt": [3, 4, 5, 99]})
+            fixados = WM.compostos_fixados(d, "wikipedia-pt", semente=sem)
+            self.assertEqual(fixados, {3, 4, 5, 99})
+            # 99 não está no pacote; Delta (4) perdeu o artigo no Wikidata; o artigo de Epsilon (5) foi apagado; Gama (3) entra
+            meta = _meta(self.SL)
+            meta[4]["ptwiki"] = None
+            self.ausentes.add("Epsilon")
+            regs, st = WM.coletar_wikipedia(None, [], _compostos(), meta, None, HOJE, limites={"compostos": 3}, log=lambda m: None,
+                                            publicados=fixados)
+            self.assertEqual(self.cids(regs), [1, 3])  # Gama pela semente, Alfa pelo ranking; Beta ficou sem vaga
+            self.assertEqual([x["cid"] for x in st["descartados"]], [5])
+            self.assertEqual({r["licenca"] for r in regs}, {WM.LICENCA})  # o trecho é sempre buscado de novo, com a licença vigente
+            # artigo que virou desambiguação também sai
+            pagina = _pagina("Gama", 3)
+            pagina["pageprops"] = {"disambiguation": ""}
+            orig = WM.paginas_intro
+            WM.paginas_intro = lambda http, titulos, idioma="pt-BR": {t: (pagina if t == "Gama" else orig(http, [t])[t]) for t in titulos}
+            regs, st = self.coletar_pt(self.SL, {3}, maximo=1)
+            self.assertEqual(self.cids(regs), [])
+            # licença da semente diferente da vigente: a semente inteira é ignorada, com aviso
+            avisos = []
+            outra = self.semente(d, {"wikipedia-pt": [3]}, licenca="CC BY-NC-SA 4.0")
+            self.assertEqual(WM.semente_compostos("wikipedia-pt", outra, log=avisos.append), set())
+            self.assertIn("licença", avisos[0])
+            (Path(d) / "quebrada.json").write_text("{", encoding="utf-8")
+            self.assertEqual(WM.semente_compostos("wikipedia-pt", Path(d) / "quebrada.json", log=avisos.append), set())
+            self.assertEqual(WM.semente_compostos("wikipedia-pt", Path(d) / "nao-existe.json", log=avisos.append), set())
+            self.assertEqual(len(avisos), 3)
+
+    def test_teto_novo_respeitado(self):
+        meta = _meta(self.SL)
+        artigo = lambda c: NOMES[c["cid"]]  # noqa: E731
+        for maximo in range(0, 7):
+            for teto in range(maximo, 8):
+                for fixados in ((), {5}, {3, 4, 5}, {1, 2, 3, 4, 5}):
+                    cand, mantidos = WM.escolher_compostos(_compostos(), meta, maximo, fixados, teto=teto, artigo=artigo)
+                    cids = [c["cid"] for c in cand]
+                    self.assertLessEqual(len(cids), teto)
+                    self.assertEqual(len(cids), min(5, max(maximo, min(len(fixados), teto))))
+                    self.assertEqual(len(set(cids)), len(cids))
+                    self.assertEqual(mantidos, min(len(fixados), teto))
+        # fixados acima do teto: ficam os de mais sitelinks; abaixo do alvo: o ranking completa só até o alvo
+        self.assertEqual([c["cid"] for c in WM.escolher_compostos(_compostos(), meta, 2, {2, 3, 4, 5}, teto=3)[0]], [2, 3, 4])
+        self.assertEqual([c["cid"] for c in WM.escolher_compostos(_compostos(), meta, 3, {5}, teto=4)[0]], [1, 2, 5])
+        self.assertEqual([c["cid"] for c in WM.escolher_compostos(_compostos(), meta, 2, {3, 4, 5}, teto=4)[0]], [3, 4, 5])
+
+    def test_estabilidade_continua_valendo_com_a_semente(self):
+        semana_2 = {1: 100, 2: 90, 3: 5, 4: 300, 5: 10}  # o ranking mudou bastante
+        with tempfile.TemporaryDirectory() as d:
+            sem = self.semente(d, {"wikipedia-pt": [5]})
+            regs0, _ = self.coletar_pt(self.SL, maximo=2)
+            self.publicar(d, regs0)  # publicado: Alfa e Beta; semente: Epsilon
+            escolhas = []
+            for sl in (self.SL, semana_2, self.SL):
+                cand, _ = WM.escolher_compostos(_compostos(), _meta(sl), 2, WM.compostos_fixados(d, semente=sem), teto=4)
+                regs, st = WM.coletar_wikipedia(None, [], cand, _meta(sl), None, HOJE, limites={"compostos": 4}, log=lambda m: None,
+                                                publicados=WM.compostos_fixados(d, semente=sem))
+                escolhas.append(self.cids(regs))
+                import shutil
+                shutil.rmtree(Path(d) / "textos")
+                self.publicar(d, regs)
+        self.assertEqual(escolhas, [[1, 2, 5]] * 3)
+
+    def test_semente_versionada(self):
+        d = json.loads(WM.SEMENTE.read_text(encoding="utf-8"))
+        self.assertEqual(d["licenca"], WM.LICENCA)
+        self.assertEqual((d["origem"]["commit"], d["origem"]["data"]), ("33352ce4", "2026-12-07"))
+        self.assertEqual({f: len(a) for f, a in d["fontes"].items()},
+                         {"wikipedia-pt": 499, "wikipedia-en": 499, "wikipedia-es": 454, "wikipedia-de": 489, "wikipedia-fr": 486})
+        for fonte, artigos in d["fontes"].items():
+            cids = [a["cid"] for a in artigos]
+            self.assertEqual(len(set(cids)), len(cids), fonte)
+            self.assertTrue(all(isinstance(a["cid"], int) and a["titulo"] for a in artigos), fonte)
+            self.assertEqual(WM.semente_compostos(fonte, log=lambda m: None), set(cids))
+            self.assertNotIn("texto", json.dumps(artigos))  # a semente não guarda texto de artigo
+        self.assertGreaterEqual(WM.TETO_COMPOSTOS, WM.MAX_COMPOSTOS)
+
+    def test_uniao_com_o_pacote_publicado_cabe_no_teto(self):
+        pacote = Path(build.__file__).resolve().parent.parent / "data" / "quimica"
+        if not (pacote / "textos" / "wikipedia-pt").is_dir():
+            self.skipTest("pacote publicado ausente")
+        indice = {int(c) for c in json.loads((pacote / "compostos" / "index.json").read_text(encoding="utf-8"))["porCid"]}
+        for lang in ("pt", "en", "es", "de", "fr"):
+            fixados = WM.compostos_fixados(pacote, f"wikipedia-{lang}", log=lambda m: None)
+            self.assertGreater(len(fixados), WM.MAX_COMPOSTOS, lang)   # a união passa do alvo do ranking: nenhuma vaga nova
+            self.assertLessEqual(len(fixados), WM.TETO_COMPOSTOS, lang)  # e cabe no teto: ninguém da união fica fora
+            self.assertLessEqual(WM.semente_compostos(f"wikipedia-{lang}", log=lambda m: None), indice, lang)  # todos ainda no pacote
+
+
 class BuildPassaOsPublicadosTest(unittest.TestCase):
     def test_build_le_o_pacote_anterior_para_cada_wikipedia(self):
         fonte = (Path(build.__file__).read_text(encoding="utf-8"))
-        self.assertIn('publicados=coleta_wikimedia.compostos_publicados(out, "wikipedia-pt", log=log)', fonte)
-        self.assertIn('publicados=coleta_wikimedia.compostos_publicados(out, f"wikipedia-{lang}", log=log)', fonte)
+        self.assertIn('publicados=fixados("wikipedia-pt")', fonte)
+        self.assertIn('publicados=fixados(f"wikipedia-{lang}")', fonte)
+        self.assertIn("coleta_wikimedia.compostos_fixados(out, fonte, log=log)", fonte)
+        self.assertIn("coleta_wikimedia.compostos_publicados(out, fonte, log=log)", fonte)  # modo rápido: sem a semente
 
     def test_pacote_publicado_e_lido(self):
         pacote = Path(build.__file__).resolve().parent.parent / "data" / "quimica"
@@ -178,7 +307,7 @@ class BuildPassaOsPublicadosTest(unittest.TestCase):
             self.skipTest("pacote publicado ausente")
         cids = WM.compostos_publicados(pacote)
         self.assertTrue(cids)
-        self.assertLessEqual(len(cids), WM.MAX_COMPOSTOS)
+        self.assertLessEqual(len(cids), WM.TETO_COMPOSTOS)
         indice = {int(c) for c in json.loads((pacote / "compostos" / "index.json").read_text(encoding="utf-8"))["porCid"]}
         self.assertLessEqual(cids, indice)
 

@@ -19,6 +19,12 @@ Obra só link (`coleta: "link"` no catálogo): nada é baixado nem extraído, e 
 É o caso das obras NC/ND e, desde a decisão de 11/12/2026, das obras cujo PDF diz "todos os direitos reservados" (EDUNILA 73
 e 67) ou não traz licença de reuso (USP 625), mesmo com a página do portal anunciando CC BY: vale o que está na obra.
 
+Desde 12/12/2026 (FONTES_E_LICENCAS §6.3): (a) conflito na ficha — licença aberta E "todos os direitos reservados" nas primeiras
+páginas do mesmo PDF — recusa a obra (só link), salvo exceção documentada no catálogo (`reservasAceitas`: a reserva é de marca,
+logotipo ou material de terceiros e o PDF deixa claro que o texto está sob a licença aberta); (b) página do corpo da obra que
+traz reserva de direitos (material de terceiro reproduzido com permissão, caso das páginas da Flinn Scientific no guia
+CPSC/NIOSH) não rende trecho; (c) PDF vazio (HTTP 200 com 0 byte, caso do eduCAPES) tem motivo próprio nas stats.
+
 Download pelo HttpCache (urllib, User-Agent identificado, cache em pipeline/.cache, espera por host).
 pypdf é dependência opcional (import guardado): sem ele o coletor reporta e não extrai nada.
 Este módulo não roda coleta sozinho; é chamado pelo pipeline de textos com o http do build.
@@ -64,8 +70,10 @@ _DOMINIO_PUBLICO = re.compile(
     r"\b(?:this|the)\s+(?:document|publication|work|book|report|guide|manual)\b[^.]{0,80}?\bis\s+in\s+the\s+public\s+domain\b|"
     r"\bmaterial\s+contained\s+in\s+this\s+publication\s+is\s+in\s+the\s+public\s+domain\b|"
     r"\best(?:a|e)\s+(?:obra|documento|publica[cç][aã]o)\s+(?:est[aá]|encontra-se)\s+em\s+dom[ií]nio\s+p[uú]blico\b", re.I)
-_RESERVADOS = re.compile(r"todos os direitos reservados|all rights reserved|todos los derechos reservados|alle rechte vorbehalten|"
-                         r"tous droits r[eé]serv[eé]s", re.I)
+# espaços opcionais: a extração do PDF às vezes cola as palavras ("AllRightsReserved")
+_RESERVADOS = re.compile(r"todos\s*os\s*direitos\s*reservados|all\s*rights\s*reserved|todos\s*los\s*derechos\s*reservados|"
+                         r"alle\s*rechte\s*vorbehalten|tous\s*droits\s*r[eé]serv[eé]s", re.I)
+CONTEXTO_RESERVA = 300  # caracteres antes e depois da frase de reserva, usados para casar a exceção documentada no catálogo
 _BOILERPLATE = re.compile(
     r"creative commons|ficha catalogr[aá]fica|cataloga[cç][aã]o na fonte|\bisbn\b|todos os direitos reservados|"
     r"all rights reserved", re.I)
@@ -124,12 +132,44 @@ def detectar_dominio_publico(texto):
     return bool(_DOMINIO_PUBLICO.search(T.limpar(texto or "")))
 
 
-def conferir_licenca(paginas, esperada):
+def _so_letras(texto):
+    return re.sub(r"[\W_]+", "", T.limpar(texto or "")).lower()
+
+
+def reservas_de_direitos(paginas, aceitas=()):
+    """[(página, contexto)] de cada frase de reserva de direitos ("todos os direitos reservados", "all rights reserved"…) nas páginas
+    dadas, fora as exceções documentadas. `aceitas`: `reservasAceitas` do catálogo, [{"trecho": frase do PDF, "motivo": por quê}];
+    a reserva é aceita quando o `trecho` aparece no contexto dela (comparação só por letras e algarismos, sem caixa). Outra frase
+    de reserva, ou a mesma frase com outro contexto (PDF trocado), não é coberta pela exceção."""
+    trechos = [_so_letras(a.get("trecho")) for a in aceitas or () if isinstance(a, dict) and len(_so_letras(a.get("trecho"))) >= 20]
+    achadas = []
+    for numero, texto in paginas:
+        t = T.limpar(texto or "")
+        for m in _RESERVADOS.finditer(t):
+            contexto = t[max(0, m.start() - CONTEXTO_RESERVA):m.end() + CONTEXTO_RESERVA]
+            if not any(x in _so_letras(contexto) for x in trechos):
+                achadas.append((numero, contexto))
+    return achadas
+
+
+def conferir_licenca(paginas, esperada, reservas_aceitas=()):
     """Confere a licença nas primeiras páginas do PDF (ficha catalográfica). Devolve {ok, detectada, pagina, motivo}.
 
     Licença portada ("CC BY 3.0 BR"): a ficha costuma trazer "Atribuição 3.0 Brasil (CC BY 3.0)"; família e versão têm de bater,
-    o sufixo do país do catálogo não é exigido no texto da ficha."""
+    o sufixo do país do catálogo não é exigido no texto da ficha.
+    Conflito (desde 12/12/2026): licença aberta e "todos os direitos reservados" nas primeiras páginas do mesmo PDF recusam a obra
+    (`conflito: True`), a menos que cada reserva esteja documentada em `reservas_aceitas` (reservas_de_direitos)."""
     esperada_sem_pais = re.sub(r"\s+[A-Z]{2}$", "", esperada or "")
+    reservas = reservas_de_direitos(paginas[:PAGINAS_FICHA], reservas_aceitas)
+    paginas_reservadas = {n for n, _ in reservas}
+
+    def aprovada(detectada, numero):
+        if reservas:
+            return {"ok": False, "detectada": detectada, "pagina": reservas[0][0], "conflito": True,
+                    "motivo": f"conflito no PDF: licença {detectada} (p. {numero}) e \"todos os direitos reservados\" "
+                              f"(p. {reservas[0][0]}) nas primeiras páginas, sem exceção documentada no catálogo: só link"}
+        return {"ok": True, "detectada": detectada, "pagina": numero, "motivo": ""}
+
     publico = None
     for numero, texto in paginas[:PAGINAS_FICHA]:
         t = T.limpar(texto or "")
@@ -138,8 +178,8 @@ def conferir_licenca(paginas, esperada):
                     "motivo": "cláusula restritiva (NC/ND/anti-IA) dentro do PDF"}
         if esperada == DOMINIO_PUBLICO:
             # domínio público: a declaração tem de estar na obra e nenhuma página da ficha pode reservar direitos ou trazer uma CC
-            if _RESERVADOS.search(t):
-                return {"ok": False, "detectada": None, "pagina": numero,
+            if numero in paginas_reservadas:
+                return {"ok": False, "detectada": None, "pagina": numero, "conflito": True,
                         "motivo": "\"todos os direitos reservados\" dentro do PDF (catálogo dizia domínio público)"}
             detectada = detectar_licenca(texto)
             if detectada:
@@ -152,11 +192,11 @@ def conferir_licenca(paginas, esperada):
         if detectada is None:
             continue
         if detectada in (esperada, esperada_sem_pais):
-            return {"ok": True, "detectada": detectada, "pagina": numero, "motivo": ""}
+            return aprovada(detectada, numero)
         return {"ok": False, "detectada": detectada, "pagina": numero,
                 "motivo": f"licença do PDF ({detectada}) difere da catalogada ({esperada})"}
     if publico is not None:
-        return {"ok": True, "detectada": DOMINIO_PUBLICO, "pagina": publico, "motivo": ""}
+        return aprovada(DOMINIO_PUBLICO, publico)
     # sem licença de reuso na obra = obra protegida (só link). Se a ficha reserva os direitos, o motivo diz isso e aponta a página.
     reserva = next((numero for numero, texto in paginas[:PAGINAS_FICHA] if _RESERVADOS.search(T.limpar(texto or ""))), None)
     if reserva is not None:
@@ -503,26 +543,35 @@ def coletar_livro(http, livro, hoje, chaves_temas=None, log=print, robots=None, 
         stats["motivo"] = f"PDF devolveu HTTP {r.status}"
         log(f"  [{livro['id']}] {stats['motivo']}")
         return [], stats
+    if not r.corpo:  # eduCAPES 203562 (12/12/2026): HTTP 200, Content-Length 0, com qualquer cabeçalho legítimo
+        stats["motivo"] = "PDF vazio (HTTP 200 com 0 byte): o servidor não entregou o arquivo; licença não conferida, nenhum trecho"
+        log(f"  [{livro['id']}] {stats['motivo']}")
+        return [], stats
     try:
         paginas = extrair_paginas(r.corpo)
     except Exception as exc:  # noqa: BLE001
         stats["motivo"] = f"PDF ilegível: {exc}"
         log(f"  [{livro['id']}] {stats['motivo']}")
         return [], stats
-    conf = conferir_licenca(paginas, livro["licenca"])
+    conf = conferir_licenca(paginas, livro["licenca"], livro.get("reservasAceitas"))
     if not conf["ok"]:
         stats["motivo"] = conf["motivo"]
         log(f"  [{livro['id']}] RECUSADO: {conf['motivo']}")
         return [], stats
     # faixa de páginas da obra (ex.: PDF bilíngue em que só a primeira metade está no idioma catalogado); a ficha já foi conferida
     ini, fim = livro.get("paginaInicial") or 1, livro.get("paginaFinal") or len(paginas)
-    secoes = secoes_do_pdf([(n, t) for n, t in paginas if ini <= n <= fim])
+    corpo = [(n, t) for n, t in paginas if ini <= n <= fim]
+    # página do corpo com reserva de direitos (material de terceiro reproduzido com permissão): a licença da obra não a cobre
+    reservadas = sorted({n for n, _ in reservas_de_direitos(corpo)})
+    if reservadas:
+        log(f"  [{livro['id']}] páginas com reserva de direitos de terceiros, fora dos trechos: {reservadas}")
+    secoes = secoes_do_pdf([(n, t) for n, t in corpo if n not in reservadas])
     autor = livro.get("autor") or (metadados_pdf(r.corpo) or {}).get("autor")
     todos = registros_do_livro(livro, secoes, hoje, autor=autor, chaves_temas=chaves_temas)
     teto = livro.get("maxTrechos") or max_trechos
     regs = escolher_trechos(todos, teto)
     stats.update({"trechos": len(regs), "trechosDisponiveis": len(todos), "secoes": len(secoes), "paginas": len(paginas),
-                  "licencaConferida": conf["detectada"], "paginaFicha": conf["pagina"],
+                  "licencaConferida": conf["detectada"], "paginaFicha": conf["pagina"], "paginasComReservaDeTerceiros": reservadas,
                   "temas": sorted({t for r_ in regs for t in r_.get("temas") or []})})
     log(f"  [{livro['id']}] {len(regs)} trechos (de {len(todos)}) em {len(secoes)} seções (licença conferida na p. {conf['pagina']})")
     return regs, stats

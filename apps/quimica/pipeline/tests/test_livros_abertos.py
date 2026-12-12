@@ -400,7 +400,7 @@ class ColetaTest(unittest.TestCase):
 
     def _educapes(self, ficha):
         edu = next(l for l in LA.ler_catalogo() if l["id"] == "educapes-203562")
-        url_pdf = "http://educapes.capes.gov.br/bitstream/handle/capes/203562/pratica.pdf?sequence=1"
+        url_pdf = "https://educapes.capes.gov.br/bitstream/handle/capes/203562/pratica.pdf?sequence=1"
         html = '<a href="/bitstream/handle/capes/203562/pratica.pdf?sequence=1">PDF</a>'
         http = _FakeHttp({edu["url"]: _FakeResp(200, html.encode("utf-8")), url_pdf: _FakeResp(200, b"%PDF-fake")})
         paginas = [PAGINAS[0], ficha] + PAGINAS[2:]
@@ -824,6 +824,121 @@ class ColetarLivrosTest(unittest.TestCase):
         http = _FakeHttp({livro["url"]: _FakeResp(200, html.encode("utf-8"))})
         self.assertEqual(LA.descobrir_pdf(http, livro),
                          "https://paadopt.org/wp-content/uploads/2025/12/Chemistry-Techniques-DAlbert-20251118-1.pdf")
+
+
+class ConflitoDeReservaTest(unittest.TestCase):
+    """Gate endurecido em 12/12/2026: licença aberta + "todos os direitos reservados" nas primeiras páginas do mesmo PDF = só link,
+    salvo exceção documentada no catálogo (`reservasAceitas`). Página do corpo com reserva de terceiro não rende trecho."""
+    RESERVA = "Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida sem autorização da editora."
+    MARCA = ("The publisher name and logo are registered trademarks, all rights reserved; the text of this book is licensed "
+             "under the Creative Commons Attribution 4.0 International License.")
+
+    def test_licenca_aberta_com_reserva_na_ficha_recusa(self):
+        for paginas in ([(1, "capa"), (2, FICHA_BY + "\n" + self.RESERVA)],            # na mesma página
+                        [(1, "capa"), (2, self.RESERVA), (3, FICHA_BY)],                # reserva antes da licença
+                        [(1, "capa"), (2, FICHA_BY), (7, "© 2022 Editora. All rights reserved.")],  # reserva depois da licença
+                        [(1, "capa"), (2, FICHA_BY), (3, "©2022Editora.AllRightsReserved.")]):     # palavras coladas pela extração
+            conf = LA.conferir_licenca(paginas, "CC BY 4.0")
+            self.assertFalse(conf["ok"], paginas)
+            self.assertTrue(conf["conflito"])
+            self.assertIn("conflito", conf["motivo"])
+            self.assertIn("só link", conf["motivo"])
+            self.assertEqual(conf["detectada"], "CC BY 4.0")
+        self.assertEqual(LA.conferir_licenca([(1, "capa"), (2, self.RESERVA), (3, FICHA_BY)], "CC BY 4.0")["pagina"], 2)
+        # o mesmo para as outras licenças do gate
+        self.assertTrue(LA.conferir_licenca([(1, FICHA_BY_SA), (2, self.RESERVA)], "CC BY-SA 4.0")["conflito"])
+        self.assertTrue(LA.conferir_licenca([(1, FICHA_30), (2, self.RESERVA)], "CC BY 3.0 BR")["conflito"])
+        pd = "This document is in the public domain and may be freely copied or reprinted."
+        self.assertTrue(LA.conferir_licenca([(1, pd), (5, "All rights reserved.")], "domínio público")["conflito"])
+        self.assertTrue(LA.conferir_licenca([(1, "All rights reserved."), (5, pd)], "domínio público")["conflito"])
+
+    def test_reserva_fora_das_primeiras_paginas_nao_e_conflito_de_ficha(self):
+        paginas = [(1, "capa"), (2, FICHA_BY)] + [(i, "texto") for i in range(3, 9)] + [(9, self.RESERVA)]
+        conf = LA.conferir_licenca(paginas, "CC BY 4.0")
+        self.assertTrue(conf["ok"])
+        self.assertNotIn("conflito", conf)
+
+    def test_excecao_documentada_no_catalogo(self):
+        paginas = [(1, "capa"), (2, self.MARCA)]
+        self.assertTrue(LA.conferir_licenca(paginas, "CC BY 4.0")["conflito"])  # sem exceção: recusa
+        aceita = [{"trecho": "The publisher name and logo are registered trademarks, all rights reserved",
+                   "motivo": "reserva só de nome e logotipo; a mesma frase diz que o texto está sob CC BY 4.0"}]
+        conf = LA.conferir_licenca(paginas, "CC BY 4.0", aceita)
+        self.assertTrue(conf["ok"])
+        self.assertEqual((conf["detectada"], conf["pagina"]), ("CC BY 4.0", 2))
+        # caixa, pontuação e espaços do PDF não importam; outra reserva no mesmo PDF não é coberta
+        colado = [(1, "capa"), (2, self.MARCA.upper().replace(" ", "  "))]
+        self.assertTrue(LA.conferir_licenca(colado, "CC BY 4.0", aceita)["ok"])
+        self.assertTrue(LA.conferir_licenca(paginas + [(3, self.RESERVA)], "CC BY 4.0", aceita)["conflito"])
+        # exceção vaga não vale: o trecho tem de identificar a frase (20 letras ou mais) e estar junto da reserva
+        for ruim in ([{"trecho": "all rights reserved"}], [{"trecho": "rights"}], [{"trecho": ""}], [{}], ["texto"], None,
+                     [{"trecho": "uma frase que não está neste PDF de jeito nenhum"}]):
+            self.assertTrue(LA.conferir_licenca(paginas, "CC BY 4.0", ruim)["conflito"], ruim)
+        # a exceção não dispensa a licença nem cobre NC/ND
+        self.assertFalse(LA.conferir_licenca([(1, self.MARCA.replace("Creative Commons", "Some"))], "CC BY 4.0", aceita)["ok"])
+        self.assertIn("restritiva", LA.conferir_licenca([(1, FICHA_NC), (2, self.MARCA)], "CC BY 4.0", aceita)["motivo"])
+
+    def test_coleta_recusa_conflito_e_aceita_excecao_do_catalogo(self):
+        paginas = [PAGINAS[0], self.MARCA] + PAGINAS[2:]
+        http = _FakeHttp({OBRA_PT["urlPdf"]: _FakeResp(200, b"%PDF-fake")})
+        with mock.patch.object(LA, "PdfReader", _reader(paginas)):
+            regs, stats = LA.coletar_livro(http, dict(OBRA_PT), "2026-12-12", log=lambda *_: None)
+            self.assertEqual(regs, [])
+            self.assertIn("conflito", stats["motivo"])
+            livro = dict(OBRA_PT, reservasAceitas=[{"trecho": "name and logo are registered trademarks, all rights reserved",
+                                                    "motivo": "reserva só da marca"}])
+            regs, stats = LA.coletar_livro(http, livro, "2026-12-12", log=lambda *_: None)
+        self.assertEqual(stats["motivo"], "")
+        self.assertEqual(len(regs), 2)
+
+    def test_pagina_do_corpo_com_reserva_de_terceiro_nao_rende_trecho(self):
+        # caso CPSC/NIOSH 2007-107: p. 29 a 31 reproduzem material da Flinn Scientific com "All Rights Reserved"
+        flinn = ("Suggested Shelf Storage Pattern\n\n" + P2 + "\n\n© 2006, Flinn Scientific, Inc. All Rights Reserved. Reproduction for "
+                 "one-time use with permission from Flinn Scientific, Inc. No part of this material may be reproduced.")
+        paginas = PAGINAS[:3] + [""] * 6 + [flinn, "2 Medidas\n\n" + P2] + PAGINAS[4:]  # a reserva fica na p. 10, fora da ficha
+        http = _FakeHttp({OBRA_PT["urlPdf"]: _FakeResp(200, b"%PDF-fake")})
+        avisos = []
+        with mock.patch.object(LA, "PdfReader", _reader(paginas)):
+            regs, stats = LA.coletar_livro(http, dict(OBRA_PT), "2026-12-12", log=avisos.append)
+        self.assertEqual(stats["motivo"], "")  # a obra continua valendo: a reserva é de material de terceiro, fora da ficha
+        self.assertEqual(stats["paginasComReservaDeTerceiros"], [10])
+        self.assertEqual([r["pagina"] for r in regs], [3, 11])
+        self.assertFalse([r for r in regs if "Flinn" in r["textoOriginal"] or "Shelf Storage" in r["textoOriginal"]])
+        self.assertTrue(any("reserva de direitos de terceiros" in a for a in avisos))
+        # sem a página reservada o resultado não muda em nada
+        with mock.patch.object(LA, "PdfReader", _reader(PAGINAS)):
+            _, limpo = LA.coletar_livro(http, dict(OBRA_PT), "2026-12-12", log=lambda *_: None)
+        self.assertEqual(limpo["paginasComReservaDeTerceiros"], [])
+
+    def test_fichas_reais_nao_tem_conflito_e_o_catalogo_registra_a_conferencia(self):
+        por_id = {l["id"]: l for l in LA.ler_catalogo()}
+        for lid, ficha in FIXTURE["fichas"].items():
+            self.assertEqual(LA.reservas_de_direitos([(1, ficha)]), [], lid)
+        for l in por_id.values():
+            self.assertFalse(l.get("reservasAceitas"), l["id"])  # nenhuma obra precisa de exceção hoje (conferência de 12/12/2026)
+            if l["coleta"] == "trechos":
+                self.assertIn("12/12/2026", l["conflitoReservaConferidoEm"], l["id"])
+        self.assertIn("Flinn Scientific", por_id["niosh-2007-107"]["conflitoReservaConferidoEm"])
+        self.assertIn("não conferido", por_id["educapes-203562"]["conflitoReservaConferidoEm"])
+
+
+class PdfVazioTest(unittest.TestCase):
+    """eduCAPES 203562 (12/12/2026): o servidor responde HTTP 200 com 0 byte no arquivo do PDF."""
+
+    def test_pdf_vazio_tem_motivo_proprio_e_nao_rende_trecho(self):
+        edu = next(l for l in LA.ler_catalogo() if l["id"] == "educapes-203562")
+        self.assertTrue(edu["url"].startswith("https://educapes.capes.gov.br/"))  # o site redireciona http para https
+        self.assertEqual(F.POR_ID["educapes-203562"]["url"], edu["url"])
+        self.assertEqual(edu["coleta"], "trechos")  # continua aprovada: entra sozinha quando o servidor entregar o arquivo
+        url_pdf = "https://educapes.capes.gov.br/bitstream/capes/203562/2/Pr%c3%a1tica%20Pedag%c3%b3gica%20em%20Qu%c3%admica.pdf"
+        html = '<a href="/bitstream/capes/203562/2/Pr%c3%a1tica%20Pedag%c3%b3gica%20em%20Qu%c3%admica.pdf">PDF</a>'
+        http = _FakeHttp({edu["url"]: _FakeResp(200, html.encode("utf-8")), url_pdf: _FakeResp(200, b"")})
+        with mock.patch.object(LA, "PdfReader", _reader(PAGINAS)):
+            regs, stats = LA.coletar_livro(http, edu, "2026-12-12", log=lambda *_: None)
+        self.assertEqual(regs, [])
+        self.assertIn("PDF vazio", stats["motivo"])
+        self.assertIn("0 byte", stats["motivo"])
+        self.assertEqual(http.urls, [edu["url"], url_pdf])
 
 
 if __name__ == "__main__":

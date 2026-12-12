@@ -1,6 +1,6 @@
 {
-  "versao": 3,
-  "descricao": "Livros abertos aprovados em docs/FONTES_E_LICENCAS.md §6 e §6.2 (vale a licença da ficha da obra, não o rodapé do portal nem o rótulo de agregador). O coletor confere a licença DENTRO do PDF antes de extrair trechos e o robots.txt do host (caminho proibido ou sinal contra IA = recusa); nenhum PDF é re-hospedado. coleta: trechos | link (link = só referência, nenhum texto entra; obra só link leva pasta e urlPdf nulos, fonte `link-...` e, quando foi rebaixada, motivoLink com a evidência e a data da decisão: o PDF com \"todos os direitos reservados\" ou sem licença de reuso é obra protegida, mesmo que a página do portal anuncie uma CC). idioma: código do projeto (pt-BR, en, es, de, fr); o trecho fica no idioma da obra, nunca traduzido. pasta: pasta de licença do dataset (cc-by | cc-by-sa | dominio-publico). Campos opcionais: urlPdf (senão o link é descoberto na página da obra; padraoPdf = regex que o href deve casar), paginaInicial/paginaFinal (faixa de páginas do PDF que vira trecho), maxTrechos (teto da obra), filtroMatematica (obra com muita equação: só entra trecho de prosa sem fórmula nem referência a equação), temas (ids de dataset/topicos.json curados para obra que não está em português; em português o tema é casado pelas chaves), licencaConferidaEm (onde e quando a licença foi lida).",
+  "versao": 4,
+  "descricao": "Livros abertos aprovados em docs/FONTES_E_LICENCAS.md §6 e §6.2 (vale a licença da ficha da obra, não o rodapé do portal nem o rótulo de agregador). O coletor confere a licença DENTRO do PDF antes de extrair trechos e o robots.txt do host (caminho proibido ou sinal contra IA = recusa); nenhum PDF é re-hospedado. coleta: trechos | link (link = só referência, nenhum texto entra; obra só link leva pasta e urlPdf nulos, fonte `link-...` e, quando foi rebaixada, motivoLink com a evidência e a data da decisão: o PDF com \"todos os direitos reservados\" ou sem licença de reuso é obra protegida, mesmo que a página do portal anuncie uma CC). idioma: código do projeto (pt-BR, en, es, de, fr); o trecho fica no idioma da obra, nunca traduzido. pasta: pasta de licença do dataset (cc-by | cc-by-sa | dominio-publico). Campos opcionais: urlPdf (senão o link é descoberto na página da obra; padraoPdf = regex que o href deve casar), paginaInicial/paginaFinal (faixa de páginas do PDF que vira trecho), maxTrechos (teto da obra), filtroMatematica (obra com muita equação: só entra trecho de prosa sem fórmula nem referência a equação), temas (ids de dataset/topicos.json curados para obra que não está em português; em português o tema é casado pelas chaves), licencaConferidaEm (onde e quando a licença foi lida), reservasAceitas (exceções ao conflito \"licença aberta + todos os direitos reservados\" nas primeiras páginas do PDF, que desde 12/12/2026 recusa a obra: lista de {trecho: frase de reserva como está no PDF, motivo: por que não atinge o texto — marca, logotipo ou material de terceiros, com o PDF deixando claro que o texto está sob a licença aberta}; nenhuma obra precisa de exceção hoje), conflitoReservaConferidoEm (resultado da conferência do PDF inteiro em 12/12/2026). Página do corpo com reserva de direitos (material de terceiro) nunca rende trecho.",
   "livros": [
     {
       "id": "unila-73",
@@ -50,6 +50,7 @@
       "pasta": "cc-by",
       "fonte": "livros-usp-by",
       "coleta": "trechos",
+      "conflitoReservaConferidoEm": "12/12/2026: CC BY 4.0 na p. 3; nenhuma reserva de direitos nas 73 páginas do PDF",
       "nota": "PDF documentado em FONTES_E_LICENCAS §6 (3,8 MB). O portal proíbe re-hospedar o PDF. Autoria a conferir na ficha catalográfica do PDF."
     },
     {
@@ -82,6 +83,7 @@
       "pasta": "cc-by-sa",
       "fonte": "livros-usp-sa",
       "coleta": "trechos",
+      "conflitoReservaConferidoEm": "12/12/2026: CC BY-SA 4.0 na p. 2 (\"Licença de uso: CC BY-SA 4.0. É permitida a reprodução de todo o conteúdo deste e-book para quaisquer fins, desde que citada a fonte\"); nenhuma reserva de direitos nas 101 páginas",
       "nota": "Derivados (dataset) ficam sob CC BY-SA 4.0 em pasta separada. Autoria e ano a conferir na ficha catalográfica do PDF; urlPdf descoberta na página da obra."
     },
     {
@@ -90,14 +92,15 @@
       "autor": null,
       "ano": 2015,
       "mantenedor": "eduCAPES/UFPA",
-      "url": "http://educapes.capes.gov.br/handle/capes/203562",
+      "url": "https://educapes.capes.gov.br/handle/capes/203562",
       "urlPdf": null,
       "licenca": "CC BY 3.0 BR",
       "idioma": "pt-BR",
       "pasta": "cc-by",
       "fonte": "educapes-203562",
       "coleta": "trechos",
-      "nota": "Aprovada pelo mantenedor em 10/12/2026 (FONTES_E_LICENCAS §6.1): trechos entram com a licença ORIGINAL CC BY 3.0 BR e atribuição (nada é relicenciado como 4.0); o gate do build e o do coletor aceitam essa licença só para esta obra. urlPdf descoberta na página da obra (DSpace, /bitstream/). Autoria a conferir na ficha catalográfica do PDF. Demais obras do eduCAPES são CC BY-NC-SA 3.0 BR (fora)."
+      "conflitoReservaConferidoEm": "12/12/2026: não conferido (o servidor entrega o PDF vazio)",
+      "nota": "Aprovada pelo mantenedor em 10/12/2026 (FONTES_E_LICENCAS §6.1): trechos entram com a licença ORIGINAL CC BY 3.0 BR e atribuição (nada é relicenciado como 4.0); o gate do build e o do coletor aceitam essa licença só para esta obra. urlPdf descoberta na página da obra (DSpace, /bitstream/). Autoria a conferir na ficha catalográfica do PDF. Demais obras do eduCAPES são CC BY-NC-SA 3.0 BR (fora). Download (12/12/2026): a página da obra abre (o site redireciona http para https; o endereço passou a https) e o robots.txt permite o caminho, mas o arquivo /bitstream/capes/203562/2/… responde HTTP 200 com Content-Length 0 a qualquer cabeçalho legítimo (GET, HEAD, Range, Accept, com e sem compressão): não é URL, tempo limite nem certificado. Sem o PDF a licença não é conferida e nenhum trecho entra; o coletor não se passa por navegador."
     },
     {
       "id": "devoe-termodinamica-2e",
@@ -113,6 +116,7 @@
       "fonte": "livro-devoe-termodinamica",
       "coleta": "trechos",
       "licencaConferidaEm": "p. 3 do PDF (11/12/2026): \"This work is licensed under a Creative Commons Attribution 4.0 International License\"",
+      "conflitoReservaConferidoEm": "12/12/2026: CC BY 4.0 na p. 3; nenhuma reserva de direitos nas 644 páginas",
       "nota": "A página do autor (www2.chem.umd.edu/thermobook) devolveu 404 em 11/12/2026: `url` aponta para o registro da Open Textbook Library e o PDF (versão 10, 2020, 644 p.) é a cópia do Wikimedia Commons, cuja página de arquivo rotula CC BY-SA 4.0 — vale a licença impressa na obra (CC BY 4.0). Termodinâmica química clássica (graduação/pós).",
       "temas": [
         "termodinamica",
@@ -138,6 +142,7 @@
       "fonte": "bipm-si-en",
       "coleta": "trechos",
       "licencaConferidaEm": "p. 2 do PDF (11/12/2026): \"The SI Brochure is distributed under the terms of the Creative Commons Attribution 4.0 International License\"",
+      "conflitoReservaConferidoEm": "12/12/2026: CC BY 4.0 na p. 2; nenhuma reserva de direitos nas 102 páginas",
       "nota": "Versão 4.01 do PDF. Unidades SI, definição do mol e das constantes definidoras, regras de escrita de grandezas e unidades. Só o corpo da brochura (p. 11–36 do PDF); o Apêndice 1 (resoluções da CGPM/CIPM) fica fora.",
       "temas": [
         "medidas-unidades",
@@ -161,6 +166,7 @@
       "coleta": "trechos",
       "paginaFinal": 42,
       "licencaConferidaEm": "p. 6 do PDF (11/12/2026): \"La Brochure sur le SI est distribuée selon les termes et conditions de la licence Creative Commons Attribution 4.0 International\"",
+      "conflitoReservaConferidoEm": "12/12/2026: CC BY 4.0 na p. 6; nenhuma reserva de direitos nas 214 páginas",
       "nota": "O PDF é bilíngue (francês e depois inglês): só o corpo em francês vira trecho (p. 13–42 do PDF; a Annexe 1 e a parte em inglês ficam fora); o inglês vem do PDF próprio (bipm-si9-en).",
       "temas": [
         "medidas-unidades",
@@ -182,6 +188,7 @@
       "fonte": "livros-tudelft",
       "coleta": "trechos",
       "licencaConferidaEm": "página da obra e p. 3 do PDF (11/12/2026): \"This Open Textbook is licensed under a Creative Commons Attribution 4.0 International License\"",
+      "conflitoReservaConferidoEm": "12/12/2026: CC BY 4.0 na p. 3 (a licença não se estende a material de terceiros usado com permissão especial); nenhuma reserva de direitos nas 223 páginas",
       "nota": "Eletroquímica aplicada (eletrolisadores, células a combustível, baterias). A licença não cobre conteúdo de terceiros com permissão especial (figuras): só texto entra.",
       "temas": [
         "eletroquimica-avancada",
@@ -206,6 +213,7 @@
       "fonte": "livros-paadopt-sa",
       "coleta": "trechos",
       "licencaConferidaEm": "página da obra e p. 2 do PDF (11/12/2026): \"This work is licensed under a Creative Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0) as a part of PA-ADOPT, except where otherwise noted\"",
+      "conflitoReservaConferidoEm": "12/12/2026: CC BY-SA 4.0 na p. 2; nenhuma reserva de direitos nas 78 páginas (a p. 2 cita o copyright das fontes tipográficas, sem reserva)",
       "nota": "Manual de laboratório introdutório (segurança, medidas, técnicas). O nome do PDF muda a cada revisão (wp-content/uploads/AAAA/MM/Chemistry-Techniques-...pdf): o link é descoberto na página da obra por padraoPdf. Figuras de terceiros têm licença própria (só texto entra). Derivados ficam sob CC BY-SA 4.0.",
       "temas": [
         "seguranca-laboratorio",
@@ -227,6 +235,7 @@
       "fonte": "niosh-2007-107",
       "coleta": "trechos",
       "licencaConferidaEm": "p. 4 do PDF (11/12/2026): \"This document is in the public domain and may be freely copied or reprinted.\"",
+      "conflitoReservaConferidoEm": "12/12/2026: domínio público na p. 4, sem reserva nas primeiras páginas; as p. 29, 30, 31 e 84 a 86 reproduzem o \"Suggested Shelf Storage Pattern\" com \"© 2006, Flinn Scientific, Inc. All Rights Reserved. Reproduction for one-time use with permission\": material de terceiro, essas páginas não rendem trecho",
       "nota": "DHHS (NIOSH) Publication No. 2007-107, coeditada pela CPSC. Segurança no laboratório escolar. De 2006: fala em MSDS (anterior ao GHS/SDS); a interface rotula o ano. Trechos literais, sem alterar o conteúdo. O PDF vem do site da CPSC (coeditora): cdc.gov devolve 403 a clientes que não são navegador (11/12/2026) e o bloqueio não é contornado. Só o corpo do guia vira trecho (p. 9–38 do PDF): os apêndices (tabelas de substâncias, ficha MSDS de exemplo, glossário) ficam fora.",
       "temas": [
         "seguranca-laboratorio"
