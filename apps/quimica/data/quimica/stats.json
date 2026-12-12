@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-11T17:33:18Z",
+  "geradoEm": "2026-12-12T14:11:15Z",
   "modo": "completo",
   "idiomas": [
     "pt-BR",
@@ -17,7 +17,7 @@
   "familias": {
     "elementos": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 6.3,
       "pubchemLinhas": 118,
       "wikidata": "ok",
       "nomesDivergentesWikidata": [
@@ -281,14 +281,14 @@
     },
     "constantes": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 0.1,
       "constantes": 59,
       "linhasCodata": 355,
       "ausentesNoCodata": []
     },
     "clp": {
       "status": "ok",
-      "segundos": 0.5,
+      "segundos": 8.0,
       "celex": "02008R1272-20260701",
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:02008R1272-20260701",
       "idiomas": [
@@ -323,19 +323,19 @@
     },
     "selecaoCompostos": {
       "status": "ok",
-      "segundos": 1.9,
+      "segundos": 1615.1,
       "listaFixaEntradas": 501,
       "listaFixaResolvidas": 501,
       "listaFixaDescartadas": [],
-      "wikidataItens": 2927,
+      "wikidataItens": 2956,
       "wikidataAdicionados": 27,
       "lotesWikidataFalhos": [],
       "mantidosDoPacoteAnterior": 1472
     },
     "compostos": {
       "status": "ok",
-      "segundos": 29.8,
-      "compostos": 1991,
+      "segundos": 4418.2,
+      "compostos": 1993,
       "descartados": [],
       "duplicados": [
         {
@@ -372,23 +372,13 @@
           "cid": 28387,
           "nome": "Hidróxido de bário",
           "igualA": 6093286
-        },
-        {
-          "cid": 24506,
-          "nome": "Fosfato monopotássico",
-          "igualA": 516951
-        },
-        {
-          "cid": 24204,
-          "nome": "Fosfato monossódico",
-          "igualA": 23672064
         }
       ],
       "casDesempatadosPeloPubchem": 6,
-      "comGhsHarmonizado": 482,
-      "ghsCandidatosPubchem": 486,
+      "comGhsHarmonizado": 483,
+      "ghsCandidatosPubchem": 487,
       "ghsCasadoPor": {
-        "cas": 481,
+        "cas": 482,
         "ec": 0,
         "indice": 0,
         "nome": 1
@@ -451,10 +441,10 @@
         }
       ],
       "ghsFalhasDeRede": [],
-      "comCas": 1974,
-      "comWikidata": 1982,
+      "comCas": 1976,
+      "comWikidata": 1984,
       "nomePtPendente": 7,
-      "comDefinicaoChebi": 1316,
+      "comDefinicaoChebi": 1318,
       "frasesHSemTextoPt": [
         "H350i",
         "H360D",
@@ -468,25 +458,25 @@
       ],
       "wikidataFalhas": [],
       "chebi": {
-        "solicitados": 1775,
-        "encontrados": 1774,
-        "comDefinicao": 1368,
+        "solicitados": 1780,
+        "encontrados": 1779,
+        "comDefinicao": 1373,
         "falhas": []
       },
       "rotulosWikidata": "ok",
       "comNomePorIdioma": {
-        "pt-BR": 1984,
-        "en": 1982,
-        "es": 1746,
-        "de": 1956,
-        "fr": 1900
+        "pt-BR": 1986,
+        "en": 1984,
+        "es": 1748,
+        "de": 1958,
+        "fr": 1902
       },
       "comArtigoPorIdioma": {
-        "pt-BR": 1924,
-        "en": 1951,
-        "es": 1724,
-        "de": 1908,
-        "fr": 1852
+        "pt-BR": 1926,
+        "en": 1953,
+        "es": 1726,
+        "de": 1910,
+        "fr": 1854
       },
       "sinonimosDePubChem": "não coletados (política de campos calculados do PubChem)",
       "excluidosPorSeguranca": [
@@ -549,48 +539,18 @@
           "cid": 62258,
           "nome": "Catinona",
           "motivo": "droga de uso proscrito (Catinona)"
-        },
-        {
-          "cid": 4980,
-          "nome": "Psilocina",
-          "motivo": "droga de uso proscrito (Psilocina)"
-        },
-        {
-          "cid": 6292,
-          "nome": "Methaqualone",
-          "motivo": "droga de uso proscrito (Methaqualone)"
-        },
-        {
-          "cid": 98527,
-          "nome": "2C-B",
-          "motivo": "droga de uso proscrito (2C-B)"
-        },
-        {
-          "cid": 6717,
-          "nome": "Ácido lisérgico",
-          "motivo": "droga de uso proscrito (LSD)"
-        },
-        {
-          "cid": 1832,
-          "nome": "5-MeO-DMT",
-          "motivo": "droga de uso proscrito (5-MeO-DMT)"
-        },
-        {
-          "cid": 37165,
-          "nome": "Saxitoxina",
-          "motivo": "guerra química (Saxitoxina)"
         }
       ]
     },
     "propriedadesFisicas": {
       "status": "ok",
-      "segundos": 0.1,
-      "itensConsultados": 1964,
-      "itensComDeclaracao": 1050,
+      "segundos": 117.2,
+      "itensConsultados": 1972,
+      "itensComDeclaracao": 1052,
       "falhas": [],
       "descartadas": {
         "pKa de ácido forte": 5,
-        "sem referência": 813,
+        "sem referência": 814,
         "densidade de outra fase": 24,
         "densidade incoerente com o estado": 6,
         "entalpia de outra fase": 10,
@@ -612,28 +572,28 @@
       "divergentes": 41,
       "divergentesPorCampo": {
         "pontoEbulicaoK": 7,
-        "densidadeKgm3": 2,
         "solubilidadeAguaG100g": 4,
+        "densidadeKgm3": 2,
         "pontoFusaoK": 27,
         "solubilidadeAguaGL": 1
       },
       "corroboradasSemReferencia": 8,
       "compostosComPropriedade": {
-        "pontoFusaoK": 794,
-        "pontoEbulicaoK": 523,
+        "pontoFusaoK": 795,
+        "pontoEbulicaoK": 524,
         "densidadeKgm3": 278,
         "solubilidadeAguaGL": 25,
         "solubilidadeAguaG100g": 190,
         "pka": 93,
         "pkaValores": 5,
         "entalpiaFormacaoKJmol": 30,
-        "estadoPadrao": 723
+        "estadoPadrao": 724
       },
       "entalpiaReferenciaFraca": 0,
-      "compostosComAlguma": 880,
+      "compostosComAlguma": 881,
       "comReferencia": {
-        "pontoFusaoK": 792,
-        "pontoEbulicaoK": 521,
+        "pontoFusaoK": 793,
+        "pontoEbulicaoK": 522,
         "densidadeKgm3": 275,
         "solubilidadeAguaGL": 25,
         "solubilidadeAguaG100g": 190,
@@ -646,14 +606,14 @@
     },
     "termoquimicaWikipedia": {
       "status": "ok",
-      "segundos": 27.6,
-      "compostos": 1973,
-      "comTituloEn": 1934,
-      "paginasLidas": 1934,
+      "segundos": 9.5,
+      "compostos": 1981,
+      "comTituloEn": 1942,
+      "paginasLidas": 1942,
       "semArtigoEn": 39,
       "semPagina": 0,
       "qidDiferente": 9,
-      "semCampo": 1513,
+      "semCampo": 1521,
       "tituloCurado": 1,
       "publicados": {
         "entalpiaFormacaoKJmol": 260,
@@ -932,11 +892,11 @@
     },
     "wikipedia": {
       "status": "ok",
-      "segundos": 0.2,
+      "segundos": 398.7,
       "elementos": 118,
-      "compostos": 497,
+      "compostos": 745,
       "conceitos": 619,
-      "trechos": 1837,
+      "trechos": 2102,
       "trechosPorTema": {
         "acidez-basicidade-organica": 5,
         "acidos-bases": 7,
@@ -973,7 +933,7 @@
         "espectroscopia-organica": 5,
         "estado-solido-avancado": 7,
         "estados-fisicos": 9,
-        "estequiometria": 8,
+        "estequiometria": 6,
         "estereoquimica": 8,
         "forcas-intermoleculares": 9,
         "forense": 8,
@@ -1049,22 +1009,23 @@
         "série de decaimento"
       ],
       "descartados": [],
-      "trechosCurtos": 358,
-      "artigos": 1237
+      "trechosCurtos": 511,
+      "compostosMantidos": 745,
+      "artigos": 1482
     },
     "sitelinksConceitos": {
       "status": "ok",
-      "segundos": 0.0
+      "segundos": 4.2
     },
     "wikipedia-en": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 72.5,
       "idioma": "en",
       "elementos": 118,
-      "compostos": 500,
+      "compostos": 747,
       "conceitos": 581,
-      "trechos": 2050,
-      "artigos": 1200,
+      "trechos": 2308,
+      "artigos": 1447,
       "semArtigoNoIdioma": 28,
       "descartados": [
         {
@@ -1073,17 +1034,18 @@
           "titulo": "Qualitative analysis"
         }
       ],
-      "trechosCurtos": 224
+      "trechosCurtos": 360,
+      "compostosMantidos": 748
     },
     "wikipedia-es": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 65.5,
       "idioma": "es",
       "elementos": 118,
-      "compostos": 500,
+      "compostos": 704,
       "conceitos": 573,
-      "trechos": 1889,
-      "artigos": 1192,
+      "trechos": 2100,
+      "artigos": 1396,
       "semArtigoNoIdioma": 41,
       "descartados": [
         {
@@ -1092,17 +1054,18 @@
           "titulo": "Modelo atómico"
         }
       ],
-      "trechosCurtos": 308
+      "trechosCurtos": 417,
+      "compostosMantidos": 704
     },
     "wikipedia-de": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 70.3,
       "idioma": "de",
       "elementos": 118,
-      "compostos": 500,
+      "compostos": 738,
       "conceitos": 548,
-      "trechos": 1515,
-      "artigos": 1166,
+      "trechos": 1755,
+      "artigos": 1404,
       "semArtigoNoIdioma": 64,
       "descartados": [
         {
@@ -1111,18 +1074,19 @@
           "titulo": "Natürliche Häufigkeit"
         }
       ],
-      "trechosCurtos": 442
+      "trechosCurtos": 645,
+      "compostosMantidos": 738
     },
     "wikipedia-fr": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 104.8,
       "idioma": "fr",
       "elementos": 118,
-      "compostos": 500,
-      "conceitos": 564,
-      "trechos": 1641,
-      "artigos": 1182,
-      "semArtigoNoIdioma": 49,
+      "compostos": 735,
+      "conceitos": 563,
+      "trechos": 1897,
+      "artigos": 1416,
+      "semArtigoNoIdioma": 50,
       "descartados": [
         {
           "tipo": "conceito",
@@ -1130,11 +1094,12 @@
           "titulo": "Analyse qualitative"
         }
       ],
-      "trechosCurtos": 352
+      "trechosCurtos": 478,
+      "compostosMantidos": 735
     },
     "wikilivros": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 102.1,
       "livros": {
         "Introdução à Química": 72,
         "Química Orgânica": 11,
@@ -1200,19 +1165,15 @@
     },
     "livrosAbertos": {
       "status": "ok",
-      "segundos": 798.3,
+      "segundos": 756.2,
       "obras": {
         "unila-73": {
           "trechos": 0,
-          "secoes": 0,
-          "paginas": 0,
-          "motivo": "licença não encontrada nas primeiras páginas do PDF"
+          "motivo": "só link (sem trechos): Rebaixada para só link em 11/12/2026 por decisão do mantenedor: a ficha do próprio PDF reserva todos os direitos e contradiz a CC BY 4.0 anunciada na página do catálogo. Vale a obra: sem licença de reuso no PDF, nenhum trecho é extraído. Volta a trechos só se a EDUNILA corrigir o PDF ou autorizar por escrito."
         },
         "unila-67": {
           "trechos": 0,
-          "secoes": 0,
-          "paginas": 0,
-          "motivo": "licença não encontrada nas primeiras páginas do PDF"
+          "motivo": "só link (sem trechos): Rebaixada para só link em 11/12/2026 por decisão do mantenedor: a ficha do próprio PDF reserva todos os direitos e contradiz a CC BY 4.0 anunciada na página do catálogo. Vale a obra: sem licença de reuso no PDF, nenhum trecho é extraído. Volta a trechos só se a EDUNILA corrigir o PDF ou autorizar por escrito."
         },
         "usp-1584": {
           "trechos": 57,
@@ -1222,6 +1183,7 @@
           "trechosDisponiveis": 57,
           "licencaConferida": "CC BY 4.0",
           "paginaFicha": 3,
+          "paginasComReservaDeTerceiros": [],
           "temas": [
             "acidos-bases",
             "analise-termica",
@@ -1254,9 +1216,7 @@
         },
         "usp-625": {
           "trechos": 0,
-          "secoes": 0,
-          "paginas": 0,
-          "motivo": "licença não encontrada nas primeiras páginas do PDF"
+          "motivo": "só link (sem trechos): Rebaixada para só link em 11/12/2026 por decisão do mantenedor: o PDF não traz licença de reuso (a CC BY 4.0 está só na página do portal). Vale a obra: sem licença no PDF, nenhum trecho é extraído. Volta a trechos só se o PDF passar a declarar a licença ou a editora confirmar por escrito."
         },
         "usp-1010": {
           "trechos": 80,
@@ -1266,6 +1226,7 @@
           "trechosDisponiveis": 95,
           "licencaConferida": "CC BY-SA 4.0",
           "paginaFicha": 2,
+          "paginasComReservaDeTerceiros": [],
           "temas": [
             "acidos-bases",
             "carbono-cadeias",
@@ -1299,7 +1260,7 @@
           "trechos": 0,
           "secoes": 0,
           "paginas": 0,
-          "motivo": "download falhou: HTTP 0 em http://educapes.capes.gov.br/handle/capes/203562 após 7 tentativas: <urlopen error [Errno 101] Network is unreachable>"
+          "motivo": "download falhou: HTTP 0 em https://educapes.capes.gov.br/handle/capes/203562 após 7 tentativas: <urlopen error [Errno 101] Network is unreachable>"
         },
         "devoe-termodinamica-2e": {
           "trechos": 80,
@@ -1309,6 +1270,7 @@
           "trechosDisponiveis": 381,
           "licencaConferida": "CC BY 4.0",
           "paginaFicha": 3,
+          "paginasComReservaDeTerceiros": [],
           "temas": [
             "coligativas",
             "eletroquimica-avancada",
@@ -1326,6 +1288,7 @@
           "trechosDisponiveis": 62,
           "licencaConferida": "CC BY 4.0",
           "paginaFicha": 2,
+          "paginasComReservaDeTerceiros": [],
           "temas": [
             "medidas-unidades",
             "mol-massa-molar"
@@ -1339,6 +1302,7 @@
           "trechosDisponiveis": 77,
           "licencaConferida": "CC BY 4.0",
           "paginaFicha": 6,
+          "paginasComReservaDeTerceiros": [],
           "temas": [
             "medidas-unidades",
             "mol-massa-molar"
@@ -1352,6 +1316,7 @@
           "trechosDisponiveis": 17,
           "licencaConferida": "CC BY 4.0",
           "paginaFicha": 3,
+          "paginasComReservaDeTerceiros": [],
           "temas": [
             "eletroquimica",
             "eletroquimica-avancada",
@@ -1367,6 +1332,7 @@
           "trechosDisponiveis": 116,
           "licencaConferida": "CC BY-SA 4.0",
           "paginaFicha": 2,
+          "paginasComReservaDeTerceiros": [],
           "temas": [
             "analitica-classica",
             "medidas-unidades",
@@ -1374,13 +1340,18 @@
           ]
         },
         "niosh-2007-107": {
-          "trechos": 43,
-          "secoes": 19,
+          "trechos": 40,
+          "secoes": 4,
           "paginas": 88,
           "motivo": "",
-          "trechosDisponiveis": 43,
+          "trechosDisponiveis": 40,
           "licencaConferida": "domínio público",
           "paginaFicha": 4,
+          "paginasComReservaDeTerceiros": [
+            29,
+            30,
+            31
+          ],
           "temas": [
             "seguranca-laboratorio"
           ]
@@ -1413,7 +1384,7 @@
     },
     "faraday": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 0.2,
       "secoes": 8,
       "trechos": 235,
       "trechosCurtos": 15,
@@ -1421,17 +1392,17 @@
     },
     "goldBook": {
       "status": "bloqueado",
-      "segundos": 0.6,
+      "segundos": 0.0,
       "motivo": "HTTP 403 em https://goldbook.iupac.org/"
     }
   },
   "contagens": {
     "textosPorFonte": {
-      "wikipedia-pt": 1837,
-      "wikipedia-en": 2050,
-      "wikipedia-es": 1889,
-      "wikipedia-de": 1515,
-      "wikipedia-fr": 1641,
+      "wikipedia-pt": 2102,
+      "wikipedia-en": 2308,
+      "wikipedia-es": 2100,
+      "wikipedia-de": 1755,
+      "wikipedia-fr": 1897,
       "wikibooks-pt": 744,
       "scielo-qn": 3,
       "scielo-polimeros": 56,
@@ -1442,44 +1413,44 @@
       "livros-tudelft": 17,
       "livros-usp-by": 57,
       "livros-usp-sa": 80,
-      "niosh-2007-107": 43,
-      "chebi": 1299,
+      "niosh-2007-107": 40,
+      "chebi": 1306,
       "gutenberg-14474": 235,
       "gold-book": 0
     },
     "elementos": 118,
-    "compostos": 1973,
+    "compostos": 1981,
     "constantes": 59,
-    "textos": 11765,
+    "textos": 12999,
     "textosPorIdioma": {
-      "pt-BR": 2777,
-      "en": 3866,
-      "es": 1889,
-      "de": 1515,
-      "fr": 1718
+      "pt-BR": 3042,
+      "en": 4128,
+      "es": 2100,
+      "de": 1755,
+      "fr": 1974
     },
-    "lotesDeTextos": 71,
-    "compostosComGhsHarmonizado": 482,
-    "compostosComCas": 1956,
+    "lotesDeTextos": 76,
+    "compostosComGhsHarmonizado": 483,
+    "compostosComCas": 1964,
     "compostosComPropriedadeMedida": {
-      "pontoFusaoK": 794,
-      "pontoEbulicaoK": 523,
+      "pontoFusaoK": 795,
+      "pontoEbulicaoK": 524,
       "densidadeKgm3": 278,
       "solubilidadeAguaGL": 25,
       "solubilidadeAguaG100g": 190,
       "pka": 93,
       "pkaValores": 5,
       "entalpiaFormacaoKJmol": 280,
-      "estadoPadrao": 723,
+      "estadoPadrao": 724,
       "energiaGibbsFormacaoKJmol": 81,
       "entropiaPadraoJmolK": 257
     },
     "compostosComNomePorIdioma": {
-      "pt-BR": 1966,
-      "en": 1964,
-      "es": 1728,
-      "de": 1938,
-      "fr": 1882
+      "pt-BR": 1974,
+      "en": 1972,
+      "es": 1736,
+      "de": 1946,
+      "fr": 1890
     },
     "elementosComNomePorIdioma": {
       "pt-BR": 118,
@@ -1504,14 +1475,14 @@
     "Textos em lotes (textos/<fonte>/lote-NNN.json + textos/index.json) em vez de um arquivo por trecho (cota de upload da Vercel).",
     "APIs oficiais (PUG REST, WDQS, /w/api.php) são acessadas apesar do Disallow genérico do robots.txt, conforme robots.EXCECOES.",
     "Tradução automática só dos textos em inglês sem versão em português (ChEBI, Faraday): pipeline/traducoes/<fonte>.jsonl, aplicada pelo hash do textoOriginal (texto mudou = tradução ignorada); textoOriginal preservado, traducao: automatica, modelo e data registrados.",
-    "Livros abertos (pipeline/livros_abertos.json; FONTES_E_LICENCAS §6 e §6.2): só CC BY 4.0, CC BY-SA 4.0 e domínio público (CC BY 3.0 BR só na obra educapes-203562), com a licença conferida DENTRO do PDF e o robots.txt do host conferido antes do download; teto de trechos por obra; trecho no idioma da obra, sem tradução; obra NC/ND, derivada do OpenStax ou de host com sinal contra IA entra só como link."
+    "Livros abertos (pipeline/livros_abertos.json; FONTES_E_LICENCAS §6 e §6.2): só CC BY 4.0, CC BY-SA 4.0 e domínio público (CC BY 3.0 BR só na obra educapes-203562), com a licença conferida DENTRO do PDF e o robots.txt do host conferido antes do download; teto de trechos por obra; trecho no idioma da obra, sem tradução; obra NC/ND, derivada do OpenStax, de host com sinal contra IA ou cujo PDF reserva todos os direitos / não traz licença de reuso (EDUNILA 73 e 67, USP 625: só link desde 11/12/2026) entra só como link."
   ],
   "avisos": [],
   "traducoes": {
     "chebi": {
-      "aplicadas": 1286,
+      "aplicadas": 1287,
       "hashDivergente": 0,
-      "semTraducao": 13
+      "semTraducao": 19
     },
     "gutenberg-14474": {
       "aplicadas": 234,
@@ -1541,6 +1512,9 @@
     "livros-tudelft",
     "livros-paadopt-sa",
     "niosh-2007-107",
+    "link-unila-73",
+    "link-unila-67",
+    "link-usp-625",
     "link-envtox-vu",
     "link-harvey-analytical",
     "link-soderberg-organic",
@@ -1551,27 +1525,31 @@
     "icsc-oit"
   ],
   "http": {
-    "requisicoes": 59,
-    "doCache": 947,
-    "revalidadas304": 0,
-    "tentativasExtras": 6,
-    "erros": 7,
+    "requisicoes": 668,
+    "doCache": 392,
+    "revalidadas304": 3,
+    "tentativasExtras": 9,
+    "erros": 10,
     "cacheVencido": 0,
     "porHost": {
-      "en.wikipedia.org": 28,
-      "editora.unila.edu.br": 3,
-      "www.livrosabertos.abcd.usp.br": 4,
-      "livrosabertos.abcd.usp.br": 3,
+      "pubchem.ncbi.nlm.nih.gov": 1,
+      "query.wikidata.org": 85,
+      "www.wikidata.org": 46,
+      "physics.nist.gov": 1,
+      "publications.europa.eu": 2,
+      "www.ebi.ac.uk": 28,
+      "en.wikipedia.org": 83,
+      "pt.wikipedia.org": 103,
+      "es.wikipedia.org": 66,
+      "de.wikipedia.org": 71,
+      "fr.wikipedia.org": 70,
+      "pt.wikibooks.org": 103,
       "educapes.capes.gov.br": 7,
-      "upload.wikimedia.org": 2,
-      "www.bipm.org": 3,
-      "books.open.tudelft.nl": 2,
-      "paadopt.org": 3,
-      "www.cpsc.gov": 2,
-      "goldbook.iupac.org": 2
+      "www.gutenberg.org": 1,
+      "goldbook.iupac.org": 1
     }
   },
-  "duracaoSegundos": 860.3,
-  "versao": "20261211T173318Z-f0d75e2cfb8c",
+  "duracaoSegundos": 7749.5,
+  "versao": "20261212T141115Z-ece8ae6988b6",
   "erros": []
 }

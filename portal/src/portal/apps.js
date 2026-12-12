@@ -15,7 +15,7 @@ export const GOOGLE_PLAY_URL = '';
  * Não edite os valores à mão: a atualização semanal dos dados (quimica-data-refresh.yml) regrava esta linha no commit do
  * pacote com `node tools/sincronizar_numeros_quimica.mjs` (raiz). Mantenha a declaração numa linha só, `chave: inteiro`.
  */
-export const NUMEROS_QUIMICA = { elementos: 118, compostos: 1973, compostosComGhsHarmonizado: 482 };
+export const NUMEROS_QUIMICA = { elementos: 118, compostos: 1981, compostosComGhsHarmonizado: 483 };
 
 /**
  * Apps disponíveis além dos cartões principais (Eleições 2026, Química e AchaVagaAI, fixos no HTML da home).
