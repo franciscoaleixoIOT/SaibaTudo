@@ -56,7 +56,7 @@ FONTES OFICIAIS UTILIZADAS
 • Emenda Constitucional nº 132/2023 (Planalto): https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
 • Lei Complementar nº 214/2025 (Planalto): https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
 • Lei Complementar nº 227/2026 (Planalto): https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Legislação e tramitação: Senado Federal (https://legis.senado.leg.br) e Câmara dos Deputados (https://dadosabertos.camara.leg.br)
+• Legislação e tramitação: Senado Federal (https://legis.senado.leg.br/dadosabertos/) e Câmara dos Deputados (https://dadosabertos.camara.leg.br)
 • Piloto CBS / Base técnica aberta da Calculadora RTC (Portaria COTEC nº 342/2026, licença MIT): https://piloto-cbs.tributos.gov.br/ e https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
 • Classificação CNAE: IBGE (https://servicodados.ibge.gov.br/api/v2/cnae/secoes)
 
@@ -77,7 +77,7 @@ Official government sources:
 • EC 132/2023: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
 • LC 214/2025: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
 • LC 227/2026: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Brazilian Federal Senate: https://legis.senado.leg.br
+• Brazilian Federal Senate: https://legis.senado.leg.br/dadosabertos/
 • Chamber of Deputies Open Data: https://dadosabertos.camara.leg.br
 • Receita Federal CBS Pilot & Open RTC Base (MIT): https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
 • IBGE CNAE API: https://servicodados.ibge.gov.br/api/v2/cnae/secoes
@@ -98,7 +98,7 @@ Fuentes oficiales:
 • EC 132/2023: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
 • LC 214/2025: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
 • LC 227/2026: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Senado Federal: https://legis.senado.leg.br · Cámara de Diputados: https://dadosabertos.camara.leg.br
+• Senado Federal: https://legis.senado.leg.br/dadosabertos/ · Cámara de Diputados: https://dadosabertos.camara.leg.br
 • Receita Federal (Piloto CBS / Base RTC MIT): https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
 • IBGE CNAE: https://servicodados.ibge.gov.br/api/v2/cnae/secoes
 ```
@@ -116,7 +116,7 @@ Amtliche Quellen:
 • EC 132/2023: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
 • LC 214/2025: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
 • LC 227/2026: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Bundessenat: https://legis.senado.leg.br · Abgeordnetenkammer: https://dadosabertos.camara.leg.br
+• Bundessenat: https://legis.senado.leg.br/dadosabertos/ · Abgeordnetenkammer: https://dadosabertos.camara.leg.br
 • Receita Federal (CBS-Pilot / RTC-Basis MIT): https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
 • IBGE CNAE: https://servicodados.ibge.gov.br/api/v2/cnae/secoes
 ```
@@ -134,7 +134,7 @@ Sources officielles :
 • EC 132/2023 : https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
 • LC 214/2025 : https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
 • LC 227/2026 : https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Sénat fédéral : https://legis.senado.leg.br · Chambre des députés : https://dadosabertos.camara.leg.br
+• Sénat fédéral : https://legis.senado.leg.br/dadosabertos/ · Chambre des députés : https://dadosabertos.camara.leg.br
 • Receita Federal (Pilote CBS / Base RTC MIT) : https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
 • IBGE CNAE : https://servicodados.ibge.gov.br/api/v2/cnae/secoes
 ```
