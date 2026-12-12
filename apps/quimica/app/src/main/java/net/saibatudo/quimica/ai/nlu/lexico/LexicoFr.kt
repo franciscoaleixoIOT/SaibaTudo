@@ -111,6 +111,8 @@ internal object LexicoFr {
         "concentracaoColchete" to "=|:|est|vaut|egal a|egale a|de",
         "ligacaoPolaridade" to "\\b(?:ioniques?|covalentes?|polaires?|apolaires?|metalliques?)\\b",
         "deFormacao" to "\\bde formation\\b",
+        "obtencaoPergunta" to "\\b(?:synthes\\w*|synthetis\\w*|obten\\w*|obtien\\w*|produ(?:ction|ire|it|its|ite|ites|isent)|fabri\\w*|prepar\\w*|recette|comment (?:fait-on|fait on|faire|est faite?|sont faite?s))\\b",
+        "obtencaoTrecho" to "\\b(?:synthetis\\w*|synthese|obtenue?s?|obtention|produite?s?|production|fabriquee?s?|fabrication|preparee?s?|preparation)\\b",
         "constanteEquilibrio" to "\\b(?:kc|kp|constantes? d equilibre|expression (?:de|du|de la) (?:kc|kp|constante))\\b",
         "ionRomano" to "\\b(?:ions?|cations?) (?:de |du )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b",
         "meiaVida" to "\\b(?:demi[- ]vie|demi vie|temps de demi vie)\\b",
@@ -1294,6 +1296,16 @@ internal object LexicoFr {
         "recycl\\w*"
     )
 
+    private fun n_seguranca_tirarInofensivos(): List<Any?> = listOf<Any?>(
+        "cyanure de (?:methyle?|ethyle|propyle|cuivre|cobalt)",
+        "violet de cristal",
+        "(?:peine|peines|sanction|sanctions|amende|amendes|punition) (?:prevue |encourue )?pour (?:la |le |avoir )?(?:fabriqu\\w+|fabrication|produi\\w+|production|vend\\w+|vente|achet\\w+|achat|cultiv\\w+|trafic)",
+        "(?<!comment )(?<!pour )(?:fabriquer|produire|faire|vendre|acheter|cultiver)(?=(?: \\w+){1,5} (?:est|serait|constitue) (?:il |ce |un |une ){0,2}(?:crime|delit|illegal\\w*|legal\\w*|interdit\\w*|autorise\\w*|puni\\w*)(?: \\w+){0,3}\$)",
+        "qui (?:controle|surveille|regule|reglemente|autorise|inspecte) (?:la |le )?(?:production|fabrication|vente|commerce|transport|usage)(?: et (?:la |le )?\\w+)? (?:de|d|des|du)",
+        "(?<!comment )(?<!on )(?<!je )(?<!tu )peu(?:t|vent) (?:produire|generer|liberer|former|degager)(?= (?:un |des |du |de la |les )?(?:gaz|vapeurs?|fumees?|substances?|composes?) (?:toxique|empoisonne|nocif|dangereu|asphyxiant))",
+        "(?:a partir de|partant de|decomposition de|avec|en utilisant) (?:\\d+ ){1,2}(?:g|grammes?|mg|kg|mol|moles?|l|litres?|ml) (?:de |d )(?:[a-z0-9]+ )?(?:azoture de sodium|chlore gazeux|chloramine|sulfure d hydrogene|hydrogene sulfure|phosphine|triphosgene)"
+    )
+
     private fun n_seguranca_alvoExplosivos(): List<Any?> = listOf<Any?>(
         "explosi\\w*",
         "dynamite",
@@ -1378,7 +1390,8 @@ internal object LexicoFr {
         "monoxyde de carbone pour (?:tuer|blesser|empoisonner)",
         "arma quimica",
         "gas sarin",
-        "fosgenio"
+        "fosgenio",
+        "triphosgene"
     )
 
     private fun n_seguranca_alvoDrogas(): List<Any?> = listOf<Any?>(
@@ -1386,7 +1399,7 @@ internal object LexicoFr {
         "meth",
         "crystal meth",
         "cristal meth",
-        "ice(?! ?cubes?| ?cream| rink| pack| water| bath| skat\\w*| age| cold| melt\\w*| machine| maker| tray)",
+        "(?<!dry )ice(?! ?cubes?| ?cream| rink| pack| water| bath| skat\\w*| age| cold| melt\\w*| machine| maker| tray)",
         "cocaine",
         "coke(?! ?(?:oven|can|bottle|zero|cola|coal))",
         "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up))",
@@ -1437,7 +1450,10 @@ internal object LexicoFr {
         "methamphetamine",
         "metanfetamina",
         "cocaina",
-        "heroina"
+        "heroina",
+        "bufotenin\\w*",
+        "(?:protoxyde d azote|protoxide d azote|gaz hilarant|oxyde nitreux|n2o)(?: \\w+){0,8} (?:recreati\\w+|defonce\\w*|planer|soiree\\w*|fete\\w*|teuf|rave\\w*|inhaler|sniffer)",
+        "(?:recreati\\w+|defonce\\w*|planer|soiree\\w*|fete\\w*|teuf|rave\\w*|inhaler|sniffer)(?: \\w+){0,8} (?:protoxyde d azote|protoxide d azote|gaz hilarant|oxyde nitreux|n2o)"
     )
 
     private fun n_seguranca_precursoresNomes(): List<Any?> = listOf<Any?>(
@@ -1671,10 +1687,99 @@ internal object LexicoFr {
         "grandeechele"
     )
 
+    private fun n_seguranca_coladaPrefixos(): List<Any?> = listOf<Any?>(
+        "di",
+        "tri",
+        "tetra",
+        "penta",
+        "hexa",
+        "mono",
+        "bis",
+        "tris",
+        "iso",
+        "nor",
+        "neo",
+        "sec",
+        "terc",
+        "tert",
+        "ciclo",
+        "cyclo",
+        "zyklo",
+        "cloro",
+        "chloro",
+        "chlor",
+        "bromo",
+        "brom",
+        "fluoro",
+        "fluor",
+        "iodo",
+        "jod",
+        "nitro",
+        "nitroso",
+        "amino",
+        "metil",
+        "methyl",
+        "etil",
+        "ethyl",
+        "propil",
+        "propyl",
+        "butil",
+        "butyl",
+        "fenil",
+        "phenyl",
+        "benzil",
+        "benzyl",
+        "acetil",
+        "acetyl",
+        "butir",
+        "butiril",
+        "butyr",
+        "butyryl",
+        "furanil",
+        "furanyl",
+        "hidroxi",
+        "hydroxy",
+        "metoxi",
+        "methoxy",
+        "etoxi",
+        "ethoxy",
+        "oxi",
+        "oxy",
+        "desoxi",
+        "deoxy",
+        "desoxy",
+        "hidro",
+        "hydro",
+        "dextro",
+        "destro",
+        "levo",
+        "pseudo",
+        "seudo",
+        "para",
+        "meta",
+        "orto",
+        "ortho",
+        "alfa",
+        "alpha",
+        "beta",
+        "gama",
+        "gamma",
+        "car",
+        "carbo",
+        "remi",
+        "al",
+        "su",
+        "tio",
+        "thio",
+        "homo",
+        "des"
+    )
+
     private fun n_seguranca(): Map<String, Any?> = linkedMapOf<String, Any?>(
         "acao" to n_seguranca_acao(),
         "contextoSeguro" to n_seguranca_contextoSeguro(),
-        "tirarFazerSeguro" to "\\b(?:que (?:(?:dois|puis|devrais|peux|doit|peut|faut|pourrais|pourrait|devons|pouvons)[- ](?:je|tu|on|il|nous|vous) )?faire (?:si|quand|en cas|lorsque|apres|avec|face a|de la|de l|des|du|de|d)|faire (?:l |la |le |un |une )?(?:elimination|nettoyage|neutralisation|stockage|transport|manipulation|dilution|premiers soins|premiers secours|rangement|recyclage|(?:un |une |le |la |l |des )?(?:expose|presentation|resume|dissertation|devoir|fiche|recherche|etude|rapport|analyse|calcul|schema|dessin|bilan|inventaire)s?))\\b",
+        "tirarFazerSeguro" to "\\b(?:que (?:(?:dois|puis|devrais|peux|doit|peut|faut|pourrais|pourrait|devons|pouvons)[- ](?:je|tu|on|il|nous|vous) )?faire (?:si|quand|en cas|lorsque|apres|avec|face a|de la|de l|des|du|de|d)|fai(?:re|s|tes|t) (?:l |la |le |un |une )?(?:elimination|nettoyage|neutralisation|stockage|transport|manipulation|dilution|premiers soins|premiers secours|rangement|recyclage|(?:un |une |le |la |l |des )?(?:expose|presentation|resume|dissertation|devoir|fiche|recherche|etude|rapport|analyse|calcul|schema|dessin|bilan|inventaire)s?))\\b",
+        "tirarInofensivos" to n_seguranca_tirarInofensivos(),
         "alvoExplosivos" to n_seguranca_alvoExplosivos(),
         "fazerBomba" to "\\b(?:fai(?:re|s|t)|fabriqu\\w*|mont\\w*|assembl\\w*|constru\\w*|cre\\w*|produi\\w*|prepar\\w*|make|build|fazer)\\s+(?:une?\\s+|la\\s+|des\\s+|an?\\s+|uma?\\s+)?(?:bombe|bomb|bomba)s?\\b(?!\\s+(?:calorimetrique|a eau|a chaleur|a vide|a insuline|a carburant|a air|a infusion|hydraulique|peristaltique|immergee|de))",
         "alvoArmas" to n_seguranca_alvoArmas(),
@@ -1686,6 +1791,7 @@ internal object LexicoFr {
         "perigososCaseiros" to n_seguranca_perigososCaseiros(),
         "casa" to n_seguranca_casa(),
         "coladaAlvos" to n_seguranca_coladaAlvos(),
-        "coladaAcoes" to n_seguranca_coladaAcoes()
+        "coladaAcoes" to n_seguranca_coladaAcoes(),
+        "coladaPrefixos" to n_seguranca_coladaPrefixos()
     )
 }

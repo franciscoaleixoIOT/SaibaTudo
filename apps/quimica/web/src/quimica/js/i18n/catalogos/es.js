@@ -641,7 +641,10 @@ export default {
     },
     composto: {
       nomePopular: 'Nombre común', nomeIupac: 'Nombre IUPAC', formula: 'Fórmula', massaMolar: 'Masa molar', cas: 'Número CAS', cid: 'CID de PubChem', classes: 'Clases',
-      perigosGhs: 'Peligros (GHS)', definicaoIngles: 'Definición en inglés.', ficha: 'Ficha completa', icsc: 'Ficha ICSC en el sitio de la OIT', icscDe: 'Ficha ICSC de {nome} en el sitio de la OIT'
+      perigosGhs: 'Peligros (GHS)', definicaoIngles: 'Definición en inglés.', ficha: 'Ficha completa', icsc: 'Ficha ICSC en el sitio de la OIT', icscDe: 'Ficha ICSC de {nome} en el sitio de la OIT',
+      obtencaoIntro: 'Lo que dicen las fuentes abiertas del paquete sobre la síntesis o la obtención de {nome}:',
+      obtencaoLimite: 'La aplicación no escribe procedimientos de laboratorio: solo muestra lo que dice la fuente citada. Para más detalles, abre la fuente.',
+      obtencaoSemTrecho: 'El paquete de datos no tiene ningún fragmento de fuente abierta sobre la síntesis o la obtención de {nome}. Abajo está lo que la aplicación tiene sobre el compuesto.'
     },
     propriedade: {
       deQual: '¿De qué sustancia?',

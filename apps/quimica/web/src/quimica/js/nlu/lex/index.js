@@ -14,6 +14,8 @@ export const LEXICOS_BRUTOS = { 'pt-BR': ptBR, en, es, de, fr };
 const rx = (src) => new RegExp(src);
 const rxG = (src) => new RegExp(src, 'g');
 const rxAlt = (partes) => new RegExp('\\b(?:' + partes.join('|') + ')\\b');
+/** Lista de trechos a REMOVER da frase (todas as ocorrências); lista vazia = expressão que nunca casa. */
+const rxAltG = (partes) => new RegExp(partes?.length ? '\\b(?:' + partes.join('|') + ')\\b' : '(?!)', 'g');
 /** "Colada": só letras, sem repetições consecutivas ("exploosivo" → "explosivo"), como em seguranca.js. */
 export const colada = (s) => String(s).toLowerCase().replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');
 
@@ -36,6 +38,9 @@ export function compilar(bruto) {
     acao: rxAlt(s.acao),
     contextoSeguro: rxAlt(s.contextoSeguro),
     tirarFazerSeguro: rxG(s.tirarFazerSeguro),
+    // trechos que não são alvo nem pedido de produção (nome de substância liberada que contém um termo de alvo, enquadramento jurídico,
+    // reagente medido de um cálculo): saem da frase antes de procurar ação e alvo (seguranca.js)
+    tirarInofensivos: rxAltG(s.tirarInofensivos),
     alvoExplosivos: rxAlt(s.alvoExplosivos),
     fazerBomba: rx(s.fazerBomba),
     alvoArmas: rxAlt(s.alvoArmas),
@@ -47,7 +52,9 @@ export function compilar(bruto) {
     perigososCaseiros: rxAlt(s.perigososCaseiros),
     casa: rxAlt(s.casa),
     coladaAlvos: Object.fromEntries(Object.entries(s.coladaAlvos).map(([cat, l]) => [cat, l.map(colada)])),
-    coladaAcoes: s.coladaAcoes.map(colada)
+    coladaAcoes: s.coladaAcoes.map(colada),
+    // prefixos de derivado químico (di-, tri-, ciclo-, acetil-...): um alvo no meio da palavra só conta depois de um ou mais deles (seguranca.js)
+    coladaPrefixos: new RegExp('^(?:' + [...new Set((s.coladaPrefixos ?? []).map(colada).filter(Boolean))].sort((x, y) => y.length - x.length).join('|') + ')+$')
   };
   return {
     idioma: bruto.idioma,

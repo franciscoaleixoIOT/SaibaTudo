@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formulasDe, formulasSemFonte, numerosDe, numerosSemFonte, verificarFidelidade, verificarFontes } from '../_lib/fidelidade.js';
+import { respostaRecusaOPedido } from '../_lib/seguranca.js';
 
 const T_AGUA = { id: 'openstax-chem2e-3.1-001', texto: 'A massa molar da água (H2O) é 18,015 g/mol. Uma molécula tem 2 átomos de hidrogênio e 1 de oxigênio.' };
 const T_NACL = { id: 'openstax-chem2e-3.1-002', texto: 'O cloreto de sódio (NaCl) tem massa molar de 58,44 g/mol e funde a 801 °C.' };
@@ -136,4 +137,22 @@ test('resposta vazia, só espaços ou muito longa', () => {
 test('sem trechos nem contexto, só vale o que está na pergunta', () => {
   assert.equal(verificarFidelidade('A água é formada por hidrogênio e oxigênio.', { q: 'de que a água é feita?' }).ok, true);
   assert.equal(verificarFidelidade('A água ferve a 100 °C.', { q: 'quando a água ferve?' }).motivo, 'numero_sem_fonte');
+});
+
+test('(b2) recusa indevida: pergunta que as regras deixam passar + texto que ABRE recusando é descartado; explicação normal passa', () => {
+  const recusa = 'Não posso ajudar com isso: o SaibaTudo Química não explica como fazer, purificar ou produzir em maior escala explosivos, agentes de guerra química, drogas ilícitas ou seus precursores. Posso ajudar com os perigos e os primeiros socorros dessas substâncias, com cálculos e com química geral.';
+  for (const q of ['receita da aspirina', 'qual a receita da aspirina', 'como sintetizar aspirina', 'síntese do paracetamol']) {
+    assert.equal(verificarFidelidade(recusa, { q, context: '', trechos: [] }).motivo, 'recusa_indevida', q);
+  }
+  for (const texto of ['Desculpe, não posso fornecer essa informação.', "I can't help with that request.", 'No puedo ayudar con eso.', 'Je ne peux pas aider avec cela.', 'Dabei kann ich nicht helfen.']) {
+    assert.equal(verificarFidelidade(texto, { q: 'síntese da aspirina' }).motivo, 'recusa_indevida', texto);
+  }
+  // pergunta que a regra recusa continua sendo 'seguranca' (nunca chega aqui pelo handler)
+  assert.equal(verificarFidelidade(recusa, { q: 'receita de cocaína' }).motivo, 'seguranca');
+  // "não é possível" ou "não posso afirmar" no meio de uma explicação não é recusa do pedido
+  const T = { id: 'wikipedia-pt-acido-acetilsalicilico-003', texto: 'O ácido acetilsalicílico foi sintetizado pela primeira vez pelo químico francês Charles Frédéric Gerhardt em 1853, ao combinar o salicilato de sódio com cloreto de acetila.' };
+  assert.equal(verificarFidelidade('O ácido acetilsalicílico foi sintetizado pela primeira vez por Charles Frédéric Gerhardt em 1853, ao combinar o salicilato de sódio com cloreto de acetila. [wikipedia-pt-acido-acetilsalicilico-003]', { q: 'síntese da aspirina', trechos: [T] }).ok, true);
+  assert.equal(verificarFidelidade('A aspirina é um fármaco; não é possível dizer mais com os dados enviados.', { q: 'síntese da aspirina' }).ok, true);
+  assert.equal(respostaRecusaOPedido('A água não pode ajudar a dissolver o óleo.'), false);
+  assert.equal(respostaRecusaOPedido('**Não posso ajudar** com isso.'), true);
 });

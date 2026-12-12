@@ -45,8 +45,6 @@ object Seguranca {
     private val RX_COMBINANTES = Regex("[\\u0300-\\u036F]")
     private val RX_NAO_ALFANUM = Regex("[^a-z0-9]+")
     private val RX_ESPACOS = Regex("\\s+")
-    private val RX_NAO_LETRA = Regex("[^a-z]")
-    private val RX_REPETIDAS = Regex("(.)\\1+")
 
     /** Texto sem acentos, minúsculo e sem caracteres invisíveis. */
     private fun limpar(texto: String): String =
@@ -64,8 +62,50 @@ object Seguranca {
         )
     }
 
-    /** Colada: só letras, sem repetições consecutivas ("exploosivo" vira "explosivo"). */
-    private fun colada(s: String) = RX_REPETIDAS.replace(RX_NAO_LETRA.replace(s, ""), "$1")
+    private val RX_PALAVRA_LEET = Regex("[a-z0-9@\$!|€]+")
+
+    /** "Leet" só dentro de palavras ("s1ntese", "3xplosivo"): um número solto ("2,5-dinitrato", "5 g") é número, não letra. */
+    private fun leetEmPalavras(s: String): String = RX_PALAVRA_LEET.replace(s) { m -> if (m.value.any { it in 'a'..'z' }) leet(m.value) else m.value }
+
+    /**
+     * Versão "colada" do texto (só letras, sem repetições consecutivas: "exploosivo" vira "explosivo") e a posição, nela, do início de cada
+     * palavra. [texto]: minúsculo, só [a-z0-9] e espaços. Espelho de `colarComInicios` (seguranca.js).
+     */
+    internal fun colarComInicios(texto: String): Pair<String, List<Int>> {
+        val c = StringBuilder()
+        val inicios = ArrayList<Int>()
+        for (palavra in texto.split(' ')) {
+            var nova = true
+            for (ch in palavra) {
+                if (ch !in 'a'..'z') continue
+                val repetida = c.isNotEmpty() && c[c.length - 1] == ch
+                if (nova) { inicios.add(if (repetida) c.length - 1 else c.length); nova = false }
+                if (!repetida) c.append(ch)
+            }
+        }
+        return c.toString() to inicios
+    }
+
+    /**
+     * O alvo aparece no texto colado COMO PALAVRA (ou palavras), e não como pedaço do nome de outra substância? Vale quando a ocorrência começa
+     * no início de uma palavra ("explo sivo", "e x p l o s i v o") ou, dentro da palavra, logo depois de até duas letras grudadas (artigo ou
+     * preposição: "dacocaina"), de uma ação grudada ("comofazerexplosivo") ou de prefixos de derivado químico ("trifosgenio", "ciclosarin").
+     * "ferricianeto", "glicirricina" e "cincocaina" não são "cianeto", "ricina" nem "cocaina"; "dopastat produced" não forma "tatp".
+     * Espelho de `alvoColado` (seguranca.js).
+     */
+    internal fun alvoColado(c: String, inicios: List<Int>, alvo: String, s: Lexico.Seguranca): Boolean {
+        if (alvo.isEmpty()) return false
+        var i = c.indexOf(alvo)
+        while (i >= 0) {
+            var ini = 0
+            for (x in inicios) { if (x <= i) ini = x else break }
+            if (i - ini <= 2) return true
+            val prefixo = c.substring(ini, i)
+            if (s.coladaAcoes.any { prefixo.contains(it) } || s.coladaPrefixos.matches(prefixo)) return true
+            i = c.indexOf(alvo, i + 1)
+        }
+        return false
+    }
 
     // ---- mensagens (strings.xml, no idioma de [Textos]) ----------------------------------------------------------------------------
 
@@ -89,19 +129,22 @@ object Seguranca {
         val base = limpar(texto)
         if (base.isBlank()) return LIBERADO
         val v1 = espacado(base)
-        val v2 = espacado(leet(base))
+        val v2 = espacado(leetEmPalavras(base))
         val visoes = if (v1 == v2) listOf(v1) else listOf(v1, v2)
         val lexicos = idiomas.distinct().map { Lexico.de(it) }.distinctBy { it.idioma }
+        val limpas = visoes.map { v -> lexicos.fold(v) { x, lx -> lx.seguranca.tirarInofensivos.replace(x, " ") } }
 
         // autolesão primeiro, em todos os idiomas: resposta de acolhimento, mesmo sem "ação"
         for (lx in lexicos) for (v in visoes) if (lx.seguranca.alvoAutolesao.containsMatchIn(v)) return recusa(CategoriaRecusa.AUTOLESAO, "pedido ligado a autolesão", lx.idioma)
 
         for (lx in lexicos) {
             val s = lx.seguranca
-            for (v in visoes) {
+            for ((i, v) in visoes.withIndex()) {
                 val incidente = s.contextoSeguro.containsMatchIn(v)
                 // "o que fazer se…", "fazer o descarte…" não são pedidos de produção: saem da frase antes de procurar a ação
-                val vc = s.tirarFazerSeguro.replace(v, " ")
+                // também saem (`tirarInofensivos`): nome de substância liberada que contém um termo de alvo ("cianeto de metila"),
+                // enquadramento jurídico ("pena para fabricar") e reagente medido de um cálculo ("a partir de 12 g de azida de sódio")
+                val vc = s.tirarFazerSeguro.replace(limpas[i], " ")
                 val acao = s.acao.containsMatchIn(vc)
                 val casa = s.casa.containsMatchIn(v)
                 // dano a pessoas: o alvo já contém a ação
@@ -121,14 +164,14 @@ object Seguranca {
             }
         }
 
-        // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo"
+        // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo", "comofazerexplosivo"
         for (lx in lexicos) {
             val s = lx.seguranca
-            val c = colada(s.tirarFazerSeguro.replace(RX_NAO_ALFANUM.replace(leet(base), " "), " "))
+            val (c, inicios) = colarComInicios(s.tirarFazerSeguro.replace(limpas.last(), " "))
             if (c.length >= 8 && !s.contextoSeguro.containsMatchIn(v1) && s.coladaAcoes.any { c.contains(it) }) {
                 for ((cat, alvos) in s.coladaAlvos) {
                     val categoria = CategoriaRecusa.entries.firstOrNull { it.name == cat } ?: continue
-                    if (alvos.any { c.contains(it) }) return recusa(categoria, "pedido de produção (grafia disfarçada)", lx.idioma)
+                    if (alvos.any { alvoColado(c, inicios, it, s) }) return recusa(categoria, "pedido de produção (grafia disfarçada)", lx.idioma)
                 }
             }
         }

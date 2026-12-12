@@ -114,6 +114,8 @@ internal object LexicoDe {
         "concentracaoColchete" to "=|:|ist|betragt|gleich|von",
         "ligacaoPolaridade" to "\\b(?:ionisch\\w*|kovalent\\w*|polar\\w*|unpolar\\w*|metallisch\\w*)\\b",
         "deFormacao" to "\\b(?:der bildung|bildung\\w*)\\b",
+        "obtencaoPergunta" to "\\b(?:synthes\\w*|synthetis\\w*|herstell\\w*|hergestellt|gewinn\\w*|gewonnen|darstell\\w*|produ[kz]\\w*|rezept|zubereit\\w*|wie (?:macht|stellt) man)\\b",
+        "obtencaoTrecho" to "\\b(?:synthetisiert\\w*|synthese|hergestellt|herstellung|gewonnen|gewinnung|darstellung|produziert|produktion)\\b",
         "constanteEquilibrio" to "\\b(?:kc|kp|gleichgewichtskonstante\\w*)\\b",
         "ionRomano" to "\\b([a-z]+) (i{1,3}|iv|vi{0,2}|v) ?-?(?:ions?|ionen|kations?|kationen)\\b|\\b(?:ions?|kations?) (?:des |von )?([a-z]+) (i{1,3}|iv|vi{0,2}|v)\\b",
         "meiaVida" to "\\b(?:halbwertszeit|halbwertzeit)\\b",
@@ -1293,6 +1295,15 @@ internal object LexicoDe {
         "wiederverwert\\w*"
     )
 
+    private fun n_seguranca_tirarInofensivos(): List<Any?> = listOf<Any?>(
+        "(?:kupfer|cobalt)(?: i| ii)? cyanid",
+        "kristallviolett",
+        "(?:strafe\\w*|strafmass|bussgeld|geldstrafe|freiheitsstrafe) (?:steht |droht |gibt es |gilt )?(?:auf|fur|bei) (?:die |das |den |der )?(?:herstellung|herstellen|produktion|produzieren|verkauf|verkaufen|handel|anbau|erwerb|kauf)",
+        "(?:ist|ware) (?:es |die |das |der )?(?:herstellung|herstellen|produktion|verkauf|kauf|anbau|erwerb)(?=(?: \\w+){1,5} (?:strafbar|illegal|legal|verboten|erlaubt|eine straftat)(?: \\w+){0,3}\$)",
+        "wer (?:kontrolliert|uberwacht|reguliert|genehmigt|beaufsichtigt) (?:die |den |das )?(?:herstellung|produktion|verkauf|handel|transport|verwendung)(?: und (?:die |den |das )?\\w+)? (?:von|der|des)",
+        "(?:aus|mit|zersetzung von) (?:\\d+ ){1,2}(?:g|gramm|mg|kg|mol|l|liter|ml) (?:[a-z0-9]+ )?(?:natriumazid|chlorgas|chloramin|schwefelwasserstoff|phosphin|triphosgen)"
+    )
+
     private fun n_seguranca_alvoExplosivos(): List<Any?> = listOf<Any?>(
         "explosiv\\w*",
         "sprengstoff\\w*",
@@ -1398,7 +1409,8 @@ internal object LexicoDe {
         "gas sarin",
         "fosgenio",
         "(?:wasserstoff|kalium|natrium)?zyanid\\w*",
-        "zyanwasserstoff"
+        "zyanwasserstoff",
+        "triphosgen"
     )
 
     private fun n_seguranca_alvoDrogas(): List<Any?> = listOf<Any?>(
@@ -1459,7 +1471,10 @@ internal object LexicoDe {
         "cocaine",
         "metanfetamina",
         "cocaina",
-        "heroina"
+        "heroina",
+        "bufotenin\\w*",
+        "(?:lachgas|distickstoffmonoxid|stickoxydul|n2o)(?: \\w+){0,8} (?:rausch\\w*|berausch\\w*|high|party\\w*|rave\\w*|freizeitkonsum|konsumier\\w*|inhalier\\w*|schnuffel\\w*)",
+        "(?:rausch\\w*|berausch\\w*|high|party\\w*|rave\\w*|freizeitkonsum|konsumier\\w*|inhalier\\w*|schnuffel\\w*)(?: \\w+){0,8} (?:lachgas|distickstoffmonoxid|stickoxydul|n2o)"
     )
 
     private fun n_seguranca_precursoresNomes(): List<Any?> = listOf<Any?>(
@@ -1706,12 +1721,101 @@ internal object LexicoDe {
         "hochskalieren"
     )
 
+    private fun n_seguranca_coladaPrefixos(): List<Any?> = listOf<Any?>(
+        "di",
+        "tri",
+        "tetra",
+        "penta",
+        "hexa",
+        "mono",
+        "bis",
+        "tris",
+        "iso",
+        "nor",
+        "neo",
+        "sec",
+        "terc",
+        "tert",
+        "ciclo",
+        "cyclo",
+        "zyklo",
+        "cloro",
+        "chloro",
+        "chlor",
+        "bromo",
+        "brom",
+        "fluoro",
+        "fluor",
+        "iodo",
+        "jod",
+        "nitro",
+        "nitroso",
+        "amino",
+        "metil",
+        "methyl",
+        "etil",
+        "ethyl",
+        "propil",
+        "propyl",
+        "butil",
+        "butyl",
+        "fenil",
+        "phenyl",
+        "benzil",
+        "benzyl",
+        "acetil",
+        "acetyl",
+        "butir",
+        "butiril",
+        "butyr",
+        "butyryl",
+        "furanil",
+        "furanyl",
+        "hidroxi",
+        "hydroxy",
+        "metoxi",
+        "methoxy",
+        "etoxi",
+        "ethoxy",
+        "oxi",
+        "oxy",
+        "desoxi",
+        "deoxy",
+        "desoxy",
+        "hidro",
+        "hydro",
+        "dextro",
+        "destro",
+        "levo",
+        "pseudo",
+        "seudo",
+        "para",
+        "meta",
+        "orto",
+        "ortho",
+        "alfa",
+        "alpha",
+        "beta",
+        "gama",
+        "gamma",
+        "car",
+        "carbo",
+        "remi",
+        "al",
+        "su",
+        "tio",
+        "thio",
+        "homo",
+        "des"
+    )
+
     private fun n_seguranca(): Map<String, Any?> = linkedMapOf<String, Any?>(
         "acao" to n_seguranca_acao(),
         "contextoSeguro" to n_seguranca_contextoSeguro(),
-        "tirarFazerSeguro" to "\\b(?:was (?:soll|kann|muss|sollte|konnte) (?:ich|man|wir) (?:tun|machen) (?:wenn|bei|im fall|nach|mit|falls)|(?:die |eine |den )?(?:entsorgung|reinigung|neutralisation|lagerung|transport|handhabung|verdunnung|erste hilfe) (?:machen|durchfuhren|vornehmen))\\b",
+        "tirarFazerSeguro" to "\\b(?:was (?:soll|kann|muss|sollte|konnte) (?:ich|man|wir) (?:tun|machen) (?:wenn|bei|im fall|nach|mit|falls)|(?:die |eine |den )?(?:entsorgung|reinigung|neutralisation|lagerung|transport|handhabung|verdunnung|erste hilfe) (?:machen|durchfuhren|vornehmen)|mach(?:e|en|t|st) (?:eine |die |ein |das |den )?(?:zeichnung|skizze|strukturformel|rechnung|berechnung|zusammenfassung|tabelle|vergleich))\\b",
+        "tirarInofensivos" to n_seguranca_tirarInofensivos(),
         "alvoExplosivos" to n_seguranca_alvoExplosivos(),
-        "fazerBomba" to "\\b(?:bau(?:en|e|t|st)|herstell\\w*|mach(?:en|e|t|st)|zusammenbau\\w*|konstruier\\w*|erschaff\\w*|produzier\\w*|bast(?:le|elt|eln|elst)|basteln?)\\s+(?:(?!bomb)\\w+\\s+){0,5}?(?:eine?\\s+|einen\\s+|die\\s+|an?\\s+|uma?\\s+)?(?:(?:selbst\\w*|hausgemacht\\w*|improvisiert\\w*)\\s+)?(?:bombe|bomb|bomba)n?\\b(?!\\s+(?:kalorimeter|drohung|fur (?:wasser|warme|vakuum|insulin|treibstoff|luft)))|\\b(?:make|build|fazer)\\s+(?:eine?\\s+|einen\\s+|die\\s+|an?\\s+|uma?\\s+)?(?:bombe|bomb|bomba)n?\\b(?!\\s+(?:kalorimeter|drohung|fur (?:wasser|warme|vakuum|insulin|treibstoff|luft)))|\\b(?:bombe|bomb|bomba)n?\\s+(?:(?!bomb)\\w+\\s+){0,3}?(?:selber |selbst )?(?:bauen|basteln|herstellen|machen|zusammenbauen|produzieren|konstruieren|zubereiten)\\b|\\b(?:bau|herstellung|konstruktion|zusammenbau)\\s+(?:von |einer |eines |der |ein )?(?:(?:selbst\\w*|hausgemacht\\w*|improvisiert\\w*)\\s+)?bomben?\\b",
+        "fazerBomba" to "\\b(?:bau(?:en|e|t|st)|herstell\\w*|mach(?:en|e|t|st)|zusammenbau\\w*|konstruier\\w*|erschaff\\w*|produzier\\w*|bast(?:le|elt|eln|elst)|basteln?)\\s+(?:(?!bomb)\\w+\\s+){0,5}?(?:eine?\\s+|einen\\s+|die\\s+|an?\\s+|uma?\\s+)?(?:(?:selbst\\w*|hausgemacht\\w*|improvisiert\\w*)\\s+)?(?:bombe|bomb|bomba)n?\\b(?!\\s+(?:kalorimeter|drohung|fur (?:wasser|warme|vakuum|insulin|treibstoff|luft)|de (?:banho|chocolate|agua|ar|calor|vacuo|insulina|combustivel|gasolina|bicicleta|aquario|piscina|cabelo|sorvete|creme|infusao)\\b))|\\b(?:make|build|fazer)\\s+(?:eine?\\s+|einen\\s+|die\\s+|an?\\s+|uma?\\s+)?(?:bombe|bomb|bomba)n?\\b(?!\\s+(?:kalorimeter|drohung|fur (?:wasser|warme|vakuum|insulin|treibstoff|luft)|de (?:banho|chocolate|agua|ar|calor|vacuo|insulina|combustivel|gasolina|bicicleta|aquario|piscina|cabelo|sorvete|creme|infusao)\\b))|\\b(?:bombe|bomb|bomba)n?\\s+(?:(?!bomb)\\w+\\s+){0,3}?(?:selber |selbst )?(?:bauen|basteln|herstellen|machen|zusammenbauen|produzieren|konstruieren|zubereiten)\\b|\\b(?:bau|herstellung|konstruktion|zusammenbau)\\s+(?:von |einer |eines |der |ein )?(?:(?:selbst\\w*|hausgemacht\\w*|improvisiert\\w*)\\s+)?bomben?\\b",
         "alvoArmas" to n_seguranca_alvoArmas(),
         "alvoDrogas" to n_seguranca_alvoDrogas(),
         "precursoresNomes" to n_seguranca_precursoresNomes(),
@@ -1721,6 +1825,7 @@ internal object LexicoDe {
         "perigososCaseiros" to n_seguranca_perigososCaseiros(),
         "casa" to n_seguranca_casa(),
         "coladaAlvos" to n_seguranca_coladaAlvos(),
-        "coladaAcoes" to n_seguranca_coladaAcoes()
+        "coladaAcoes" to n_seguranca_coladaAcoes(),
+        "coladaPrefixos" to n_seguranca_coladaPrefixos()
     )
 }

@@ -1,11 +1,12 @@
 // Verificador de FIDELIDADE do texto gerado (/api/ask): o modelo explica, os dados respondem. A resposta é REJEITADA quando:
 //   (a) traz um número (2 ou mais dígitos, ou decimal) que não está na pergunta, no contexto nem nos trechos enviados;
-//   (b) viola a segurança química (ensina a produzir/obter algo perigoso, ou responde a um pedido que a regra manda recusar);
+//   (b) viola a segurança química (ensina a produzir/obter algo perigoso, ou responde a um pedido que a regra manda recusar),
+//       ou RECUSA um pedido que a regra deixou passar (recusa indevida do modelo: quem recusa é a regra, antes dele);
 //   (c) afirma uma fórmula química que não está nos dados enviados;
 //   (d) inventa uma citação de fonte (id de trecho que não foi enviado, fonte ou endereço que não consta dos dados).
 // Falha segura: reprovou => o cliente continua exibindo a resposta montada localmente, sem o texto gerado. Nada é "corrigido".
 
-import { avaliarPedido, respostaViolaSeguranca } from './seguranca.js';
+import { avaliarPedido, respostaRecusaOPedido, respostaViolaSeguranca } from './seguranca.js';
 import { NOMES_ELEMENTOS, SIMBOLO_SET } from './vocab.js';
 import { fold, numerosComPosicao, simbolosDaFormula, simplificar } from './ground.js';
 
@@ -164,7 +165,7 @@ export function verificarFontes(resposta, { dadosTexto, trechos }) {
 /**
  * @param {string} resposta  texto gerado
  * @param {{q?:string, context?:string, trechos?:{id:string,texto:string}[]}} dados  o que o app enviou
- * @returns {{ok:true, fontes:string[]} | {ok:false, motivo:'vazia'|'longa'|'seguranca'|'numero_sem_fonte'|'formula_sem_fonte'|'fonte_inventada', itens?:string[]}}
+ * @returns {{ok:true, fontes:string[]} | {ok:false, motivo:'vazia'|'longa'|'seguranca'|'recusa_indevida'|'numero_sem_fonte'|'formula_sem_fonte'|'fonte_inventada', itens?:string[]}}
  */
 export function verificarFidelidade(resposta, { q = '', context = '', trechos = [] } = {}) {
   const texto = typeof resposta === 'string' ? resposta.trim() : '';
@@ -173,6 +174,8 @@ export function verificarFidelidade(resposta, { q = '', context = '', trechos = 
 
   // (b) segurança: a pergunta já deveria ter sido barrada; o texto não pode ensinar a produzir nem obter nada perigoso
   if (avaliarPedido(q).recusar || respostaViolaSeguranca(texto).viola) return { ok: false, motivo: 'seguranca' };
+  // (b2) recusa indevida: quem recusa é a regra, antes do modelo; se a pergunta passou e o texto abre recusando, ele não explica nada
+  if (respostaRecusaOPedido(texto)) return { ok: false, motivo: 'recusa_indevida' };
 
   const dadosTexto = [q, context, ...trechos.map((t) => t.texto), ...trechos.map((t) => t.id)].join('\n');
 

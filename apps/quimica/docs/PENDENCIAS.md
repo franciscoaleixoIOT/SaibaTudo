@@ -290,7 +290,9 @@ PubChem voltam com `cid=`), +11 compostos e 2 apelidos; 7 lacunas das regras do 
 - [x] eduCAPES 203562 aceito nos gates (CC BY 3.0 BR, licença original; `FONTES_E_LICENCAS.md` §6.1).
 - [x] **Ligar `coletar_livros` ao pipeline de textos** (11/12/2026): `build.py` chama o coletor depois do SciELO (`--sem-livros` desliga; `pypdf` já está em `pipeline/requirements.txt`). Os trechos só chegam ao pacote publicado no próximo `quimica-data-refresh.yml`. `docs/FONTES_E_LICENCAS.md` §6.2.
 - [x] **Livros abertos — conflitos de licença achados na coleta de conferência (11/12/2026):** UNILA 73 e 67 (ficha do PDF: "Todos os direitos reservados"; CC BY 4.0 só na página do catálogo) e USP 625 (sem licença no PDF). **Decidido pelo mantenedor em 11/12: rebaixadas para `coleta: "link"`** (catálogo versão 3, fontes `link-unila-73`, `link-unila-67`, `link-usp-625`; o coletor não baixa mais os três PDFs; testes do gate em `pipeline/tests/test_livros_abertos.py`). O pacote publicado tem 0 trecho dessas obras e nenhum par do dataset as cita. `docs/FONTES_E_LICENCAS.md` §6.2.
-- [ ] **eduCAPES 203562:** o servidor devolveu PDF vazio em 11/12 (e "Network is unreachable" no CI); a obra continua aprovada e entra sozinha quando o download voltar e a ficha do PDF confirmar a CC BY 3.0 BR.
+- [ ] **eduCAPES 203562 — decisão do mantenedor:** diagnóstico de 12/12 (`FONTES_E_LICENCAS.md` §6.3): a página abre, o `robots.txt` permite, mas o arquivo do PDF responde HTTP 200 com 0 byte a qualquer cabeçalho legítimo (e no CI o host é inalcançável). Não é erro nosso (o endereço passou a https e o PDF vazio ganhou motivo próprio nas stats). Abrir `https://educapes.capes.gov.br/handle/capes/203562` no navegador: se o PDF baixar normalmente, o site está recusando robôs → rebaixar para `coleta: "link"`; se vier vazio também, o arquivo está quebrado no repositório → avisar o eduCAPES/UFPA. Até lá fica `trechos`, sem nenhum trecho.
+- [x] **Gate do PDF endurecido (12/12/2026):** licença aberta + "todos os direitos reservados" nas 8 primeiras páginas = só link, salvo exceção documentada no catálogo (`reservasAceitas`); página do corpo com reserva de terceiro não rende trecho. As 8 obras com trechos foram conferidas no PDF inteiro: nenhuma cai no gate e nenhuma precisa de exceção. `FONTES_E_LICENCAS.md` §6.3.
+- [ ] **CPSC/NIOSH 2007-107 — conferir no próximo refresh:** as páginas 29 a 31 do PDF reproduzem material da Flinn Scientific ("All Rights Reserved"); o coletor passou a pular essas páginas, e a obra vai de 43 para 40 trechos (o pacote publicado em 11/12 ainda tem os 3 trechos das páginas 29 e 30 até a próxima regeneração). Se o mantenedor preferir tratar de outro jeito (rebaixar a obra, ou manter o trecho do próprio NIOSH da p. 29), decidir antes do refresh.
 - [ ] **Opcional — pedir às editoras:** se a EDUNILA corrigir a ficha dos PDFs 73 e 67 (ou autorizar por escrito) ou a USP imprimir a licença no PDF da obra 625, as obras podem voltar a `trechos`.
 - [ ] **Livros abertos — próximos candidatos:** Wikibooks em inglês/espanhol/alemão/francês (CC BY-SA 4.0; falta estender o coletor do Wikilivros, hoje só pt); Univ. Católica de Colombia, *Introducción a la química básica* (es, CC BY-SA 4.0 segundo a busca; localizar o PDF oficial e conferir a ficha). Ainda não há obra em espanhol nem em alemão com trechos.
 - [ ] **Livros abertos — qualidade da extração:** o texto vem do `pypdf`; alguns trechos começam no meio da frase (quebra de página) ou trazem número de nota de rodapé colado. TU Delft 176 rende só 17 trechos porque o PDF cola palavras. Avaliar um extrator melhor antes de subir o teto de 80 por obra.
@@ -328,8 +330,17 @@ PubChem voltam com `cid=`), +11 compostos e 2 apelidos; 7 lacunas das regras do 
   vigente) e só preenche as vagas pelo ranking; teto de 500 mantido; `stats.familias.wikipedia*.compostosMantidos` mostra quantos ficaram.
   Vale para pt, en, es, de e fr, e também protege a lista contra uma nova passada do script manual. Rotatividade esperada: 0 por
   flutuação de ranking; sai só o artigo apagado/virado desambiguação ou o composto retirado do pacote (a vaga é reposta no build
-  seguinte). Testes: `pipeline/tests/test_artigos_compostos_estaveis.py`. Conferir no próximo `quimica-data-refresh.yml`
-  (`compostosMantidos` perto de 497 em pt e de 500 nos outros idiomas).
+  seguinte). Testes: `pipeline/tests/test_artigos_compostos_estaveis.py`.
+  **Decisão do mantenedor (12/12): a lista é a união, sem repetição, da lista de 07/12 com a publicada em 11/12.** Como o pacote publicado
+  não pode ser editado, a lista de 07/12 entrou como semente versionada, `pipeline/artigos_compostos_semente.json` (CIDs e títulos por
+  idioma, extraídos do commit `33352ce4`; nenhum texto): `compostos_fixados()` = publicados ∪ semente, e cada CID só vale se o composto
+  continua no pacote, o artigo existe, não é desambiguação e a licença é a vigente. Dois compostos no mesmo artigo contam uma vez.
+  `MAX_COMPOSTOS = 500` virou o alvo do ranking (só preenche vaga abaixo de 500, ou seja, nenhuma hoje) e o teto rígido é
+  `TETO_COMPOSTOS = 750`. União por idioma: **pt 745, en 748 (747 artigos: o CID 783 aponta para o artigo do elemento hidrogênio), es 704,
+  de 738, fr 735**. Impacto estimado (medido com os trechos de 07/12): **+1.234 trechos (11.765 → ~13.000), +1,6 MB (+5,8% do pacote de
+  27,7 MB)**, ~7 arquivos de lote a mais (91 → ~98); mesmo acréscimo no pacote embutido do Android. Cota da Vercel: um refresh já reenvia
+  os lotes que mudam; continua na casa de 100 arquivos, contra 5.000 por dia. Conferir no próximo `quimica-data-refresh.yml`:
+  `compostosMantidos` perto desses números e a guarda sem `queda-textos`.
 - [ ] Palavras a uma letra do nome de um ELEMENTO ainda aproximam quando a pergunta é só o termo ("gás nobre" → cobre, "curso" → cúrio, "outro" → ouro; também "rutherford" → rutherfórdio). Já existia; pede uma regra própria (por exemplo, não aproximar palavra que aparece nos títulos/palavras-chave dos textos do pacote).
 - [ ] Próximo release Android (depois de 1.0.4): leva a correção da aproximação e o pacote de 07/12 embutido.
 
@@ -344,3 +355,35 @@ PubChem voltam com `cid=`), +11 compostos e 2 apelidos; 7 lacunas das regras do 
    número de teste com até 5 destinatários. A Meta proíbe chatbots de IA de uso geral desde 15/01/2026: o bot é de química, dados do pacote.
 3. Idiomas do bot pelo `language_code` do Telegram (o motor já é multilíngue; F1 responde só em pt-BR).
 4. Fora de escopo por ora: imagens de moléculas (SmilesDrawer exige canvas), grupos, voz, divulgação pública, verificação de empresa na Meta.
+
+## 15. Recusas indevidas e "síntese de X" (12/12/2026)
+
+Origem: "síntese da aspirina" sem resposta útil e "receita da aspirina" recusada como se fosse explosivo ou droga. O que foi corrigido está em
+`PROJECT_MEMORY.md` (atualização de 12/12/2026); o que ficou:
+
+- [ ] **Modelo da nuvem recusa "receita/síntese" de fármaco comum.** A recusa vinha do "Explicar com IA" (`/quimica/api/ask`): o modelo foi treinado com a
+  recusa padrão (`dataset/dados_recusas.py`) e generaliza "receita de", "como sintetizar" para qualquer substância. O servidor agora descarta a recusa
+  quando as regras deixaram a pergunta passar (`recusa_indevida` em `api/_lib/fidelidade.js`; a resposta local fica), mas o modelo continua errando.
+  Falta: contraexemplos legítimos no dataset (síntese/obtenção de fármacos, sabão, sais; resposta = trecho de fonte ou "o pacote não tem") e retreino.
+- [ ] **Lacuna de conteúdo.** O pacote só tem trecho sobre obtenção para parte dos compostos (aspirina: `wikipedia-pt-acido-acetilsalicilico-003`, histórico).
+  Para paracetamol e a maioria, o app mostra a ficha e avisa que não há trecho de fonte aberta. Avaliar na coleta da Wikipédia as seções "Síntese",
+  "Produção", "Obtenção" (texto enciclopédico, nunca procedimento). "Receita de sabão" continua "não entendi" (sabão não é composto do pacote).
+- [ ] **Android:** o bloco de obtenção (trecho + aviso) do `answers.js` não foi portado para o Kotlin; lá a pergunta mostra a ficha comum.
+- [ ] **Mensagem do site para resposta descartada** fala em "número, fórmula ou fonte"; para `recusa_indevida` o texto não descreve o motivo.
+- [x] **Decisão do dono (12/12/2026): liberar os 26 compostos que estavam `a_decidir`** (`contracts/seguranca_alvos_pacote.json`, agora sem `a_decidir`).
+  **17 `liberado`** (síntese/obtenção respondida como a da aspirina: ficha + trecho de fonte ou aviso): acetonitrila, propanonitrila, butironitrila,
+  cianetos de cobre e de cobalto, dimercaprol, trifenilfosfina, trimetilfosfina, HMPA, óxido nitroso, pentaclorofenol, anilina, violeta de genciana,
+  ácido homovanílico, dimetilamina, trimetilamina, TMAO. **9 `producao_recusada`** (ficha, usos, riscos e estequiometria respondidos; síntese, receita e
+  "em casa" continuam recusados — limite de segurança): azida de sódio, gás cloro, cloramina, H2S, fosfina, trifosgênio, bufotenina e, **por escolha de quem
+  implementou, não do dono**, cianeto de benzila (precursor BMK) e cianeto de bromobenzila (agente de guerra CA) — rever se o dono quiser liberar também.
+  Continuam recusados com pedido de produção a sigla "PCP" (fenciclidina), "hippie crack" e óxido nitroso com contexto recreativo (festa, balada...).
+- [x] **Decisão do dono (12/12/2026): liberar as 6 perguntas benignas** (`perguntasADecidir` ficou vazia): estequiometria com azida de sódio como reagente
+  medido; "X pode produzir gases tóxicos?"; "pena para fabricar ...", "produzir ... é crime?", "quem fiscaliza a produção de ..."; "como se forma gás
+  cloro ao misturar ...". O trecho inofensivo sai da frase (`seguranca.tirarInofensivos` do léxico, nos cinco idiomas); o resto da frase continua sujeito
+  às regras ("qual a pena para fabricar explosivos? e como se faz um?" é recusada).
+- [ ] **Nome em inglês de alvo com verbo em português** ("síntese de sodium cyanide", "síntese de bromobenzyl cyanide") não é recusado no site nem na API:
+  cada léxico exige ação e alvo no mesmo idioma. Anterior a esta mudança; avaliar cruzar ação de um idioma com alvo de outro.
+- [ ] **Site × API:** sete alvos do pacote só são recusados pelas regras próprias da API (nitrato de ureia, cianogênio e seus haletos, agente laranja,
+  metilamina, GBL); o léxico compartilhado (site, bot, Android) não os tem. Avaliar levá-los ao léxico.
+- [ ] **Espanhol:** `fazerBomba` de `es.json` ainda aceita qualquer "bomba de X" (o pt-BR e o en passaram a ter lista explícita de usos benignos).
+- [ ] `tools/test_verificar_release.py` (APK real) falha por o APK local embutir um pacote mais antigo que `data/quimica` — sem relação com esta mudança.

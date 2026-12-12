@@ -642,7 +642,10 @@ export default {
     },
     composto: {
       nomePopular: 'Trivialname', nomeIupac: 'IUPAC-Name', formula: 'Formel', massaMolar: 'Molare Masse', cas: 'CAS-Nummer', cid: 'PubChem-CID', classes: 'Klassen',
-      perigosGhs: 'Gefahren (GHS)', definicaoIngles: 'Definition auf Englisch.', ficha: 'Vollständiger Steckbrief', icsc: 'ICSC-Karte auf der Website der ILO', icscDe: 'ICSC-Karte von {nome} auf der Website der ILO'
+      perigosGhs: 'Gefahren (GHS)', definicaoIngles: 'Definition auf Englisch.', ficha: 'Vollständiger Steckbrief', icsc: 'ICSC-Karte auf der Website der ILO', icscDe: 'ICSC-Karte von {nome} auf der Website der ILO',
+      obtencaoIntro: 'Was die offenen Quellen des Datenpakets über die Synthese oder Herstellung von {nome} sagen:',
+      obtencaoLimite: 'Die App schreibt keine Laborvorschriften: Sie zeigt nur, was die zitierte Quelle sagt. Für Einzelheiten die Quelle öffnen.',
+      obtencaoSemTrecho: 'Das Datenpaket enthält keinen Abschnitt aus einer offenen Quelle über die Synthese oder Herstellung von {nome}. Unten steht, was die App über die Verbindung hat.'
     },
     propriedade: {
       deQual: 'Von welchem Stoff?',

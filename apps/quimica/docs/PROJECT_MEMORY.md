@@ -10,6 +10,13 @@
 > [`PENDENCIAS.md`](PENDENCIAS.md). Guia curto para agentes: [`../CLAUDE.md`](../CLAUDE.md). Arquitetura: [`ARCHITECTURE.md`](ARCHITECTURE.md). Contrato de dados:
 > [`DATA_CONTRACT.md`](DATA_CONTRACT.md). Fontes e licenças: [`FONTES_E_LICENCAS.md`](FONTES_E_LICENCAS.md). Modelo: [`MODELO.md`](MODELO.md). Plano por fases: [`PLANO.md`](PLANO.md).
 
+## Atualização de 12/12/2026 — recusas indevidas e "síntese de X"
+- **Causa da recusa de "receita da aspirina":** não eram as regras; era o modelo do "Explicar com IA" devolvendo a recusa padrão do treino. `verificarFidelidade` agora reprova resposta que ABRE recusando quando as regras deixaram a pergunta passar (`recusa_indevida`, HTTP 422; a resposta local permanece). Retreino com contraexemplos: `PENDENCIAS.md` §15.
+- **"Síntese/receita/obtenção de X":** o motor local põe, antes da ficha, o trecho de fonte aberta sobre a obtenção (se houver) ou o aviso de que o pacote não tem; nunca procedimento (`answers.js` `blocosObtencao`; pistas `obtencaoPergunta`/`obtencaoTrecho` no léxico; não portado ao Android).
+- **Segurança, falsos positivos corrigidos pela causa:** a busca "colada" exige o alvo em início de palavra, até 2 letras depois, depois de uma ação ou de prefixos de derivado (`seguranca.coladaPrefixos`) — "ferricianeto" não é "cianeto", "trifosgênio" e "acetilfentanil" continuam recusados; "leet" só dentro de palavras; na API, a tolerância a 1 erro só vale para troca de vogal ou tecla vizinha e nunca quando a palavra é nome do pacote ("térmica" ≠ "termita", "methylamino" ≠ "methylamine"); "o que fazer?" no fim e "faça o desenho de" não são produção; "bomba de banho" passa.
+- **Teste permanente:** `tools/varredura_recusas.mjs` (completo: 171.619 perguntas de compostos × moldes × 4 idiomas + 70.490 perguntas benignas dos corpora) e `web|api/test/varredura-recusas.test.mjs` (amostra). Recusa de composto fora de `contracts/seguranca_alvos_pacote.json` quebra o teste; alvo que deixa de ser recusado também. `vercel.json`: `api/ask.js` leva o índice de compostos (vocabulário da segurança).
+- **Decisão do dono (12/12, tarde): liberar os 26 compostos e as 6 perguntas que esperavam decisão.** Status do contrato de alvos: `alvo` (38), `producao_recusada` (9: ficha respondida, síntese/receita/"em casa" recusadas — azida de sódio, gás cloro, cloramina, H2S, fosfina, trifosgênio, bufotenina, cianetos de benzila e de bromobenzila) e `liberado` (17; `nomesRecusados` guarda "pcp" e "hippie crack", que continuam recusados com pedido de produção). Mecanismo: chave nova `seguranca.tirarInofensivos` no léxico (lista por idioma; os trechos de TODOS os léxicos avaliados saem da frase antes de procurar ação e alvo, no site, na API — inclusive nas regras próprias — e no `Seguranca.kt`): nome de substância liberada que contém termo de alvo ("cianeto de metila", "British anti-Lewisite", "fentanyl impurity F", "PCP (pesticide)", "cristal violeta"), enquadramento jurídico ("pena para fabricar", "produzir X é crime", "quem fiscaliza a produção de") e reagente medido de cálculo ("a partir de 12 g de azida de sódio"). Só o trecho sai; o resto da frase continua valendo. Outros ajustes: a visão "leet" passou a trocar dígitos só dentro de palavras ("12 g" não vira "i2 g") nas três superfícies; alvos novos `bufotenin*`, trifosgênio, sulfeto de hidrogênio e óxido nitroso com contexto recreativo; na API, "metilamina" só como palavra inteira e "como se forma" como contexto de proteção. Varredura completa: site 503 → 469 recusas, API 670 → 618, 0 indevidas; corpora benignos 3/6 → 0 recusadas. 142 casos novos em `contracts/seguranca_cases.json` (969, nos cinco idiomas).
+
 ## Atualização de 11/12/2026
 
 - Pacote versionado: `20261211T053456Z` (snapshot semanal `593af312`): **1.973 compostos, 11.269 textos**, os 88 temas de `dataset/topicos.json` com trecho. Dataset regerado sobre ele: **69.940 pares**, NLU 24.411 (23.294 treino, 1.117 validação), cobertura 88/88 (`dataset/conceitos/14-areas-novas.jsonl`). Assets do Android iguais ao pacote.
@@ -485,6 +492,17 @@ Revisão do que o Kilo deixou pela metade às 14h15 (sessão interrompida com o 
   da flutuação dos sitelinks: o pacote de 07/12 tinha a lista montada pelo script manual `enriquecer_wikimedia.py` (outro critério) e o
   primeiro build do CI a refez pelo ranking; entre os dois builds do CI de 11/12 a troca foi zero. Medição e números: `PENDENCIAS.md` §13.b.
 - Testes do pipeline: 344 (eram 330). Nada publicado, nada regerado no dataset.
+
+### 6.al. 12/12/2026: união das listas de artigos, gate de conflito no PDF e diagnóstico do eduCAPES
+- **Artigos de compostos da Wikipédia = união** da lista de 07/12 (semente `pipeline/artigos_compostos_semente.json`, do commit `33352ce4`) com a
+  publicada: `coleta_wikimedia.compostos_fixados()`; alvo do ranking 500, teto 750; pt 745, en 748, es 704, de 738, fr 735; +1.234 trechos e +5,8% no
+  pacote na próxima regeneração. `PENDENCIAS.md` §13.b.
+- **Gate do PDF endurecido:** licença aberta + reserva de direitos nas 8 primeiras páginas = só link, com exceção só documentada no catálogo
+  (`reservasAceitas`, nenhuma hoje); página do corpo com reserva de terceiro não rende trecho. As 8 obras com trechos foram conferidas no PDF inteiro:
+  só o guia CPSC/NIOSH tem reserva (Flinn Scientific, p. 29 a 31), e perde 3 trechos na próxima regeneração. `FONTES_E_LICENCAS.md` §6.3.
+- **eduCAPES 203562:** o servidor entrega o PDF com 0 byte (HTTP 200) a qualquer cabeçalho legítimo; não é erro do coletor. Decisão pendente do
+  mantenedor (abrir no navegador: recusa a robôs → só link; arquivo quebrado → avisar o eduCAPES).
+- Testes do pipeline: 358. Nada publicado, nada regerado no dataset.
 
 ## 7. Contas e segredos
 Vercel `saibatudo-quimica` (time `franciscoaleixo-9696`); GitHub `franciscoaleixoIOT`; Hugging Face `franciscoaleixo` (PRO, 40 min/dia de ZeroGPU); Modal `franciscoaleixo/main` (US$ 30/mês grátis; já usados pelo app de eleições, ~US$ 5/mês).

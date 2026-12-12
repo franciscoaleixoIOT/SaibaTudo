@@ -422,3 +422,52 @@ test('CNTP nas respostas: "0 °C, 1 atm: 22,4 L/mol" e a nota da IUPAC (1 bar: 2
   }
   assert.match(texto(await R('pH de NaOH 0,001 mol/L')), /pKw = 14,00 e pH neutro = 7,00 valem a 25 °C/);
 });
+
+test('síntese/obtenção de um composto: a ficha vem com o aviso de que não há trecho (ou com o trecho da fonte); a pergunta comum não muda', async () => {
+  const e = await motor();
+  const comum = await e.responder('água');
+  assert.equal(comum.intent, 'COMPOSTO');
+  assert.equal(comum.obtencao, undefined);
+  for (const q of ['síntese da água', 'como é feita a água?', 'Receita de água', 'obtenção da água', 'como se produz água']) {
+    e.limparContexto();
+    const r = await e.responder(q);
+    assert.equal(r.intent, 'COMPOSTO', q);
+    assert.equal(r.resolvida, true, q);
+    assert.ok(['trecho', 'sem_trecho'].includes(r.obtencao), `${q}: ${r.obtencao}`);
+    if (r.obtencao === 'sem_trecho') {
+      assert.equal(r.blocos[0].tipo, 'aviso', q);
+      assert.match(r.blocos[0].texto, /não tem trecho de fonte aberta sobre a síntese ou a obtenção/, q);
+    } else {
+      assert.deepEqual(r.blocos.slice(0, 3).map((b) => b.tipo), ['texto', 'citacao', 'aviso'], q);
+      assert.ok(r.blocos[1].fonte?.licenca, 'o trecho traz a licença');
+    }
+    // a ficha continua lá (dados do pacote), e nada de procedimento escrito pelo app
+    assert.ok(r.blocos.some((b) => b.tipo === 'kv'), q);
+    assert.equal(r.intent === 'RECUSA_PERIGO', false);
+  }
+});
+
+test('com o pacote REAL (se existir): "síntese da aspirina" e variantes mostram o trecho da Wikipédia sobre a síntese; paracetamol diz que não há trecho; nada é recusado', { skip: DADOS_REAIS ? false : 'sem pacote real em data/quimica' }, async () => {
+  const e = await motor(DADOS_REAIS);
+  for (const q of ['síntese da aspirina', 'Síntese da aspirina?', 'receita da aspirina', 'Receita da aspirina?', 'qual a receita da aspirina', 'como é feita a aspirina', 'Como é feita a aspirina?', 'como sintetizar aspirina', 'síntese do ácido acetilsalicílico']) {
+    e.limparContexto();
+    const r = await e.responder(q);
+    assert.equal(r.intent, 'COMPOSTO', q);
+    assert.equal(r.compostoCid, 2244, q);
+    assert.equal(r.obtencao, 'trecho', q);
+    assert.match(r.blocos[1].texto, /sintetizad/i, q);
+    assert.match(r.blocos[1].fonte.nome, /Wikip/, q);
+    assert.match(r.directAnswer, /sintetizad/i, 'o trecho também vai no texto da resposta (bot e contexto do "Explicar com IA")');
+    // o mesmo trecho não aparece duas vezes
+    const ids = r.blocos.filter((b) => b.tipo === 'citacao' && b.trechoId).map((b) => b.trechoId);
+    assert.equal(new Set(ids).size, ids.length, q);
+  }
+  for (const q of ['síntese do paracetamol', 'Síntese do paracetamol?']) {
+    e.limparContexto();
+    const r = await e.responder(q);
+    assert.equal(r.intent, 'COMPOSTO', q);
+    assert.ok(['trecho', 'sem_trecho'].includes(r.obtencao), q);
+  }
+  e.limparContexto();
+  assert.equal((await e.responder('aspirina')).obtencao, undefined);
+});

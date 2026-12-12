@@ -307,17 +307,50 @@ export class AnswerBuilder {
         (elemento && Array.isArray(x.entidades?.elementos) && x.entidades.elementos.includes(elemento))
         || (cid != null && Array.isArray(x.entidades?.compostos) && x.entidades.compostos.includes(cid))
       ));
-      if (!achado) return null;
-      const emPt = achado._idioma === 'pt-BR';
-      const textoBase = emPt ? (achado.textoPt || achado.textoOriginal || '') : (achado.textoOriginal || achado.textoPt || '');
-      if (!textoBase || textoBase.length < 40) return null;
-      const corte = cortarEmFrase(textoBase, 1000);
-      return {
-        tipo: 'citacao', texto: corte.texto, truncado: corte.truncado, idiomaTexto: achado._idioma,
-        aviso: achado._idioma !== this.idioma ? t('respostas.fontes.trechoEm', { idioma: nomeDoIdioma(achado._idioma) }) : null,
-        fonte: { nome: `${achado.fonte}${achado.titulo ? `: ${achado.titulo}` : ''}`, url: urlSegura(achado.url) ?? undefined, licenca: achado.licenca }
-      };
+      return achado ? this.citacaoDoTrecho(achado) : null;
     } catch { return null; }
+  }
+
+  /** Texto de um trecho do pacote no idioma dele (o campo `textoPt` só vale para trechos em português). */
+  textoDoTrecho(x) { return (x?._idioma === 'pt-BR' ? (x.textoPt || x.textoOriginal) : (x?.textoOriginal || x?.textoPt)) || ''; }
+
+  /** Bloco de citação de um trecho do pacote (fonte, licença e aviso quando o trecho está em outro idioma), ou null se for curto demais. */
+  citacaoDoTrecho(achado) {
+    const textoBase = this.textoDoTrecho(achado);
+    if (!textoBase || textoBase.length < 40) return null;
+    const corte = cortarEmFrase(textoBase, 1000);
+    return {
+      tipo: 'citacao', texto: corte.texto, truncado: corte.truncado, idiomaTexto: achado._idioma, trechoId: achado.id ?? null,
+      aviso: achado._idioma !== this.idioma ? t('respostas.fontes.trechoEm', { idioma: nomeDoIdioma(achado._idioma) }) : null,
+      fonte: { nome: `${achado.fonte}${achado.titulo ? `: ${achado.titulo}` : ''}`, url: urlSegura(achado.url) ?? undefined, licenca: achado.licenca }
+    };
+  }
+
+  /** A pergunta pede a síntese, a obtenção ou a produção do composto ("síntese da aspirina", "como é feito o sabão")? Padrão do léxico. */
+  pedeObtencao(p) {
+    const rx = this.dic?.lex?.pistas?.obtencaoPergunta;
+    return !!rx && !!p?.textoOriginal && rx.test(normalizar(p.textoOriginal));
+  }
+
+  /**
+   * Pergunta sobre a síntese/obtenção de um composto (pedido que a segurança NÃO recusou): o aplicativo não escreve procedimento de laboratório;
+   * mostra o trecho de fonte aberta do pacote, ligado ao composto, que fala da obtenção (`pistas.obtencaoTrecho`), ou diz com clareza que não há.
+   * Devolve { blocos, trechoId } — os blocos vão ANTES da ficha.
+   */
+  async blocosObtencao(c, nome, termos) {
+    const rx = this.dic?.lex?.pistas?.obtencaoTrecho;
+    let achado = null;
+    if (rx && typeof this.store?.textos === 'function') {
+      const palavras = [...new Set(termos.filter(Boolean).flatMap((x) => normalizar(x).split(' ').filter((w) => w.length >= 3)))];
+      try {
+        // o idioma ativo primeiro; depois as reservas (o trecho em outro idioma sai com o aviso do idioma)
+        const lista = palavras.length ? await this.store.textos(palavras, { idioma: this.idioma, reserva: true }) : [];
+        achado = lista.find((x) => Array.isArray(x.entidades?.compostos) && x.entidades.compostos.includes(c.cid) && rx.test(normalizar(this.textoDoTrecho(x)))) ?? null;
+      } catch { achado = null; }
+    }
+    const citacao = achado ? this.citacaoDoTrecho(achado) : null;
+    if (!citacao) return { blocos: [B.aviso(t('respostas.composto.obtencaoSemTrecho', { nome: minus(nome) }))], trechoId: null };
+    return { blocos: [B.texto(t('respostas.composto.obtencaoIntro', { nome: minus(nome) })), citacao, B.aviso(t('respostas.composto.obtencaoLimite'))], trechoId: achado.id ?? null };
   }
 
   async fichaResumida(c, p) {
@@ -346,8 +379,12 @@ export class AnswerBuilder {
     if (g) blocos.push({ tipo: 'ghs', titulo: t('respostas.composto.perigosGhs'), ...g, fonte: dado(fonteGhs(c) ?? fonte, this.fonteFrases()) });
     const defin = this.definicaoChebi(c);
     if (defin) blocos.push({ tipo: 'citacao', texto: defin.texto, aviso: this.idioma === 'en' ? null : t('respostas.composto.definicaoIngles'), fonte: defin.fonte });
-    const resumo = await this.resumoEnciclopedico({ cid: c.cid, termos: [c.nome, c.nomePopular, c.nomes?.[this.idioma], c.nomes?.en] });
-    if (resumo) blocos.push(resumo);
+    const termosTexto = [c.nome, c.nomePopular, c.nomes?.[this.idioma], c.nomes?.en];
+    const resumo = await this.resumoEnciclopedico({ cid: c.cid, termos: termosTexto });
+    // "síntese da aspirina", "como é feito X": o que as fontes abertas do pacote dizem sobre a obtenção vem primeiro (ou o aviso de que não há trecho)
+    const obtencao = this.pedeObtencao(p) ? await this.blocosObtencao(c, nome, termosTexto) : null;
+    if (resumo && !(obtencao?.trechoId && obtencao.trechoId === resumo.trechoId)) blocos.push(resumo);
+    if (obtencao) blocos.unshift(...obtencao.blocos);
     const s = [sug('massaMolarDe', { nome: minus(nome) })];
     if (c.ghs) s.push(sug('perigosDe', { nome: minus(nome) }));
     return montar({
@@ -355,7 +392,7 @@ export class AnswerBuilder {
       blocos,
       acoes: [rota(this.rotaComposto(c.cid), t('respostas.composto.ficha')), ...this.acoesIcsc(c)],
       sugestoes: s,
-      extra: { compostoCid: c.cid }
+      extra: { compostoCid: c.cid, ...(obtencao ? { obtencao: obtencao.trechoId ? 'trecho' : 'sem_trecho' } : {}) }
     });
   }
 

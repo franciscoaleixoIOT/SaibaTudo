@@ -641,7 +641,10 @@ export default {
     },
     composto: {
       nomePopular: 'Common name', nomeIupac: 'IUPAC name', formula: 'Formula', massaMolar: 'Molar mass', cas: 'CAS number', cid: 'PubChem CID', classes: 'Classes',
-      perigosGhs: 'Hazards (GHS)', definicaoIngles: 'Definition in English.', ficha: 'Full sheet', icsc: 'ICSC card on the ILO website', icscDe: 'ICSC card of {nome} on the ILO website'
+      perigosGhs: 'Hazards (GHS)', definicaoIngles: 'Definition in English.', ficha: 'Full sheet', icsc: 'ICSC card on the ILO website', icscDe: 'ICSC card of {nome} on the ILO website',
+      obtencaoIntro: 'What the open sources in the data package say about the synthesis or preparation of {nome}:',
+      obtencaoLimite: 'The app does not write laboratory procedures: it only shows what the cited source says. Open the source for details.',
+      obtencaoSemTrecho: 'The data package has no open-source passage about the synthesis or preparation of {nome}. Below is what the app has about the compound.'
     },
     propriedade: {
       deQual: 'Of which substance?',

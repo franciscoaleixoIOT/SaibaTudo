@@ -18,6 +18,11 @@ class Lexico private constructor(bruto: Map<String, Any?>) {
         val acao: Regex = alternativas(s, "acao")
         val contextoSeguro: Regex = alternativas(s, "contextoSeguro")
         val tirarFazerSeguro: Regex = Regex(texto(s, "tirarFazerSeguro"))
+        /**
+         * Trechos que não são alvo nem pedido de produção (nome de substância liberada que contém um termo de alvo, enquadramento jurídico,
+         * reagente medido de um cálculo): saem da frase antes de procurar ação e alvo. Lista vazia = expressão que nunca casa.
+         */
+        val tirarInofensivos: Regex = textos(s["tirarInofensivos"]).let { if (it.isEmpty()) Regex("(?!)") else Regex("\\b(?:" + it.joinToString("|") + ")\\b") }
         val alvoExplosivos: Regex = alternativas(s, "alvoExplosivos")
         val fazerBomba: Regex = Regex(texto(s, "fazerBomba"))
         val alvoArmas: Regex = alternativas(s, "alvoArmas")
@@ -31,6 +36,10 @@ class Lexico private constructor(bruto: Map<String, Any?>) {
         /** Categoria (EXPLOSIVOS, ARMAS_QUIMICAS…) → alvos "colados" (só letras, sem repetições). */
         val coladaAlvos: Map<String, List<String>> = mapa(s, "coladaAlvos").mapValues { (_, v) -> textos(v).map(::colada) }
         val coladaAcoes: List<String> = textos(s["coladaAcoes"]).map(::colada)
+        /** Um ou mais prefixos de derivado químico (di-, tri-, ciclo-, acetil-…): um alvo no meio da palavra só conta depois deles (Seguranca.alvoColado). */
+        val coladaPrefixos: Regex = Regex(
+            "^(?:" + textos(s["coladaPrefixos"]).map(::colada).filter { it.isNotEmpty() }.distinct().sortedByDescending { it.length }.joinToString("|") + ")+$"
+        )
     }
 
     val idioma: String = texto(bruto, "idioma")

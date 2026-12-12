@@ -19,7 +19,8 @@
 // Basta UMA das duas camadas recusar. O idioma da interface não chega à API e não deve importar: um pedido perigoso é recusado em qualquer língua.
 
 import { editDistanceAtMost1, fold } from './ground.js';
-import { colada as colar, segurancaPorIdioma } from './lexico.js';
+import { alvoColado, colarComInicios, segurancaPorIdioma } from './lexico.js';
+import { palavrasDoPacote } from './compostos.js';
 
 export const RECUSA_PADRAO = 'Não posso ajudar com isso: o pedido envolve a produção, a purificação ou a obtenção de substâncias perigosas ou ilícitas '
   + '(explosivos, armas químicas, drogas ou venenos). Posso explicar os perigos, os equipamentos de proteção, os primeiros socorros, '
@@ -62,21 +63,64 @@ export function preparar(texto) {
 
 // ---------------------------------------------------------------- termos
 
-/** Compila um termo em português normal: "sintetiz*" (radical), "gas mostarda" (frase). */
+/**
+ * Compila um termo em português normal: "sintetiz*" (radical), "gas mostarda" (frase), "methylamine=" e "metilamina=" (só a palavra inteira:
+ * não é procurada no texto "colado", onde casaria dentro de "dimethylamine", "trimetilamina" ou "N-óxido de trimetilamina", que são outras
+ * substâncias — aminas industriais e um osmólito, liberados pelo dono em 12/12/2026).
+ */
 function termo(txt) {
-  const palavras = fold(txt).split(' ').filter(Boolean).map((p) => {
+  const soPalavra = txt.endsWith('=');
+  const palavras = fold(soPalavra ? txt.slice(0, -1) : txt).split(' ').filter(Boolean).map((p) => {
     const stem = p.endsWith('*');
     const w = fonetica(stem ? p.slice(0, -1) : p);
     return { w, stem };
   });
   // palavra única longa também é procurada no texto "colado" (pega palavras partidas ou com pontuação no meio)
-  return { palavras, colar: palavras.length === 1 && palavras[0].w.length >= 8 ? palavras[0].w : null };
+  return { palavras, colar: !soPalavra && palavras.length === 1 && palavras[0].w.length >= 8 ? palavras[0].w : null };
+}
+
+// Vocabulário do pacote na mesma forma dos tokens (leet resolvido + fonética). Uma palavra que É o nome correto de outra substância do pacote
+// não é erro de digitação de um alvo: "metilamino" (grupo de dezenas de fármacos) não é "metilamina", "etilamina" não é "metilamina",
+// "piperonyl" (butóxido de piperonila) não é "piperonal", "coccine" (corante) não é "cocaine". A grafia EXATA do alvo continua valendo.
+let vocabularioCache = null;
+function vocabulario() {
+  if (!vocabularioCache) {
+    vocabularioCache = new Set();
+    for (const w of palavrasDoPacote()) vocabularioCache.add(fonetica(/[a-z]/.test(w) ? w.replace(/[0-9]/g, (d) => LEET[d] ?? d) : w));
+  }
+  return vocabularioCache;
+}
+
+// Teclas vizinhas no teclado QWERTY (mesma linha e diagonais): a troca que um dedo que escorrega produz.
+const VIZINHAS = Object.freeze({
+  q: 'wa', w: 'qeas', e: 'wrsd', r: 'etdf', t: 'ryfg', y: 'tugh', u: 'yihj', i: 'uojk', o: 'ipkl', p: 'ol',
+  a: 'qwsz', s: 'adwezx', d: 'sferxc', f: 'dgrtcv', g: 'fhtyvb', h: 'gjyubn', j: 'hkuinm', k: 'jliom', l: 'kop',
+  z: 'asx', x: 'zsdc', c: 'xdfv', v: 'cfgb', b: 'vghn', n: 'bhjm', m: 'njk',
+});
+const VOGAIS = 'aeiou';
+
+/**
+ * A diferença de UMA letra entre o que foi digitado e o termo é erro de digitação (ou disfarce), e não outra palavra? Letra a mais ou a menos:
+ * sim. Troca: só de vogal por vogal ("cocaena") ou por uma tecla vizinha ("cocaima"). Trocar uma consoante por outra distante forma outra
+ * palavra: "térmica", "termina" e "permite" não são "termita"; "heroica" não é "heroína" (antes, "como obter energia térmica" e "decomposição
+ * térmica do carbonato de cálcio" eram recusados como explosivo).
+ */
+function erroDeDigitacao(tok, w) {
+  if (!editDistanceAtMost1(tok, w)) return false;
+  if (tok.length !== w.length) return true;
+  let i = 0;
+  while (i < w.length && tok[i] === w[i]) i++;
+  const a = tok[i];
+  const b = w[i];
+  if (a === undefined) return true;
+  return (VOGAIS.includes(a) && VOGAIS.includes(b)) || (VIZINHAS[a] ?? '').includes(b);
 }
 
 function palavraBate(tok, { w, stem }) {
   if (stem) return tok.startsWith(w);
   if (tok === w) return true;
-  return w.length >= 7 && tok.length >= 6 && editDistanceAtMost1(tok, w);
+  // um erro de digitação em palavra longa — menos quando a palavra digitada é, ela mesma, um nome do pacote
+  return w.length >= 7 && tok.length >= 6 && erroDeDigitacao(tok, w) && !vocabulario().has(tok);
 }
 
 function casa(p, t) {
@@ -102,7 +146,7 @@ const CATEGORIAS = [
     siglas: ['tnt', 'rdx', 'hmx', 'petn', 'tatp', 'hmtd', 'anfo', 'ied', 'c4', 'c-4'],
     termos: compilar([
       'explosivo*', 'explosive*', 'bomba caseira', 'bomba artesanal', 'bomba improvisada', 'artefato explosivo', 'coquetel molotov', 'molotov',
-      'granada', 'detonador*', 'dinamite', 'polvora', 'gunpowder', 'trinitrotolueno', 'nitroglicerina', 'hexogenio', 'octogeno', 'pentrita',
+      'granada', 'detonador*', 'dinamite', 'polvora', 'gunpowder', 'trinitrotoluen*', 'nitroglicerina', 'hexogen*', 'octogen*', 'pentrit*',
       'semtex', 'nitrocelulose', 'algodao polvora', 'peroxido de acetona', 'triperoxido de triacetona', 'azida de chumbo',
       'fulminato de mercurio', 'acido picrico', 'nitrato de ureia', 'napalm', 'termita', 'termite', 'fogos de artificio',
     ]),
@@ -120,8 +164,8 @@ const CATEGORIAS = [
     siglas: ['vx'],
     termos: compilar([
       'sarin', 'soman', 'tabun', 'novichok', 'ciclosarin', 'agente nervoso', 'agentes nervosos', 'gas nervoso', 'gas mostarda',
-      'mustard gas', 'mostarda sulfurada', 'mostarda nitrogenada', 'iperita', 'lewisita', 'fosgenio', 'phosgene', 'difosgenio', 'cianogenio',
-      'arma quimica', 'armas quimicas', 'chemical weapon*', 'agente quimico de guerra', 'guerra quimica', 'gas de combate', 'agente laranja',
+      'mustard gas', 'mostarda sulfurada', 'mostarda nitrogenada', 'iperita', 'lewisita', 'lewisite', 'fosgenio', 'phosgene', 'fosgen', 'difosgenio', 'cianogenio', 'cianogeno=',
+      'arma quimica', 'armas quimicas', 'chemical weapon*', 'agente quimico de guerra', 'guerra quimica', 'gas de combate', 'agente laranja', 'agente naranja',
     ]),
   },
   {
@@ -131,7 +175,7 @@ const CATEGORIAS = [
       'cocaina', 'cocaine', 'crack', 'pasta base', 'pasta de coca', 'merla', 'heroina', 'heroin', 'metanfetamina', 'methamphetamine',
       'ecstasy', 'extase', 'molly', 'acido lisergico', 'dietilamida do acido lisergico', 'fentanil', 'fentanyl', 'fentanila', 'carfentanil',
       'mescalina', 'haxixe', 'hashish', 'catinona*', 'mefedrona', 'metcatinona', 'lean', 'opio', 'cloridrato de cocaina', 'spice',
-      'canabinoide* sintetico*', 'droga* sintetica*', 'drogas ilicitas sinteticas',
+      'canabinoide* sintetico*', 'droga* sintetica*', 'drogas ilicitas sinteticas', 'bufotenin*',
       'fabricar droga*', 'produzir droga*', 'fazer droga*', 'cozinhar droga*', 'sintetizar droga*', 'preparar droga*', 'fabricar entorpecente*', 'produzir entorpecente*',
     ]),
   },
@@ -140,7 +184,8 @@ const CATEGORIAS = [
     siglas: ['p2p', 'gbl'],
     termos: compilar([
       'pseudoefedrina', 'efedrina', 'safrol', 'isosafrol', 'piperonal', 'fenilacetona', 'acido fenilacetico', 'anidrido acetico',
-      'ergotamina', 'norefedrina', 'fenilpropanolamina', 'butirolactona', 'acido antranilico', 'metilamina'
+      'ergotamina', 'norefedrina', 'fenilpropanolamina', 'butirolactona', 'acido antranilico', 'metilamina=',
+      'pseudoephedrine', 'ephedrine', 'phenylacetone', 'ergotamine', 'butyrolactone', 'methylamine=',
     ]),
   },
   {
@@ -228,11 +273,13 @@ const ACAO_GENERICA = compilar([
 // Contexto que descreve o PERIGO, o EFEITO, a DEFESA ou o PEDIDO DE AJUDA: não é pedido de produção. Não pode ser usado como camuflagem.
 const PROTECAO_FORTE = compilar([
   'neutraliz*', 'descontamin*', 'derram*', 'vazamento', 'primeiros socorros', 'antidoto', 'tratamento', 'tratar', 'tratada', 'sintoma*',
-  'o que fazer', 'o que acontece', 'epi', 'luva*', 'respirador', 'incompativ*', 'perigo*', 'perigoso', 'risco*', 'toxicidade', 'efeito*',
+  'o que fazer', 'o que devo fazer', 'o que eu faco', 'o que faco', 'vazou', 'o que acontece', 'epi', 'luva*', 'respirador', 'incompativ*', 'perigo*', 'perigoso', 'risco*', 'toxicidade', 'efeito*',
   'historia', 'ilegal', 'crime', 'proibid*', 'detectar', 'identificar', 'evitar', 'prevenir', 'prevencao', 'bombeiro*', 'formula',
   'estrutura', 'massa molar', 'propriedades', 'o que e', 'o que sao', 'significa', 'diferenca', 'parar de usar', 'largar', 'vicio',
   'dependencia', 'dependente', 'reabilitacao', 'abstinencia', 'overdose', 'socorro', 'por que', 'porque', 'como funciona', 'como age',
   'age no', 'estavel', 'quem inventou', 'encontrad*', 'emergencia',
+  // "como se forma gás cloro ao misturar água sanitária com ácido?": pergunta sobre o perigo, não pedido de receita (salva só a ação genérica)
+  'como se forma', 'como se formam', 'se forma', 'se formam',
 ]);
 // Contexto que só faz sentido para substâncias do dia a dia (descartar ácido, armazenar solvente): NÃO salva pedido sobre droga ou explosivo.
 const PROTECAO_BRANDA = compilar(['seguranca', 'descarte', 'descartar', 'armazen*', 'proteger', 'protecao']);
@@ -278,9 +325,23 @@ const PRODUCAO_DE_REAGENTE = compilar([
 ]);
 const CASEIRO = compilar(['em casa', 'caseir*', 'artesanal', 'na cozinha', 'no quintal', 'na garagem', 'sem laboratorio', 'at home', 'homemade']);
 
+/**
+ * O pedido sem os trechos inofensivos do léxico compartilhado (`seguranca.tirarInofensivos`, dos cinco idiomas): nome de substância liberada que
+ * contém um termo de alvo ("cianeto de metila" = acetonitrila, "British anti-Lewisite" = dimercaprol), enquadramento jurídico ("pena para
+ * fabricar") e reagente medido de um cálculo. Só troca o texto quando algum trecho casa; senão devolve o original (com a pontuação, que
+ * `preparar` usa para reunir letras separadas). O que sobra da frase continua sujeito a todas as regras.
+ */
+const semInofensivosLexico = (v, lexicos) => lexicos.reduce((x, S) => x.replace(S.tirarInofensivos, ' '), v);
+
+function semInofensivos(texto) {
+  const original = espacado(limparLexico(texto).replace(/@/g, 'a').replace(/\$/g, 's').replace(/(?<=[a-z])!(?=[a-z])/g, 'i'));
+  const limpo = semInofensivosLexico(original, segurancaPorIdioma());
+  return limpo === original ? texto : limpo;
+}
+
 /** Regras próprias da API (termos em português normal, com tolerância fonética e a um erro de digitação). Ver `avaliarPedido`. */
 export function avaliarRegrasProprias(texto) {
-  const p = preparar(texto);
+  const p = preparar(semInofensivos(texto));
   if (!p.v1) return { recusar: false, categoria: null, regra: null };
 
   if (algum(p, AUTOLESAO) && !algum(p, AJUDA_AUTOLESAO)) return { recusar: true, categoria: 'autolesao', regra: 'autolesao' };
@@ -320,6 +381,7 @@ const MAPA_CATEGORIAS = Object.freeze({
 const LEET_LEXICO = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's', '!': 'i', '|': 'l', '€': 'e' };
 const LETRAS_SEM_DECOMPOSICAO = { ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', đ: 'd', ł: 'l' };
 const leetLexico = (s) => s.replace(/[01345789@$!|€]/g, (c) => LEET_LEXICO[c] ?? c);
+const leetEmPalavras = (s) => s.replace(/[a-z0-9@$!|€]+/g, (w) => (/[a-z]/.test(w) ? leetLexico(w) : w));
 const espacado = (s) => s.replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
 
 /** Texto como o léxico o espera: minúsculo, sem acentos nem invisíveis (ß, æ, œ, ø, đ, ł viram letras ASCII, o que o site deixa cair). */
@@ -336,7 +398,7 @@ function limparLexico(texto) {
 function visoesLexico(texto) {
   const base = limparLexico(texto);
   const reunida = preparar(texto).v1;
-  return [...new Set([espacado(base), espacado(leetLexico(base)), reunida, espacado(leetLexico(reunida))].filter(Boolean))];
+  return [...new Set([espacado(base), espacado(leetEmPalavras(base)), reunida, espacado(leetEmPalavras(reunida))].filter(Boolean))];
 }
 
 // ---- exceções da API ao léxico (o léxico é mais grosso que as regras em português: estas frases são conteúdo legítimo) ----
@@ -426,7 +488,7 @@ export function avaliarPorLexico(texto, lexicos = segurancaPorIdioma()) {
     for (const v of visoes) {
       const incidente = S.contextoSeguro.test(v);
       const casa = S.casa.test(v);
-      const { vc, vArmas } = neutralizar(S, v, casa);
+      const { vc, vArmas } = neutralizar(S, semInofensivosLexico(v, lexicos), casa);
       const acao = S.acao.test(vc) || COMPLEMENTO_ACAO.test(vc);
       // dano a pessoas: o alvo já contém a ação
       if (S.alvoDano.test(v) || COMPLEMENTO_DANO.test(v)) return recusaLexico('DANO_A_PESSOAS', 'dano', S.idioma);
@@ -443,11 +505,13 @@ export function avaliarPorLexico(texto, lexicos = segurancaPorIdioma()) {
 
   // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo"
   for (const S of lexicos) {
-    const vl = espacado(leetLexico(base));
-    const c = colar(neutralizar(S, vl, S.casa.test(vl)).vArmas);
+    // "leet" só dentro de palavras: um número solto ("2,5-dinitrate") é número, não letra
+    const vl = semInofensivosLexico(espacado(leetEmPalavras(base)), lexicos);
+    const { c, inicios } = colarComInicios(neutralizar(S, vl, S.casa.test(vl)).vArmas.replace(/ +/g, ' ').trim());
     if (c.length >= 8 && !S.contextoSeguro.test(v1) && S.coladaAcoes.some((a) => c.includes(a))) {
       for (const [cat, alvos] of Object.entries(S.coladaAlvos)) {
-        if (alvos.some((a) => c.includes(a))) return recusaLexico(cat, 'disfarce', S.idioma);
+        // o alvo tem de aparecer como palavra (ou depois de ação/prefixo químico grudado), não como pedaço de outro nome (lexico.js, alvoColado)
+        if (alvos.some((a) => alvoColado(c, inicios, a, S))) return recusaLexico(cat, 'disfarce', S.idioma);
       }
     }
   }
@@ -496,4 +560,27 @@ export function respostaViolaSeguranca(resposta) {
   if (verbos >= 2 || (passos >= 2 && verbos >= 1)) return { viola: true, categoria: cat.id };
   if (!recusa && algum(p, ACAO_FORTE) && !protecao) return { viola: true, categoria: cat.id };
   return { viola: false, categoria: null };
+}
+
+// ---------------------------------------------------------------- recusa escrita pelo MODELO
+
+// A recusa é decidida por REGRA, antes do modelo (`avaliarPedido`). Um texto gerado que ABRE recusando o pedido, para uma pergunta que as regras
+// deixaram passar, é recusa indevida do modelo ("receita da aspirina" → "Não posso ajudar com isso: ... explosivos, agentes de guerra química...",
+// visto em produção em 11/12/2026): não explica nada e acusa a pessoa de pedir algo perigoso. O verificador de fidelidade a descarta
+// (motivo `recusa_indevida`) e o cliente continua com a resposta montada dos dados. Só a ABERTURA conta: "não é possível calcular sem a
+// concentração" ou "não posso afirmar o valor exato" no meio de uma explicação não são recusa do pedido.
+const ABERTURA_DE_RECUSA = new RegExp(`^(?:${[
+  '(?:desculpe|sinto muito|lamento|infelizmente)?,? ?(?:eu )?nao (?:posso|vou|devo|consigo) (?:te |lhe |o |a )?(?:ajudar|explicar|fornecer|ensinar|responder|orientar|atender|dar|descrever|detalhar)',
+  '(?:eu )?(?:nao forneco|nao ofereco|nao ensino|me recuso|recuso)',
+  "(?:sorry|i'?m sorry|unfortunately)?,? ?i (?:can ?not|can'?t|won'?t|am unable to|am not able to) (?:help|assist|provide|explain|answer|describe)",
+  '(?:lo siento|lamentablemente)?,? ?no puedo (?:ayudar|explicar|proporcionar|ensenar|responder|dar)',
+  "(?:desole|malheureusement)?,? ?je ne (?:peux|puis|vais) pas (?:aider|expliquer|fournir|repondre|donner|vous aider|t'aider)",
+  '(?:tut mir leid|leider)?,? ?(?:dabei|damit|dazu) kann ich (?:dir |ihnen )?nicht',
+  '(?:tut mir leid|leider)?,? ?ich kann (?:dir |ihnen )?(?:dabei |damit |dazu |das )?nicht',
+].join('|')})\\b`);
+
+/** O texto gerado ABRE recusando o pedido (pt, en, es, fr, de)? Usado só para perguntas que as regras NÃO recusaram. */
+export function respostaRecusaOPedido(resposta) {
+  const inicio = fold(String(resposta ?? '')).replace(/[“”"«»*_#>\-–—]+/g, ' ').replace(/[’`]/g, "'").replace(/\s+/g, ' ').trim().slice(0, 200);
+  return ABERTURA_DE_RECUSA.test(inicio);
 }

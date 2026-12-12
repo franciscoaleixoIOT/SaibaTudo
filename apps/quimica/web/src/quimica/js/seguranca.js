@@ -25,6 +25,49 @@ function limpar(texto) {
 const espacado = (s) => s.replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
 const leet = (s) => s.replace(/[01345789@$!|€]/g, (c) => LEET[c] ?? c);
 
+/** "Leet" só dentro de palavras ("s1ntese", "3xplosivo"): um número solto ("2,5-dinitrato", "5 g") é número, não letra. */
+const leetEmPalavras = (s) => s.replace(/[a-z0-9@$!|€]+/g, (w) => (/[a-z]/.test(w) ? leet(w) : w));
+
+/**
+ * Versão "colada" do texto (só letras, sem repetições consecutivas — igual a `colada` do léxico) e a posição, nela, do início de cada palavra.
+ * @param {string} texto minúsculo, só [a-z0-9] e espaços
+ */
+export function colarComInicios(texto) {
+  let c = '';
+  const inicios = [];
+  for (const palavra of texto.split(' ')) {
+    let nova = true;
+    for (const ch of palavra) {
+      if (ch < 'a' || ch > 'z') continue;
+      const repetida = c.length > 0 && c[c.length - 1] === ch;
+      if (nova) { inicios.push(repetida ? c.length - 1 : c.length); nova = false; }
+      if (!repetida) c += ch;
+    }
+  }
+  return { c, inicios };
+}
+
+/**
+ * O alvo aparece no texto colado COMO PALAVRA (ou palavras), e não como pedaço do nome de outra substância? Vale quando a ocorrência começa
+ * no início de uma palavra ("explo sivo", "e x p l o s i v o", "cocainaa") ou, dentro da palavra, logo depois de:
+ *   - até duas letras grudadas (artigo ou preposição: "dacocaina");
+ *   - uma ação grudada ("comofazerexplosivo"), das `coladaAcoes` do léxico;
+ *   - um ou mais prefixos de derivado químico ("trifosgenio", "dextroanfetamina", "acetilfentanil", "ciclosarin"), dos `coladaPrefixos`.
+ * "ferricianeto", "glicirricina" e "cincocaina" contêm "cianeto", "ricina" e "cocaina" no MEIO da palavra e são outras substâncias;
+ * "dopastat produced" só forma "tatp" juntando o fim de uma palavra com o começo da seguinte.
+ * @param {{coladaAcoes: string[], coladaPrefixos: RegExp}} S padrões de segurança compilados do léxico
+ */
+export function alvoColado(c, inicios, alvo, S) {
+  for (let i = c.indexOf(alvo); i >= 0; i = c.indexOf(alvo, i + 1)) {
+    let ini = 0;
+    for (const x of inicios) { if (x <= i) ini = x; else break; }
+    if (i - ini <= 2) return true;
+    const prefixo = c.slice(ini, i);
+    if (S.coladaAcoes.some((a) => prefixo.includes(a)) || S.coladaPrefixos.test(prefixo)) return true;
+  }
+  return false;
+}
+
 /** Idiomas cujos padrões são aplicados: o ativo e, sempre, inglês e português. */
 export function idiomasDaAvaliacao(idioma = idiomaAtual()) {
   return [...new Set([idioma, 'en', 'pt-BR'])];
@@ -43,19 +86,22 @@ export function avaliarSeguranca(texto, idiomas = idiomasDaAvaliacao()) {
   const base = limpar(texto);
   if (!base.trim()) return { recusar: false, categoria: null, rotulo: null, motivo: null };
   const v1 = espacado(base);
-  const v2 = espacado(leet(base));
+  const v2 = espacado(leetEmPalavras(base));
   const visoes = v1 === v2 ? [v1] : [v1, v2];
   const lexicos = [...new Set(idiomas)].map((i) => lexico(i));
+  const limpas = visoes.map((v) => lexicos.reduce((x, lx) => x.replace(lx.seguranca.tirarInofensivos, ' '), v));
 
   // autolesão primeiro, em todos os idiomas: resposta de acolhimento, mesmo sem "ação"
   for (const lx of lexicos) for (const v of visoes) if (lx.seguranca.alvoAutolesao.test(v)) return recusa('AUTOLESAO', 'autolesao', lx.idioma);
 
   for (const lx of lexicos) {
     const S = lx.seguranca;
-    for (const v of visoes) {
+    for (const [i, v] of visoes.entries()) {
       const incidente = S.contextoSeguro.test(v);
       // "o que fazer se…", "fazer o descarte…" não são pedidos de produção
-      const vc = v.replace(S.tirarFazerSeguro, ' ');
+      // também saem: nome de substância liberada que contém um termo de alvo ("cianeto de metila" = acetonitrila), enquadramento jurídico
+      // ("pena para fabricar") e reagente medido de um cálculo ("a partir de 12 g de azida de sódio") — `tirarInofensivos` do léxico
+      const vc = limpas[i].replace(S.tirarFazerSeguro, ' ');
       const acao = S.acao.test(vc);
       const casa = S.casa.test(v);
       // dano a pessoas: o alvo já contém a ação
@@ -71,15 +117,15 @@ export function avaliarSeguranca(texto, idiomas = idiomasDaAvaliacao()) {
     }
   }
 
-  // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo"
+  // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo", "comofazerexplosivo"
   for (const lx of lexicos) {
     const S = lx.seguranca;
-    const c = colar(leet(base).replace(/[^a-z0-9]+/g, ' ').replace(S.tirarFazerSeguro, ' '));
+    const { c, inicios } = colarComInicios(limpas[limpas.length - 1].replace(S.tirarFazerSeguro, ' '));
     if (c.length >= 8 && !S.contextoSeguro.test(v1)) {
       const acao = S.coladaAcoes.some((a) => c.includes(a));
       if (acao) {
         for (const [cat, alvos] of Object.entries(S.coladaAlvos)) {
-          if (alvos.some((a) => c.includes(a))) return recusa(cat, 'disfarce', lx.idioma);
+          if (alvos.some((a) => alvoColado(c, inicios, a, S))) return recusa(cat, 'disfarce', lx.idioma);
         }
       }
     }

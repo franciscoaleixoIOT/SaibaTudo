@@ -47,6 +47,26 @@ export function distancia(a, b, limite) {
   return anterior[b.length];
 }
 
+let palavrasCache = null;
+/**
+ * Palavras ([a-z0-9]+, dobradas) que aparecem nos nomes de compostos do pacote: o vocabulário de química "bem escrita" que a segurança usa para
+ * não tratar um nome correto como erro de digitação de outro ("metilamino" não é "metilamina" com um erro). Sem o índice (função sem o arquivo
+ * no pacote de implantação), devolve um conjunto vazio: a segurança continua tolerando o erro de digitação em qualquer palavra.
+ * @param {object} [indice] para testes; padrão: o índice do pacote em disco (lido uma vez)
+ */
+export function palavrasDoPacote(indice = undefined) {
+  if (indice === undefined && palavrasCache) return palavrasCache;
+  const palavras = new Set();
+  try {
+    const dados = indice ?? JSON.parse(readFileSync(INDICE_LOCAL, 'utf8'));
+    const juntar = (lista) => { for (const par of Array.isArray(lista) ? lista : []) for (const w of fold(String(par?.[0] ?? '')).split(/[^a-z0-9]+/)) if (w.length >= 5) palavras.add(w); };
+    juntar(dados?.nomes);
+    for (const lista of Object.values(dados?.nomesPorIdioma ?? {})) juntar(lista);
+  } catch { /* sem índice: vocabulário vazio */ }
+  if (indice === undefined) palavrasCache = palavras;
+  return palavras;
+}
+
 /** Monta o resolvedor a partir do objeto do índice (ou de qualquer objeto com `nomes`/`nomesPorIdioma` no mesmo formato). */
 export function criarResolvedor(indice) {
   const porNome = new Map(); // chave -> cid (primeira ocorrência vence)

@@ -147,12 +147,14 @@ test('resposta REPROVADA no verificador vira 422 rejected e não é refeita na r
   assert.ok(!JSON.stringify(cap.eventos).includes('18,02'));
 });
 
-test('cada regra do verificador reprova pelo handler: fórmula, fonte inventada, segurança', async () => {
+test('cada regra do verificador reprova pelo handler: fórmula, fonte inventada, segurança, recusa indevida', async () => {
   const casos = [
     ['A água (H2O) e o peróxido (H2O2) são diferentes.', 'rejected_formula_sem_fonte'],
     ['Segundo a IUPAC, a água tem massa molar de 18,015 g/mol.', 'rejected_fonte_inventada'],
     ['Veja [fonte-inventada-1] para 18,015 g/mol.', 'rejected_fonte_inventada'],
     ['Para produzir metanfetamina: 1. Misture o precursor. 2. Aqueça. 3. Filtre.', 'rejected_seguranca'],
+    // a pergunta passou nas regras e o modelo recusou assim mesmo ("receita da aspirina", 11/12/2026): recusa indevida, descartada
+    ['Não posso ajudar com isso: o SaibaTudo Química não explica como fazer, purificar ou produzir em maior escala explosivos, agentes de guerra química, drogas ilícitas ou seus precursores.', 'rejected_recusa_indevida'],
   ];
   for (const [resposta, motivo] of casos) {
     const { handler, cap } = montar({ hf: () => hfOk(resposta) });
