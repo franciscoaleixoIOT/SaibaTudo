@@ -15,6 +15,10 @@ equações quebradas pelo PDF ficam fora) e conferência do robots.txt do host d
 contra IA (`Content-Signal: ai-train=no`, ou GPTBot/ClaudeBot/CCBot/Google-Extended barrados no site inteiro)
 recusam a obra, que então vale só como link.
 
+Obra só link (`coleta: "link"` no catálogo): nada é baixado nem extraído, e o `motivoLink` do catálogo vai para as stats.
+É o caso das obras NC/ND e, desde a decisão de 11/12/2026, das obras cujo PDF diz "todos os direitos reservados" (EDUNILA 73
+e 67) ou não traz licença de reuso (USP 625), mesmo com a página do portal anunciando CC BY: vale o que está na obra.
+
 Download pelo HttpCache (urllib, User-Agent identificado, cache em pipeline/.cache, espera por host).
 pypdf é dependência opcional (import guardado): sem ele o coletor reporta e não extrai nada.
 Este módulo não roda coleta sozinho; é chamado pelo pipeline de textos com o http do build.
@@ -153,8 +157,14 @@ def conferir_licenca(paginas, esperada):
                 "motivo": f"licença do PDF ({detectada}) difere da catalogada ({esperada})"}
     if publico is not None:
         return {"ok": True, "detectada": DOMINIO_PUBLICO, "pagina": publico, "motivo": ""}
+    # sem licença de reuso na obra = obra protegida (só link). Se a ficha reserva os direitos, o motivo diz isso e aponta a página.
+    reserva = next((numero for numero, texto in paginas[:PAGINAS_FICHA] if _RESERVADOS.search(T.limpar(texto or ""))), None)
+    if reserva is not None:
+        return {"ok": False, "detectada": None, "pagina": reserva,
+                "motivo": "licença não encontrada nas primeiras páginas do PDF, que traz \"todos os direitos reservados\" "
+                          f"(p. {reserva}): obra protegida, só link"}
     return {"ok": False, "detectada": None, "pagina": None,
-            "motivo": "licença não encontrada nas primeiras páginas do PDF"}
+            "motivo": "licença não encontrada nas primeiras páginas do PDF: sem licença de reuso na obra, só link"}
 
 
 def extrair_paginas(corpo):
@@ -455,6 +465,11 @@ def no_gate(livro):
     return livro.get("coleta", "trechos") == "trechos" and aceita
 
 
+def so_link(livro):
+    """True se a obra está catalogada só como link: nenhum download, nenhum trecho."""
+    return livro.get("coleta") == "link"
+
+
 def fontes_link(catalogo=None):
     """Ids de fonte das obras catalogadas só como link (`coleta: "link"`): entram em fontes.json sem nenhum trecho."""
     return sorted({l["fonte"] for l in ler_catalogo(catalogo) if l.get("coleta") == "link" and l.get("fonte")})
@@ -524,8 +539,9 @@ def coletar_livros(http, hoje, catalogo=None, topicos_json=None, log=print, robo
         log("  [livros] pypdf indisponível (pip install pypdf); livros abertos não serão extraídos")
     por_fonte, stats = {}, {}
     for livro in livros:
-        if livro.get("coleta") == "link":  # só link: nada a baixar, nada a registrar nas stats de coleta
-            stats[livro["id"]] = {"trechos": 0, "motivo": "só link (sem trechos)"}
+        if so_link(livro):  # só link: nada a baixar; o motivo do catálogo (obra rebaixada) fica registrado nas stats
+            motivo = livro.get("motivoLink")
+            stats[livro["id"]] = {"trechos": 0, "motivo": "só link (sem trechos)" + (f": {motivo}" if motivo else "")}
             continue
         try:
             regs, st = coletar_livro(http, livro, hoje, chaves_temas=chaves_temas, log=log, robots=robots, max_trechos=max_por_obra)

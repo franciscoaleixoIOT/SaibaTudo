@@ -475,6 +475,17 @@ Revisão do que o Kilo deixou pela metade às 14h15 (sessão interrompida com o 
   seguinte, a guarda acusa `licenca:<fonte>` e `queda-textos:<fonte>`: conferir o motivo em `stats.json` antes de liberar.
 - Nada foi publicado: `data/quimica` só muda no próximo `quimica-data-refresh.yml`.
 
+### 6.ak. 11/12/2026 (noite): três obras rebaixadas para só link e artigos de compostos da Wikipédia estáveis
+- **Decisão 1 do mantenedor:** UNILA 73 e 67 (PDF: "Todos os direitos reservados") e USP 625 (PDF sem licença) são **só link**
+  (`pipeline/livros_abertos.json` versão 3, campo `motivoLink`; fontes `link-unila-73`, `link-unila-67`, `link-usp-625`; `livros-unila` removida). O
+  coletor não baixa mais esses PDFs. O pacote publicado nunca teve trecho delas (o gate do PDF já recusava) e o dataset não as cita.
+  `docs/FONTES_E_LICENCAS.md` §6.2.
+- **Decisão 2 do mantenedor:** a escolha dos artigos de compostos da Wikipédia mantém os já publicados e só preenche vagas pelo ranking
+  (`coleta_wikimedia.compostos_publicados` + `escolher_compostos`, nos cinco idiomas). A troca de ~240 artigos por idioma em 11/12 **não** veio
+  da flutuação dos sitelinks: o pacote de 07/12 tinha a lista montada pelo script manual `enriquecer_wikimedia.py` (outro critério) e o
+  primeiro build do CI a refez pelo ranking; entre os dois builds do CI de 11/12 a troca foi zero. Medição e números: `PENDENCIAS.md` §13.b.
+- Testes do pipeline: 344 (eram 330). Nada publicado, nada regerado no dataset.
+
 ## 7. Contas e segredos
 Vercel `saibatudo-quimica` (time `franciscoaleixo-9696`); GitHub `franciscoaleixoIOT`; Hugging Face `franciscoaleixo` (PRO, 40 min/dia de ZeroGPU); Modal `franciscoaleixo/main` (US$ 30/mês grátis; já usados pelo app de eleições, ~US$ 5/mês).
 `secrets/data_signing_key.pem` (nova, exclusiva deste app; pública em `pipeline/data_signing_public.pem`). Fazer backup offline. Bot do Telegram (04/11/2026): `secrets/telegram_token.txt` (BotFather,

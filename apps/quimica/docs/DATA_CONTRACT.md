@@ -177,7 +177,7 @@ Esquema de cada trecho (igual ao de antes):
 - `idioma` **do trecho** usa o código da língua do texto como sempre: `pt` (Wikipédia/Wikilivros em português), `en` (Wikipedia en, ChEBI, Faraday), `es`, `de`, `fr`.
   Em português `textoPt` = `textoOriginal`; nos textos da Wikipédia em en/es/de/fr `textoPt` é `null` e `traducao` diz que não se aplica (a Wikipédia de outro idioma
   **nunca é traduzida**). ChEBI e Faraday (em inglês, sem versão em português) ficam `"traducao": "pendente"` ou recebem a **tradução automática** de §5.1. `fonte` por idioma: "Wikipédia em português", "Wikipedia (en)", "Wikipedia (es)", "Wikipedia (de)", "Wikipedia (fr)".
-- Wikipédia em en/es/de/fr: **os mesmos artigos** da coleta em português — 118 elementos, até 150 compostos do pacote e os conceitos de `dataset/topicos.json` +
+- Wikipédia em en/es/de/fr: **os mesmos artigos** da coleta em português — 118 elementos, até 500 compostos do pacote (os que já têm artigo publicado continuam; só as vagas são preenchidas pelo número de sitelinks) e os conceitos de `dataset/topicos.json` +
   lista fixa —, achados pelo item do Wikidata (sitelink `<lang>wiki`); `tema`/`temas` do conceito vêm do artigo em português. Artigo que não existe no idioma = nada
   (o cliente cai para `en` e depois `pt`). Wikilivros só em pt. `url` é o permalink (`oldid`) no wiki do idioma; `revisao` o revid.
 - Regras: o trecho original é preservado (auditoria e citação); tradução, quando existir, é marcada como automática até uma pessoa revisar. CC BY-NC-SA (LibreTexts) só

@@ -43,7 +43,7 @@
 - [ ] Teto de gasto no painel do Modal (ainda não definido pelo mantenedor).
 
 ## 5. Fontes e dataset (contínuo)
-- [ ] **Livros abertos verificados em 10/10 (noite), ver `FONTES_E_LICENCAS.md` §6** — criar `pipeline/livros_abertos.json` + `pipeline/coleta_livros_abertos.py` (PDF → trechos por seção; `pypdf`; checar a ficha catalográfica no PDF antes; nunca re-hospedar o PDF) com: UNILA *Química geral no laboratório* e *Química analítica no laboratório* (CC BY 4.0), USP/IQSC *Ensinando físico-química na prática* (CC BY 4.0, id 1584), USP *Métodos analíticos… águas residuárias* (CC BY, id 625), USP *Conservação da massa e energia* (CC BY-SA, id 1010, pasta separada), eduCAPES *Prática Pedagógica em Química* (CC BY 3.0 BR). Depois regerar conceitos por tema.
+- [ ] **Livros abertos verificados em 10/10 (noite), ver `FONTES_E_LICENCAS.md` §6** — criar `pipeline/livros_abertos.json` + `pipeline/coleta_livros_abertos.py` (PDF → trechos por seção; `pypdf`; checar a ficha catalográfica no PDF antes; nunca re-hospedar o PDF) com: UNILA *Química geral no laboratório* e *Química analítica no laboratório* (CC BY 4.0), USP/IQSC *Ensinando físico-química na prática* (CC BY 4.0, id 1584), USP *Métodos analíticos… águas residuárias* (CC BY, id 625), USP *Conservação da massa e energia* (CC BY-SA, id 1010, pasta separada), eduCAPES *Prática Pedagógica em Química* (CC BY 3.0 BR). Depois regerar conceitos por tema. **Atualização de 11/12/2026:** catálogo e coletor criados e ligados ao build (§13.b); as duas obras da UNILA e a USP 625 ficaram **só link** (o PDF reserva todos os direitos ou não traz licença; `FONTES_E_LICENCAS.md` §6.2).
 - [ ] Wikiversidade pt pelo **dump** (`ptwikiversity-latest-pages-articles.xml.bz2`, CC BY-SA): "Org - Química Orgânica" e Categoria:Química/Bioquímica.
 - [ ] **Decisão do mantenedor:** LibreTexts *Química 1e/2e (OpenStax)* em português está rotulado CC BY 4.0 (edição de 2019, licença irrevogável) — usar ou manter só link até a OpenStax responder? Hoje: só link.
 - [ ] Pedir permissão escrita à OpenStax (formulário https://riceuniversity.tfaforms.net/52) para Chemistry 2e e Química 2ed; se vier, pasta própria com licença NC-SA e dataset derivado separado.
@@ -289,7 +289,9 @@ PubChem voltam com `cid=`), +11 compostos e 2 apelidos; 7 lacunas das regras do 
 - [x] Pacote embutido no app Android igual a `data/quimica` (estava em 18/10).
 - [x] eduCAPES 203562 aceito nos gates (CC BY 3.0 BR, licença original; `FONTES_E_LICENCAS.md` §6.1).
 - [x] **Ligar `coletar_livros` ao pipeline de textos** (11/12/2026): `build.py` chama o coletor depois do SciELO (`--sem-livros` desliga; `pypdf` já está em `pipeline/requirements.txt`). Os trechos só chegam ao pacote publicado no próximo `quimica-data-refresh.yml`. `docs/FONTES_E_LICENCAS.md` §6.2.
-- [ ] **Livros abertos — conflitos de licença achados na coleta de conferência (11/12/2026):** UNILA 73 e 67 (ficha do PDF: "Todos os direitos reservados"; CC BY 4.0 só na página do catálogo) e USP 625 (sem licença no PDF) são recusadas pelo gate. Decidir: consultar as editoras ou rebaixar para `coleta: "link"`. eduCAPES 203562: o servidor devolveu PDF vazio; tentar de novo.
+- [x] **Livros abertos — conflitos de licença achados na coleta de conferência (11/12/2026):** UNILA 73 e 67 (ficha do PDF: "Todos os direitos reservados"; CC BY 4.0 só na página do catálogo) e USP 625 (sem licença no PDF). **Decidido pelo mantenedor em 11/12: rebaixadas para `coleta: "link"`** (catálogo versão 3, fontes `link-unila-73`, `link-unila-67`, `link-usp-625`; o coletor não baixa mais os três PDFs; testes do gate em `pipeline/tests/test_livros_abertos.py`). O pacote publicado tem 0 trecho dessas obras e nenhum par do dataset as cita. `docs/FONTES_E_LICENCAS.md` §6.2.
+- [ ] **eduCAPES 203562:** o servidor devolveu PDF vazio em 11/12 (e "Network is unreachable" no CI); a obra continua aprovada e entra sozinha quando o download voltar e a ficha do PDF confirmar a CC BY 3.0 BR.
+- [ ] **Opcional — pedir às editoras:** se a EDUNILA corrigir a ficha dos PDFs 73 e 67 (ou autorizar por escrito) ou a USP imprimir a licença no PDF da obra 625, as obras podem voltar a `trechos`.
 - [ ] **Livros abertos — próximos candidatos:** Wikibooks em inglês/espanhol/alemão/francês (CC BY-SA 4.0; falta estender o coletor do Wikilivros, hoje só pt); Univ. Católica de Colombia, *Introducción a la química básica* (es, CC BY-SA 4.0 segundo a busca; localizar o PDF oficial e conferir a ficha). Ainda não há obra em espanhol nem em alemão com trechos.
 - [ ] **Livros abertos — qualidade da extração:** o texto vem do `pypdf`; alguns trechos começam no meio da frase (quebra de página) ou trazem número de nota de rodapé colado. TU Delft 176 rende só 17 trechos porque o PDF cola palavras. Avaliar um extrator melhor antes de subir o teto de 80 por obra.
 - [~] **Refresh semanal bloqueado por divergência** (issue `divergencia-dados-quimica`): duas causas no build, corrigidas em 10/12 e ainda não
@@ -312,11 +314,22 @@ PubChem voltam com `cid=`), +11 compostos e 2 apelidos; 7 lacunas das regras do 
   trecho) + os 2 antigos de "Absorção física": reescrever a partir do texto novo ou apagar. Cinco pares foram só reapontados (o conteúdo
   continua no trecho vizinho: Reação de análise, Fórmula empírica, Equilíbrio de solubilidade, Equação de Arrhenius); (c) a home publicada
   só mostra o número novo no próximo push que tocar `portal/` (ou `gh workflow run portal-ci.yml`).
-- [ ] **Artigos de compostos da Wikipédia trocaram em massa no pacote de 11/12:** 248 títulos `wikipedia-pt` de compostos saíram (solventes e
-  intermediários: 1,1,1-tricloroetano, trietilamina, cloreto de tionila…) e 242 entraram (fármacos e sais comuns: omeprazol, cloreto de
-  ferro(III)…); o mesmo em en/es/de/fr (~240 por idioma). Causa provável: `coleta_wikimedia.py` escolhe os `MAX_COMPOSTOS = 500` com mais
-  sitelinks a cada build, sem manter a escolha do pacote anterior (a seleção de compostos já foi estabilizada assim em 10/12; a dos artigos
-  não). O comparador não bloqueia porque o total de textos subiu (10.210 → 11.269). Decidir: fixar a escolha anterior e só acrescentar.
+- [x] **Artigos de compostos da Wikipédia trocaram em massa no pacote de 11/12:** 248 títulos `wikipedia-pt` de compostos saíram (solventes e
+  intermediários: 1,1,1-tricloroetano, trietilamina, cloreto de tionila…) e 246 entraram (fármacos e sais comuns: omeprazol, cloreto de
+  ferro(III)…); o mesmo em en/es/de/fr (204 a 247 saídas por idioma). **Causa medida (11/12, sem rede, três pacotes do Git):** não foi a
+  flutuação semanal dos sitelinks. O pacote de 07/12 (`33352ce4`) tinha os artigos 151–499 escolhidos pelo script manual
+  `enriquecer_wikimedia.py`, com **outro critério** (tem GHS, nº de propriedades medidas, nº de nomes, CID); o primeiro build do CI (11/12
+  05:51, `593af312`) refez a lista inteira pelos 500 com mais sitelinks. Nenhum CID saiu do pacote nessa troca. Entre os dois builds do CI
+  de 11/12 (05:51 → 17:48, mesmo critério) a troca foi **zero** nos cinco idiomas. A flutuação dos sitelinks existe, mas é pequena: com
+  os sitelinks de 17/10 em cache, os 500 primeiros diferem dos publicados em 11/12 em ~10 artigos (8 semanas, ~1 por semana e por
+  idioma); o corte fica em 38 sitelinks, com 23 compostos empatados nele e 89 a ±1.
+  **Correção (11/12):** `coleta_wikimedia.escolher_compostos` mantém quem já tem artigo publicado (`compostos_publicados` lê
+  `textos/wikipedia-<lang>/` do pacote anterior; vale se o composto continua no pacote, o artigo ainda existe e a licença do trecho é a
+  vigente) e só preenche as vagas pelo ranking; teto de 500 mantido; `stats.familias.wikipedia*.compostosMantidos` mostra quantos ficaram.
+  Vale para pt, en, es, de e fr, e também protege a lista contra uma nova passada do script manual. Rotatividade esperada: 0 por
+  flutuação de ranking; sai só o artigo apagado/virado desambiguação ou o composto retirado do pacote (a vaga é reposta no build
+  seguinte). Testes: `pipeline/tests/test_artigos_compostos_estaveis.py`. Conferir no próximo `quimica-data-refresh.yml`
+  (`compostosMantidos` perto de 497 em pt e de 500 nos outros idiomas).
 - [ ] Palavras a uma letra do nome de um ELEMENTO ainda aproximam quando a pergunta é só o termo ("gás nobre" → cobre, "curso" → cúrio, "outro" → ouro; também "rutherford" → rutherfórdio). Já existia; pede uma regra própria (por exemplo, não aproximar palavra que aparece nos títulos/palavras-chave dos textos do pacote).
 - [ ] Próximo release Android (depois de 1.0.4): leva a correção da aproximação e o pacote de 07/12 embutido.
 

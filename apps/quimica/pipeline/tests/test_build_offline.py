@@ -305,6 +305,13 @@ class BuildComLivrosAbertosTest(unittest.TestCase):
             self.assertEqual((fontes["link-harvey-analytical"]["uso"], fontes["link-harvey-analytical"]["treino"]), ("link", "nao"))
             self.assertFalse((pacote / "textos" / "link-harvey-analytical").exists())
             self.assertFalse(any("depauw" in u or "wikiwijs" in u for u in http.urls))
+            # obras rebaixadas em 11/12/2026 (PDF com todos os direitos reservados / sem licença): link, sem trecho e sem requisição
+            for fid in ("link-unila-73", "link-unila-67", "link-usp-625"):
+                self.assertEqual((fontes[fid]["uso"], fontes[fid]["dataset"], fontes[fid]["treino"]), ("link", "nao", "nao"), fid)
+                self.assertFalse((pacote / "textos" / fid).exists(), fid)
+            self.assertFalse(any("unila" in u or "catalog/book/625" in u for u in http.urls))
+            textos = [t for arq in (pacote / "textos").glob("*/lote-*.json") for t in json.loads(arq.read_text(encoding="utf-8"))]
+            self.assertFalse([t["id"] for t in textos if t["id"].startswith(("unila-", "usp-625")) or "unila" in t.get("url", "")])
             # as obras cujo PDF não respondeu (404) ficam fora, com o motivo nas estatísticas, e o build segue
             self.assertNotIn("livros-unila", fontes)
             self.assertFalse((pacote / "textos" / "livros-unila").exists())

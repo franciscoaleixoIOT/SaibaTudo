@@ -94,7 +94,8 @@ DECISOES = [
     "pelo hash do textoOriginal (texto mudou = tradução ignorada); textoOriginal preservado, traducao: automatica, modelo e data registrados.",
     "Livros abertos (pipeline/livros_abertos.json; FONTES_E_LICENCAS §6 e §6.2): só CC BY 4.0, CC BY-SA 4.0 e domínio público (CC BY 3.0 BR só "
     "na obra educapes-203562), com a licença conferida DENTRO do PDF e o robots.txt do host conferido antes do download; teto de trechos por "
-    "obra; trecho no idioma da obra, sem tradução; obra NC/ND, derivada do OpenStax ou de host com sinal contra IA entra só como link.",
+    "obra; trecho no idioma da obra, sem tradução; obra NC/ND, derivada do OpenStax, de host com sinal contra IA ou cujo PDF reserva "
+    "todos os direitos / não traz licença de reuso (EDUNILA 73 e 67, USP 625: só link desde 11/12/2026) entra só como link.",
 ]
 
 
@@ -613,8 +614,10 @@ def construir(opts, log=print):
             n = opts.limite_textos if opts.limite_textos is not None else 30
             lim = {"elementos": n, "compostos": max(1, n // 2), "conceitos": n}
         if not opts.sem_wikimedia:
+            # artigos de compostos: os já publicados continuam (o ranking de sitelinks muda toda semana); só as vagas são do ranking
             regs, st = tentar(stats, "wikipedia", lambda: coleta_wikimedia.coletar_wikipedia(
-                http, elementos, compostos, meta, opts.topicos, hoje, limites=lim, log=log), log, vazio=([], {}))
+                http, elementos, compostos, meta, opts.topicos, hoje, limites=lim, log=log,
+                publicados=coleta_wikimedia.compostos_publicados(out, "wikipedia-pt", log=log)), log, vazio=([], {}))
             conceitos, temas = st.pop("_conceitos", []), st.pop("_temas", {})
             stats["familias"]["wikipedia"].update(st)
             if regs:
@@ -632,7 +635,8 @@ def construir(opts, log=print):
                     titulos.update({m["qid"]: m["artigos"][idioma] for m in meta.values() if m.get("qid") and m.get("artigos", {}).get(idioma)})
                     titulos.update({q: e["artigos"][idioma] for q, e in (titulos_conceitos or {}).items() if e.get("artigos", {}).get(idioma)})
                     regs, st = tentar(stats, f"wikipedia-{lang}", lambda: coleta_wikimedia.coletar_wikipedia_idioma(
-                        http, idioma, elementos, compostos, meta, conceitos, titulos, temas, hoje, limites=lim, log=log), log, vazio=([], {}))
+                        http, idioma, elementos, compostos, meta, conceitos, titulos, temas, hoje, limites=lim, log=log,
+                        publicados=coleta_wikimedia.compostos_publicados(out, f"wikipedia-{lang}", log=log)), log, vazio=([], {}))
                     stats["familias"][f"wikipedia-{lang}"].update(st)
                     if regs:
                         rels += escrever_lotes(novo, f"wikipedia-{lang}", regs, idioma, indice_textos)
@@ -654,7 +658,7 @@ def construir(opts, log=print):
                 rels += escrever_lotes(novo, fonte, regs, "pt-BR", indice_textos)
                 fontes_usadas.add(fonte)
                 n_textos[fonte] = len(regs)
-        # livros abertos do catálogo (UNILA, USP, eduCAPES e, desde 11/12/2026, obras internacionais): PDF -> trechos, com a licença
+        # livros abertos do catálogo (USP, eduCAPES e, desde 11/12/2026, obras internacionais): PDF -> trechos, com a licença
         # conferida dentro do PDF. A falha de uma obra (rede, 403, licença divergente, robots.txt) fica em stats e não derruba o build;
         # as obras só link do catálogo entram em fontes.json sem nenhum trecho.
         if not getattr(opts, "sem_livros", False):

@@ -76,13 +76,7 @@ FONTES = [
                    "(a revista é CC BY a partir do fascículo 26-9, 2015; a coleta usa só anos inteiros sob CC BY), "
                    "com crédito aos autores, título, revista e link DOI oficial.",
      "exibir": "sim", "dataset": "sim", "treino": "sim"},
-    {"id": "livros-unila", "nome": "EDUNILA — Química geral no laboratório e Química analítica no laboratório (Boroski, 2022)",
-     "mantenedor": "Editora da Universidade Federal da Integração Latino-Americana (EDUNILA)",
-     "url": "https://editora.unila.edu.br/", "licenca": "CC BY 4.0", "uso": "textos", "idioma": "pt-BR",
-     "atribuicao": "Trechos por seção dos livros abertos 73 e 67 da EDUNILA, com crédito ao autor, título, página e link da obra; "
-                   "licença CC BY 4.0 conferida na ficha catalográfica dentro do PDF antes do uso; o PDF nunca é re-hospedado.",
-     "exibir": "sim", "dataset": "sim", "treino": "sim"},
-    {"id": "livros-usp-by", "nome": "Livros Abertos USP — Ensinando físico-química na prática (1584) e Métodos analíticos… águas residuárias (625)",
+    {"id": "livros-usp-by", "nome": "Livros Abertos USP — Ensinando físico-química na prática (1584)",
      "mantenedor": "Universidade de São Paulo (portal de livros abertos, ABCD)",
      "url": "https://www.livrosabertos.abcd.usp.br/", "licenca": "CC BY 4.0", "uso": "textos", "idioma": "pt-BR",
      "atribuicao": "Trechos por seção com crédito, título, página e link da obra (1584: DOI 10.11606/9786587156101); "
@@ -143,6 +137,28 @@ FONTES = [
                    "a menção não implica endosso da CPSC nem do NIOSH. Publicação de 2006 (anterior ao GHS).",
      "exibir": "sim", "dataset": "sim", "treino": "sim"},
     # ---- livros abertos avaliados em 11/12/2026 que ficam SÓ COMO LINK (NC, derivado do OpenStax ou sinal contra IA no host)
+    # ---- e as três obras rebaixadas em 11/12/2026: o PDF reserva todos os direitos (EDUNILA 73 e 67) ou não traz licença (USP 625)
+    {"id": "link-unila-73", "nome": "Química geral no laboratório (Boroski, EDUNILA, 2022)",
+     "mantenedor": "Editora da Universidade Federal da Integração Latino-Americana (EDUNILA)",
+     "url": "https://editora.unila.edu.br/edunila/catalog/book/73",
+     "licenca": "CC BY 4.0 só na página do catálogo; o PDF diz \"todos os direitos reservados\"", "uso": "link", "idioma": "pt-BR",
+     "atribuicao": "Somente link: a ficha do PDF reserva todos os direitos (a CC BY 4.0 aparece só na página do catálogo); "
+                   "nenhum trecho é copiado.",
+     "exibir": "cond.", "dataset": "nao", "treino": "nao"},
+    {"id": "link-unila-67", "nome": "Química analítica no laboratório (Boroski, EDUNILA, 2022)",
+     "mantenedor": "Editora da Universidade Federal da Integração Latino-Americana (EDUNILA)",
+     "url": "https://editora.unila.edu.br/edunila/catalog/book/67",
+     "licenca": "CC BY 4.0 só na página do catálogo; o PDF diz \"todos os direitos reservados\"", "uso": "link", "idioma": "pt-BR",
+     "atribuicao": "Somente link: a ficha do PDF reserva todos os direitos (a CC BY 4.0 aparece só na página do catálogo); "
+                   "nenhum trecho é copiado.",
+     "exibir": "cond.", "dataset": "nao", "treino": "nao"},
+    {"id": "link-usp-625", "nome": "Livros Abertos USP — Métodos analíticos… águas residuárias (625)",
+     "mantenedor": "Universidade de São Paulo (portal de livros abertos, ABCD)",
+     "url": "https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/book/625",
+     "licenca": "CC BY 4.0 só na página do portal; sem licença de reuso no PDF", "uso": "link", "idioma": "pt-BR",
+     "atribuicao": "Somente link: o PDF não traz licença de reuso (a CC BY 4.0 aparece só na página do portal); "
+                   "nenhum trecho é copiado.",
+     "exibir": "cond.", "dataset": "nao", "treino": "nao"},
     {"id": "link-envtox-vu", "nome": "Environmental Toxicology, an open online textbook (VU Amsterdam / SURF, 2019)",
      "mantenedor": "Vrije Universiteit Amsterdam e parceiros (plataforma Wikiwijs)",
      "url": "https://maken.wikiwijs.nl/147644/Environmental_Toxicology__an_open_online_textbook",

@@ -13,9 +13,25 @@ import fontes as F  # noqa: E402
 
 FIXTURE = json.loads((Path(__file__).resolve().parent / "fixtures" / "livros_abertos" / "fichas_e_paginas.json").read_text(encoding="utf-8"))
 TOPICOS = Path(__file__).resolve().parent.parent.parent / "dataset" / "topicos.json"
-PT = ["unila-73", "unila-67", "usp-1584", "usp-625", "usp-1010", "educapes-203562"]
+PT = ["usp-1584", "usp-1010", "educapes-203562"]
+# rebaixadas para só link em 11/12/2026 (decisão do mantenedor): o PDF reserva todos os direitos (EDUNILA) ou não traz licença (USP 625)
+REBAIXADAS = ["unila-73", "unila-67", "usp-625"]
 INTERNACIONAIS = ["devoe-termodinamica-2e", "bipm-si9-en", "bipm-si9-fr", "tudelft-176", "paadopt-quimica-lab-2023", "niosh-2007-107"]
 SO_LINK = ["envtox-vu-2019", "harvey-analytical-2-1", "soderberg-organic-bio", "unlp-raices-quimica", "tru-bonding-organic"]
+ORDEM_DO_CATALOGO = ["unila-73", "unila-67", "usp-1584", "usp-625", "usp-1010", "educapes-203562"] + INTERNACIONAIS + SO_LINK
+# obra sintética (não está no catálogo) para os testes de extração: português, CC BY 4.0, PDF com endereço direto
+OBRA_PT = {"id": "obra-pt", "titulo": "Química geral no laboratório", "autor": "Boroski", "ano": 2022, "mantenedor": "Editora Exemplo",
+           "url": "https://editora.exemplo.edu.br/catalog/book/73", "urlPdf": "https://editora.exemplo.edu.br/catalog/download/73/115/490",
+           "licenca": "CC BY 4.0", "idioma": "pt-BR", "pasta": "cc-by", "fonte": "livros-exemplo", "coleta": "trechos"}
+OBRA_PT_2 = dict(OBRA_PT, id="obra-pt-2", titulo="Química analítica no laboratório",
+                 url="https://editora.exemplo.edu.br/catalog/book/67", urlPdf="https://editora.exemplo.edu.br/catalog/download/67/103/496")
+# a mesma obra sem urlPdf: o link é descoberto na página da obra (portal OMP)
+OBRA_DESCOBERTA = dict(OBRA_PT, id="obra-descoberta", autor=None, urlPdf=None,
+                       url="https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/book/9999")
+# o que as fichas reais dizem (FONTES_E_LICENCAS §6.2): EDUNILA 73 e 67, p. 4 do PDF
+FICHA_RESERVADA = ("Ficha catalográfica\n\nBoroski\nQuímica geral no laboratório. — Foz do Iguaçu : EDUNILA, 2022.\nISBN 978-65-0000-000-0\n\n"
+                   "Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida, arquivada ou transmitida por "
+                   "qualquer meio sem prévia autorização por escrito da EDUNILA.")
 
 FICHA_BY = ("Ficha catalográfica\n\nCatalogação na fonte\n\nBoroski\n"
             "Química geral no laboratório / Boroski. — Foz do Iguaçu : EDUNILA, 2022.\nISBN 978-65-0000-000-0\n\n"
@@ -93,7 +109,8 @@ class CatalogoTest(unittest.TestCase):
         self.por_id = {l["id"]: l for l in self.livros}
 
     def test_obras_do_catalogo_com_campos_obrigatorios(self):
-        self.assertEqual(list(self.por_id), PT + INTERNACIONAIS + SO_LINK)
+        self.assertEqual(list(self.por_id), ORDEM_DO_CATALOGO)
+        self.assertEqual(sorted(self.por_id), sorted(PT + REBAIXADAS + INTERNACIONAIS + SO_LINK))
         for l in self.livros:
             for k in ("id", "titulo", "autor", "url", "licenca", "idioma", "pasta", "fonte", "coleta"):
                 self.assertIn(k, l, l["id"])
@@ -105,7 +122,7 @@ class CatalogoTest(unittest.TestCase):
         com_trechos = [l for l in self.livros if l["coleta"] == "trechos"]
         self.assertEqual([l["id"] for l in com_trechos], PT + INTERNACIONAIS)
         self.assertEqual([l["licenca"] for l in com_trechos],
-                         ["CC BY 4.0", "CC BY 4.0", "CC BY 4.0", "CC BY 4.0", "CC BY-SA 4.0", "CC BY 3.0 BR",
+                         ["CC BY 4.0", "CC BY-SA 4.0", "CC BY 3.0 BR",
                           "CC BY 4.0", "CC BY 4.0", "CC BY 4.0", "CC BY 4.0", "CC BY-SA 4.0", "domínio público"])
         for l in com_trechos:
             self.assertTrue(LA.no_gate(l), l["id"])
@@ -119,9 +136,37 @@ class CatalogoTest(unittest.TestCase):
         for l in self.livros:
             if "NC" in l["licenca"] or "ND" in l["licenca"]:
                 self.assertEqual(l["coleta"], "link", l["id"])
+        self.assertEqual([l["id"] for l in self.livros if l["coleta"] == "link"], REBAIXADAS + SO_LINK)
+
+    def test_obras_com_pdf_reservado_ou_sem_licenca_sao_so_link(self):
+        # decisão do mantenedor (11/12/2026): EDUNILA 73 e 67 (PDF com "todos os direitos reservados") e USP 625 (PDF sem licença)
+        for lid in REBAIXADAS:
+            l = self.por_id[lid]
+            self.assertEqual(l["coleta"], "link", lid)
+            self.assertTrue(LA.so_link(l), lid)
+            self.assertFalse(LA.no_gate(l), lid)
+            self.assertIsNone(l["urlPdf"], lid)   # nem o endereço do PDF fica no catálogo
+            self.assertIsNone(l["pasta"], lid)    # sem pasta de dataset
+            self.assertTrue(l["fonte"].startswith("link-"), lid)
+            self.assertNotIn(l["licenca"], LA.LICENCAS_GATE, lid)  # o rótulo do portal não vale como licença da obra
+            self.assertIn("11/12/2026", l["motivoLink"], lid)
+            self.assertRegex(l["motivoLink"], r"(?i)só link", lid)
+            self.assertRegex(l["motivoLink"], r"(?i)reserva todos os direitos|não traz licença", lid)
+        for lid in ("unila-73", "unila-67"):
+            self.assertIn("todos os direitos reservados", self.por_id[lid]["licenca"])
+            self.assertIn("Todos os direitos reservados", self.por_id[lid]["licencaConferidaEm"])
+        self.assertIn("sem licença", self.por_id["usp-625"]["licenca"])
+        # a fonte de trechos que as obras ocupavam deixou de existir ou de citá-las
+        self.assertNotIn("livros-unila", F.POR_ID)
+        self.assertNotIn("625", F.POR_ID["livros-usp-by"]["nome"])
+        self.assertEqual(self.por_id["usp-1584"]["fonte"], "livros-usp-by")
+        # regra geral do catálogo: licença que não está no gate (nem é a exceção aprovada) nunca é "trechos"
+        for l in self.livros:
+            if l["licenca"] not in LA.LICENCAS_GATE and (l["id"], l["licenca"]) not in LA.EXCECOES_POR_OBRA:
+                self.assertEqual(l["coleta"], "link", l["id"])
 
     def test_obras_novas_registram_onde_a_licenca_foi_conferida(self):
-        for lid in INTERNACIONAIS + SO_LINK:
+        for lid in INTERNACIONAIS + SO_LINK + REBAIXADAS:
             onde = self.por_id[lid].get("licencaConferidaEm") or ""
             self.assertIn("11/12/2026", onde, lid)
             self.assertRegex(onde, r"PDF|página|registro", lid)
@@ -147,7 +192,8 @@ class CatalogoTest(unittest.TestCase):
             else:
                 self.assertEqual(f["uso"], "link", l["id"])
                 self.assertEqual((f["dataset"], f["treino"]), ("nao", "nao"), l["id"])
-        self.assertEqual(LA.fontes_link(), sorted(self.por_id[i]["fonte"] for i in SO_LINK))
+        self.assertEqual(LA.fontes_link(), sorted(self.por_id[i]["fonte"] for i in SO_LINK + REBAIXADAS))
+        self.assertLessEqual({"link-unila-73", "link-unila-67", "link-usp-625"}, set(LA.fontes_link()))
 
     def test_temas_curados_existem_em_topicos(self):
         topicos = json.loads(TOPICOS.read_text(encoding="utf-8"))
@@ -220,6 +266,23 @@ class LicencaTest(unittest.TestCase):
         conf = LA.conferir_licenca([(1, P1), (2, P2)], "CC BY 4.0")
         self.assertFalse(conf["ok"])
         self.assertIn("não encontrada", conf["motivo"])
+        self.assertIn("só link", conf["motivo"])
+        self.assertIsNone(conf["pagina"])
+
+    def test_todos_os_direitos_reservados_no_pdf_recusa_mesmo_com_catalogo_cc_by(self):
+        # caso EDUNILA: a página do catálogo diz CC BY 4.0, a ficha do PDF (p. 4) reserva todos os direitos
+        paginas = [(1, "capa"), (2, "folha de rosto"), (3, "expediente"), (4, FICHA_RESERVADA), (5, P1)]
+        for esperada in ("CC BY 4.0", "CC BY-SA 4.0", "CC BY 3.0 BR"):
+            conf = LA.conferir_licenca(paginas, esperada)
+            self.assertFalse(conf["ok"], esperada)
+            self.assertIsNone(conf["detectada"])
+            self.assertEqual(conf["pagina"], 4)
+            self.assertIn("todos os direitos reservados", conf["motivo"])
+            self.assertIn("só link", conf["motivo"])
+        for frase in ("All rights reserved.", "Todos los derechos reservados.", "Tous droits réservés.", "Alle Rechte vorbehalten."):
+            conf = LA.conferir_licenca([(1, "capa"), (2, frase)], "CC BY 4.0")
+            self.assertFalse(conf["ok"], frase)
+            self.assertIn("direitos reservados", conf["motivo"], frase)
 
     def test_conferencia_so_nas_primeiras_paginas(self):
         paginas = [(i, "texto") for i in range(1, 20)] + [(20, FICHA_BY)]
@@ -271,7 +334,7 @@ class ExtracaoTest(unittest.TestCase):
 
 class ColetaTest(unittest.TestCase):
     def setUp(self):
-        self.livro = next(l for l in LA.ler_catalogo() if l["id"] == "unila-73")
+        self.livro = dict(OBRA_PT)
         self.http = _FakeHttp({self.livro["urlPdf"]: _FakeResp(200, b"%PDF-fake")})
 
     def test_fluxo_completo_estrutura_do_trecho(self):
@@ -288,7 +351,7 @@ class ColetaTest(unittest.TestCase):
             self.assertEqual(r["tipo"], "livro")
             self.assertEqual(r["idioma"], "pt")
             self.assertEqual(r["textoPt"], r["textoOriginal"])
-            self.assertTrue(r["id"].startswith("unila-73-"))
+            self.assertTrue(r["id"].startswith("obra-pt-"))
             self.assertTrue(400 <= len(r["textoOriginal"]) <= 1200)
             self.assertEqual(r["fontes"][0]["licenca"], "CC BY 4.0")
             self.assertIn("Boroski", r["autores"])
@@ -314,6 +377,26 @@ class ColetaTest(unittest.TestCase):
             regs, stats = LA.coletar_livro(self.http, self.livro, "2026-12-10", log=lambda *_: None)
         self.assertEqual(regs, [])
         self.assertIn("não encontrada", stats["motivo"])
+        self.assertIn("só link", stats["motivo"])
+
+    def test_pdf_com_todos_os_direitos_reservados_nao_rende_trecho(self):
+        # mesmo que alguém recoloque a obra como "trechos" com a licença do portal, o gate do PDF segura
+        paginas = [PAGINAS[0], "folha de rosto", "expediente", FICHA_RESERVADA] + PAGINAS[2:]
+        with mock.patch.object(LA, "PdfReader", _reader(paginas)):
+            regs, stats = LA.coletar_livro(self.http, self.livro, "2026-12-11", log=lambda *_: None)
+        self.assertEqual(regs, [])
+        self.assertEqual(stats["trechos"], 0)
+        self.assertIn("todos os direitos reservados", stats["motivo"])
+        self.assertIn("só link", stats["motivo"])
+
+    def test_obras_rebaixadas_nem_baixam(self):
+        for lid in REBAIXADAS:
+            livro = next(l for l in LA.ler_catalogo() if l["id"] == lid)
+            http = _FakeHttp({})  # qualquer requisição levanta AssertionError
+            with mock.patch.object(LA, "PdfReader", _reader(PAGINAS)):
+                regs, stats = LA.coletar_livro(http, livro, "2026-12-11", log=lambda *_: None)
+            self.assertEqual((regs, http.urls), ([], []), lid)
+            self.assertIn("gate", stats["motivo"], lid)
 
     def _educapes(self, ficha):
         edu = next(l for l in LA.ler_catalogo() if l["id"] == "educapes-203562")
@@ -377,11 +460,11 @@ class ColetaTest(unittest.TestCase):
 
 class DescobrirPdfTest(unittest.TestCase):
     def test_ojs_catalog_download(self):
-        livro = next(l for l in LA.ler_catalogo() if l["id"] == "usp-625")
-        html = '<html><a href="/portaldelivrosUSP/catalog/download/625/900/1234">PDF</a></html>'
+        livro = dict(OBRA_DESCOBERTA)
+        html = '<html><a href="/portaldelivrosUSP/catalog/download/9999/900/1234">PDF</a></html>'
         http = _FakeHttp({livro["url"]: _FakeResp(200, html.encode("utf-8"))})
         self.assertEqual(LA.descobrir_pdf(http, livro),
-                         "https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/download/625/900/1234")
+                         "https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/download/9999/900/1234")
 
     def test_dspace_bitstream(self):
         livro = {"url": "http://educapes.capes.gov.br/handle/capes/203562"}
@@ -397,8 +480,8 @@ class DescobrirPdfTest(unittest.TestCase):
             LA.descobrir_pdf(http, livro)
 
     def test_fluxo_com_descoberta_e_autor_dos_metadados(self):
-        livro = next(l for l in LA.ler_catalogo() if l["id"] == "usp-625")
-        url_pdf = "https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/download/625/900/1234"
+        livro = dict(OBRA_DESCOBERTA)
+        url_pdf = "https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/download/9999/900/1234"
         html = f'<a href="{url_pdf}">PDF</a>'
         http = _FakeHttp({livro["url"]: _FakeResp(200, html.encode("utf-8")),
                           url_pdf: _FakeResp(200, b"%PDF-fake")})
@@ -478,9 +561,9 @@ class RobotsTest(unittest.TestCase):
             self.assertIsNone(LA.sinal_anti_ia(txt), txt)
 
     def _coletar(self, robots_txt, permitido=True):
-        livro = next(l for l in LA.ler_catalogo() if l["id"] == "unila-73")
+        livro = dict(OBRA_PT)
         http = _FakeHttp({livro["urlPdf"]: _FakeResp(200, b"%PDF-fake"),
-                          "https://editora.unila.edu.br/robots.txt": _FakeResp(200, robots_txt.encode("utf-8"))})
+                          "https://editora.exemplo.edu.br/robots.txt": _FakeResp(200, robots_txt.encode("utf-8"))})
         robots = mock.Mock()
         robots.permitido.return_value = permitido
         with mock.patch.object(LA, "PdfReader", _reader(PAGINAS)):
@@ -494,7 +577,7 @@ class RobotsTest(unittest.TestCase):
         self.assertNotIn(livro["urlPdf"], http.urls)
 
     def test_caminho_proibido_nao_e_baixado(self):
-        livro, http, regs, stats = self._coletar("User-agent: *\nDisallow: /edunila/\n", permitido=False)
+        livro, http, regs, stats = self._coletar("User-agent: *\nDisallow: /catalog/\n", permitido=False)
         self.assertEqual(regs, [])
         self.assertIn("não permite", stats["motivo"])
         self.assertEqual(http.urls, [])
@@ -503,10 +586,10 @@ class RobotsTest(unittest.TestCase):
         livro, http, regs, stats = self._coletar(self.USP)
         self.assertEqual(stats["motivo"], "")
         self.assertEqual(len(regs), 2)
-        self.assertEqual(http.urls, ["https://editora.unila.edu.br/robots.txt", livro["urlPdf"]])
+        self.assertEqual(http.urls, ["https://editora.exemplo.edu.br/robots.txt", livro["urlPdf"]])
 
     def test_robots_ilegivel_nao_bloqueia(self):
-        livro = next(l for l in LA.ler_catalogo() if l["id"] == "unila-73")
+        livro = dict(OBRA_PT)
         http = mock.Mock()
         http.get.side_effect = OSError("sem rede")
         robots = mock.Mock()
@@ -612,7 +695,7 @@ class LimitesTest(unittest.TestCase):
         self.assertEqual(ids, sorted(ids))
 
     def test_max_trechos_do_catalogo_vence_o_padrao_do_build(self):
-        livro = dict(next(l for l in LA.ler_catalogo() if l["id"] == "unila-73"), maxTrechos=1)
+        livro = dict(OBRA_PT, maxTrechos=1)
         http = _FakeHttp({livro["urlPdf"]: _FakeResp(200, b"%PDF-fake")})
         with mock.patch.object(LA, "PdfReader", _reader(PAGINAS)):
             regs, stats = LA.coletar_livro(http, livro, "2026-12-11", log=lambda *_: None, max_trechos=80)
@@ -621,7 +704,7 @@ class LimitesTest(unittest.TestCase):
 
     def test_secoes_com_o_mesmo_titulo_nao_repetem_id(self):
         paginas = [(1, "1 Resumo\n\n" + P1), (2, "2 Outra\n\n" + P2), (3, "1 Resumo\n\n" + P2 + " Mais uma frase para diferenciar o trecho.")]
-        livro = next(l for l in LA.ler_catalogo() if l["id"] == "unila-73")
+        livro = dict(OBRA_PT)
         regs = LA.registros_do_livro(livro, LA.secoes_do_pdf(paginas), "2026-12-11")
         ids = [r["id"] for r in regs]
         self.assertEqual(len(ids), 3)
@@ -661,8 +744,8 @@ class ColetarLivrosTest(unittest.TestCase):
     def test_falha_de_uma_obra_nao_derruba_as_outras(self):
         import tempfile
         cat = {l["id"]: l for l in LA.ler_catalogo()}
-        boa = dict(cat["unila-73"])
-        quebrada = dict(cat["unila-67"])
+        boa = dict(OBRA_PT)
+        quebrada = dict(OBRA_PT_2)
         fora_do_ar = dict(cat["bipm-si9-en"])
         so_link = dict(cat["harvey-analytical-2-1"])
         http = _FakeHttp({boa["urlPdf"]: _FakeResp(200, b"%PDF-boa"), quebrada["urlPdf"]: _FakeResp(200, b"%PDF-quebrada"),
@@ -676,23 +759,51 @@ class ColetarLivrosTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(LA, "PdfReader", leitor):
             por_fonte, stats = LA.coletar_livros(http, "2026-12-11", catalogo=self._catalogo(tmp, [quebrada, fora_do_ar, so_link, boa]),
                                                  log=lambda *_: None)
-        self.assertEqual(list(por_fonte), ["livros-unila"])
-        self.assertEqual(len(por_fonte["livros-unila"]), 2)
-        self.assertIn("ilegível", stats["unila-67"]["motivo"])
+        self.assertEqual(list(por_fonte), ["livros-exemplo"])
+        self.assertEqual(len(por_fonte["livros-exemplo"]), 2)
+        self.assertIn("ilegível", stats["obra-pt-2"]["motivo"])
         self.assertIn("404", stats["bipm-si9-en"]["motivo"])
         self.assertIn("só link", stats["harvey-analytical-2-1"]["motivo"])
-        self.assertEqual(stats["unila-73"]["trechos"], 2)
+        self.assertEqual(stats["obra-pt"]["trechos"], 2)
         self.assertNotIn(so_link["url"], http.urls)
+
+    def test_catalogo_real_nao_toca_nas_obras_so_link(self):
+        """Com o catálogo de verdade: as obras rebaixadas (EDUNILA 73 e 67, USP 625) e as demais só link não geram requisição nem
+        trecho, e o motivo do rebaixamento vai para as stats do build."""
+        cat = {l["id"]: l for l in LA.ler_catalogo()}
+
+        class _Tudo404:
+            def __init__(self):
+                self.urls = []
+
+            def get(self, url, **kw):
+                self.urls.append(url)
+                return _FakeResp(404, b"")
+
+        http = _Tudo404()
+        with mock.patch.object(LA, "PdfReader", _reader(PAGINAS)):
+            por_fonte, stats = LA.coletar_livros(http, "2026-12-11", log=lambda *_: None)
+        self.assertEqual(por_fonte, {})
+        self.assertTrue(http.urls)  # as obras de trechos foram tentadas
+        self.assertFalse([u for u in http.urls if "unila" in u or "/625" in u], http.urls)
+        for lid in REBAIXADAS + SO_LINK:
+            self.assertEqual(stats[lid]["trechos"], 0, lid)
+            self.assertTrue(stats[lid]["motivo"].startswith("só link"), lid)
+            self.assertNotIn(cat[lid]["url"], http.urls, lid)
+        for lid in REBAIXADAS:
+            self.assertIn("11/12/2026", stats[lid]["motivo"], lid)
+        self.assertIn("reserva todos os direitos", stats["unila-73"]["motivo"])
+        self.assertIn("não traz licença", stats["usp-625"]["motivo"])
 
     def test_erro_inesperado_na_extracao_vira_motivo(self):
         import tempfile
-        boa = dict(next(l for l in LA.ler_catalogo() if l["id"] == "unila-73"))
+        boa = dict(OBRA_PT)
         http = _FakeHttp({boa["urlPdf"]: _FakeResp(200, b"%PDF-boa")})
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(LA, "PdfReader", _reader(PAGINAS)), \
                 mock.patch.object(LA, "secoes_do_pdf", side_effect=RuntimeError("bug")):
             por_fonte, stats = LA.coletar_livros(http, "2026-12-11", catalogo=self._catalogo(tmp, [boa]), log=lambda *_: None)
         self.assertEqual(por_fonte, {})
-        self.assertIn("erro na extração", stats["unila-73"]["motivo"])
+        self.assertIn("erro na extração", stats["obra-pt"]["motivo"])
 
     def test_portal_que_so_mostra_o_visualizador_vira_download(self):
         livro = next(l for l in LA.ler_catalogo() if l["id"] == "usp-1010")

@@ -167,6 +167,7 @@ Não é aconselhamento jurídico; é a regra operacional que o pipeline, o datas
 | Cláusula explícita contra IA (OpenStax, NIST WebBook `ai-train=no`, MatWeb, ASTM, ISO) | só link | não | não |
 | Termos que proíbem coleta sistemática (ECHA, ChemSpider, SDBS, bancos comerciais) | só link ou uso pontual com atribuição literal | não | não |
 | Sem licença declarada (ICSC em português) | só link | não | não |
+| Licença anunciada só no portal ou no agregador, com a própria obra dizendo "todos os direitos reservados" ou sem licença de reuso (EDUNILA 73 e 67, USP 625; §6.2) | só link | não | não |
 
 Consequências imediatas:
 - **OpenStax Chemistry 2e e Química 2ed saem** do pacote, do dataset e do modelo (ficam como link na interface). Pedido de permissão por escrito: https://riceuniversity.tfaforms.net/52 (ação do mantenedor; se concedida para uso educacional não comercial, a fonte volta).
@@ -182,11 +183,11 @@ Pesquisa web por agente; nada foi coletado ainda. Vale a licença da **ficha da 
 
 | Fonte | URL | Licença citada | Veredito | Observação |
 | :-- | :-- | :-- | :-- | :-- |
-| UNILA, *Química geral no laboratório* (Boroski, 2022, 97 p.) | https://editora.unila.edu.br/edunila/catalog/book/73 | "licenciado sob uma licença Creative Commons Attribution 4.0 International" | **ENTRA** | Graduação, português. Visualizador `catalog/view/73/115/490`. |
-| UNILA, *Química analítica no laboratório* (Boroski, 2022, 97 p.) | https://editora.unila.edu.br/edunila/catalog/book/67 | CC BY 4.0 | **ENTRA** | Visualizador `catalog/view/67/103/496`. Só esses 2 de química na EDUNILA. |
+| UNILA, *Química geral no laboratório* (Boroski, 2022, 97 p.) | https://editora.unila.edu.br/edunila/catalog/book/73 | "licenciado sob uma licença Creative Commons Attribution 4.0 International" (só na página do catálogo) | ~~ENTRA~~ → **só link** desde 11/12/2026 (§6.2) | Graduação, português. A ficha do PDF (p. 4) diz "Todos os direitos reservados". |
+| UNILA, *Química analítica no laboratório* (Boroski, 2022, 97 p.) | https://editora.unila.edu.br/edunila/catalog/book/67 | CC BY 4.0 (só na página do catálogo) | ~~ENTRA~~ → **só link** desde 11/12/2026 (§6.2) | Mesma ficha no PDF: "Todos os direitos reservados". Só esses 2 de química na EDUNILA. |
 | USP/IQSC, *Ensinando físico-química na prática* (2023, 71 p.) | https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/book/1584 (DOI 10.11606/9786587156101) | "Creative Commons Attribution 4.0 International License" | **ENTRA** | PDF `catalog/download/1584/1448/5683` (3,8 MB). O portal proíbe **re-hospedar** o PDF: usar trechos com atribuição, nunca redistribuir o arquivo. |
 | USP, *Conservação da massa e energia em processos físicos e químicos* (id 1010) | .../catalog/book/1010 | CC BY-SA 4.0 | **ENTRA** (derivado SA) | Balanços de massa e energia (engenharia). |
-| USP, *Métodos analíticos… águas residuárias* (id 625) | .../catalog/book/625 | CC BY 4.0 | **ENTRA** | Manual de laboratório, análises físico-químicas. |
+| USP, *Métodos analíticos… águas residuárias* (id 625) | .../catalog/book/625 | CC BY 4.0 (só na página do portal) | ~~ENTRA~~ → **só link** desde 11/12/2026 (§6.2) | Manual de laboratório, análises físico-químicas. O PDF não traz licença de reuso. |
 | USP, *Boas práticas no laboratório escolar* (1798), *Evolução química da Galáxia* (1207), *Inundando saberes* (1680) | portal USP | CC BY-NC 4.0 / BY-NC-SA / BY-NC-ND | só link | Política geral do portal é CC BY-NC-SA 4.0, com exceções por obra; a categoria Química tem 7 títulos. |
 | eduCAPES, *Prática Pedagógica em Química* (UFPA, 2015) | http://educapes.capes.gov.br/handle/capes/203562 | CC BY 3.0 BR | ENTRA (pouco fato químico) | Único CC BY achado. Os demais (Química Geral I/II, Orgânica I/II, Físico-Química II, Introdução à Química, Reações Químicas, Química para EJA, Orgânica para o ENEM…) são **CC BY-NC-SA 3.0 BR → só link**; ~8 registros sem licença no metadado (INCERTO; ler a ficha do PDF). `robots.txt` bloqueia `/discover` e `/simple-search`. |
 | *Química Nova* (SBQ/SciELO) | https://www.scielo.br/journal/qn/about/ | CC BY 4.0 a partir do fascículo 39-9 (2016); antes, autorização da SBQ | **ENTRA** (≥ 39-9) | Confirma a §1. Nível pesquisa/pós; escopo inclui "education". Índices por número: `https://www.scielo.br/j/qn/i/2017.v40n6/`. |
@@ -198,6 +199,9 @@ Pesquisa web por agente; nada foi coletado ainda. Vale a licença da **ficha da 
 | Khan Academy pt | https://pt.khanacademy.org | CC BY-NC-SA + termos proíbem raspagem e uso para "train, fine-tune… AI models" (lido pelo buscador; ToS não aberto) | só link | — |
 
 **Decisão derivada (sem mudar a §5):** entram como `textos/<fonte>/` com PDF→trechos: UNILA (2 livros, CC BY), USP 1584 (CC BY), USP 625 (CC BY), USP 1010 (CC BY-SA, pasta separada), eduCAPES 203562 (CC BY 3.0 BR), Wikiversidade (dump, CC BY-SA), Química Nova ≥ 39-9 (CC BY). Nenhum PDF é redistribuído: o pacote leva trechos com `url`, `licenca`, página e atribuição. LibreTexts/OpenStax em português fica como pergunta aberta para o mantenedor.
+
+**Revisão de 11/12/2026:** a conferência dentro do PDF (que esta seção deixou pendente) mostrou que as duas obras da UNILA e a USP 625 **não** têm licença
+de reuso na própria obra. As três foram rebaixadas para só link (§6.2, "Decisão do mantenedor"); nenhum trecho delas chegou a ser publicado.
 
 ### 6.1 eduCAPES 203562 sob CC BY 3.0 BR: decisão do mantenedor (10/12/2026)
 A obra *Prática Pedagógica em Química* (UFPA, 2015) é a única do catálogo sob uma versão anterior da CC BY. Estava como "só link" porque o gate de textos
@@ -241,6 +245,9 @@ contra IA ou licença não declarada na obra = só link. OpenStax e LibreTexts n
 | *Organic Chemistry with a Biological Emphasis* (T. Soderberg, Univ. of Minnesota Morris; en) | https://digitalcommons.morris.umn.edu/chem_facpubs/1/ | CC BY-NC-SA 4.0 na página do repositório | NC |
 | *Las raíces de la química* (EDULP, Libros de Cátedra, Univ. Nacional de La Plata; es) | https://sedici.unlp.edu.ar/handle/10915/177709 | CC BY-NC-SA 4.0 no registro do SEDICI | NC |
 | *Chemical Bonding and Organic Chemistry* (Thompson Rivers University; en) | https://openintrochemistry.pressbooks.tru.ca/ | rótulo CC BY 4.0 | Capítulos 1–5 adaptados do OpenStax Chemistry (só link, §4) e 6–8 de obra CC BY-NC-SA: o rótulo não cobre o conteúdo. |
+| *Química geral no laboratório* (Boroski, EDUNILA, 2022; pt) — `unila-73`, fonte `link-unila-73` | https://editora.unila.edu.br/edunila/catalog/book/73 | CC BY 4.0 só na página do catálogo; p. 4 do PDF: "Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida… sem prévia autorização por escrito da EDUNILA" | **Rebaixada em 11/12/2026** (decisão do mantenedor): a obra reserva todos os direitos; vale a obra, não o portal. |
+| *Química analítica no laboratório* (Boroski, EDUNILA, 2022; pt) — `unila-67`, fonte `link-unila-67` | https://editora.unila.edu.br/edunila/catalog/book/67 | idem (p. 4 do PDF) | **Rebaixada em 11/12/2026**, mesmo motivo. |
+| *Métodos analíticos… águas residuárias* (USP; pt) — `usp-625`, fonte `link-usp-625` | https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/book/625 | CC BY 4.0 só na página do portal; nenhuma licença nas 12 primeiras páginas do PDF | **Rebaixada em 11/12/2026** (decisão do mantenedor): sem licença de reuso na obra. |
 
 **Avaliadas e não cadastradas** (sem conferência possível na própria obra, ou fora do gate):
 - uOttawa, *Chimie générale pour les Gee-Gees* (fr) e Universität Wien, *Grundlagen der Chemie* (de): os buscadores indicam CC BY-NC-SA; as páginas
@@ -271,6 +278,9 @@ contra IA ou licença não declarada na obra = só link. OpenStax e LibreTexts n
 6. *Idioma*: uma fonte = um idioma. O trecho de obra em outro idioma leva `textoPt: null` e `traducao: "não se aplica (texto no idioma da obra; sem
    tradução)"`; os temas vêm curados do catálogo (as chaves de tema são em português).
 7. *Portal OMP que só mostra o visualizador* (`catalog/view/…`, caso do Livros Abertos USP): o download é o mesmo caminho com `download`.
+8. *Obra só link não é baixada* (`coleta: "link"`): `coletar_livros` pula a obra sem nenhuma requisição e grava nas stats `só link (sem trechos)` mais o
+   `motivoLink` do catálogo. Se alguém recolocar a obra como `trechos`, o gate do PDF continua valendo: sem licença nas 8 primeiras páginas a obra é
+   recusada, e quando a ficha traz "todos os direitos reservados" (pt, en, es, fr, de) o motivo aponta a página (`conferir_licenca`).
 
 **Ligação ao build:** `build.py` chama `coletar_livros` logo depois do SciELO, dentro de `tentar(...)`; `--sem-livros` desliga. A falha de uma obra (rede,
 403, licença divergente, robots) fica em `stats.familias.livrosAbertos.obras` e não derruba o build nem as outras obras. As obras só link entram em
@@ -289,15 +299,29 @@ anti-robô).
 | niosh-2007-107 | 43 | domínio público, p. 4 |
 | usp-1584 | 57 | CC BY 4.0, p. 3 |
 | usp-1010 | 80 (de 95) | CC BY-SA 4.0, p. 2 |
-| **unila-73, unila-67** | **recusadas pelo gate** | A ficha do PDF (p. 4) diz "Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida… sem prévia autorização por escrito da EDUNILA"; a CC BY 4.0 está só na página do catálogo. |
-| **usp-625** | **recusada pelo gate** | Nenhuma licença nas 12 primeiras páginas do PDF (a CC BY 4.0 está só na página do portal). |
+| **unila-73, unila-67** | **recusadas pelo gate** (hoje só link) | A ficha do PDF (p. 4) diz "Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida… sem prévia autorização por escrito da EDUNILA"; a CC BY 4.0 está só na página do catálogo. |
+| **usp-625** | **recusada pelo gate** (hoje só link) | Nenhuma licença nas 12 primeiras páginas do PDF (a CC BY 4.0 está só na página do portal). |
 | **educapes-203562** | sem trechos | O eduCAPES devolveu o PDF vazio (HTTP 200, 0 byte) em 11/12; a licença não pôde ser conferida. |
 
 Os 496 trechos coletados passaram em `build.validar` num pacote de teste (licença no gate, 30–1600 caracteres, ids únicos, lote no idioma da obra).
 
-**A decidir pelo mantenedor:** as duas obras da UNILA têm a página do catálogo (CC BY 4.0) em conflito com a ficha do próprio PDF (todos os direitos
-reservados). Enquanto a EDUNILA não corrigir o PDF ou confirmar por escrito, o gate as mantém fora; o correto é rebaixá-las para `coleta: "link"` se o
-conflito persistir. A USP 625 fica na mesma situação (licença só na página do portal).
+**Decisão do mantenedor (11/12/2026): as três obras passam a só link.** As duas da UNILA têm a página do catálogo (CC BY 4.0) em conflito com a ficha
+do próprio PDF ("todos os direitos reservados"); a USP 625 só tem a licença na página do portal, nada no PDF. Regra aplicada: só fonte com licença de
+reuso vira texto, e vale o que está na obra; obra protegida nunca é usada como texto.
+
+- **Catálogo** (`pipeline/livros_abertos.json`, versão 3): `unila-73`, `unila-67` e `usp-625` com `coleta: "link"`, `pasta` e `urlPdf` nulos, `licenca`
+  descrevendo o conflito, `licencaConferidaEm` com a evidência e `motivoLink` com a decisão. **Fontes** (`pipeline/fontes.py`): `link-unila-73`,
+  `link-unila-67` e `link-usp-625` (`uso: "link"`, dataset e treino `nao`); a fonte `livros-unila` foi removida e `livros-usp-by` cita só a obra 1584.
+- **Coletor:** as três não são mais baixadas (antes o PDF era baixado toda semana só para ser recusado). Testes: `test_livros_abertos.py`
+  (`test_obras_com_pdf_reservado_ou_sem_licenca_sao_so_link`, `test_todos_os_direitos_reservados_no_pdf_recusa_mesmo_com_catalogo_cc_by`,
+  `test_pdf_com_todos_os_direitos_reservados_nao_rende_trecho`, `test_obras_rebaixadas_nem_baixam`, `test_catalogo_real_nao_toca_nas_obras_so_link`) e
+  `test_build_offline.py` (as três entram em `fontes.json` como link, sem pasta em `textos/`).
+- **Pacote publicado** (`20261211T…`, snapshot `69c95318`): **0 trecho** dessas obras (o gate do PDF as recusou em todas as coletas: em
+  `stats.familias.livrosAbertos.obras` as três aparecem com `trechos: 0`; `textos/livros-usp-by` tem 57 trechos, todos `usp-1584`; não existe
+  `textos/livros-unila`). Não há o que remover; o próximo `quimica-data-refresh.yml` só acrescenta as três fontes de link a `fontes.json` e troca o nome
+  de `livros-usp-by`. **Dataset:** nenhum par de `dataset/` cita essas obras.
+- **Para voltar a trechos:** a editora corrige o PDF (licença impressa na obra) ou autoriza por escrito; aí o catálogo volta a `trechos` com a evidência
+  em `licencaConferidaEm` e o gate do PDF confere de novo.
 
 ## 7. Verificação complementar (10/10/2026, noite): dados estruturados adicionais
 Pesquisa web por agente (P = lido na página de termos; S = só em resultado de busca). Nada coletado ainda. Ordenado por utilidade para o que o estudante pergunta.

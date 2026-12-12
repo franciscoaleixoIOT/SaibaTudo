@@ -1,6 +1,6 @@
 {
-  "versao": 2,
-  "descricao": "Livros abertos aprovados em docs/FONTES_E_LICENCAS.md §6 e §6.2 (vale a licença da ficha da obra, não o rodapé do portal nem o rótulo de agregador). O coletor confere a licença DENTRO do PDF antes de extrair trechos e o robots.txt do host (caminho proibido ou sinal contra IA = recusa); nenhum PDF é re-hospedado. coleta: trechos | link (link = só referência, nenhum texto entra). idioma: código do projeto (pt-BR, en, es, de, fr); o trecho fica no idioma da obra, nunca traduzido. pasta: pasta de licença do dataset (cc-by | cc-by-sa | dominio-publico). Campos opcionais: urlPdf (senão o link é descoberto na página da obra; padraoPdf = regex que o href deve casar), paginaInicial/paginaFinal (faixa de páginas do PDF que vira trecho), maxTrechos (teto da obra), filtroMatematica (obra com muita equação: só entra trecho de prosa sem fórmula nem referência a equação), temas (ids de dataset/topicos.json curados para obra que não está em português; em português o tema é casado pelas chaves), licencaConferidaEm (onde e quando a licença foi lida).",
+  "versao": 3,
+  "descricao": "Livros abertos aprovados em docs/FONTES_E_LICENCAS.md §6 e §6.2 (vale a licença da ficha da obra, não o rodapé do portal nem o rótulo de agregador). O coletor confere a licença DENTRO do PDF antes de extrair trechos e o robots.txt do host (caminho proibido ou sinal contra IA = recusa); nenhum PDF é re-hospedado. coleta: trechos | link (link = só referência, nenhum texto entra; obra só link leva pasta e urlPdf nulos, fonte `link-...` e, quando foi rebaixada, motivoLink com a evidência e a data da decisão: o PDF com \"todos os direitos reservados\" ou sem licença de reuso é obra protegida, mesmo que a página do portal anuncie uma CC). idioma: código do projeto (pt-BR, en, es, de, fr); o trecho fica no idioma da obra, nunca traduzido. pasta: pasta de licença do dataset (cc-by | cc-by-sa | dominio-publico). Campos opcionais: urlPdf (senão o link é descoberto na página da obra; padraoPdf = regex que o href deve casar), paginaInicial/paginaFinal (faixa de páginas do PDF que vira trecho), maxTrechos (teto da obra), filtroMatematica (obra com muita equação: só entra trecho de prosa sem fórmula nem referência a equação), temas (ids de dataset/topicos.json curados para obra que não está em português; em português o tema é casado pelas chaves), licencaConferidaEm (onde e quando a licença foi lida).",
   "livros": [
     {
       "id": "unila-73",
@@ -9,13 +9,15 @@
       "ano": 2022,
       "mantenedor": "EDUNILA",
       "url": "https://editora.unila.edu.br/edunila/catalog/book/73",
-      "urlPdf": "https://editora.unila.edu.br/edunila/catalog/download/73/115/490",
-      "licenca": "CC BY 4.0",
+      "urlPdf": null,
+      "licenca": "CC BY 4.0 só na página do catálogo; o PDF diz \"todos os direitos reservados\"",
       "idioma": "pt-BR",
-      "pasta": "cc-by",
-      "fonte": "livros-unila",
-      "coleta": "trechos",
-      "nota": "urlPdf derivada do visualizador catalog/view/73/115/490 (conferir no primeiro acesso). Nome completo do autor a conferir na ficha catalográfica do PDF."
+      "pasta": null,
+      "fonte": "link-unila-73",
+      "coleta": "link",
+      "licencaConferidaEm": "p. 4 do PDF (11/12/2026): \"Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida… sem prévia autorização por escrito da EDUNILA\"; a CC BY 4.0 aparece só na página do catálogo",
+      "motivoLink": "Rebaixada para só link em 11/12/2026 por decisão do mantenedor: a ficha do próprio PDF reserva todos os direitos e contradiz a CC BY 4.0 anunciada na página do catálogo. Vale a obra: sem licença de reuso no PDF, nenhum trecho é extraído. Volta a trechos só se a EDUNILA corrigir o PDF ou autorizar por escrito.",
+      "nota": "SÓ LINK (PDF com todos os direitos reservados). Manual de laboratório de química geral (graduação). Nunca teve trecho publicado: o gate do coletor recusou a obra em todas as coletas."
     },
     {
       "id": "unila-67",
@@ -24,13 +26,15 @@
       "ano": 2022,
       "mantenedor": "EDUNILA",
       "url": "https://editora.unila.edu.br/edunila/catalog/book/67",
-      "urlPdf": "https://editora.unila.edu.br/edunila/catalog/download/67/103/496",
-      "licenca": "CC BY 4.0",
+      "urlPdf": null,
+      "licenca": "CC BY 4.0 só na página do catálogo; o PDF diz \"todos os direitos reservados\"",
       "idioma": "pt-BR",
-      "pasta": "cc-by",
-      "fonte": "livros-unila",
-      "coleta": "trechos",
-      "nota": "urlPdf derivada do visualizador catalog/view/67/103/496 (conferir no primeiro acesso). Nome completo do autor a conferir na ficha catalográfica do PDF."
+      "pasta": null,
+      "fonte": "link-unila-67",
+      "coleta": "link",
+      "licencaConferidaEm": "p. 4 do PDF (11/12/2026): \"Todos os direitos reservados. Nenhuma parte desta obra poderá ser reproduzida… sem prévia autorização por escrito da EDUNILA\"; a CC BY 4.0 aparece só na página do catálogo",
+      "motivoLink": "Rebaixada para só link em 11/12/2026 por decisão do mantenedor: a ficha do próprio PDF reserva todos os direitos e contradiz a CC BY 4.0 anunciada na página do catálogo. Vale a obra: sem licença de reuso no PDF, nenhum trecho é extraído. Volta a trechos só se a EDUNILA corrigir o PDF ou autorizar por escrito.",
+      "nota": "SÓ LINK (PDF com todos os direitos reservados). Manual de laboratório de química analítica (graduação). Nunca teve trecho publicado: o gate do coletor recusou a obra em todas as coletas."
     },
     {
       "id": "usp-1584",
@@ -56,12 +60,14 @@
       "mantenedor": "USP",
       "url": "https://www.livrosabertos.abcd.usp.br/portaldelivrosUSP/catalog/book/625",
       "urlPdf": null,
-      "licenca": "CC BY 4.0",
+      "licenca": "CC BY 4.0 só na página do portal; sem licença de reuso no PDF",
       "idioma": "pt-BR",
-      "pasta": "cc-by",
-      "fonte": "livros-usp-by",
-      "coleta": "trechos",
-      "nota": "Título completo, autoria e ano a conferir na ficha catalográfica do PDF; urlPdf descoberta na página da obra (catalog/download)."
+      "pasta": null,
+      "fonte": "link-usp-625",
+      "coleta": "link",
+      "licencaConferidaEm": "PDF (11/12/2026): nenhuma licença nas 12 primeiras páginas; a CC BY 4.0 aparece só na página do portal Livros Abertos USP",
+      "motivoLink": "Rebaixada para só link em 11/12/2026 por decisão do mantenedor: o PDF não traz licença de reuso (a CC BY 4.0 está só na página do portal). Vale a obra: sem licença no PDF, nenhum trecho é extraído. Volta a trechos só se o PDF passar a declarar a licença ou a editora confirmar por escrito.",
+      "nota": "SÓ LINK (sem licença no PDF). Manual de laboratório de análises físico-químicas de águas residuárias. Nunca teve trecho publicado: o gate do coletor recusou a obra em todas as coletas."
     },
     {
       "id": "usp-1010",
