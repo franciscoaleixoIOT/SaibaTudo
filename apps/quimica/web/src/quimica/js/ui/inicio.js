@@ -134,6 +134,7 @@ export function viewInicio({ engine, query }) {
     ajustarAltura(campo);
     campo.focus();
     campo.setSelectionRange?.(texto.length, texto.length);
+    atualizarEstado(); // mudar `value` por código não dispara `input`: sem isto o botão de enviar ficava desligado com a pergunta do histórico no campo
   }
   function subir() {
     if (posicao <= 0 || !historico.length) return;
@@ -243,7 +244,10 @@ export function viewInicio({ engine, query }) {
     }
   }
 
-  limpar = h('button', { type: 'button', class: 'btn-icone mini-btn', 'aria-label': t('ui.inicio.limpar'), hidden: true, onClick: () => { campo.value = ''; ajustarAltura(campo); atualizarEstado(); campo.focus(); } }, icon('x', 18));
+  limpar = h('button', { type: 'button', class: 'btn-icone mini-btn', 'aria-label': t('ui.inicio.limpar'), hidden: true, onClick: () => {
+    // limpar o campo volta à caixa em branco: a seta ▲ seguinte traz de novo a última pergunta
+    campo.value = ''; posicao = historico.length; rascunho = ''; ajustarAltura(campo); atualizarEstado(); renderHistorico(); campo.focus();
+  } }, icon('x', 18));
   girando = h('span', { class: 'spinner mini', hidden: true, role: 'img', 'aria-label': t('ui.inicio.analisando') });
   enviar = h('button', { class: 'btn-icone mini-btn envia', type: 'submit', 'aria-label': t('ui.inicio.perguntar'), disabled: true }, icon('send', 22));
   campo.addEventListener('input', atualizarEstado);
