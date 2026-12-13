@@ -35,6 +35,12 @@ GPU = os.environ.get("REFORMA_MODAL_GPU", "A100-80GB")
 SCALEDOWN_SECONDS = 90
 MAX_CONTAINERS = 1
 
+# >>> prompt-producao
+# Bloco IDÊNTICO, byte a byte, em três arquivos (o Modal e o Space sobem como arquivo único e não podem importar um módulo vizinho):
+#   backend/modal/ask_reforma_app.py   (o serviço em produção: É A REFERÊNCIA)
+#   backend/hf_space_reforma/app.py    (reserva)
+#   backend/retrain/prompt_producao.py (gerador de dataset, gate e treino)
+# Mudou aqui? Copie para os outros dois: backend/retrain/tests/test_prompt_producao.py reprova qualquer diferença.
 SYSTEM_PROMPT = (
     "Você é o assistente oficial de explicação do SaibaTudo Reforma Tributária. "
     "Responda no idioma solicitado pelo usuário (pt-BR, en, es, de ou fr) usando EXCLUSIVAMENTE os fatos, "
@@ -45,6 +51,32 @@ SYSTEM_PROMPT = (
 )
 
 IDIOMAS_VALIDOS = {"pt-BR", "en", "es", "de", "fr"}
+MAX_NEW_TOKENS = 420
+
+
+def montar_mensagens(item: dict) -> tuple:
+    """(mensagens [system, user], idioma) a partir do corpo que api/ask.js envia: {q, context, trechos, idioma}."""
+    if not isinstance(item, dict):
+        raise ValueError("payload inválido")
+    q = str(item.get("q") or item.get("question") or "").strip()[:300]
+    if len(q) < 3:
+        raise ValueError("pergunta curta ou ausente")
+    context = str(item.get("context") or "").strip()[:3600]
+    idioma = str(item.get("idioma") or "pt-BR")
+    if idioma not in IDIOMAS_VALIDOS:
+        idioma = "pt-BR"
+    trechos_raw = item.get("trechos") or []
+    trechos = [t for t in trechos_raw[:6] if isinstance(t, dict) and t.get("id") and t.get("texto")]
+    bloco_trechos = "\n".join(f"[{str(t['id'])[:80]}] {str(t['texto'])[:1200]}" for t in trechos) or "(nenhum)"
+
+    user_content = (
+        f"Idioma obrigatório da resposta: {idioma}\n"
+        f"Pergunta: {q}\n\n"
+        f"CONTEXTO LOCAL ESTRUTURADO:\n{context or '(vazio)'}\n\n"
+        f"TRECHOS OFICIAIS:\n{bloco_trechos}"
+    )
+    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_content}], idioma
+# <<< prompt-producao
 
 image = (
     modal.Image.debian_slim(python_version="3.12")
@@ -183,30 +215,11 @@ class ReformaAsk:
     def _responder(self, item: dict) -> dict:
         from vllm import SamplingParams
 
-        if not isinstance(item, dict):
-            raise ValueError("payload inválido")
-        q = str(item.get("q") or item.get("question") or "").strip()[:300]
-        if len(q) < 3:
-            raise ValueError("pergunta curta ou ausente")
-        context = str(item.get("context") or "").strip()[:3600]
-        idioma = str(item.get("idioma") or "pt-BR")
-        if idioma not in IDIOMAS_VALIDOS:
-            idioma = "pt-BR"
-        trechos_raw = item.get("trechos") or []
-        trechos = [t for t in trechos_raw[:6] if isinstance(t, dict) and t.get("id") and t.get("texto")]
-        bloco_trechos = "\n".join(f"[{str(t['id'])[:80]}] {str(t['texto'])[:1200]}" for t in trechos) or "(nenhum)"
-
-        user_content = (
-            f"Idioma obrigatório da resposta: {idioma}\n"
-            f"Pergunta: {q}\n\n"
-            f"CONTEXTO LOCAL ESTRUTURADO:\n{context or '(vazio)'}\n\n"
-            f"TRECHOS OFICIAIS:\n{bloco_trechos}"
-        )
-        messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user_content}]
+        messages, idioma = montar_mensagens(item)
         prompt = self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
 
         params = SamplingParams(
-            max_tokens=420,
+            max_tokens=MAX_NEW_TOKENS,
             temperature=0.2,
             top_p=0.9,
             repetition_penalty=1.05,

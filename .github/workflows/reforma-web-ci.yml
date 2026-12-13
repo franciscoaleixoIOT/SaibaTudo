@@ -24,5 +24,7 @@ jobs:
           node-version: '22'
       - run: pip install ecdsa
       - run: python -m unittest discover -s pipeline/tests -p "test_*.py"
+      # dataset e gate da IA no formato de produção (Modal, Space e gerador montam as mesmas mensagens); sem GPU: os testes com torch se pulam
+      - run: python -m unittest discover -s backend/retrain/tests -p "test_*.py"
       - run: npm test
       - run: npm run build
