@@ -1,0 +1,77 @@
+name: Acordes — Publicar na Vercel
+
+# Publica o SaibaTudo Acordes na Vercel (projeto saibatudo-acordes). O app é só site: não tem dados, API nem agenda.
+# Só sob demanda: gh workflow run acordes-deploy.yml. Push na main NÃO publica (o push roda só os testes: acordes-ci.yml).
+# Repositório único: segredo com sufixo ACORDES (VERCEL_PROJECT_ID_ACORDES); VERCEL_ORG_ID e VERCEL_TOKEN_TIME (token do time) são compartilhados.
+# Antes de publicar: testes do site, manifestos em dia e build. Depois: conferência do site publicado (página, cabeçalhos e versão).
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: acordes-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/acordes
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_ACORDES }}
+      TEM_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN_TIME != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Testes do site
+        run: node --test "web/test/*.test.mjs"
+
+      - name: Manifestos em dia com os catálogos
+        run: node web/tools/gerar_manifestos.mjs --check
+
+      - name: Build do site
+        run: node web/build.mjs
+
+      - name: Segredos da Vercel presentes
+        run: |
+          test "$TEM_VERCEL_TOKEN" = true || { echo "::error::VERCEL_TOKEN_TIME ausente: nada foi publicado"; exit 1; }
+          test -n "$VERCEL_ORG_ID" || { echo "::error::VERCEL_ORG_ID ausente"; exit 1; }
+          test -n "$VERCEL_PROJECT_ID" || { echo "::error::VERCEL_PROJECT_ID_ACORDES ausente"; exit 1; }
+
+      - name: Publicar na Vercel (produção)
+        run: |
+          npm i -g vercel@latest
+          ok=0
+          for i in 1 2 3; do
+            if vercel deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN_TIME }}"; then ok=1; break; fi
+            echo "::warning::deploy falhou (tentativa $i/3)"; sleep $((i * 20))
+          done
+          test "$ok" = 1
+
+      # O app não tem /api/health: confere a página, a CSP e a versão que o build grava em js/build-info.js e no service worker.
+      - name: Site publicado (página, cabeçalhos e versão)
+        run: |
+          sleep 20
+          base=https://saibatudo-acordes.vercel.app/acordes
+          curl -fsS -D cabecalhos.txt -o pagina.html "$base/"
+          grep -q '<html lang="pt-BR"' pagina.html || { echo "::error::$base/ não devolveu a página do app"; exit 1; }
+          grep -qi "^content-security-policy:.*default-src 'self'" cabecalhos.txt || { echo "::error::página publicada sem a CSP do vercel.json"; exit 1; }
+          curl -fsS "$base/manifest.webmanifest" | grep -q '"scope"' || { echo "::error::manifesto do PWA ausente"; exit 1; }
+          publicado=$(curl -fsS "$base/js/build-info.js" | grep -oE 'BUILD = "[0-9a-f]{12}"' | grep -oE '[0-9a-f]{12}')
+          test -n "$publicado" || { echo "::error::$base/js/build-info.js sem versão de build"; exit 1; }
+          curl -fsS "$base/sw.js" | grep -q "\"$publicado\"" || { echo "::error::service worker publicado com versão diferente de build-info.js ($publicado)"; exit 1; }
+          local=$(grep -oE 'BUILD = "[0-9a-f]{12}"' web/dist/acordes/js/build-info.js | grep -oE '[0-9a-f]{12}')
+          echo "versão publicada: $publicado; build deste runner: $local"
+          # A Vercel refaz o build (node web/build.mjs); a versão é o hash do conteúdo e deve ser a mesma. Diferença com o deploy
+          # concluído indica outra versão do Node na Vercel (compressão da fonte), não publicação antiga: avisa, não reprova.
+          test "$publicado" = "$local" || echo "::warning::versão publicada ($publicado) difere do build do runner ($local)"
+          rm -f cabecalhos.txt pagina.html

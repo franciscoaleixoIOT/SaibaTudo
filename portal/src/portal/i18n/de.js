@@ -32,6 +32,7 @@ export default {
     abrirEleicoes: 'App Wahlen 2026 öffnen',
     abrirQuimica: 'App Chemie öffnen',
     abrirLLMs: 'LLMs-App öffnen',
+    abrirAcordes: 'Akkorde-App öffnen',
     abrirAchaVagaIA: 'AchaVagaAI öffnen'
   },
   apps: { titulo: 'Unsere Apps' },
@@ -93,6 +94,19 @@ export default {
     abrir: 'LLMs-App öffnen',
     telegram: 'Telegram-Bot',
     nota: 'Funktioniert offline, und nichts verlässt Ihr Gerät ohne Ihr Tippen. Oberfläche in sechs Sprachen; die Wörter sind englisch (die Sprache von GloVe), Beispielwörter übersetzt das Glossar.'
+  },
+  acordes: {
+    selo: 'Musik — Akkorde auf jedem Saiteninstrument',
+    nome: 'SaibaTudo — Acordes',
+    descricao: 'Akkorddiagramme für jedes Saiteninstrument in jeder Stimmung: Stimmung wählen oder eingeben, Akkordsymbol eingeben und die Griffe sehen, vom bequemsten zum unbequemsten. Gitarre, Ukulele, Mandoline, Banjo, Cavaquinho, Viola caipira und alles, was Sie sonst stimmen.',
+    vantagens: [
+      'Beliebig viele Saiten, Doppelsaiten (Chöre) und reentrante Stimmungen; die Griffe werden berechnet, nicht aus einer Tabelle kopiert',
+      'Offene Stimmungen für einen Akkord, ohne die Saiten zu überlasten: Standardmäßig wird keine Saite höher als die Referenzstimmung gestimmt, und die App zeigt die Spannungsänderung jeder Saite',
+      'Erkennt einen Akkord anhand der Bünde und speichert Ihre eigene Akkordsammlung im Browser',
+      'Alles wird auf Ihrem Gerät berechnet: kein Server, keine KI, keine Anmeldung, keine Werbung; funktioniert offline'
+    ],
+    abrir: 'Akkorde-App öffnen',
+    nota: 'Nichts verlässt Ihr Gerät. Oberfläche in fünf Sprachen (Portugiesisch, Englisch, Spanisch, Deutsch und Französisch); Akkordsymbole stehen in allen in Buchstaben.'
   },
   achavagaia: {
     selo: 'Karriere — ATS-Lebenslauf, offizielle Stellen und private KI',
@@ -156,6 +170,7 @@ export default {
     abrirEleicoes: 'App Wahlen 2026 öffnen',
     abrirQuimica: 'App Chemie öffnen',
     abrirLLMs: 'LLMs-App öffnen',
+    abrirAcordes: 'Akkorde-App öffnen',
     portal: 'SaibaTudo-Portal installieren'
   },
   projeto: {

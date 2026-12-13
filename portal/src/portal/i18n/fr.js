@@ -32,6 +32,7 @@ export default {
     abrirEleicoes: 'Ouvrir l’app Élections 2026',
     abrirQuimica: 'Ouvrir l’app Chimie',
     abrirLLMs: 'Ouvrir l’app LLMs',
+    abrirAcordes: 'Ouvrir l’app Accords',
     abrirAchaVagaIA: 'Ouvrir AchaVagaAI'
   },
   apps: { titulo: 'Nos applications' },
@@ -93,6 +94,19 @@ export default {
     abrir: 'Ouvrir l’app LLMs',
     telegram: 'Bot Telegram',
     nota: 'Fonctionne hors ligne et rien ne quitte votre appareil sans votre geste. Interface en six langues ; les mots sont en anglais (la langue de GloVe), avec des exemples traduits par le glossaire.'
+  },
+  acordes: {
+    selo: 'Musique — accords sur tout instrument à cordes',
+    nome: 'SaibaTudo — Acordes',
+    descricao: 'Diagrammes d’accords pour tout instrument à cordes, dans n’importe quel accordage : choisissez ou saisissez l’accordage, saisissez l’accord chiffré et voyez les positions, de la plus confortable à la moins confortable. Guitare, ukulélé, mandoline, banjo, cavaquinho, viola caipira et tout ce que vous accordez.',
+    vantagens: [
+      'N’importe quel nombre de cordes, cordes doubles (chœurs) et accordages rentrants ; les positions sont calculées, pas copiées d’un tableau',
+      'Accordages ouverts pour un accord sans forcer les cordes : par défaut, aucune ne monte au-dessus de l’accordage de référence, et l’app montre la variation de tension de chacune',
+      'Identifie un accord à partir des cases et garde votre banque d’accords dans le navigateur',
+      'Tout est calculé sur votre appareil : sans serveur, sans IA, sans inscription et sans publicité ; fonctionne hors ligne'
+    ],
+    abrir: 'Ouvrir l’app Accords',
+    nota: 'Rien ne quitte votre appareil. Interface en cinq langues (portugais, anglais, espagnol, allemand et français) ; les accords s’écrivent en lettres dans toutes.'
   },
   achavagaia: {
     selo: 'Carrière — CV ATS, offres officielles et IA privée',
@@ -156,6 +170,7 @@ export default {
     abrirEleicoes: 'Ouvrir l’app Élections 2026',
     abrirQuimica: 'Ouvrir l’app Chimie',
     abrirLLMs: 'Ouvrir l’app LLMs',
+    abrirAcordes: 'Ouvrir l’app Accords',
     portal: 'Installer le portail SaibaTudo'
   },
   projeto: {

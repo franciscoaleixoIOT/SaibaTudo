@@ -18,6 +18,7 @@ const QUIMICA = 'https://saibatudo-quimica.vercel.app';
 const ACHAVAGAIA = 'https://saibatudo-achavagaia.vercel.app';
 const LLMS = 'https://saibatudo-llms.vercel.app';
 const REFORMA = 'https://saibatudo-reforma-tributaria.vercel.app';
+const ACORDES = 'https://saibatudo-acordes.vercel.app';
 const OUTROS = IDIOMAS.filter((i) => i !== PADRAO);
 /** Páginas do próprio projeto de eleições (não precisam de regra de proxy). */
 const PROPRIOS = ['/eleicoes2026/', '/privacidade', '/sobre-os-dados'];
@@ -85,13 +86,25 @@ test('Reforma Tributária: as três formas do endereço vão ao projeto saibatud
   assert.ok(fontes.indexOf('/reforma-tributaria/:path*') < fontes.findIndex((f) => f.startsWith('/eleicoes2026/')), 'proxy antes do SPA de eleições');
 });
 
+test('Acordes: as três formas do endereço vão ao projeto saibatudo-acordes, antes do SPA de eleições', () => {
+  assert.equal(por['/acordes'], `${ACORDES}/acordes/`);
+  assert.equal(por['/acordes/'], `${ACORDES}/acordes/`);
+  assert.equal(por['/acordes/:path*'], `${ACORDES}/acordes/:path*`);
+  const fontes = eleicoes.rewrites.map((r) => r.source);
+  assert.ok(fontes.indexOf('/acordes/:path*') < fontes.findIndex((f) => f.startsWith('/eleicoes2026/')), 'proxy antes do SPA de eleições');
+  // o app publica de apps/acordes com a pasta /acordes/ na origem (web/dist/acordes): o destino mantém o prefixo
+  const app = JSON.parse(readFileSync(join(RAIZ, 'apps/acordes/vercel.json'), 'utf8'));
+  assert.equal(app.outputDirectory, 'web/dist');
+  assert.ok(app.rewrites.every((r) => r.source.startsWith('/acordes/') && r.destination.startsWith('/acordes/')), 'rotas do app sob /acordes/');
+});
+
 test('o service worker da home (escopo /) não intercepta nenhum app servido por proxy, mas atende as páginas da própria home', () => {
   const sw = readFileSync(join(RAIZ, 'portal/src/sw.js'), 'utf8');
   const regras = eleicoes.rewrites.filter((r) => /^\/[a-zA-Z0-9-]+\/:path\*$/.test(r.source)).map((r) => [r.source.split('/')[1], r.destination]);
   const apps = [...new Set(regras.filter(([, d]) => !d.startsWith(`${PORTAL}/`)).map(([p]) => p))];
   const daHome = [...new Set(regras.filter(([, d]) => d.startsWith(`${PORTAL}/`)).map(([p]) => p))];
-  assert.ok(apps.includes('quimica') && apps.includes('achavagaia') && apps.includes('llms') && apps.includes('reforma-tributaria'), 'química, AchaVagaIA, LLMs e Reforma Tributária são apps por proxy');
-  for (const p of apps) assert.ok(sw.includes(`p.startsWith('/${p}/')`), `portal/src/sw.js precisa ignorar /${p}/`);
+  assert.ok(apps.includes('quimica') && apps.includes('achavagaia') && apps.includes('llms') && apps.includes('reforma-tributaria') && apps.includes('acordes'), 'química, AchaVagaIA, LLMs, Reforma Tributária e Acordes são apps por proxy');
+  for (const p of apps) assert.ok(sw.includes(`p === '/${p}' || p.startsWith('/${p}/')`), `portal/src/sw.js precisa ignorar /${p} e /${p}/`);
   assert.ok(daHome.includes('portal') && OUTROS.every((i) => daHome.includes(i)), 'portal e idiomas vão ao portal');
   for (const p of daHome) assert.ok(!sw.includes(`p.startsWith('/${p}/')`), `portal/src/sw.js não deve ignorar /${p}/ (é da home)`);
 });
@@ -107,13 +120,15 @@ test('todo link das cinco páginas da home tem rota (próprio de eleições, pá
     const esperadoQuimica = idioma === PADRAO ? '/quimica/' : `/quimica/?lang=${idioma === 'zh' ? 'en' : idioma}`; // a química não tem zh
     const esperadoReforma = idioma === PADRAO ? '/reforma-tributaria/' : `/reforma-tributaria/?lang=${idioma === 'zh' ? 'en' : idioma}`;
     const esperadoLlms = idioma === PADRAO ? '/llms/' : `/llms/?lang=${idioma}`;
-    assert.ok(links.includes(esperadoReforma) && links.includes(esperadoQuimica) && links.includes(esperadoLlms) && links.includes('/eleicoes2026/') && links.includes('/achavagaia/'), `${idioma}: a home leva aos cinco apps`);
+    const esperadoAcordes = idioma === PADRAO ? '/acordes/' : `/acordes/?lang=${idioma === 'zh' ? 'en' : idioma}`; // o Acordes não tem zh
+    assert.ok(links.includes(esperadoReforma) && links.includes(esperadoQuimica) && links.includes(esperadoLlms) && links.includes(esperadoAcordes) && links.includes('/eleicoes2026/') && links.includes('/achavagaia/'), `${idioma}: a home leva aos seis apps`);
     for (const u of links) {
       const p = u.split(/[?#]/)[0];
       assert.ok(PROPRIOS.includes(p) || inicio.includes(p) || por[p], `${idioma}: link da home sem rota: ${u}`);
       if (p === '/quimica/') assert.equal(u, esperadoQuimica, `${idioma}: link de química`);
       if (p === '/reforma-tributaria/') assert.equal(u, esperadoReforma, `${idioma}: link da Reforma Tributária`);
       if (p === '/llms/') assert.equal(u, esperadoLlms, `${idioma}: link do LLMs (seis idiomas)`);
+      if (p === '/acordes/') assert.equal(u, esperadoAcordes, `${idioma}: link do Acordes (cinco idiomas; zh leva ao inglês)`);
       if (p === '/achavagaia/') assert.equal(u, '/achavagaia/', `${idioma}: link do AchaVagaIA (só em português: sem ?lang=)`);
     }
     for (const i of OUTROS) if (i !== idioma) assert.ok(links.includes(caminho(i)), `${idioma}: seletor sem ${caminho(i)}`);

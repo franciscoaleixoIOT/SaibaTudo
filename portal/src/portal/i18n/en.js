@@ -31,6 +31,7 @@ export default {
     abrirEleicoes: 'Open the 2026 Elections app',
     abrirQuimica: 'Open the Chemistry app',
     abrirLLMs: 'Open the LLMs app',
+    abrirAcordes: 'Open the Chords app',
     abrirAchaVagaIA: 'Open AchaVagaAI'
   },
   apps: { titulo: 'Our apps' },
@@ -92,6 +93,19 @@ export default {
     abrir: 'Open the LLMs app',
     telegram: 'Telegram Bot',
     nota: 'Works offline and nothing leaves your device without your tap. Interface in six languages; the words are English (the language of GloVe), with example words translated by the glossary.'
+  },
+  acordes: {
+    selo: 'Music — chords on any string instrument',
+    nome: 'SaibaTudo — Acordes',
+    descricao: 'Chord diagrams for any string instrument in any tuning: pick or type the tuning, type the chord symbol and see the fingerings, from the most comfortable to the least. Guitar, ukulele, mandolin, banjo, cavaquinho, Brazilian viola and whatever else you tune.',
+    vantagens: [
+      'Any number of strings, double courses and re-entrant tunings; the fingerings are calculated, not copied from a table',
+      'Open tunings for a chord without straining the strings: by default no string goes above the reference tuning, and the app shows the change in tension of each one',
+      'Identifies a chord from the frets and keeps your own chord bank in the browser',
+      'Everything is calculated on your device: no server, no AI, no sign-up and no ads; works offline'
+    ],
+    abrir: 'Open the Chords app',
+    nota: 'Nothing leaves your device. Interface in five languages (Portuguese, English, Spanish, German and French); chord symbols use letters in all of them.'
   },
   achavagaia: {
     selo: 'Careers — ATS résumé, official jobs and private AI',
@@ -155,6 +169,7 @@ export default {
     abrirEleicoes: 'Open the 2026 Elections app',
     abrirQuimica: 'Open the Chemistry app',
     abrirLLMs: 'Open the LLMs app',
+    abrirAcordes: 'Open the Chords app',
     portal: 'Install the SaibaTudo portal'
   },
   projeto: {

@@ -26,7 +26,7 @@ const existe = (u, base = OUT) => {
 const semQuery = (u) => u.split(/[?#]/)[0];
 const OUTROS = IDIOMAS.filter((i) => i !== PADRAO);
 /** Links de navegação para páginas de outros projetos no mesmo domínio (não são recursos da home). */
-const PAGINAS = ['/reforma-tributaria/', '/eleicoes2026/', '/privacidade', '/sobre-os-dados', '/quimica/', '/llms/', '/achavagaia/'];
+const PAGINAS = ['/reforma-tributaria/', '/eleicoes2026/', '/privacidade', '/sobre-os-dados', '/quimica/', '/llms/', '/acordes/', '/achavagaia/'];
 const catalogo = async (idioma) => (await import(pathToFileURL(join(SRC, 'portal/i18n', `${idioma}.js`)).href)).default;
 
 before(() => { roda(OUT); });
@@ -47,7 +47,7 @@ test('todo recurso local da home existe no próprio projeto (independente de ele
   }
   for (const arq of ['index.html', 'en/index.html', 'portal/home.js', 'portal/textos.js', 'portal/base.css', 'portal/site.css', 'manifest.webmanifest']) {
     const s = ler(arq);
-    for (const proibido of ['"/assets/', "'/assets/", '"/brand/', '"/fonts/', '/eleicoes2026/js/', '/quimica/js/', '/achavagaia/js/']) assert.ok(!s.includes(proibido), `${arq} depende de outro projeto: ${proibido}`);
+    for (const proibido of ['"/assets/', "'/assets/", '"/brand/', '"/fonts/', '/eleicoes2026/js/', '/quimica/js/', '/achavagaia/js/', '/llms/js/', '/acordes/js/', 'apps/acordes']) assert.ok(!s.includes(proibido), `${arq} depende de outro projeto: ${proibido}`);
   }
   for (const m of ler('portal/home.js').matchAll(/from '([^']+)'/g)) assert.ok(m[1].startsWith('/portal/') && existe(m[1]), `import fora do portal: ${m[1]}`);
   for (const m of ler('portal/base.css').matchAll(/url\("([^"]+)"\)/g)) assert.ok(existe(m[1]), `CSS aponta para arquivo ausente: ${m[1]}`);
@@ -56,24 +56,26 @@ test('todo recurso local da home existe no próprio projeto (independente de ele
   // os três apps têm o MESMO destaque (decisão do mantenedor, 12/10/2026): botão dourado no topo e cartão principal com ícone
   // próprio e o mesmo botão primário grande
   const html = pagina(PADRAO);
-  assert.match(html, /class="hero-acoes">[\s\S]*href="\/reforma-tributaria\/"[\s\S]*href="\/quimica\/"[\s\S]*href="\/llms\/"[\s\S]*href="\/achavagaia\/"[\s\S]*href="\/eleicoes2026\/"[\s\S]*?<\/p>/);
-  assert.equal((html.match(/class="card app-principal/g) || []).length, 5);
-  assert.ok(html.includes('/portal/brand/svg/reforma-tributaria-icon.svg') && html.includes('/portal/brand/svg/quimica-icon.svg') && html.includes('/portal/brand/svg/eleicoes2026-icon.svg') && html.includes('/portal/brand/svg/achavagaia-icon.svg') && html.includes('/portal/brand/svg/llms-icon.svg'));
+  assert.match(html, /class="hero-acoes">[\s\S]*href="\/reforma-tributaria\/"[\s\S]*href="\/quimica\/"[\s\S]*href="\/llms\/"[\s\S]*href="\/acordes\/"[\s\S]*href="\/achavagaia\/"[\s\S]*href="\/eleicoes2026\/"[\s\S]*?<\/p>/);
+  assert.equal((html.match(/class="card app-principal/g) || []).length, 6);
+  assert.ok(html.includes('/portal/brand/svg/reforma-tributaria-icon.svg') && html.includes('/portal/brand/svg/quimica-icon.svg') && html.includes('/portal/brand/svg/eleicoes2026-icon.svg') && html.includes('/portal/brand/svg/achavagaia-icon.svg') && html.includes('/portal/brand/svg/llms-icon.svg') && html.includes('/portal/brand/svg/acordes-icon.svg'));
   for (const idioma of IDIOMAS) {
     const h = pagina(idioma);
     const hero = /class="hero-acoes">([\s\S]*?)<\/p>/.exec(h)[1];
     const botoesHero = [...hero.matchAll(/<a class="([^"]+)" href="(\/[^"]*)"/g)].map((m) => m.slice(1));
-    assert.deepEqual(botoesHero.map((b) => b[0]), Array(5).fill('btn btn-ouro grande'), `${idioma}: botões do topo com o mesmo destaque`);
-    assert.deepEqual(botoesHero.map((b) => b[1].split('?')[0]), ['/reforma-tributaria/', '/quimica/', '/llms/', '/achavagaia/', '/eleicoes2026/'], `${idioma}: botões do topo`);
+    assert.deepEqual(botoesHero.map((b) => b[0]), Array(6).fill('btn btn-ouro grande'), `${idioma}: botões do topo com o mesmo destaque`);
+    assert.deepEqual(botoesHero.map((b) => b[1].split('?')[0]), ['/reforma-tributaria/', '/quimica/', '/llms/', '/acordes/', '/achavagaia/', '/eleicoes2026/'], `${idioma}: botões do topo`);
     const cartoes = [...h.matchAll(/<article class="card app-principal[^"]*">([\s\S]*?)<\/article>/g)].map((m) => m[1]);
-    assert.equal(cartoes.length, 5, `${idioma}: cartões principais`);
+    assert.equal(cartoes.length, 6, `${idioma}: cartões principais`);
     const abrir = cartoes.map((x) => /<a class="(btn btn-primario grande)" href="(\/[^"]*)"/.exec(x));
     assert.ok(abrir.every(Boolean), `${idioma}: cada cartão tem o botão primário grande`);
-    assert.deepEqual(abrir.map((m) => m[2].split('?')[0]), ['/reforma-tributaria/', '/quimica/', '/llms/', '/achavagaia/', '/eleicoes2026/'], `${idioma}: botões dos cartões`);
+    assert.deepEqual(abrir.map((m) => m[2].split('?')[0]), ['/reforma-tributaria/', '/quimica/', '/llms/', '/acordes/', '/achavagaia/', '/eleicoes2026/'], `${idioma}: botões dos cartões`);
     assert.ok(cartoes.every((x) => x.includes('<img class="app-icone"')), `${idioma}: cada cartão tem ícone`);
   }
   assert.ok(existsSync(join(OUT, 'portal/brand/svg/reforma-tributaria-icon.svg')));
   assert.ok(existsSync(join(OUT, 'portal/brand/svg/achavagaia-icon.svg')));
+  // cópia própria do ícone do Acordes (a home não lê arquivo de apps/acordes)
+  assert.match(ler('portal/brand/svg/acordes-icon.svg'), /^<svg [^>]*viewBox="0 0 512 512"[\s\S]*<title[^>]*>SaibaTudo Acordes<\/title>/);
   // o molde e os catálogos são só de build: não vão para dist/
   assert.ok(!existsSync(join(OUT, 'portal/i18n')), 'catálogos não devem ir para dist/');
   assert.ok(!html.includes('{{') && !html.includes('<!-- molde'), 'marcadores do molde na página');
@@ -118,6 +120,7 @@ test('catálogos: mesmas chaves que pt-BR, sem vazios, mesmas marcas inline e {n
     assert.equal(c.quimica.nome, 'SaibaTudo — Química', `${idioma}: marca traduzida`);
     assert.equal(c.achavagaia.nome, 'AchaVagaAI', `${idioma}: marca traduzida`);
     assert.equal(c.llms.nome, 'SaibaTudo — LLMs', `${idioma}: marca traduzida`);
+    assert.equal(c.acordes.nome, 'SaibaTudo — Acordes', `${idioma}: marca traduzida`);
     assert.ok(c.meta.titulo.startsWith('SaibaTudo') && c.nomeNativo && c.ogLocale && c.eleicoes.apenasPortugues, idioma);
   }
   // pt-BR: só eleicoes.apenasPortugues pode ser vazio (o selo "só em português" não aparece na página em português)
@@ -158,6 +161,10 @@ test('uma página por idioma: lang, título, canônica, hreflang (cinco + x-defa
     const llms = [...html.matchAll(/href="(\/llms\/[^"]*)"/g)].map((m) => m[1]);
     assert.ok(llms.length >= 3, `${idioma}: links do LLMs`);
     for (const u of llms) assert.equal(u, idioma === PADRAO ? '/llms/' : `/llms/?lang=${idioma}`, `${idioma}: ${u}`);
+    // Acordes: cinco idiomas, sem chinês (a página zh leva ao inglês); botão do topo, cartão e seção Instalar
+    const acordes = [...html.matchAll(/href="(\/acordes\/[^"]*)"/g)].map((m) => m[1]);
+    assert.equal(acordes.length, 3, `${idioma}: links do Acordes`);
+    for (const u of acordes) assert.equal(u, idioma === PADRAO ? '/acordes/' : `/acordes/?lang=${langQuimica}`, `${idioma}: ${u}`);
     assert.ok(html.includes('href="/eleicoes2026/"') && !html.includes('/eleicoes2026/?lang'), `${idioma}: eleições`);
     const selos = [...html.matchAll(/<span class="tag tag-neutro selo-idioma">([^<]+)<\/span>/g)].map((m) => m[1]);
     if (idioma === PADRAO) assert.deepEqual(selos, [], 'a página em português não tem selo "só em português"');
@@ -197,7 +204,7 @@ test('service worker: versão (hash), pré-cache (com as cinco páginas) e pági
   for (const i of IDIOMAS) assert.ok(pre.includes(caminho(i)), `pré-cache sem ${caminho(i)}`);
   for (const u of pre) {
     assert.ok(existe(u), `pré-cache aponta para arquivo inexistente: ${u}`);
-    assert.ok(!/^\/(api|data|quimica|achavagaia|eleicoes2026)\//.test(u) && !u.endsWith('.html') && !u.includes('/i18n/'), `fora do escopo da home: ${u}`);
+    assert.ok(!/^\/(api|data|quimica|achavagaia|llms|reforma-tributaria|acordes|eleicoes2026)\//.test(u) && !u.endsWith('.html') && !u.includes('/i18n/'), `fora do escopo da home: ${u}`);
   }
   assert.deepEqual(JSON.parse(/const PAGINAS_IDIOMA = (\[[^\]]*\]);/.exec(sw)[1]), OUTROS.map(caminho));
   new vm.Script(sw, { filename: 'sw.js' });
@@ -223,6 +230,8 @@ test('service worker: NUNCA intercepta química, AchaVagaAI, API, dados, navega�
   const intercepta = carregarSw();
   for (const u of ['/quimica', '/quimica/', '/quimica/tabela', '/quimica/js/main.js', '/quimica/data/manifest.json', '/quimica/api/health', '/quimica/?lang=en',
     '/reforma-tributaria', '/reforma-tributaria/', '/reforma-tributaria/api/health', '/reforma-tributaria/js/app.js', '/reforma-tributaria/?lang=en',
+    '/llms', '/llms/', '/llms/api/health', '/llms/js/main.js', '/llms/?lang=zh',
+    '/acordes', '/acordes/', '/acordes/afinacoes', '/acordes/js/main.js', '/acordes/js/build-info.js', '/acordes/sw.js', '/acordes/manifest.webmanifest', '/acordes/?lang=en',
     '/achavagaia', '/achavagaia/', '/achavagaia/curriculo', '/achavagaia/js/main.js', '/achavagaia/manifest.webmanifest', '/achavagaia/?lang=en']) {
     assert.equal(intercepta(u), false, u);
     assert.equal(intercepta(u, 'navigate'), false, `${u} (navegação)`);
@@ -236,6 +245,7 @@ test('service worker: NUNCA intercepta química, AchaVagaAI, API, dados, navega�
   assert.equal(intercepta('/portal/home.js'), true);
   assert.equal(intercepta('/quimicax/arquivo.js'), true, 'só o prefixo exato /quimica/ fica de fora');
   assert.equal(intercepta('/achavagaiax/arquivo.js'), true, 'só o prefixo exato /achavagaia/ fica de fora');
+  assert.equal(intercepta('/acordesx/arquivo.js'), true, 'só o prefixo exato /acordes/ fica de fora');
 });
 
 test('service worker offline: a navegação a /en/ cai na página do idioma em cache, não na portuguesa', async () => {

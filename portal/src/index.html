@@ -2,7 +2,7 @@
 <!-- molde: portal/build.mjs gera uma página por idioma (dist/index.html = pt-BR, dist/<idioma>/index.html) a partir deste
      arquivo e dos catálogos em src/portal/i18n/. {{chave}} = texto do catálogo; {{?chave}}…{{/chave}} só se a chave não for vazia;
      {{pagina.*}} são calculados no build (lang, URL canônica, hreflang e seletor de idiomas). Os links href="/quimica/" ganham
-     ?lang=<idioma> fora do português (o /achavagaia/ não: o app é só em português). Este comentário é removido no build. -->
+     ?lang=<idioma> fora do português, como os de /reforma-tributaria/, /llms/ e /acordes/ (o /achavagaia/ não). Este comentário é removido no build. -->
 <html lang="{{pagina.lang}}">
 <head>
   <meta charset="utf-8">
@@ -76,6 +76,7 @@
         <p class="hero-acoes"><a class="btn btn-ouro grande" href="/reforma-tributaria/">{{hero.abrirReforma}}</a>
           <a class="btn btn-ouro grande" href="/quimica/">{{hero.abrirQuimica}}</a>
           <a class="btn btn-ouro grande" href="/llms/">{{hero.abrirLLMs}}</a>
+          <a class="btn btn-ouro grande" href="/acordes/">{{hero.abrirAcordes}}</a>
           <a class="btn btn-ouro grande" href="/achavagaia/">{{hero.abrirAchaVagaIA}}</a>
           <a class="btn btn-ouro grande" href="/eleicoes2026/">{{hero.abrirEleicoes}}</a></p>
       </div>
@@ -138,6 +139,24 @@
             <a class="btn btn-contorno grande" href="https://t.me/SaibaTudoLLMNetBot" target="_blank" rel="noopener noreferrer">{{llms.telegram}}</a>
           </div>
           <p class="mini mudo">{{llms.nota}}</p>
+        </div>
+      </article>
+      <article class="card app-principal app-acordes">
+        <img class="app-icone" src="/portal/brand/svg/acordes-icon.svg" width="88" height="88" alt="">
+        <div class="app-corpo">
+          <p class="selo">{{acordes.selo}}</p>
+          <h3>{{acordes.nome}}</h3>
+          <p>{{acordes.descricao}}</p>
+          <ul class="vantagens">
+            <li>{{acordes.vantagens.0}}</li>
+            <li>{{acordes.vantagens.1}}</li>
+            <li>{{acordes.vantagens.2}}</li>
+            <li>{{acordes.vantagens.3}}</li>
+          </ul>
+          <div class="acoes">
+            <a class="btn btn-primario grande" href="/acordes/">{{acordes.abrir}}</a>
+          </div>
+          <p class="mini mudo">{{acordes.nota}}</p>
         </div>
       </article>
       <article class="card app-principal app-achavagaia">
@@ -245,6 +264,7 @@
       <p class="acoes"><a class="btn btn-primario" href="/reforma-tributaria/">{{instalar.abrirReforma}}</a>
         <a class="btn btn-primario" href="/quimica/">{{instalar.abrirQuimica}}</a>
         <a class="btn btn-primario" href="/llms/">{{instalar.abrirLLMs}}</a>
+        <a class="btn btn-primario" href="/acordes/">{{instalar.abrirAcordes}}</a>
         <a class="btn btn-primario" href="/eleicoes2026/">{{instalar.abrirEleicoes}}</a>
         <button type="button" id="btn-instalar" class="btn btn-contorno" hidden><span data-icone="download" data-tam="18"></span>{{instalar.portal}}</button></p>
     </section>

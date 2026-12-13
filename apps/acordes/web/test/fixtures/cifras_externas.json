@@ -1,0 +1,893 @@
+{
+ "_nota": "Casos de cifra propostos por um revisor externo (Codex, 13/12/2026) e conferidos um a um contra o interpretador: 70 válidos com tônica, classes de altura e baixo; inválidos que têm de ser recusados. Três propostas de recusa NÃO foram aceitas, por decisão de projeto: H7 e C7/H (H vale sempre como si natural) e Cmaj (maj sozinho é a tríade maior).",
+ "validos": [
+  {
+   "cifra": "C",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C5",
+   "tonica": 0,
+   "pcs": [
+    0,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C6",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cmaj7",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7,
+    11
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7M",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7,
+    11
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "CM7",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7,
+    11
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "CΔ",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7,
+    11
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Fadd9",
+   "tonica": 5,
+   "pcs": [
+    0,
+    5,
+    7,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Fa",
+   "tonica": 5,
+   "pcs": [
+    0,
+    5,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C-",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C°",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cdim",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C°7",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cdim7",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cø",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cm7b5",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cm7(b5)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cm7(5-)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    6,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C+",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    8
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Caug",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    8
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C(#5)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    8
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C5+",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    8
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Csus2",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Csus4",
+   "tonica": 0,
+   "pcs": [
+    0,
+    5,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Csus",
+   "tonica": 0,
+   "pcs": [
+    0,
+    5,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C4",
+   "tonica": 0,
+   "pcs": [
+    0,
+    5,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cadd9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cadd11",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    5,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C(9)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C11",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    5,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C13",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    9,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cmaj9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    11
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cm9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    3,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7(9)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7/9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C6/9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Ré7",
+   "tonica": 2,
+   "pcs": [
+    0,
+    2,
+    6,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cm11",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    3,
+    5,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7b5",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    6,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7(5-)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    6,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7#5",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    8,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7(5+)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    8,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C9b9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    1,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7(9-)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    1,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C9#9",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C7(9+)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    3,
+    4,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C11#11",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C13b13",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    8,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C11(11+)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    6,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C13(13-)",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    8,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Comit3",
+   "tonica": 0,
+   "pcs": [
+    0,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cno3",
+   "tonica": 0,
+   "pcs": [
+    0,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Comit5",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cno5",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C/E",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7
+   ],
+   "baixo": 4
+  },
+  {
+   "cifra": "F#m7/C#",
+   "tonica": 6,
+   "pcs": [
+    1,
+    4,
+    6,
+    9
+   ],
+   "baixo": 1
+  },
+  {
+   "cifra": "C7/9/E",
+   "tonica": 0,
+   "pcs": [
+    0,
+    2,
+    4,
+    7,
+    10
+   ],
+   "baixo": 4
+  },
+  {
+   "cifra": "  Dm7  ",
+   "tonica": 2,
+   "pcs": [
+    0,
+    2,
+    5,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Cb",
+   "tonica": 11,
+   "pcs": [
+    3,
+    6,
+    11
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "E#",
+   "tonica": 5,
+   "pcs": [
+    0,
+    5,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Fb",
+   "tonica": 4,
+   "pcs": [
+    4,
+    8,
+    11
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "B#",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "C##",
+   "tonica": 2,
+   "pcs": [
+    2,
+    6,
+    9
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Dbb",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Do",
+   "tonica": 0,
+   "pcs": [
+    0,
+    4,
+    7
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Sib",
+   "tonica": 10,
+   "pcs": [
+    2,
+    5,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Solm7",
+   "tonica": 7,
+   "pcs": [
+    2,
+    5,
+    7,
+    10
+   ],
+   "baixo": null
+  },
+  {
+   "cifra": "Fa#m",
+   "tonica": 6,
+   "pcs": [
+    1,
+    6,
+    9
+   ],
+   "baixo": null
+  }
+ ],
+ "invalidos": [
+  "C7+",
+  "Co",
+  "Co7",
+  "Do o",
+  "",
+  "   ",
+  "Ti7",
+  "7",
+  "#C",
+  "C/",
+  "/E",
+  "C//E",
+  "C/E/G",
+  "C/E9",
+  "C7(9",
+  "C7(9))",
+  "C7()",
+  "C7(hello)",
+  "Csus3",
+  "C15",
+  "Cadd7",
+  "Cno9"
+ ],
+ "gerador": [
+  {
+   "afinacao": "E2 A2 D3 G3 B3 E4",
+   "cifra": "C/E",
+   "risco": "Silenciar o E2 e deixar C3 como nota mais grave viola o baixo pedido."
+  },
+  {
+   "afinacao": "E2 A2 D3 G3 B3 E4",
+   "cifra": "F#m7/C#",
+   "risco": "Encontrar C# em uma voz interna não satisfaz a inversão se houver uma nota mais grave."
+  },
+  {
+   "afinacao": "E2 A2 D3 G3 B3 E4",
+   "cifra": "C11",
+   "risco": "Uma forma com corda muda ou nota dobrada perde um dos seis graus se a cobertura for integral."
+  },
+  {
+   "afinacao": "E2 A2 D3 G3 B3 E4",
+   "cifra": "C13",
+   "risco": "Reutilizar uma forma de C11 pode incluir F ou deixar de fora A."
+  },
+  {
+   "afinacao": "E2 A2 D3 G3 B3 E4",
+   "cifra": "C7#9",
+   "risco": "Tratar Eb como substituto de E elimina a terça maior exigida."
+  },
+  {
+   "afinacao": "E2 A2 D3 G3 B3 E4 (capotraste na casa 2)",
+   "cifra": "D",
+   "risco": "A forma aberta de C soa D com o capo. Aplicar o deslocamento duas vezes muda a cifra soante."
+  },
+  {
+   "afinacao": "E2 A2 D3 G3 B3 E4 (capotraste na casa 2)",
+   "cifra": "D/F#",
+   "risco": "O E2 aberto soa F#2 com o capo e pode cumprir o baixo pedido."
+  },
+  {
+   "afinacao": "G4 C4 E4 A4",
+   "cifra": "C/E",
+   "risco": "A corda C4 pode soar abaixo do E mesmo aparecendo depois da G4 na lista."
+  },
+  {
+   "afinacao": "G4 C4 E4 A4",
+   "cifra": "C9",
+   "risco": "Cinco classes distintas excedem a capacidade simultânea das quatro cordas."
+  },
+  {
+   "afinacao": "G4 C4 E4 A4",
+   "cifra": "C6/9",
+   "risco": "A barra numérica acrescenta uma quinta classe, sem definir baixo."
+  },
+  {
+   "afinacao": "G4 C4 E4 A4",
+   "cifra": "G",
+   "risco": "A forma 0-2-3-2 tem D4 abaixo de G4 apesar de começar pela corda G."
+  },
+  {
+   "afinacao": "G3 D4 A4 E5",
+   "cifra": "D/F#",
+   "risco": "F# numa corda aguda não resolve a inversão se G3 estiver solta."
+  },
+  {
+   "afinacao": "G3 D4 A4 E5",
+   "cifra": "C11",
+   "risco": "Quatro cursos em uníssono não permitem seis classes simultâneas."
+  },
+  {
+   "afinacao": "G3 D4 A4 E5",
+   "cifra": "Cø",
+   "risco": "Uma classe dobrada impede cobrir as quatro classes nos quatro cursos."
+  },
+  {
+   "afinacao": "B1 E2 A2 D3 G3 B3 E4",
+   "cifra": "B5",
+   "risco": "Ignorar a sétima corda elimina a opção de usar B1 solta como tônica grave."
+  },
+  {
+   "afinacao": "B1 E2 A2 D3 G3 B3 E4",
+   "cifra": "Cmaj7",
+   "risco": "As duas cordas B podem dobrar a sétima maior. Se B1 soar, ela pode se tornar o baixo efetivo."
+  },
+  {
+   "afinacao": "B0 E1 A1 D2 G2",
+   "cifra": "C/B",
+   "risco": "Filtrar todas as notas pela tríade elimina o B pedido como baixo."
+  },
+  {
+   "afinacao": "B0 E1 A1 D2 G2",
+   "cifra": "C13",
+   "risco": "Seis classes em cinco cordas exigem detectar cobertura integral impossível."
+  },
+  {
+   "afinacao": "E2 E3 A2 A3 D3 D4 G3 G4 B3 B3 E4 E4 (12 cordas independentes)",
+   "cifra": "C9",
+   "risco": "Agrupar cordas em pares fixos descarta digitações independentes e confunde posições em uníssono."
+  },
+  {
+   "afinacao": "E2 E3 A2 A3 D3 D4 G3 G4 B3 B3 E4 E4 (12 cordas independentes)",
+   "cifra": "C/G",
+   "risco": "Comparar índices de corda em vez de alturas pode aceitar A2 abaixo de um G tocado antes na lista."
+  }
+ ]
+}

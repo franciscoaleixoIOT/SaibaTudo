@@ -1,0 +1,76 @@
+{
+  "id": "/acordes/",
+  "name": "SaibaTudo Accords",
+  "short_name": "Accords",
+  "description": "Diagrammes d'accords pour tout instrument à cordes et tout accordage : guitare, ukulélé, cavaquinho, mandoline, viola caipira et d'autres. Saisissez l'accordage et l'accord, et voyez les positions les plus confortables. Accordages ouverts avec le calcul de tension. Fonctionne hors ligne ; rien ne quitte votre appareil.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/acordes/?source=pwa&lang=fr",
+  "scope": "/acordes/",
+  "display": "standalone",
+  "theme_color": "#0C2340",
+  "background_color": "#0C2340",
+  "categories": [
+    "music",
+    "education",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/acordes/brand/pwa-acordes-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/acordes-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Accordages",
+      "short_name": "Accordages",
+      "url": "/acordes/afinacoes?source=shortcut&lang=fr",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ma banque",
+      "short_name": "Ma banque",
+      "url": "/acordes/banco?source=shortcut&lang=fr",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

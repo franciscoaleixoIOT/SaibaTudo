@@ -32,6 +32,7 @@ export default {
     abrirEleicoes: '打开 Eleições 2026 应用',
     abrirQuimica: '打开 Química 应用',
     abrirLLMs: '打开 LLMs 应用',
+    abrirAcordes: '打开 Acordes 应用',
     abrirAchaVagaIA: '打开 AchaVagaAI'
   },
   apps: { titulo: '我们的应用' },
@@ -93,6 +94,19 @@ export default {
     abrir: '打开 LLMs 应用',
     telegram: 'Telegram 机器人',
     nota: '可离线使用，未经您点击任何内容都不会离开您的设备。界面有六种语言；单词是英文的（GloVe 的语言），示例单词可由词汇表翻译。'
+  },
+  acordes: {
+    selo: '音乐——任何弦乐器上的和弦',
+    nome: 'SaibaTudo — Acordes',
+    descricao: '适用于任何弦乐器、任何调弦的和弦指法图：选择或输入调弦，输入和弦标记，即可看到从最顺手到最不顺手排列的按法。吉他、尤克里里、曼陀林、班卓琴、卡瓦基尼奥（cavaquinho）、巴西十弦琴（viola caipira），以及您调好的任何乐器。',
+    vantagens: [
+      '任意弦数、复弦和重入式调弦；按法由计算得出，而不是从表格照搬',
+      '为某个和弦生成开放调弦而不使琴弦过紧：默认没有任何一根弦高于参考调弦，并显示每根弦的张力变化',
+      '根据品位识别和弦，并把您自己的和弦库保存在浏览器中',
+      '一切都在您的设备上计算：无服务器、无 AI、无需注册、无广告；可离线使用'
+    ],
+    abrir: '打开 Acordes 应用',
+    nota: '任何内容都不会离开您的设备。应用界面有五种语言（葡萄牙语、英语、西班牙语、德语和法语），暂无中文：此链接以英文打开。'
   },
   achavagaia: {
     selo: '职业——ATS 简历、官方职位与私有 AI',
@@ -156,6 +170,7 @@ export default {
     abrirEleicoes: '打开 Eleições 2026 应用',
     abrirQuimica: '打开 Química 应用',
     abrirLLMs: '打开 LLMs 应用',
+    abrirAcordes: '打开 Acordes 应用',
     portal: '安装 SaibaTudo 门户'
   },
   projeto: {

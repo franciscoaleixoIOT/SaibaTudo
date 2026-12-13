@@ -1,14 +1,14 @@
 # Portal — a home de saibatudo.net
 
-> **Baseline de 10/12/2026.** A home tem seis idiomas e cinco cartões fixos. O AchaVagaAI tem link no topo e no cartão (histórico em `35247e9c` e `ad4e1f94`). `GOOGLE_PLAY_URL` em `src/portal/apps.js` está vazio até a primeira publicação.
+> **Baseline de 10/12/2026.** A home tem seis idiomas e seis cartões fixos (o sexto, SaibaTudo Acordes, entrou em 13/12/2026). O AchaVagaAI tem link no topo e no cartão (histórico em `35247e9c` e `ad4e1f94`). `GOOGLE_PLAY_URL` em `src/portal/apps.js` está vazio até a primeira publicação.
 
 Projeto próprio (Vercel `saibatudo-portal`, https://saibatudo-portal.vercel.app), servido em **https://saibatudo.net/**
 pelo proxy do projeto de eleições (`apps/eleicoes2026/vercel.json`: `/`, `/sw.js`, `/manifest.webmanifest`, `/portal/*` e
-as páginas por idioma `/en`, `/en/`, `/en/*`, idem `es`, `de`, `fr`, `zh`). Os apps em `/quimica/`, `/llms/`, `/reforma-tributaria/` e `/achavagaia/` (projeto `saibatudo-achavagaia`) vão por proxy no mesmo `vercel.json`. `/eleicoes2026/` é do próprio projeto de eleições.
+as páginas por idioma `/en`, `/en/`, `/en/*`, idem `es`, `de`, `fr`, `zh`). Os apps em `/quimica/`, `/llms/`, `/reforma-tributaria/`, `/acordes/` e `/achavagaia/` (projeto `saibatudo-achavagaia`) vão por proxy no mesmo `vercel.json`. `/eleicoes2026/` é do próprio projeto de eleições.
 
 - `src/index.html` — o **molde** da página (não é servido tal qual): `{{chave}}` recebe o texto do catálogo do idioma,
   `{{?chave}}…{{/chave}}` só entra se a chave não for vazia, `{{pagina.*}}` é calculado no build (lang, canônica, hreflang,
-  seletor de idiomas) e o build acrescenta `?lang=` aos links de Química, Reforma Tributária e LLMs fora do português. Em `zh`, Química e Reforma apontam para `en`. AchaVagaAI e Eleições mantêm o link sem parâmetro.
+  seletor de idiomas) e o build acrescenta `?lang=` aos links de Química, Reforma Tributária, LLMs e Acordes fora do português. Em `zh`, Química, Reforma e Acordes apontam para `en`. AchaVagaAI e Eleições mantêm o link sem parâmetro.
 - `src/portal/i18n/` — `index.js` (lista de idiomas `pt-BR`, `en`, `es`, `de`, `fr`, `zh` e caminhos) e um catálogo por idioma
   (`pt-BR.js` é a referência; os outros têm as mesmas chaves, conferidas por teste). **Só de build**: não vão para `dist/`.
 - `src/portal/` — tudo o que a home usa, com cópias próprias (CSS, tema, ícones, marca, fonte Poppins com a licença OFL).
@@ -42,7 +42,7 @@ nunca redireciona.
 ### Como traduzir ou corrigir um texto
 Edite `src/portal/i18n/<idioma>.js` (textos fixos da página), `src/portal/textos.js` (textos criados por `home.js`:
 tema, "Em breve", Google Play, aviso de idioma) ou `traducoes` em `src/portal/apps.js` (cartões "Em breve"). Marcas
-(`SaibaTudo`, `SaibaTudo — Eleições 2026`, `SaibaTudo — Química`, `AchaVagaAI`, `PubChem`, `Wikidata`) não se traduzem. Os catálogos
+(`SaibaTudo`, `SaibaTudo — Eleições 2026`, `SaibaTudo — Química`, `SaibaTudo — LLMs`, `SaibaTudo — Acordes`, `AchaVagaAI`, `PubChem`, `Wikidata`) não se traduzem. Os catálogos
 en/es/de/fr foram escritos por agente e estão marcados `revisao: 'pendente'`; depois da revisão por falante nativo, troque
 para `'humana'`.
 
@@ -57,12 +57,15 @@ para `'humana'`.
 4. `node --test test/*.test.mjs` aqui e `node --test "tests/*.test.mjs"` na raiz conferem catálogo, páginas, rotas e SW.
 
 ## Como adicionar um novo app à home
-1. Cartão: os apps principais no ar (Eleições, Química, AchaVagaAI, LLMs e Reforma Tributária) são cartões fixos no `src/index.html`, com textos nos
+1. Cartão: os apps principais no ar (Eleições, Química, AchaVagaAI, LLMs, Reforma Tributária e Acordes) são cartões fixos no `src/index.html`, com textos nos
    seis catálogos (`src/portal/i18n/*.js`, mesmas chaves, conferidas por teste) e ícone em `src/portal/brand/svg/`. Outros
    apps: `src/portal/apps.js` (`APPS` para apps no ar, `EM_BREVE` para planejados, com `traducoes`).
 2. Rota: se o app é outro projeto da Vercel, acrescente em `apps/eleicoes2026/vercel.json` as três regras de proxy
-   (`/<app>`, `/<app>/` e `/<app>/:path*` — a barra final é literal) fora do congelamento de eleições.
+   (`/<app>`, `/<app>/` e `/<app>/:path*` — a barra final é literal) fora do congelamento de eleições. Publique o app antes:
+   a regra só vale depois do próximo `eleicoes-data-refresh.yml`, e a home (que publica a cada push em `portal/`) não deve mostrar o
+   cartão antes de a rota responder.
 3. Service worker: inclua o prefixo do app nas exclusões de `src/sw.js` (cache-primeiro aqui prenderia arquivos antigos).
+   App com idiomas: acrescente o `?lang=` do link em `build.mjs` (`zh` → `en` se o app não tiver chinês).
 4. `node --test "tests/*.test.mjs"` na raiz do repositório confere as três coisas juntas.
 5. Destaque igual para todos os apps no ar: no `index.html`, um botão no hero com a mesma classe (`btn btn-ouro grande`) e um
    cartão `card app-principal` com o mesmo botão `btn btn-primario grande` (decisão do mantenedor, 12/10/2026: nenhum app

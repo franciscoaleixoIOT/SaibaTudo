@@ -13,6 +13,7 @@ const APPS = {
   quimica: ['apps/quimica/web/src/quimica/js/theme-init.js', 'stq:prefs'],
   llms: ['apps/llms/web/src/llms/js/theme-init.js', 'stl:prefs'],
   reforma: ['apps/reforma-tributaria/web/src/reforma-tributaria/js/theme-init.js', 'strt:prefs'],
+  acordes: ['apps/acordes/web/src/acordes/js/theme-init.js', 'sta:prefs'],
 };
 
 function rodar(arquivo, guardado) {
@@ -50,7 +51,7 @@ for (const [app, [arquivo, propria]] of Object.entries(APPS)) {
 }
 
 // Topo de cada app: o mesmo botão de tema da página principal (#btn-tema, Auto → Claro → Escuro) e o link para a página principal.
-for (const app of ['eleicoes2026', 'quimica', 'llms']) {
+for (const app of ['eleicoes2026', 'quimica', 'llms', 'acordes']) {
   test(`${app}: botão de tema e link para a página principal no topo`, async () => {
     const fonte = readFileSync(`${raiz}apps/${app}/web/src/${app}/js/app.js`, 'utf8');
     assert.match(fonte, /id: 'btn-tema', class: 'btn-tema'/);
@@ -96,7 +97,7 @@ test('reforma-tributaria: botão de tema e link para a página principal no topo
   delete globalThis.localStorage;
 });
 
-for (const app of ['quimica', 'llms']) {
+for (const app of ['quimica', 'llms', 'acordes']) {
   test(`${app}: o link do topo leva à página principal no idioma do app`, async () => {
     globalThis.localStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
     const { IDIOMAS } = await import(`../apps/${app}/web/src/${app}/js/i18n/index.js`);
@@ -108,7 +109,7 @@ for (const app of ['quimica', 'llms']) {
   });
 }
 
-for (const app of ['quimica', 'llms']) {
+for (const app of ['quimica', 'llms', 'acordes']) {
   test(`${app}: preferências do app leem, gravam e apagam o tema do site`, async () => {
     const dados = new Map();
     globalThis.localStorage = { getItem: (k) => dados.get(k) ?? null, setItem: (k, v) => dados.set(k, String(v)), removeItem: (k) => dados.delete(k) };

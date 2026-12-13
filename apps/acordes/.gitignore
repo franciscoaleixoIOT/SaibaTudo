@@ -1,0 +1,15 @@
+# segredos (o app não usa nenhum; a pasta existe só por regra do repositório)
+secrets/
+*.pem
+.env*
+
+# saídas reproduzíveis
+web/dist/
+web/.screenshots/
+
+# node / python
+node_modules/
+__pycache__/
+*.pyc
+.venv*/
+.vercel/

@@ -32,6 +32,7 @@ export default {
     abrirEleicoes: 'Abrir la app Elecciones 2026',
     abrirQuimica: 'Abrir la app Química',
     abrirLLMs: 'Abrir la app LLMs',
+    abrirAcordes: 'Abrir la app Acordes',
     abrirAchaVagaIA: 'Abrir AchaVagaAI'
   },
   apps: { titulo: 'Nuestras apps' },
@@ -93,6 +94,19 @@ export default {
     abrir: 'Abrir la app LLMs',
     telegram: 'Bot en Telegram',
     nota: 'Funciona sin conexión y nada sale de tu dispositivo sin tu toque. Interfaz en seis idiomas; las palabras son en inglés (el idioma de GloVe), con ejemplos traducidos por el glosario.'
+  },
+  acordes: {
+    selo: 'Música — acordes en cualquier instrumento de cuerda',
+    nome: 'SaibaTudo — Acordes',
+    descricao: 'Diagramas de acordes para cualquier instrumento de cuerda, en cualquier afinación: elige o escribe la afinación, escribe el cifrado y mira las posiciones, de la más cómoda a la menos cómoda. Guitarra, ukelele, mandolina, banjo, cavaquinho, viola caipira y lo que afines.',
+    vantagens: [
+      'Cualquier número de cuerdas, cuerdas dobles y afinaciones reentrantes; las posiciones se calculan, no se copian de una tabla',
+      'Afinaciones abiertas para un acorde sin forzar las cuerdas: por defecto ninguna sube por encima de la afinación de referencia, y la app muestra la variación de tensión de cada una',
+      'Identifica el acorde por los trastes y guarda tu banco de acordes en el navegador',
+      'Todo se calcula en tu dispositivo: sin servidor, sin IA, sin registro y sin anuncios; funciona sin conexión'
+    ],
+    abrir: 'Abrir la app Acordes',
+    nota: 'Nada sale de tu dispositivo. Interfaz en cinco idiomas (portugués, inglés, español, alemán y francés); los cifrados van en letras en todos.'
   },
   achavagaia: {
     selo: 'Carrera — currículum ATS, empleo oficial e IA privada',
@@ -156,6 +170,7 @@ export default {
     abrirEleicoes: 'Abrir la app Elecciones 2026',
     abrirQuimica: 'Abrir la app Química',
     abrirLLMs: 'Abrir la app LLMs',
+    abrirAcordes: 'Abrir la app Acordes',
     portal: 'Instalar el portal SaibaTudo'
   },
   projeto: {

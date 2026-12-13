@@ -1,0 +1,76 @@
+{
+  "id": "/acordes/",
+  "name": "SaibaTudo Akkorde",
+  "short_name": "Akkorde",
+  "description": "Akkorddiagramme für jedes Saiteninstrument in jeder Stimmung: Gitarre, Ukulele, Cavaquinho, Mandoline, Viola caipira und mehr. Stimmung und Akkord eingeben und die bequemsten Griffe sehen. Offene Stimmungen mit Berechnung der Saitenspannung. Funktioniert offline; nichts verlässt dein Gerät.",
+  "lang": "de",
+  "dir": "ltr",
+  "start_url": "/acordes/?source=pwa&lang=de",
+  "scope": "/acordes/",
+  "display": "standalone",
+  "theme_color": "#0C2340",
+  "background_color": "#0C2340",
+  "categories": [
+    "music",
+    "education",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/acordes/brand/pwa-acordes-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/acordes-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Stimmungen",
+      "short_name": "Stimmungen",
+      "url": "/acordes/afinacoes?source=shortcut&lang=de",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Meine Akkorde",
+      "short_name": "Meine Akkorde",
+      "url": "/acordes/banco?source=shortcut&lang=de",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // Catálogo de referência da home (português do Brasil): toda chave existe aqui; os outros idiomas são conferidos contra este.
 // Valores são fragmentos de HTML confiáveis (só <strong>, <em> e <a> com os mesmos atributos em todos os idiomas).
 // {num:chave} vira <span data-num="chave">número no formato do idioma</span>, com o número de NUMEROS_QUIMICA (apps.js).
-// Nunca traduzir as marcas: "SaibaTudo", "SaibaTudo — Eleições 2026", "SaibaTudo — Química", "AchaVagaAI", "PubChem", "Wikidata".
+// Nunca traduzir as marcas: "SaibaTudo", "SaibaTudo — Eleições 2026", "SaibaTudo — Química", "SaibaTudo — LLMs", "SaibaTudo — Acordes", "AchaVagaAI", "PubChem", "Wikidata".
 export default {
   idioma: 'pt-BR',
   nomeNativo: 'Português (Brasil)',
@@ -34,6 +34,7 @@ export default {
     abrirEleicoes: 'Abrir app Eleições 2026',
     abrirQuimica: 'Abrir app Química',
     abrirLLMs: 'Abrir app LLMs',
+    abrirAcordes: 'Abrir app Acordes',
     abrirAchaVagaIA: 'Abrir o AchaVagaAI'
   },
   apps: { titulo: 'Nossos apps' },
@@ -95,6 +96,19 @@ export default {
     abrir: 'Abrir app LLMs',
     telegram: 'Bot no Telegram',
     nota: 'Funciona offline e nada sai do seu aparelho sem o seu toque. Interface em seis idiomas; as palavras são em inglês (o idioma do GloVe), com exemplos traduzidos pelo glossário.'
+  },
+  acordes: {
+    selo: 'Música — acordes em qualquer instrumento de cordas',
+    nome: 'SaibaTudo — Acordes',
+    descricao: 'Diagramas de acordes para qualquer instrumento de cordas, em qualquer afinação: escolha ou digite a afinação, digite a cifra e veja as posições, da mais confortável para a menos. Violão, cavaquinho, viola caipira, bandolim, ukulele, banjo e o que mais você afinar.',
+    vantagens: [
+      'Qualquer número de cordas, cordas duplas e afinações reentrantes; as posições são calculadas, não copiadas de tabela',
+      'Afinações abertas para um acorde sem forçar as cordas: por padrão nenhuma sobe acima da afinação de referência, e o app mostra a variação de tensão de cada uma',
+      'Identifica o acorde pelas casas e guarda o seu banco de acordes no navegador',
+      'Tudo é calculado no aparelho: sem servidor, sem IA, sem cadastro e sem anúncios; funciona offline'
+    ],
+    abrir: 'Abrir app Acordes',
+    nota: 'Nada sai do seu aparelho. Interface em cinco idiomas (português, inglês, espanhol, alemão e francês); as cifras ficam em letras em todos.'
   },
   achavagaia: {
     selo: 'Carreira — currículo ATS, vagas oficiais e IA privada',
@@ -158,6 +172,7 @@ export default {
     abrirEleicoes: 'Abrir app Eleições 2026',
     abrirQuimica: 'Abrir app Química',
     abrirLLMs: 'Abrir app LLMs',
+    abrirAcordes: 'Abrir app Acordes',
     portal: 'Instalar o portal SaibaTudo'
   },
   projeto: {

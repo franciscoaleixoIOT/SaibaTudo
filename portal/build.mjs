@@ -56,10 +56,11 @@ export function renderizar(molde, idioma, catalogo) {
     return `<span data-num="${k}">${fmt.format(NUMEROS_QUIMICA[k])}</span>`;
   });
   if (idioma !== PADRAO) {
-    const langQuimica = idioma === 'zh' ? 'en' : idioma; // a química ainda não fala chinês: a página zh leva ao inglês
+    const langQuimica = idioma === 'zh' ? 'en' : idioma; // química, Reforma e Acordes não têm chinês: a página zh leva ao inglês
     s = s.replace(/href="\/quimica\/"/g, `href="/quimica/?lang=${langQuimica}"`);
     s = s.replace(/href="\/reforma-tributaria\/"/g, `href="/reforma-tributaria/?lang=${langQuimica}"`);
     s = s.replace(/href="\/llms\/"/g, `href="/llms/?lang=${idioma}"`);
+    s = s.replace(/href="\/acordes\/"/g, `href="/acordes/?lang=${langQuimica}"`); // Acordes: pt-BR, en, es, de, fr (sem chinês)
   }
   if (/\{\{|\{num:/.test(s)) falhar(`página ${idioma}: marcador não resolvido: ${/\{\{[^}]*\}\}|\{num:[^}]*\}/.exec(s)[0]}`);
   return s;

@@ -137,6 +137,18 @@
       "destination": "https://saibatudo-reforma-tributaria.vercel.app/reforma-tributaria/:path*"
     },
     {
+      "source": "/acordes",
+      "destination": "https://saibatudo-acordes.vercel.app/acordes/"
+    },
+    {
+      "source": "/acordes/",
+      "destination": "https://saibatudo-acordes.vercel.app/acordes/"
+    },
+    {
+      "source": "/acordes/:path*",
+      "destination": "https://saibatudo-acordes.vercel.app/acordes/:path*"
+    },
+    {
       "source": "/eleicoes2026/:path((?!.*\\.).*)",
       "destination": "/eleicoes2026/"
     }

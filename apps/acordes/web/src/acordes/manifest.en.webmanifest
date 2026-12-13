@@ -1,0 +1,76 @@
+{
+  "id": "/acordes/",
+  "name": "SaibaTudo Chords",
+  "short_name": "Chords",
+  "description": "Chord diagrams for any string instrument in any tuning: guitar, ukulele, cavaquinho, mandolin, viola caipira and more. Type the tuning and the chord and see the most comfortable positions. Open tunings with string tension maths. Works offline; nothing leaves your device.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/acordes/?source=pwa&lang=en",
+  "scope": "/acordes/",
+  "display": "standalone",
+  "theme_color": "#0C2340",
+  "background_color": "#0C2340",
+  "categories": [
+    "music",
+    "education",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/acordes/brand/pwa-acordes-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/acordes-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Tunings",
+      "short_name": "Tunings",
+      "url": "/acordes/afinacoes?source=shortcut&lang=en",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "My chords",
+      "short_name": "My chords",
+      "url": "/acordes/banco?source=shortcut&lang=en",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

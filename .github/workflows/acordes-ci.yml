@@ -1,0 +1,45 @@
+name: Acordes — site (núcleo, telas, idiomas, build)
+
+# Só testes: push na main NÃO publica. A publicação é manual, por acordes-deploy.yml.
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "apps/acordes/**", ".github/workflows/acordes-ci.yml" ]
+  pull_request:
+    paths: [ "apps/acordes/**", ".github/workflows/acordes-ci.yml" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acordes-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/acordes
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testes do site (notas, afinações, cifras, posições com gabarito, tensão, banco, idiomas, tema, diagrama, build)
+        run: node --test "web/test/*.test.mjs"
+      - name: Manifestos em dia com os catálogos
+        run: node web/tools/gerar_manifestos.mjs --check
+      - name: Build do site
+        run: node web/build.mjs
+      - name: Velocidade do gerador de posições (informativo)
+        run: node web/tools/medir_gerador.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validador dos workflows do app
+        run: |
+          pip install pyyaml==6.0.2
+          python -m unittest discover -s tools -p "test_*.py"

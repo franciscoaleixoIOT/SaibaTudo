@@ -1,0 +1,76 @@
+{
+  "id": "/acordes/",
+  "name": "SaibaTudo Acordes",
+  "short_name": "Acordes",
+  "description": "Diagramas de acordes para qualquer instrumento de cordas e qualquer afinação: violão, ukulele, cavaquinho, bandolim, viola caipira e outros. Digite a afinação e a cifra e veja as posições mais confortáveis. Afinações abertas com a conta de tensão. Funciona offline; nada sai do seu aparelho.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/acordes/?source=pwa",
+  "scope": "/acordes/",
+  "display": "standalone",
+  "theme_color": "#0C2340",
+  "background_color": "#0C2340",
+  "categories": [
+    "music",
+    "education",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/acordes/brand/pwa-acordes-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/pwa-acordes-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/acordes/brand/acordes-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Afinações",
+      "short_name": "Afinações",
+      "url": "/acordes/afinacoes?source=shortcut",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Meu banco",
+      "short_name": "Meu banco",
+      "url": "/acordes/banco?source=shortcut",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
