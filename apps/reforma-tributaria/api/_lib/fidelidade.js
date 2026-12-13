@@ -5,6 +5,17 @@ import { avaliarSegurancaFiscal } from '../../web/src/reforma-tributaria/js/segu
 
 const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por\s+cento|percent\b)/gi;
 const RE_ANO = /\b(20\d{2})\b/g;
+// Código NCM do capítulo 20 (posições 2001 a 2009: preparações de hortícolas e frutas, sucos) tem a forma de um ano.
+// Sai do texto antes de procurar anos, na fonte e na resposta: "NCM 2009.11.00" não é o ano 2009 (a resposta fiel era
+// rejeitada) e "NCM 2008" na fonte não autoriza "desde 2008" na resposta. Só 2001-2009: não existe posição 2010+,
+// então nenhum ano da transição (2026-2033) deixa de ser conferido. "NT 2025.002" e "01.01.2009" continuam anos.
+const NCM_CAP20 = '200[1-9](?:\\.\\d{1,2}){0,2}(?!\\.?\\d)';
+const RE_NCM_ROTULADO = new RegExp(
+  `\\b(?:ncms?|nbm|sh|hs|(?:sub)?posi[cç][aã]o|(?:sub)?posi[cç][oõ]es|(?:sub)?headings?|(?:sub)?partidas?|(?:sous-)?positions?|(?:unter)?positionen)\\b`
+  + `(?:\\s*(?:n[ºo]\\.?\\s*)?:?\\s*(?:(?:,|;|/|-|–|e|a|ou|and|or|to|y|o|und|oder|bis|et|au)\\s+)?${NCM_CAP20})+`,
+  'gi',
+);
+const RE_NCM_PONTUADO = /(?<![\d.])200[1-9]\.\d{2}(?:\.\d{2})?(?!\.?\d)/g;
 const RE_COLCHETES = /\[([^\]]+)\]/g;
 const RE_ID_TOKEN = /[a-z0-9][a-z0-9._-]{2,60}/gi;
 const RE_ART = /\b(?:arts?\.?|artigos?)\s*(\d+[a-z-]*)\b/gi;
@@ -26,6 +37,10 @@ function extrairPct(texto) {
     if (Number.isFinite(v)) set.add(Math.round(v * 1000) / 1000);
   }
   return set;
+}
+
+function extrairAnos(texto) {
+  return extrairSet(String(texto || '').replace(RE_NCM_ROTULADO, ' ').replace(RE_NCM_PONTUADO, ' '), RE_ANO);
 }
 
 function extrairArtigos(texto) {
@@ -59,8 +74,8 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
     if (!pctsFonte.has(p)) return { ok: false, motivo: 'percentual_sem_fonte', detalhe: `${p}%` };
   }
 
-  const anosFonte = extrairSet(corpusFonte, RE_ANO);
-  for (const a of extrairSet(r, RE_ANO)) {
+  const anosFonte = extrairAnos(corpusFonte);
+  for (const a of extrairAnos(r)) {
     if (!anosFonte.has(a)) return { ok: false, motivo: 'ano_sem_fonte', detalhe: a };
   }
 

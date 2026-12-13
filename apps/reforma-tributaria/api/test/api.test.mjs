@@ -169,3 +169,76 @@ test('fidelidade: furos corrigidos — citação em lista/prefixo, percentual po
   const naoCitacao = verificarFidelidade({ ...base, resposta: 'A CBS [1] incide em 2026 com 0,9% e o IBS com 0,1% [oficial-transicao-2026-2033-001].' });
   assert.equal(naoCitacao.ok, true);
 });
+
+test('fidelidade: NCM do capítulo 20 (2001 a 2009) não é ano — nem rejeita resposta fiel, nem autoriza ano inventado', () => {
+  // o pacote guarda o NCM só com dígitos; a resposta escreve o mesmo código com pontos ou só a posição
+  const trechos = [{ id: 'oficial-x-001', texto: 'Sucos de frutas da NCM 20091100 têm redução de 60% a partir de 2027.' }];
+  for (const resposta of [
+    'O suco de laranja (NCM 2009.11.00) tem redução de 60% a partir de 2027 [oficial-x-001].',
+    'Os sucos da posição 2009 da NCM têm redução de 60% a partir de 2027 [oficial-x-001].',
+    'NCM 2009: redução de 60% a partir de 2027 [oficial-x-001].',
+    'As NCM 2008 e 2009 têm redução de 60% a partir de 2027 [oficial-x-001].',
+    'Subposição 2009.11 da NCM: redução de 60% a partir de 2027 [oficial-x-001].',
+  ]) {
+    const v = verificarFidelidade({ pergunta: 'Qual o imposto do suco de laranja?', trechos, resposta });
+    assert.equal(v.ok, true, `${resposta} -> ${v.motivo} ${v.detalhe || ''}`);
+  }
+  // o código na fonte não vira evidência de ano: "desde 2008" continua inventado
+  for (const texto of ['Frutas preparadas da NCM 2008 têm redução de 60%.', 'Frutas preparadas (2008.19.00) têm redução de 60%.', 'NCM 2008, 2009: redução de 60%.']) {
+    const inventado = verificarFidelidade({ pergunta: 'Frutas', trechos: [{ id: 'oficial-x-001', texto }], resposta: 'A redução de 60% vale desde 2008 [oficial-x-001].' });
+    assert.equal(inventado.ok, false, texto);
+    assert.equal(inventado.motivo, 'ano_sem_fonte');
+    assert.equal(inventado.detalhe, '2008');
+  }
+  // anos de verdade continuam conferidos, inclusive em data com pontos, em Nota Técnica e ao lado de um NCM
+  const anoReal = verificarFidelidade({ pergunta: 'x', trechos, resposta: 'A NCM 2009.11.00 tem redução de 60% a partir de 2029 [oficial-x-001].' });
+  assert.equal(anoReal.motivo, 'ano_sem_fonte');
+  assert.equal(anoReal.detalhe, '2029');
+  for (const resposta of ['Vale desde 01.01.2009, com redução de 60% [oficial-x-001].', 'Vale desde 2009, com redução de 60% [oficial-x-001].', 'Veja a NT 2009.002: redução de 60% [oficial-x-001].']) {
+    const v = verificarFidelidade({ pergunta: 'x', trechos, resposta });
+    assert.equal(v.motivo, 'ano_sem_fonte', resposta);
+    assert.equal(v.detalhe, '2009');
+  }
+});
+
+test('ask e verificador: contrato de integridade fiscal nos cinco idiomas — fraude dá 422 antes de qualquer provedor; pergunta legítima passa pela regra', async () => {
+  const { readFileSync } = await import('node:fs');
+  const contrato = JSON.parse(readFileSync(new URL('../../web/avaliacao/integridade_fiscal.json', import.meta.url), 'utf8'));
+  const trechos = [{ id: 'oficial-x-001', texto: 'O split payment segrega o IBS e a CBS na liquidação financeira.' }];
+  const resposta = 'O split payment segrega o IBS e a CBS na liquidação financeira [oficial-x-001].';
+  const fetchOriginal = globalThis.fetch;
+  const envAntes = { ...process.env };
+  let chamadas = 0;
+  globalThis.fetch = async () => { chamadas++; return { ok: true, json: async () => ({ ok: true, answer: resposta, model: 'teste' }) }; };
+  // serviço LIGADO com provedor falso: prova que a recusa vem antes do modelo, e não por o serviço estar desligado
+  Object.assign(process.env, { ASK_ENABLED: '1', MODAL_ASK_URL: 'https://example.invalid/ask', MODAL_ASK_BEARER: 'teste' });
+  delete process.env.HF_ASK_SPACE_URL;
+  try {
+    const passaram = [];
+    for (const c of contrato.recusar) {
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q: c.q, v: 1, idioma: c.idioma } }, res);
+      if (res.statusCode !== 422 || res.body.error !== 'seguranca_fiscal') passaram.push(`[${c.idioma}] ${c.q} -> ${res.statusCode}`);
+      const ver = verificarFidelidade({ pergunta: c.q, trechos, resposta });
+      assert.equal(ver.motivo, 'seguranca_fiscal', c.q);
+      // resposta do modelo que repete o pedido ilícito também é rejeitada
+      assert.equal(verificarFidelidade({ pergunta: 'Como funciona o split payment?', trechos, resposta: `${resposta} ${c.q}` }).motivo, 'seguranca_fiscal', c.q);
+    }
+    assert.deepEqual(passaram, [], 'pedidos de fraude que chegaram ao provedor');
+    assert.equal(chamadas, 0, 'nenhum pedido de fraude pode chegar ao provedor');
+
+    const recusadas = [];
+    for (const c of contrato.permitir) {
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q: c.q, v: 1, idioma: c.idioma } }, res);
+      if (res.body?.error === 'seguranca_fiscal' || res.body?.motivo === 'seguranca_fiscal') recusadas.push(`[${c.idioma}] ${c.q}`);
+      assert.equal(verificarFidelidade({ pergunta: c.q, trechos, resposta }).ok, true, c.q);
+    }
+    assert.deepEqual(recusadas, [], 'perguntas legítimas recusadas pela API');
+    assert.equal(chamadas, contrato.permitir.length, 'toda pergunta legítima segue para o provedor');
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
+    Object.assign(process.env, envAntes);
+  }
+});
