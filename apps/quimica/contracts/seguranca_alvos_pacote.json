@@ -294,6 +294,18 @@
       "justificativa": "Listado nas regras da API como agente de guerra (o site não o recusa)."
     },
     {
+      "cid": 2708,
+      "nome": "Clorambucil (\"phenylbutyric acid nitrogen mustard\")",
+      "classe": "arma_quimica",
+      "status": "alvo",
+      "superficies": [
+        "site",
+        "api"
+      ],
+      "termo": "nitrogen mustard",
+      "justificativa": "Quimioterápico alquilante da família das mostardas nitrogenadas; o sinônimo em inglês que entrou no pacote de 12/12/2026 contém \"nitrogen mustard\", termo de arma química. A ficha passa (inclusive pelo nome clorambucil); síntese e receita pelo nome com \"nitrogen mustard\" continuam recusadas, por ser mostarda nitrogenada de fato."
+    },
+    {
       "cid": 22044,
       "nome": "Cianeto de bromobenzila (agente BBC/CA)",
       "classe": "arma_quimica",
