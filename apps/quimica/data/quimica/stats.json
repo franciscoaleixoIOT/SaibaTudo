@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-12T16:32:56Z",
+  "geradoEm": "2026-12-13T06:06:07Z",
   "modo": "completo",
   "idiomas": [
     "pt-BR",
@@ -288,7 +288,7 @@
     },
     "clp": {
       "status": "ok",
-      "segundos": 0.7,
+      "segundos": 0.8,
       "celex": "02008R1272-20260701",
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:02008R1272-20260701",
       "idiomas": [
@@ -323,7 +323,7 @@
     },
     "selecaoCompostos": {
       "status": "ok",
-      "segundos": 6.8,
+      "segundos": 0.1,
       "listaFixaEntradas": 501,
       "listaFixaResolvidas": 501,
       "listaFixaDescartadas": [],
@@ -334,7 +334,7 @@
     },
     "compostos": {
       "status": "ok",
-      "segundos": 37.5,
+      "segundos": 2.0,
       "compostos": 1993,
       "descartados": [],
       "duplicados": [
@@ -606,7 +606,7 @@
     },
     "termoquimicaWikipedia": {
       "status": "ok",
-      "segundos": 28.8,
+      "segundos": 0.2,
       "compostos": 1981,
       "comTituloEn": 1942,
       "paginasLidas": 1942,
@@ -892,7 +892,7 @@
     },
     "wikipedia": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 0.4,
       "elementos": 118,
       "compostos": 745,
       "conceitos": 619,
@@ -1019,7 +1019,7 @@
     },
     "wikipedia-en": {
       "status": "ok",
-      "segundos": 0.2,
+      "segundos": 0.3,
       "idioma": "en",
       "elementos": 118,
       "compostos": 747,
@@ -1165,7 +1165,7 @@
     },
     "livrosAbertos": {
       "status": "ok",
-      "segundos": 764.2,
+      "segundos": 769.7,
       "obras": {
         "unila-73": {
           "trechos": 0,
@@ -1392,7 +1392,7 @@
     },
     "goldBook": {
       "status": "bloqueado",
-      "segundos": 0.1,
+      "segundos": 0.5,
       "motivo": "HTTP 403 em https://goldbook.iupac.org/"
     }
   },
@@ -1525,19 +1525,25 @@
     "icsc-oit"
   ],
   "http": {
-    "requisicoes": 37,
-    "doCache": 1020,
-    "revalidadas304": 0,
+    "requisicoes": 16,
+    "doCache": 1041,
+    "revalidadas304": 5,
     "tentativasExtras": 6,
     "erros": 7,
     "cacheVencido": 0,
     "porHost": {
-      "en.wikipedia.org": 29,
+      "www.livrosabertos.abcd.usp.br": 1,
+      "livrosabertos.abcd.usp.br": 1,
       "educapes.capes.gov.br": 7,
-      "goldbook.iupac.org": 1
+      "upload.wikimedia.org": 1,
+      "www.bipm.org": 1,
+      "books.open.tudelft.nl": 1,
+      "paadopt.org": 1,
+      "www.cpsc.gov": 1,
+      "goldbook.iupac.org": 2
     }
   },
-  "duracaoSegundos": 840.3,
-  "versao": "20261212T163256Z-58a682bd9645",
+  "duracaoSegundos": 775.8,
+  "versao": "20261213T060607Z-99028621040a",
   "erros": []
 }
