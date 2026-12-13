@@ -148,3 +148,21 @@ test('os números do app de química citados na home batem com o pacote publicad
     for (const [, k, v] of nums) assert.equal(v, fmt.format(contagens[k]), `${idioma}: ${k}`);
   }
 });
+
+test('política de segurança: o domínio (eleições) cobre o que cada app servido por proxy precisa', () => {
+  // A CSP de apps/eleicoes2026/vercel.json vale para saibatudo.net inteiro e substitui a de cada app: o que um app libera
+  // na própria política e o domínio não libera fica bloqueado só em produção (player de áudio do Acordes, 13/12/2026).
+  const lerCsp = (arquivo) => {
+    const v = JSON.parse(readFileSync(join(RAIZ, arquivo), 'utf8'));
+    const valor = v.headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy').value;
+    return Object.fromEntries(valor.split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).map(([nome, ...fontes]) => [nome, fontes]));
+  };
+  const dominio = lerCsp('apps/eleicoes2026/vercel.json');
+  for (const app of ['quimica', 'llms', 'reforma-tributaria', 'acordes']) {
+    for (const [diretiva, fontes] of Object.entries(lerCsp(`apps/${app}/vercel.json`))) {
+      if (diretiva === 'frame-ancestors') continue; // restringe quem incorpora; não é permissão de carga
+      const liberado = dominio[diretiva] ?? dominio['default-src'];
+      for (const f of fontes) if (f !== "'none'") assert.ok(liberado.includes(f), `${app}: ${diretiva} ${f} não está na política do domínio`);
+    }
+  }
+});
