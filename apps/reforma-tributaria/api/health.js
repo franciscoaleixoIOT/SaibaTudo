@@ -30,7 +30,9 @@ export default async function handler(req, res) {
   const temSpace = Boolean(process.env.HF_ASK_SPACE_URL && process.env.HF_TOKEN);
   const temModal = Boolean(process.env.MODAL_ASK_URL);
   const askOn = process.env.ASK_ENABLED === '1' && (temSpace || temModal);
-  const provider = !askOn ? 'none' : temSpace && temModal ? 'hf_space+modal' : temSpace ? 'hf_space' : 'modal';
+  // a ordem do rótulo é a ordem real das tentativas em api/ask.js (ASK_PRIMARY=hf_space põe o Space na frente)
+  const spacePrimeiro = temSpace && String(process.env.ASK_PRIMARY || '').trim() === 'hf_space';
+  const provider = !askOn ? 'none' : temSpace && temModal ? (spacePrimeiro ? 'hf_space+modal' : 'modal+hf_space') : temSpace ? 'hf_space' : 'modal';
   res.status(200).json({
     ok: true,
     app: 'reforma-tributaria',

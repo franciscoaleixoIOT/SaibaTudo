@@ -431,3 +431,46 @@ test('ask: consulta de código (NCM, NBS, CST, cClassTrib) dá 422 consulta_codi
     assert.equal(estado.chamadas, 1);
   });
 });
+
+test('ask: ordem dos provedores — padrão Modal -> Space; ASK_PRIMARY=hf_space põe o Space na frente e o Modal vira reserva', async () => {
+  const fetchOriginal = globalThis.fetch;
+  const envAntes = { ...process.env };
+  const q = 'O que muda na Reforma Tributária em 2026?';
+  const boa = RESPOSTAS_IDIOMA['pt-BR'][0];
+  const rodar = async ({ primario, spaceFalha }) => {
+    const urls = [];
+    globalThis.fetch = async (url) => {
+      const u = String(url); urls.push(u);
+      if (u.includes('space.invalid')) {
+        if (spaceFalha) throw new Error('space fora do ar');
+        if (u.endsWith('/gradio_api/call/ask')) return { ok: true, json: async () => ({ event_id: 'e1' }), text: async () => JSON.stringify({ event_id: 'e1' }) };
+        const sse = 'event: complete\ndata: ' + JSON.stringify([{ ok: true, answer: boa, model: 'space-teste' }]) + '\n\n';
+        return { ok: true, text: async () => sse, json: async () => ({}) };
+      }
+      return { ok: true, json: async () => ({ ok: true, answer: boa, model: 'modal-teste' }), text: async () => JSON.stringify({ ok: true, answer: boa, model: 'modal-teste' }) };
+    };
+    Object.assign(process.env, { ASK_ENABLED: '1', MODAL_ASK_URL: 'https://modal.invalid/ask', MODAL_ASK_BEARER: 'teste', HF_ASK_SPACE_URL: 'https://space.invalid', HF_TOKEN: 'teste' });
+    if (primario) process.env.ASK_PRIMARY = primario; else delete process.env.ASK_PRIMARY;
+    const res = fakeRes();
+    await askHandler({ method: 'POST', body: { q, v: 1, idioma: 'pt-BR', trechoIds: [ID_TRANSICAO] } }, res);
+    return { res, urls };
+  };
+  try {
+    let r = await rodar({ primario: '', spaceFalha: false });
+    assert.equal(r.res.statusCode, 200, JSON.stringify(r.res.body));
+    assert.equal(r.res.body.provider, 'modal', 'sem ASK_PRIMARY a ordem antiga vale');
+    assert.ok(r.urls.every((u) => u.includes('modal.invalid')), 'o Space nem é chamado quando o Modal responde');
+    r = await rodar({ primario: 'hf_space', spaceFalha: false });
+    assert.equal(r.res.statusCode, 200, JSON.stringify(r.res.body));
+    assert.equal(r.res.body.provider, 'hf_space');
+    assert.ok(r.urls.every((u) => u.includes('space.invalid')), 'o Modal nem é chamado quando o Space responde');
+    r = await rodar({ primario: 'hf_space', spaceFalha: true });
+    assert.equal(r.res.statusCode, 200, JSON.stringify(r.res.body));
+    assert.equal(r.res.body.provider, 'modal', 'Space fora do ar: a reserva atende');
+    assert.ok(r.urls[0].includes('space.invalid') && r.urls.at(-1).includes('modal.invalid'));
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
+    Object.assign(process.env, envAntes);
+  }
+});

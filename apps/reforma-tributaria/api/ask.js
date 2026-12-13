@@ -159,9 +159,14 @@ export default async function handler(req, res) {
   // mesmo somando Modal + POST/SSE do Space no pior caso.
   const prazoFinal = Date.now() + 55000;
   const tentativas = [];
+  // Ordem dos provedores: por padrão Modal -> Space. ASK_PRIMARY=hf_space inverte (Space primeiro, Modal de reserva);
+  // o Space ganha um pouco mais de prazo quando é o primeiro, e a reserva usa o que sobrar do orçamento global.
+  const spacePrimeiro = temSpace && String(process.env.ASK_PRIMARY || '').trim() === 'hf_space';
   const modalTimeout = temSpace ? 34000 : 50000;
-  if (temModal) tentativas.push({ nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma, timeoutMs: modalTimeout, deadline: prazoFinal }) });
-  if (temSpace) tentativas.push({ nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma, timeoutMs: 18000, deadline: prazoFinal }) });
+  const tModal = { nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma, timeoutMs: modalTimeout, deadline: prazoFinal }) };
+  const tSpace = { nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma, timeoutMs: spacePrimeiro ? 24000 : 18000, deadline: prazoFinal }) };
+  if (spacePrimeiro) { tentativas.push(tSpace); if (temModal) tentativas.push(tModal); }
+  else { if (temModal) tentativas.push(tModal); if (temSpace) tentativas.push(tSpace); }
 
   let ultimoMotivo = 'upstream_failed';
   for (const t of tentativas) {
