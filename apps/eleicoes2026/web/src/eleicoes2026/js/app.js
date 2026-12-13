@@ -745,7 +745,11 @@ function construirBusca() {
       }
     }
   });
-  const limpar = h('button', { type: 'button', class: 'btn-icone mini-btn', id: 'busca-limpar', 'aria-label': 'Limpar texto', onClick: () => { S.consulta = ''; campo.value = ''; ajustarAltura(campo); atualizarBotoesBusca(); campo.focus(); } }, icon('x', 18));
+  const limpar = h('button', { type: 'button', class: 'btn-icone mini-btn', id: 'busca-limpar', 'aria-label': 'Limpar texto', onClick: () => {
+    // limpar o campo volta à caixa em branco: a seta ▲ (ou a tecla ↑) seguinte traz de novo a última pergunta
+    S.consulta = ''; campo.value = ''; historicoPosicao = (S.prefs?.historicoPerguntas ?? []).length; historicoRascunho = '';
+    ajustarAltura(campo); atualizarBotoesBusca(); renderCardHistorico(); campo.focus();
+  } }, icon('x', 18));
   const enviar = h('button', { type: 'submit', class: 'btn-icone mini-btn envia', id: 'busca-envia', 'aria-label': 'Enviar pergunta à IA' }, icon('send', 20));
   const girando = h('span', { class: 'spinner mini', id: 'busca-spin', hidden: true, role: 'img', 'aria-label': 'IA analisando' });
   form = h('form', { class: 'busca-form', role: 'search', onSubmit: (e) => { e.preventDefault(); perguntar(campo.value); } },
@@ -954,4 +958,11 @@ function renderLista() {
 
 // ---- utilidades para testes/diagnóstico
 export const _estado = S;
+/** Só para testes: monta a caixa de pergunta em #busca com o histórico de S.prefs, na posição inicial (caixa em branco), como em iniciarApp. */
+export function _montarBusca() {
+  historicoPosicao = (S.prefs?.historicoPerguntas ?? []).length;
+  historicoRascunho = '';
+  construirBusca();
+  renderBusca();
+}
 export { SIGLAS };

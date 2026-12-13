@@ -61,7 +61,10 @@ export function viewInicio({ vetores, query, navegar }) {
     else if (e.key === 'ArrowDown' && campo.selectionStart === campo.value.length && posHistorico >= 0) { e.preventDefault(); posHistorico -= 1; campo.value = posHistorico === -1 ? rascunho : lista[lista.length - 1 - posHistorico]; atualizarUltima(); }
     atualizarBotoes();
   });
-  const botaoLimpar = h('button', { type: 'button', class: 'btn-icone btn-limpar-campo', 'aria-label': t('ui.inicio.limparCampo'), onClick: () => { campo.value = ''; campo.focus(); atualizarBotoes(); } }, icon('x', 18));
+  const botaoLimpar = h('button', { type: 'button', class: 'btn-icone btn-limpar-campo', 'aria-label': t('ui.inicio.limparCampo'), onClick: () => {
+    // limpar o campo volta à caixa em branco: a seta ▲ (ou a tecla ↑) seguinte traz de novo a última pergunta
+    campo.value = ''; posHistorico = -1; rascunho = ''; atualizarUltima(); campo.focus(); atualizarBotoes();
+  } }, icon('x', 18));
   const spinner = h('span', { class: 'spinner peq', role: 'status', 'aria-label': t('ui.inicio.analisando'), hidden: true });
   const botaoEnviar = h('button', { type: 'submit', class: 'btn btn-primario' }, icon('send', 18), t('ui.inicio.enviar'));
   const atualizarBotoes = () => { botaoLimpar.hidden = !campo.value.trim(); botaoEnviar.disabled = processando || !campo.value.trim(); for (const c of chipsSugestoes.querySelectorAll('button')) c.disabled = processando; };
