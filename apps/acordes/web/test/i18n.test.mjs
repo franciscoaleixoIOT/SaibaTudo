@@ -112,7 +112,7 @@ test('detecção de idioma: URL, depois preferência, depois navegador, senão p
 
 // Nenhum texto fixo no código: toda chave literal passada a t()/tl() existe, e todo prefixo de chave montada também.
 const arquivosJs = (pasta) => readdirSync(pasta, { withFileTypes: true }).flatMap((d) => (d.isDirectory()
-  ? (d.name === 'catalogos' || d.name === 'nucleo' ? [] : arquivosJs(join(pasta, d.name)))
+  ? (d.name === 'catalogos' || d.name === 'nucleo' || d.name === 'acervo' ? [] : arquivosJs(join(pasta, d.name)))
   : (d.name.endsWith('.js') ? [join(pasta, d.name)] : [])));
 
 test('toda chave usada no código existe no catálogo', () => {

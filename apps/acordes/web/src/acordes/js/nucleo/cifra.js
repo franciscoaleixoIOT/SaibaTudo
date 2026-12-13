@@ -13,7 +13,7 @@
 //   "C°" e "Cdim" são a TRÍADE diminuta; o acorde de sétima diminuta é C°7 ou Cdim7.
 //   "C9" segue a escrita internacional (tem a sétima). Sem sétima: Cadd9 ou C(9).
 // Pilhas: 9 = 1 3 5 ♭7 9; 11 = 1 3 5 ♭7 9 11; 13 = 1 3 5 ♭7 9 13 (sem a 11). A 9 que veio só por causa do 11 ou do 13 é "implícita".
-import { criarNota, leiturasDeNota, mod12, nomeNota, normalizarSinais, notaDoGrau } from './notas.js';
+import { criarNota, leiturasDeNota, mod12, nomeNota, normalizarSinais, notaDePc, notaDoGrau } from './notas.js';
 
 export class ErroCifra extends Error {
   /** @param {'vazia'|'tonica'|'sufixo'|'ambigua'|'naoSuportado'|'baixo'} codigo */
@@ -189,9 +189,11 @@ function montarAcorde(entrada, tonica, e, baixo) {
 /**
  * Interpreta uma cifra. Lança ErroCifra com `codigo` e `dados` ({ trecho, sugestoes }) para a interface montar a mensagem.
  * @param {string} texto
- * @param {{alema?: boolean}} [opcoes] alema: B = si bemol, H = si natural, sufixos -is/-es
+ * @param {{alema?: boolean, silabas?: boolean, minusculas?: boolean}} [opcoes] alema: B = si bemol, H = si natural, sufixos -is/-es;
+ *   silabas: false recusa Dó, Ré, Mi…; minusculas: false recusa letra minúscula como nota (a leitura de música usa os dois: musica.js)
  */
-export function interpretarCifra(texto, { alema = false } = {}) {
+export function interpretarCifra(texto, { alema = false, silabas = true, minusculas = true } = {}) {
+  const leitura = { alema, silabas, minusculas };
   const bruto = normalizarSinais(texto).replace(/[−–—]/g, '-').replace(/º/g, '°').replace(/∆/g, 'Δ').trim().replace(/\s+/g, ' ');
   if (!bruto) throw new ErroCifra('vazia');
   let corpo = bruto;
@@ -199,10 +201,10 @@ export function interpretarCifra(texto, { alema = false } = {}) {
   const k = bruto.lastIndexOf('/');
   if (k >= 0) {
     const resto = bruto.slice(k + 1).trim();
-    const lido = leiturasDeNota(resto, 0, { alema }).find((l) => l.fim === resto.length);
+    const lido = leiturasDeNota(resto, 0, leitura).find((l) => l.fim === resto.length);
     if (lido) { baixo = criarNota(lido.letra, lido.acidente); corpo = bruto.slice(0, k).trim(); } else if (!/^\(?[#b+-]?\d/.test(resto)) throw new ErroCifra('baixo', { trecho: resto });
   }
-  const leituras = leiturasDeNota(corpo, 0, { alema });
+  const leituras = leiturasDeNota(corpo, 0, leitura);
   if (!leituras.length) throw new ErroCifra('tonica', { trecho: corpo.slice(0, 3) });
   let melhorErro = null;
   for (const l of leituras) {
@@ -298,6 +300,18 @@ export function sufixoDaEstrutura(e, escrita = 'internacional', ascii = false) {
 export function nomeDoAcorde(acorde, { escrita = 'internacional', alema = false, ascii = false } = {}) {
   const estilo = { tipo: alema ? 'alema' : 'letras', ascii };
   return nomeNota(acorde.tonica, estilo) + sufixoDaEstrutura(acorde.estrutura, escrita, ascii) + (acorde.baixo ? `/${nomeNota(acorde.baixo, estilo)}` : '');
+}
+
+/**
+ * O mesmo acorde `semitons` acima (ou abaixo, se negativo): a estrutura não muda; a tônica e o baixo são reescritos na `grafia`
+ * ('usual' | 'sustenidos' | 'bemois', de notas.js). Com 0 (ou múltiplo de 12) devolve o próprio acorde, com a grafia original.
+ */
+export function transporAcorde(acorde, semitons, grafia = 'usual') {
+  if (mod12(semitons) === 0) return acorde;
+  const mover = (n) => { const x = notaDePc(n.pc + semitons, grafia); return criarNota(x.letra, x.acidente); };
+  const novo = montarAcorde('', mover(acorde.tonica), acorde.estrutura, acorde.baixo ? mover(acorde.baixo) : null);
+  novo.entrada = nomeDoAcorde(novo, { ascii: true });
+  return novo;
 }
 
 /** Rótulo de um grau para exibição: "b3" → "♭3". */

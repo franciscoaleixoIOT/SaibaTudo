@@ -18,7 +18,7 @@ const cabecalho = (nome) => vercel.headers.flatMap((h) => h.headers).find((h) =>
 
 test('o dist tem as páginas, os manifestos, o service worker, a marca e a fonte', () => {
   for (const f of ['index.html', 'offline.html', 'sw.js', 'css/base.css', 'css/app.css', 'js/main.js', 'js/app.js', 'js/theme-init.js', 'js/build-info.js',
-    'js/nucleo/posicoes.js', 'js/nucleo/tensao.js', 'js/i18n/catalogos/fr.js', 'fonts/poppins-semibold.woff', 'brand/acordes-icon.svg', 'brand/pwa-acordes-512.png',
+    'js/nucleo/posicoes.js', 'js/nucleo/tensao.js', 'js/audio-analise.js', 'js/acervo.js', 'js/acervo/dados.js', 'js/nucleo/audio/trabalhador.js', 'js/nucleo/audio/reconhecer.js', 'js/nucleo/audio/fft.js', 'js/i18n/catalogos/fr.js', 'fonts/poppins-semibold.woff', 'brand/acordes-icon.svg', 'brand/pwa-acordes-512.png',
     'brand/pwa-acordes-maskable-512.png', 'brand/apple-touch-icon-180.png', 'brand/favicon-32.png', 'brand/og-acordes-1200.png']) {
     assert.ok(existsSync(join(DIST, ...f.split('/'))), `falta ${f}`);
   }
@@ -56,6 +56,9 @@ test('CSP estrita e cabeçalhos de segurança no vercel.json', () => {
   assert.equal(d['connect-src'], "'self'");
   assert.equal(d['object-src'], "'none'");
   assert.equal(d['frame-ancestors'], "'none'");
+  assert.equal(d['worker-src'], "'self'", 'o worker do reconhecimento de áudio é um arquivo do próprio site');
+  assert.equal(d['media-src'], 'blob:', 'o player só toca o arquivo que a pessoa escolheu (endereço blob:), nada de fora');
+  assert.match(cabecalho('Permissions-Policy'), /microphone=\(\)/, 'o app não usa microfone: o áudio vem de um arquivo');
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|https?:|\*/);
   assert.equal(cabecalho('X-Content-Type-Options'), 'nosniff');
   assert.ok(cabecalho('Referrer-Policy'));
@@ -86,7 +89,11 @@ test('nenhum arquivo do site chama rede externa, CDN, análise de acesso ou anú
   for (const f of todos(DIST).filter((x) => /\.(js|css|html|webmanifest|svg)$/.test(x))) {
     const s = readFileSync(f, 'utf8');
     const externos = [...s.matchAll(/https?:\/\/[a-z0-9.-]+/gi)].map((m) => m[0]).filter((u) => !/^https?:\/\/(saibatudo\.net|www\.w3\.org|127\.0\.0\.1|localhost)$/i.test(u));
-    assert.deepEqual(externos, [], f.slice(DIST.length));
+    // única exceção: a tela Música tem o endereço de dois sites de cifras em links que abrem em outra aba (o app não o chama: musica-tela.test.mjs)
+    // e o pacote do acervo tem o endereço de onde cada letra foi conferida, mostrado como link de crédito (acervo.test.mjs)
+    const permitidos = f.endsWith(join('js', 'ui', 'musica.js')) ? ['https://www.cifraclub.com.br', 'https://www.ultimate-guitar.com']
+      : f.endsWith(join('js', 'acervo', 'dados.js')) ? ['https://pt.wikisource.org', 'https://en.wikisource.org', 'https://es.wikipedia.org'] : [];
+    assert.deepEqual(externos.filter((u) => !permitidos.includes(u)), [], f.slice(DIST.length));
     assert.doesNotMatch(s, /googletagmanager|google-analytics|gtag\(|doubleclick|adsbygoogle|facebook\.net|hotjar|sentry/i, f.slice(DIST.length));
   }
   // o código do app não tem fetch/XHR/WebSocket/sendBeacon: nada sai do aparelho (o service worker só busca arquivos do próprio app)

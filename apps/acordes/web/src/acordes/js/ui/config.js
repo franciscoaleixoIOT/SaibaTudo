@@ -3,6 +3,7 @@ import { apagarBanco } from '../banco-local.js';
 import { h, icon, trocar } from '../dom.js';
 import { IDIOMAS, NOMES_IDIOMAS, escritaDeCifras, estiloDeNotas, idiomaAtual, t } from '../i18n/index.js';
 import { instalar, instrucoes, jaInstalado, podeInstalarAgora } from '../install.js';
+import { apagarMusica } from '../musica-local.js';
 import { ESCRITAS, FONTES, NOTACOES, ROTULOS, TEMAS, apagar, aplicarAparencia, atualizar, carregar } from '../prefs.js';
 import { toast } from './componentes.js';
 
@@ -41,6 +42,7 @@ export function viewConfig({ mudarIdioma }) {
     if (botaoApagar.dataset.confirma !== '1') { botaoApagar.dataset.confirma = '1'; trocar(botaoApagar, icon('trash', 16), t('config.confirmar')); return; }
     apagar();
     apagarBanco();
+    apagarMusica();
     try { if (globalThis.caches) for (const k of await caches.keys()) if (k.startsWith('acordes-')) await caches.delete(k); } catch { /* ignorado */ }
     try { const regs = await navigator.serviceWorker?.getRegistrations?.(); for (const r of regs ?? []) if (r.scope.endsWith('/acordes/')) await r.unregister(); } catch { /* ignorado */ }
     status.textContent = t('config.apagados');

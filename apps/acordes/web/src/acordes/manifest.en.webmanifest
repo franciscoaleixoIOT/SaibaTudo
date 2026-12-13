@@ -49,6 +49,18 @@
   ],
   "shortcuts": [
     {
+      "name": "Song",
+      "short_name": "Song",
+      "url": "/acordes/musica?source=shortcut&lang=en",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Tunings",
       "short_name": "Tunings",
       "url": "/acordes/afinacoes?source=shortcut&lang=en",
@@ -72,5 +84,15 @@
         }
       ]
     }
-  ]
+  ],
+  "share_target": {
+    "action": "/acordes/compartilhar",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }

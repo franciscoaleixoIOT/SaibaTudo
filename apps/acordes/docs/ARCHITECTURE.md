@@ -32,6 +32,30 @@ apps/acordes/
 | `tensao.js` | Afinações para um acorde nas cordas soltas e a conta de tensão (abaixo). |
 | `banco.js` | Banco de acordes como dado puro: adicionar sem repetir, renomear, mover, apagar, agrupar por afinação, exportar e importar JSON com saneamento (limite de 500 itens). |
 
+## Música (`nucleo/musica.js`, `js/receber.js`, `ui/musica.js`)
+O texto vem de quem usa (colar, compartilhar, favorito); o app não busca nada. `analisarMusica` classifica cada linha (acordes, letra,
+tablatura, seção), converte ChordPro e devolve os acordes únicos; `transporMusica` e `reescreverPartes` cuidam do tom e das colunas.
+A tela desenha a letra com `textContent` e, para cada acorde, a primeira posição de `gerarPosicoes` na afinação em uso. O service
+worker atende o POST de `/acordes/compartilhar` sem rede. Regras de classificação: comentário do topo de `nucleo/musica.js`.
+
+## Acervo (`acervo/`, `web/tools/gerar_acervo.mjs`, `js/acervo.js`, `js/acervo/dados.js`)
+`apps/acordes/acervo/` é a fonte de verdade: um `.cho` (ChordPro) por música e o `FONTES.md` com autoria, datas, provas e a coluna
+"No app". O gerador lê os dois e grava `js/acervo/dados.js` (`ACERVO`: id, título, ano, música, letra, versão, tom, origem, fonte da
+letra e o texto só com letra, cifra e marcas de refrão). `js/acervo.js` carrega o pacote por `import()` e faz a busca
+(`normalizarBusca`, `buscarNoAcervo`). A tela Música põe o texto da obra no mesmo campo da cifra colada; o que muda é o cabeçalho
+da folha (autoria, origem, marca da harmonização, crédito da letra). A pasta `acervo/` e o gerador não vão para a Vercel.
+
+## Áudio (`nucleo/audio/`, `js/audio-analise.js`)
+Estimativa de acordes de uma gravação, no aparelho. Núcleo puro: `fft.js` (FFT, janela, mistura para mono, decimação para ~11 kHz),
+`croma.js` (picos acima do piso de ruído, desvio de afinação, cromagrama, suavização), `gabaritos.js` (sete tipos de acorde por
+cosseno, Viterbi com penalidade de troca, duração mínima), `tom.js` (tom provável e grafia) e `reconhecer.js`, que junta tudo
+num gerador de etapas com progresso (`etapasDoReconhecimento`, `reconhecerAcordes`, `reconhecerAcordesAsync`).
+`trabalhador.js` é o Web Worker de módulo (mensagens `analisar`/`cancelar`; respostas `progresso`/`resultado`/`erro`).
+`js/audio-analise.js` é a ponte com o navegador: `decodificarArquivo` (`decodeAudioData`), `analisarAmostras` (worker com as
+amostras transferidas, ou a própria tela em fatias) e `trechosDoResultado` (nomes com ou sem inversão). `analiseDeTrechos`
+(`nucleo/musica.js`) transforma os trechos numa música só de acordes, e `ui/musica.js` desenha como desenha a cifra colada.
+Nada do áudio é enviado ou guardado; os erros são códigos (`ErroAudio`, `ErroDeAnalise`) que a tela traduz.
+
 ## Modelo de conforto
 Escrito por extenso no topo de `nucleo/posicoes.js` e resumido na tela Sobre. Custo menor = mais confortável.
 
@@ -85,7 +109,9 @@ Rotas: `/acordes/` (Acordes, com "Que acorde é este?"), `/acordes/afinacoes`, `
 
 ## PWA e segurança
 `sw.js`: pré-cache versionado da casca inteira (o app não tem dados nem API), navegação devolve a casca, `/acordes/offline` de
-último recurso. CSP: `default-src 'self'`, sem `unsafe-inline`; `connect-src 'self'`. Teste de build (`test/site.test.mjs`) confere
+último recurso. CSP: `default-src 'self'`, sem `unsafe-inline`; `connect-src 'self'`; `worker-src 'self'` (worker do áudio);
+`media-src blob:` (o player toca só o arquivo que a pessoa escolheu). `Permissions-Policy` nega microfone e autoplay: o áudio vem de
+arquivo e só toca quando a pessoa aperta o botão. Teste de build (`test/site.test.mjs`) confere
 o dist, o service worker, a CSP, a ausência de URL externa, de `fetch` no app e de `innerHTML` fora de `icons.js`.
 
 ## Idiomas

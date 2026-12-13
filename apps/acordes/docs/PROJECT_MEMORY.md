@@ -6,10 +6,86 @@ Primeira versão do site, **funcionando localmente e ainda não publicada**. A l
 
 - Núcleo determinístico completo (notas, afinações, cifras, posições por conforto, identificação, afinações abertas com tensão,
   banco de acordes).
-- Site/PWA com as telas Acordes, Afinações, Meu banco, Sobre e Configurações, em pt-BR, en, es, de e fr, tema claro e escuro com o
+- Site/PWA com as telas Acordes, Música, Afinações, Meu banco, Sobre e Configurações, em pt-BR, en, es, de e fr, tema claro e escuro com o
   topo comum do SaibaTudo, offline depois da primeira visita.
-- 105 testes em 12 arquivos (`node --test "web/test/*.test.mjs"`), validador de workflows (9 testes), `acordes-ci.yml` (só testes) e
+- 170 testes em 19 arquivos (`node --test "web/test/*.test.mjs"`), validador de workflows (9 testes), `acordes-ci.yml` (só testes) e
   `acordes-deploy.yml` (publicação manual).
+
+## Tela Música (13/12/2026)
+Pedido: ver uma música (letra com cifra) com os diagramas dos acordes no instrumento e na afinação em uso. **Regra: o app não raspa
+nem copia site de cifras** (Cifra Club e semelhantes são privados, sem API pública, e letras e cifras são protegidas): só link que abre
+o site em outra aba e texto trazido por quem usa. Sem commit, push nem deploy nesta rodada.
+- **Entrada:** colar no campo; "Compartilhar" do celular (Web Share Target: `share_target` no manifesto, POST multipart para
+  `/acordes/compartilhar`, atendido pelo service worker, que guarda o texto na Cache API `acordes-recebido` e responde 303 para
+  `/acordes/musica?compartilhado=1`; a tela lê, apaga e limpa o endereço); favorito do navegador (link `javascript:` para arrastar,
+  que pega a seleção ou o maior `<pre>` da página e abre `/acordes/musica#cifra=…`; o fragmento não vai ao servidor e é limpo com
+  `history.replaceState`). Se chega só um endereço, a tela pede o texto: o app não baixa página.
+- **Busca:** dois links (Cifra Club `/?q=`, Ultimate Guitar `search.php?search_type=title&value=`), `target=_blank rel="noopener noreferrer"`.
+  A CSP não mudou (navegação por link não passa por `connect-src`).
+- **Leitor** (`nucleo/musica.js`, puro): linhas de acordes, letra, tablatura, seção; ChordPro convertido para "acordes em cima";
+  acordes únicos na ordem; cifra recusada (C7+, C2) fica sinalizada com a mensagem do leitor de cifras. `interpretarCifra` ganhou as
+  opções `silabas` e `minusculas` e `cifra.js` ganhou `transporAcorde`.
+- **Transposição:** −/+ semitom; a grafia segue o tom de chegada, tomado do primeiro acorde (armadura com sustenidos → sustenidos;
+  com bemóis → bemóis; dó maior e lá menor → grafia usual). Na letra, o acorde fica na coluna enquanto há espaços para gastar.
+- **Guardado:** `sta:musica` (nome, texto, transposição), com botão Limpar e dentro de "Apagar os dados deste aparelho". Limite de
+  60 mil caracteres; diagramas para os 60 primeiros acordes diferentes.
+- **Conferido no Chrome headless** (1280, 360 e 320 px): fragmento, transposição, foco, "Mais posições", troca de instrumento, POST do
+  compartilhamento pelo service worker (por `fetch` e por formulário), GET direto em `/acordes/compartilhar`; sem rolagem horizontal,
+  sem erro de console nem violação de CSP; cifra em negrito com a mesma largura da letra.
+- **Não conferido** (precisa de aparelho ou de mão): o "Compartilhar" de um Android com o PWA instalado; arrastar o favorito para a
+  barra em cada navegador; iOS (o Safari não tem Web Share Target). Ver `PENDENCIAS.md`.
+- **Limites conhecidos do leitor:** linha de letra feita só de A, E, Am, Em ou Ab em maiúscula vira linha de acordes; linha só com
+  Sol, La, Si… sem dois espaços e sem outra pista de sílabas fica como letra; "C7+" brasileiro (= C7M) é recusado, como no resto do app;
+  linha de acordes com mais palavras do que acordes fica como letra; "[A]" sozinho é seção, salvo em ChordPro; o tom é palpite pelo
+  primeiro acorde.
+
+## Acordes a partir de um áudio (13/12/2026)
+- Seção "A partir de um áudio" na tela Música: `<input type="file" accept="audio/*">` → `decodificarArquivo` (`AudioContext` a
+  22,05 kHz, `decodeAudioData`, `misturarMono`) → `analisarAmostras` (Worker de módulo `nucleo/audio/trabalhador.js`, amostras
+  transferidas) → resultado. Tudo em `js/audio-analise.js`; o reconhecimento em si (`nucleo/audio/`) foi escrito por outro agente
+  na mesma data e é processamento de sinal clássico, sem modelo treinado.
+- Barra de progresso (indeterminada ao abrir o arquivo, depois as três etapas do núcleo), botão Cancelar (encerra o worker na hora).
+  Se o worker não pode ser criado, ou não carrega, o arquivo é aberto de novo e a conta roda na tela com `reconhecerAcordesAsync`.
+- Erros com texto próprio: arquivo que não é áudio, navegador sem decodificador, arquivo acima de 150 MB, gravação curta (< 0,5 s) ou
+  longa (> 25 min), taxa fora da faixa, nenhum acorde, cancelado, falha interna.
+- Resultado: `analiseDeTrechos` (`nucleo/musica.js`) monta uma "música" só de acordes ("m:ss Acorde", 4 por linha; 2 em tela
+  estreita) com a mesma forma de `analisarMusica`, e a tela reaproveita o desenho inteiro: transposição, diagramas, salvar no banco,
+  "Mais posições". Mostra tom provável, afinação (lá em Hz e cents), opção "Mostrar inversões" (recalcula os nomes sem analisar de
+  novo) e um player do próprio arquivo que destaca o acorde do momento (`aria-current`).
+- Decisões: o resultado do áudio **não** é guardado (nem em `sta:musica`): some ao recarregar, ao trocar de idioma ou ao mostrar uma
+  cifra colada; a transposição guardada continua sendo a do texto colado. O endereço `blob:` do player é revogado ao limpar, ao
+  mostrar outra música e ao sair da tela. CSP: `media-src 'none'` virou `media-src blob:`; `worker-src 'self'` já existia.
+- Conferido no Chrome headless com WAV sintetizado (14 acordes, 28 s): progresso, resultado e 10 diagramas em 1280, 360 e 320 px sem
+  rolagem lateral; player toca e destaca; transposição, salvar no banco, cancelar numa gravação de 18 min, arquivo que não é áudio,
+  gravação curta, queda sem worker (construtor que lança e worker que não carrega), alemão; nenhum erro de console nem de CSP.
+  A gravação de 18 min (22 kHz mono) levou 2,7 s do arquivo ao resultado, com 521 trechos.
+- Limites conhecidos: só sete tipos de acorde (maior, menor, 7, maj7, m7, dim, sus4); no som sintetizado dos testes o acerto é
+  670/672 (os dois erros são maj7 lido como maior). **Não foi medido com gravações reais** (ver `PENDENCIAS.md`).
+
+## Acervo de domínio público na tela Música (13/12/2026)
+- **Mudança de regra, pedida pelo dono do projeto:** a regra 2 do `CLAUDE.md` deixou de proibir toda letra e cifra. Agora o app
+  pode trazer obra em domínio público ou tradicional, com autoria e datas conferidas em `acervo/FONTES.md` e cifra escrita pela
+  equipe. Copiar de site de cifras e incluir obra protegida continuam proibidos.
+- A pasta `acervo/` (pesquisa e `.cho` de outro agente, na mesma data) tem 32 músicas; **entram 25**. Ficam de fora, com o motivo
+  na coluna "No app" do `FONTES.md`: Luar do Sertão (estrofe de memória), Fita Amarela e Capelinha de Melão (dúvida de autoria ou
+  de versão), Hino Nacional, Hino da Proclamação da República, Lua Branca e Três Apitos (sem cifra).
+- Entram: A Barata Diz que Tem, Amazing Grace, Atirei o Pau no Gato, Auld Lang Syne, Boi da Cara Preta, Ciranda Cirandinha, Escravos de
+  Jó, Fui no Tororó, Greensleeves, Hino à Bandeira Nacional, Hino da Independência do Brasil, La Cucaracha, Marcha Soldado, Noite
+  Feliz, Ó Abre Alas, O Cravo e a Rosa, Pai Francisco, Palpite Infeliz, Peixe Vivo, Pirulito Que Bate Bate, Samba Lelê, Sapo Cururu,
+  Se Esta Rua Fosse Minha, Terezinha de Jesus e Último Desejo.
+- `web/tools/gerar_acervo.mjs` lê a coluna "No app" e os `.cho` e grava `web/src/acordes/js/acervo/dados.js` (19 KB, versionado;
+  a Vercel não recebe `acervo/`). Recusa arquivo sem `{key}`, sem cifra, sem a marca "harmonização própria, a revisar", sem o
+  comentário de domínio público ou com letra de fonte fora da lista. Nos `.cho` com autor foram acrescentados o ano da morte
+  depois do nome ("†1937", o mesmo do `FONTES.md`), `{year}` e, em Noite Feliz, `{x_versao}`.
+- Tela: o campo "Nome da música" procura primeiro no acervo (sem acento nem caixa, por título e autor), com lista de resultados
+  anunciada e navegável por setas; Enter abre o primeiro resultado e, sem resultado, o Cifra Club como antes. Abaixo, a lista
+  "Músicas em domínio público (25)" e os dois links dos sites. Abrir uma música põe o texto ChordPro no campo e segue o caminho
+  da cifra colada. Em cima da folha: título com o ano, autores com o ano da morte, "Domínio público" ou "Tradicional", a marca
+  "Harmonização própria, a revisar" com aviso, e "Letra conferida em: Wikisource" (link em outra aba).
+- `sta:musica` ganhou o campo `acervo` (id da música aberta); editar o texto apaga o id, e a música deixa de ser mostrada como obra
+  do acervo.
+- O pacote é carregado por `import()` quando a tela Música abre e está no pré-cache; não há `fetch`.
+- **Harmonizações não revisadas:** todas foram escritas de memória por um agente, sem instrumento. Ver `PENDENCIAS.md`.
 
 ## Ligação ao domínio e à home (13/12/2026)
 Feito no molde do SaibaTudo LLMs, sem commit, push nem deploy:
@@ -58,7 +134,7 @@ aumentar a tensão além do indicado. No padrão dos outros projetos, multilíng
     (+5, +7, +9); sobrou 1 caso. O gabarito de 71 acordes foi de 49 / 64 / 69 (1º, top 3, top 8) para 49 / 65 / 70. Afinações
     reentrantes e agudas não mudaram. O cartão e o texto alternativo passaram a dizer a nota do baixo e a cifra resultante.
 11. **Topo no celular:** faixa compacta até 800 px, com o nome do app inteiro em duas linhas (antes aparecia "SaibaT…").
-12. **Armazenamento:** `sta:prefs` e `sta:banco` (localStorage); tema do site em `st26:prefs`, como nos outros apps.
+12. **Armazenamento:** `sta:prefs`, `sta:banco` e `sta:musica` (localStorage); tema do site em `st26:prefs`, como nos outros apps.
 
 ## Outros agentes consultados (13/12/2026)
 O resultado de outro agente foi tratado como material a conferir; só entrou o que passou pelos testes. Nenhum dado pessoal nem

@@ -35,7 +35,9 @@ export function manifesto(idioma) {
       icone('pwa-acordes-maskable-192.png', '192x192', 'maskable'), icone('pwa-acordes-maskable-512.png', '512x512', 'maskable'),
       icone('acordes-icon.svg', 'any', 'any')
     ],
-    shortcuts: [atalho('afinacoes', 'afinacoes'), atalho('banco', 'banco')]
+    shortcuts: [atalho('musica', 'musica'), atalho('afinacoes', 'afinacoes'), atalho('banco', 'banco')],
+    // "Compartilhar" do celular → tela Música. O POST é atendido pelo service worker (sw.js), que guarda o texto no aparelho: nada vai ao servidor.
+    share_target: { action: '/acordes/compartilhar', method: 'POST', enctype: 'multipart/form-data', params: { title: 'title', text: 'text', url: 'url' } }
   };
 }
 

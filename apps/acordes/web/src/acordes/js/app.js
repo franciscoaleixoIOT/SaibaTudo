@@ -10,6 +10,7 @@ import { viewAfinacoes } from './ui/afinacoes.js';
 import { viewBanco } from './ui/banco.js';
 import { roteador, toast } from './ui/componentes.js';
 import { seletorIdioma, viewConfig } from './ui/config.js';
+import { viewMusica } from './ui/musica.js';
 import { viewSobre } from './ui/sobre.js';
 
 export { toast };
@@ -19,16 +20,19 @@ const S = { shell: null, primeira: true };
 
 /** Abas: rota, chave do rótulo no catálogo e ícone. */
 const ABAS = [
-  ['/acordes/', 'acordes', 'acorde'], ['/acordes/afinacoes', 'afinacoes', 'afinar'], ['/acordes/banco', 'banco', 'bookmark'], ['/acordes/sobre', 'sobre', 'info']
+  ['/acordes/', 'acordes', 'acorde'], ['/acordes/musica', 'musica', 'musica'], ['/acordes/afinacoes', 'afinacoes', 'afinar'], ['/acordes/banco', 'banco', 'bookmark'], ['/acordes/sobre', 'sobre', 'info']
 ];
 
 const ROTAS = [
   [/^\/acordes\/?$/, viewAcordes],
+  [/^\/acordes\/musica\/?$/, viewMusica],
   [/^\/acordes\/afinacoes\/?$/, viewAfinacoes],
   [/^\/acordes\/banco\/?$/, viewBanco],
   [/^\/acordes\/sobre\/?$/, viewSobre],
   [/^\/acordes\/configuracoes\/?$/, viewConfig]
 ];
+
+const ROTA_COMPARTILHAR_RX = /^\/acordes\/compartilhar\/?$/;
 
 /** Tela de um caminho, ou null. */
 export function resolverRota(pathname) {
@@ -146,6 +150,13 @@ function marcarAba(pathname) {
 
 export async function renderizar() {
   const url = new URL(location.href);
+  // /acordes/compartilhar é o destino do "Compartilhar" do celular: o POST é atendido pelo service worker, que leva à tela Música.
+  // Um GET que chegue aqui (endereço digitado, ou o app ainda sem service worker) vira a tela Música com o aviso; nada é enviado.
+  if (ROTA_COMPARTILHAR_RX.test(url.pathname)) {
+    url.pathname = '/acordes/musica';
+    url.searchParams.set('compartilhado', 'semapp');
+    try { history.replaceState(history.state, '', url.pathname + url.search); } catch { /* sem history */ }
+  }
   const rota = resolverRota(url.pathname) ?? { view: viewNaoEncontrada };
   marcarAba(url.pathname);
   let r;

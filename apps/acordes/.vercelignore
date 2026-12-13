@@ -16,3 +16,5 @@
 __pycache__/
 node_modules/
 /web/tools/gerar_manifestos.mjs
+/web/tools/gerar_acervo.mjs
+/acervo/
