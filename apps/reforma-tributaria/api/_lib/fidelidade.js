@@ -1,7 +1,9 @@
 // Verificador server-side de fidelidade da resposta da IA (espelho rigoroso do Eleições 2026 e Química).
 // Garante: (1) nenhum percentual, ano ou artigo inventado fora das fontes oficiais carregadas no servidor,
-// (2) nenhuma citação [id] inventada, (3) recusa de qualquer conteúdo de fraude/sonegação fiscal.
+// (2) nenhuma citação [id] inventada, (3) recusa de qualquer conteúdo de fraude/sonegação fiscal,
+// (4) resposta no idioma pedido (quando `idioma` é informado; conferência conservadora em idioma.js).
 import { avaliarSegurancaFiscal } from '../../web/src/reforma-tributaria/js/seguranca.js';
+import { conferirIdioma } from './idioma.js';
 
 const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por\s+cento|percent\b)/gi;
 const RE_ANO = /\b(20\d{2})\b/g;
@@ -56,7 +58,7 @@ function extrairArtigos(texto) {
   return set;
 }
 
-export function verificarFidelidade({ pergunta = '', contexto = '', trechos = [], resposta = '' }) {
+export function verificarFidelidade({ pergunta = '', contexto = '', trechos = [], resposta = '', idioma = '' }) {
   const r = String(resposta || '').trim();
   if (!r || r.length < 12) return { ok: false, motivo: 'resposta_vazia' };
   if (avaliarSegurancaFiscal(pergunta).recusar || avaliarSegurancaFiscal(r).recusar) {
@@ -97,6 +99,13 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
       }
       citacoes.push(tok);
     }
+  }
+
+  // Idioma: a resposta tem de estar no idioma pedido. Só rejeita com prova forte (na dúvida, aceita); sem `idioma`
+  // (chamadas antigas) ou com idioma fora dos cinco, não confere.
+  if (idioma) {
+    const lingua = conferirIdioma(r, idioma);
+    if (!lingua.ok) return { ok: false, motivo: 'idioma_errado', detalhe: `${lingua.detectado} em vez de ${idioma}` };
   }
 
   return { ok: true, fontes: [...new Set(citacoes)] };

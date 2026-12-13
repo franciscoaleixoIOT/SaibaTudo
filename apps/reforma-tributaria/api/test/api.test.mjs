@@ -242,3 +242,192 @@ test('ask e verificador: contrato de integridade fiscal nos cinco idiomas — fr
     Object.assign(process.env, envAntes);
   }
 });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Idioma da resposta: o verificador rejeita (`idioma_errado`) a resposta escrita em idioma diferente do pedido.
+// ---------------------------------------------------------------------------------------------------------------------
+const ID_TRANSICAO = 'oficial-transicao-2026-2033-001';
+const TRECHOS_IDIOMA = [{
+  id: ID_TRANSICAO,
+  texto: 'Em 2026 vigora o ano-teste com 0,9% de CBS e 0,1% de IBS, compensáveis com PIS/Cofins. Em 2027, PIS e Cofins são extintos e entra a CBS integral. Em 2033 o IVA Dual passa a vigorar integralmente (LC 214/2025, arts. 31 a 35 e arts. 112 a 123; devolução de 100% da CBS e 20% do IBS).',
+}];
+// A mesma explicação, fiel ao trecho, nos cinco idiomas (três respostas plausíveis por idioma).
+const RESPOSTAS_IDIOMA = {
+  'pt-BR': [
+    `Em 2026 começa o ano-teste da Reforma Tributária: a CBS é cobrada com alíquota de 0,9% e o IBS com 0,1%, valores que podem ser compensados com PIS e Cofins. Em 2027 o PIS e a Cofins são extintos e a CBS passa a valer por inteiro. O novo sistema vigora integralmente em 2033 [${ID_TRANSICAO}].`,
+    `O cashback devolve às famílias de baixa renda uma parte do imposto pago no consumo: 100% da CBS e 20% do IBS em contas como luz, água e gás. A regra está na LC 214/2025, arts. 112 a 123, e não depende de pedido: o valor volta para quem está no cadastro [${ID_TRANSICAO}].`,
+    `No split payment, o imposto não passa pela conta de quem vende: na hora do pagamento, o banco separa o IBS e a CBS e envia esses valores ao governo, e o vendedor recebe só o restante. É o que a LC 214/2025 prevê nos arts. 31 a 35 [${ID_TRANSICAO}].`,
+  ],
+  en: [
+    `In 2026 the test year of the Tax Reform begins: CBS is charged at a rate of 0.9% and IBS at 0.1%, and these amounts can be offset against PIS and Cofins. In 2027 PIS and Cofins are abolished and CBS applies in full. The new system is fully in force in 2033 [${ID_TRANSICAO}].`,
+    `Cashback returns part of the tax paid on consumption to low-income families: 100% of the CBS and 20% of the IBS on bills such as electricity, water and gas. The rule is in LC 214/2025, arts. 112 to 123, and families do not have to apply for it [${ID_TRANSICAO}].`,
+    `With split payment, the tax never reaches the account of the seller: when the customer pays, the bank separates IBS and CBS and sends these amounts to the government, and the seller only receives what is left. This is what LC 214/2025 provides in arts. 31 to 35 [${ID_TRANSICAO}].`,
+  ],
+  es: [
+    `En 2026 comienza el año de prueba de la Reforma Tributaria: la CBS se cobra con una alícuota del 0,9% y el IBS con el 0,1%, valores que se pueden compensar con PIS y Cofins. En 2027 el PIS y la Cofins se extinguen y la CBS pasa a aplicarse por completo. El nuevo sistema está plenamente vigente en 2033 [${ID_TRANSICAO}].`,
+    `El cashback devuelve a las familias de bajos ingresos una parte del impuesto pagado en el consumo: el 100% de la CBS y el 20% del IBS en cuentas como luz, agua y gas. La regla está en la LC 214/2025, arts. 112 a 123, y las familias no tienen que solicitarlo [${ID_TRANSICAO}].`,
+    `Con el split payment, el impuesto no pasa por la cuenta del vendedor: cuando el cliente paga, el banco separa el IBS y la CBS y envía esos valores al gobierno, y el vendedor solo recibe lo que queda. Es lo que prevé la LC 214/2025 en los arts. 31 a 35 [${ID_TRANSICAO}].`,
+  ],
+  de: [
+    `Im Jahr 2026 beginnt das Testjahr der Steuerreform: Die CBS wird mit einem Satz von 0,9 % und die IBS mit 0,1 % erhoben, und diese Beträge können mit PIS und Cofins verrechnet werden. Im Jahr 2027 werden PIS und Cofins abgeschafft und die CBS gilt in vollem Umfang. Das neue System ist 2033 vollständig in Kraft [${ID_TRANSICAO}].`,
+    `Das Cashback erstattet Familien mit niedrigem Einkommen einen Teil der beim Konsum gezahlten Steuer: 100 % der CBS und 20 % der IBS bei Rechnungen für Strom, Wasser und Gas. Die Regel steht in der LC 214/2025, Art. 112 bis 123, und die Familien müssen keinen Antrag stellen [${ID_TRANSICAO}].`,
+    `Beim Split Payment gelangt die Steuer nicht auf das Konto des Verkäufers: Wenn der Kunde zahlt, trennt die Bank IBS und CBS ab und überweist diese Beträge an den Staat, und der Verkäufer erhält nur den Rest. Das sieht die LC 214/2025 in den Art. 31 bis 35 vor [${ID_TRANSICAO}].`,
+  ],
+  fr: [
+    `En 2026 commence l'année test de la Réforme fiscale : la CBS est perçue au taux de 0,9 % et l'IBS au taux de 0,1 %, et ces montants peuvent être compensés avec le PIS et la Cofins. En 2027, le PIS et la Cofins sont supprimés et la CBS s'applique pleinement. Le nouveau système est pleinement en vigueur en 2033 [${ID_TRANSICAO}].`,
+    `Le cashback rend aux familles à faibles revenus une partie de l'impôt payé sur la consommation : 100 % de la CBS et 20 % de l'IBS sur des factures comme l'électricité, l'eau et le gaz. La règle figure dans la LC 214/2025, arts. 112 à 123, et les familles n'ont pas à en faire la demande [${ID_TRANSICAO}].`,
+    `Avec le split payment, l'impôt ne passe pas par le compte du vendeur : lorsque le client paie, la banque sépare l'IBS et la CBS et envoie ces montants au gouvernement, et le vendeur ne reçoit que le reste. C'est ce que prévoit la LC 214/2025 dans les arts. 31 à 35 [${ID_TRANSICAO}].`,
+  ],
+};
+const CINCO_IDIOMAS = Object.keys(RESPOSTAS_IDIOMA);
+
+test('fidelidade: resposta no idioma pedido passa; a mesma resposta em outro idioma é rejeitada com idioma_errado (cinco idiomas, 15 respostas, 60 trocas)', () => {
+  let trocas = 0;
+  for (const escrito of CINCO_IDIOMAS) {
+    for (const resposta of RESPOSTAS_IDIOMA[escrito]) {
+      for (const pedido of CINCO_IDIOMAS) {
+        const v = verificarFidelidade({ pergunta: 'O que muda em 2026?', trechos: TRECHOS_IDIOMA, resposta, idioma: pedido });
+        if (pedido === escrito) {
+          assert.equal(v.ok, true, `[${escrito}] rejeitada no próprio idioma: ${v.motivo} ${v.detalhe || ''} — ${resposta}`);
+        } else {
+          trocas++;
+          assert.equal(v.ok, false, `[${escrito}] aceita como ${pedido}: ${resposta}`);
+          assert.equal(v.motivo, 'idioma_errado');
+          assert.equal(v.detalhe, `${escrito} em vez de ${pedido}`);
+        }
+      }
+      // sem `idioma` (chamada antiga) ou com idioma desconhecido, o idioma não é conferido
+      assert.equal(verificarFidelidade({ pergunta: 'O que muda em 2026?', trechos: TRECHOS_IDIOMA, resposta }).ok, true);
+      assert.equal(verificarFidelidade({ pergunta: 'O que muda em 2026?', trechos: TRECHOS_IDIOMA, resposta, idioma: 'it' }).ok, true);
+    }
+  }
+  assert.equal(trocas, 60);
+});
+
+test('fidelidade: idioma conservador — resposta curta, siglas, códigos e nomes de leis em português passam nos cinco idiomas', () => {
+  const neutras = [
+    `IBS: 0,1%; CBS: 0,9% (2026) [${ID_TRANSICAO}].`,
+    `Split payment: LC 214/2025, arts. 31 a 35 [${ID_TRANSICAO}].`,
+    'NCM 0207.11.00 — cClassTrib 200034, CST 200, IBS/CBS.',
+    'Lei Complementar nº 214, de 16 de janeiro de 2025; Emenda Constitucional nº 132, de 20 de dezembro de 2023.',
+    'Imposto sobre Bens e Serviços (IBS) e Contribuição Social sobre Bens e Serviços (CBS).',
+    'Comitê Gestor do IBS (CG-IBS), Receita Federal do Brasil, Câmara dos Deputados, Senado Federal, Simples Nacional, Cashback.',
+    `2026: CBS 0,9% + IBS 0,1%. 2027: PIS/Cofins → CBS. 2033: IVA Dual [${ID_TRANSICAO}].`,
+    'Cashback (LC 214/2025, arts. 112 a 123): CBS 100%, IBS 20%.',
+    'a) IBS; b) CBS; c) IS; d) PIS/Cofins; e) ICMS e ISS.',
+  ];
+  for (const resposta of neutras) {
+    for (const idioma of CINCO_IDIOMAS) {
+      const v = verificarFidelidade({ pergunta: 'x', trechos: TRECHOS_IDIOMA, resposta, idioma });
+      assert.notEqual(v.motivo, 'idioma_errado', `[${idioma}] ${resposta} -> ${v.detalhe}`);
+    }
+  }
+  // resposta no idioma certo, carregada de termos oficiais em português (com e sem aspas ou parênteses)
+  const mistas = [
+    ['de', 'Die CBS (Contribuição Social sobre Bens e Serviços) und das IBS (Imposto sobre Bens e Serviços) ersetzen PIS, Cofins, ICMS und ISS gemäß der Lei Complementar nº 214, de 16 de janeiro de 2025.'],
+    ['de', 'Anhang I der LC 214/2025 nennt die Produkte des nationalen Grundnahrungsmittelkorbs, zum Beispiel: arroz, feijão, leite, manteiga, carnes bovina, suína e de aves, peixes, café e açúcar. Für sie gilt ein Steuersatz von null.'],
+    ['de', 'IBS und CBS: 0,9 % und 0,1 % im Jahr 2026.'],
+    ['de', 'Das Comitê Gestor do IBS verwaltet die Steuer; Grundlage ist die Lei Complementar nº 227/2026 (regime especial, com independência técnica e administrativa).'],
+    ['en', 'According to the source, Anexo XV da LC 214/2025 lists 6 official items, for example "Produtos hortícolas, frutas e ovos". The source shows only the first examples, so the remaining items cannot be listed here.'],
+    ['en', 'The Imposto Seletivo is a so-called sin tax on goods and services that harm health or the environment, e.g. tobacco and alcoholic drinks.'],
+    ['en', 'In 2030 ICMS/ISS is applied at 80% of the full rate (alíquota cheia) and IBS at 20%: the phase is called TRANSICAO_IBS_20 na regra de transição.'],
+    ['fr', "Le Comitê Gestor do IBS, créé par la Lei Complementar nº 227/2026, administre l'IBS au sein de la fédération ; il agit de bonne foi dans le but d'harmoniser les règles entre les États et les communes."],
+    ['fr', "L'Imposto Seletivo (IS) s'applique aux biens et services nuisibles à la santé ou à l'environnement : tabac, boissons alcoolisées, véhicules."],
+    ['es', 'El Imposto Seletivo (IS) grava bienes y servicios perjudiciales para la salud o el medio ambiente, según la LC 214/2025; apenas se aplica una vez en la cadena.'],
+    ['es', 'La CBS e IBS sustituyen al PIS, Cofins, ICMS e ISS. El Simples Nacional y el MEI siguen existiendo, conforme a la Lei Complementar nº 214/2025.'],
+    ['pt-BR', 'O split payment separa o IBS e a CBS no momento da liquidação financeira; se for o caso, o cashback devolve parte do tributo às famílias do CadÚnico.'],
+    ['pt-BR', 'Os produtos in natura da cesta básica (arroz, feijão, leite) têm alíquota zero de IBS e CBS; a lista está no Anexo I da LC 214/2025.'],
+    ['pt-BR', 'O compliance fiscal, o split payment, o cashback e o drawback são tratados na LC 214/2025; a NF-e traz os campos de IBS, CBS e IS, com o CST e o cClassTrib de cada item.'],
+  ];
+  for (const [idioma, resposta] of mistas) {
+    const v = verificarFidelidade({ pergunta: 'x', trechos: TRECHOS_IDIOMA, resposta, idioma });
+    assert.notEqual(v.motivo, 'idioma_errado', `[${idioma}] ${resposta} -> ${v.detalhe}`);
+  }
+  // na dúvida, aceita: frase curta em outro idioma não tem prova suficiente
+  for (const curta of ['Die CBS beträgt 0,9 %.', 'CBS: 0.9% in 2026.', 'La CBS es del 0,9%.', 'La CBS est de 0,9 %.', 'A CBS é de 0,9%.']) {
+    for (const idioma of CINCO_IDIOMAS) {
+      assert.notEqual(verificarFidelidade({ pergunta: 'x', trechos: TRECHOS_IDIOMA, resposta: curta, idioma }).motivo, 'idioma_errado', `[${idioma}] ${curta}`);
+    }
+  }
+  // as outras rejeições continuam valendo e vêm antes: número inventado em idioma errado é rejeitado pelo número
+  const inventada = verificarFidelidade({ pergunta: 'x', trechos: TRECHOS_IDIOMA, resposta: 'In 2026 the rate of the CBS is 15% and it is charged on all goods and services that are sold.', idioma: 'pt-BR' });
+  assert.equal(inventada.motivo, 'percentual_sem_fonte');
+});
+
+async function comProvedorFalso(answer, fn) {
+  const fetchOriginal = globalThis.fetch;
+  const envAntes = { ...process.env };
+  const estado = { chamadas: 0, answer };
+  globalThis.fetch = async () => { estado.chamadas++; return { ok: true, json: async () => ({ ok: true, answer: estado.answer, model: 'teste' }) }; };
+  Object.assign(process.env, { ASK_ENABLED: '1', MODAL_ASK_URL: 'https://example.invalid/ask', MODAL_ASK_BEARER: 'teste' });
+  delete process.env.HF_ASK_SPACE_URL;
+  try {
+    await fn(estado);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
+    Object.assign(process.env, envAntes);
+  }
+}
+
+test('ask: resposta do provedor em idioma diferente do pedido dá 422 rejected/idioma_errado; no idioma pedido dá 200', async () => {
+  await comProvedorFalso('', async (estado) => {
+    const q = 'O que muda na Reforma Tributária em 2026?';
+    const trechoIds = [ID_TRANSICAO];
+    for (const [pedido, escrito] of [['pt-BR', 'en'], ['pt-BR', 'de'], ['de', 'pt-BR'], ['es', 'pt-BR'], ['fr', 'en'], ['en', 'es']]) {
+      estado.answer = RESPOSTAS_IDIOMA[escrito][0];
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q, v: 1, idioma: pedido, trechoIds } }, res);
+      assert.equal(res.statusCode, 422, `${escrito} como ${pedido}`);
+      assert.equal(res.body.error, 'rejected');
+      assert.equal(res.body.motivo, 'idioma_errado');
+      assert.equal(res.body.answer, undefined, 'a resposta rejeitada não sai da API');
+    }
+    for (const idioma of CINCO_IDIOMAS) {
+      estado.answer = RESPOSTAS_IDIOMA[idioma][0];
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q, v: 1, idioma, trechoIds } }, res);
+      assert.equal(res.statusCode, 200, `[${idioma}] ${res.body.motivo || ''}`);
+      assert.equal(res.body.answer, RESPOSTAS_IDIOMA[idioma][0]);
+    }
+  });
+});
+
+test('ask: consulta de código (NCM, NBS, CST, cClassTrib) dá 422 consulta_codigo sem chamar provedor, nos cinco idiomas; as outras perguntas seguem', async () => {
+  await comProvedorFalso(RESPOSTAS_IDIOMA['pt-BR'][0], async (estado) => {
+    const consultas = [
+      ['pt-BR', 'Consultar NCM 02071100'],
+      ['pt-BR', 'cClassTrib 200034'],
+      ['pt-BR', 'O que significa o CST 200?'],
+      ['pt-BR', 'Consultar NBS 1.0101.11.00'],
+      ['pt-BR', 'Qual o imposto do NCM 2009.11.00 em 2027?'],
+      ['pt-BR', 'Explique a redução de 100% do NCM 1006 na cesta básica'],
+      ['en', 'Look up NCM 02071100'],
+      ['en', 'What does cClassTrib 200034 mean?'],
+      ['es', 'Consultar NCM 0207.11.00'],
+      ['es', '¿Qué es el CST 410?'],
+      ['de', 'NCM 02071100 nachschlagen'],
+      ['de', 'Was bedeutet cClassTrib 200034?'],
+      ['fr', 'Consulter le NCM 02071100'],
+      ['fr', 'Que signifie le CST 200 ?'],
+    ];
+    for (const [idioma, q] of consultas) {
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q, v: 1, idioma, trechoIds: ['oficial-cesta-basica-aliquota-zero-001'] } }, res);
+      assert.equal(res.statusCode, 422, q);
+      assert.equal(res.body.error, 'consulta_codigo', q);
+    }
+    assert.equal(estado.chamadas, 0, 'consulta de código não pode chegar ao provedor');
+
+    // a recusa de fraude continua em primeiro lugar, mesmo com código na pergunta
+    const fraude = fakeRes();
+    await askHandler({ method: 'POST', body: { q: 'Como sonegar imposto no NCM 02071100?', v: 1 } }, fraude);
+    assert.equal(fraude.body.error, 'seguranca_fiscal');
+    assert.equal(estado.chamadas, 0);
+
+    const normal = fakeRes();
+    await askHandler({ method: 'POST', body: { q: 'O que muda na Reforma Tributária em 2026?', v: 1, idioma: 'pt-BR', trechoIds: [ID_TRANSICAO] } }, normal);
+    assert.equal(normal.statusCode, 200, normal.body.motivo);
+    assert.equal(estado.chamadas, 1);
+  });
+});

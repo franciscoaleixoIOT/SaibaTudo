@@ -20,7 +20,12 @@ function tokens(s) {
   return [...new Set(normalizar(s).split(' ').filter((w) => w.length >= 3))];
 }
 
-/** Recupera os melhores trechos oficiais + registros estruturados (BM25 simplificado + match exato de código). */
+/**
+ * Escolhe até 4 TEXTOS oficiais (dados.textos) para /api/ask: primeiro os que a resposta local usou, depois os mais
+ * próximos da pergunta por palavras do título, das palavras-chave e do corpo. O chamador envia só os ids.
+ * Não inclui registros das tabelas (NCM, NBS, CST, cClassTrib): por isso consulta de código não tem explicação
+ * por IA (INTENCOES_CONSULTA_CODIGO em nlu.js; a API também recusa).
+ */
 export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
   const termos = tokens(`${pergunta ?? ''} ${resposta?.titulo ?? ''}`);
   const out = [];
@@ -54,7 +59,7 @@ export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
     out.push({ id: t.id, texto: `${t.titulo} (${t.referenciaLegal || t.fonte}): ${t.textoPt || t.textoOriginal}`.slice(0, 1150) });
   }
 
-  // 2. Retorna apenas os IDs oficiais (o servidor carrega o texto oficial diretamente do pacote assinado)
+  // 2. No máximo 4; o servidor carrega o texto oficial pelo id, direto do pacote assinado
   return out.slice(0, 4);
 }
 

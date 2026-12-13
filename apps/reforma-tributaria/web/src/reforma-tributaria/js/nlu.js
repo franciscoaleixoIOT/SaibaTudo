@@ -90,6 +90,14 @@ export function extrairEntidades(pergunta) {
   };
 }
 
+// Consultas de código: a resposta é o registro da tabela oficial (pacote assinado), que /api/ask não envia ao modelo.
+// Para estas intenções não há "Explicar com IA": o app não oferece o botão e a API recusa (api/ask.js).
+export const INTENCOES_CONSULTA_CODIGO = new Set(['CONSULTA_NCM', 'CONSULTA_NBS', 'CONSULTA_CST', 'CONSULTA_CCLASSTRIB']);
+
+export function ehConsultaDeCodigo(pergunta) {
+  return INTENCOES_CONSULTA_CODIGO.has(parsePergunta(pergunta).intent);
+}
+
 export function parsePergunta(pergunta) {
   const textoOriginal = String(pergunta || '').trim();
   const n = normalizar(textoOriginal);

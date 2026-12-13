@@ -2,6 +2,7 @@
 // O cliente envia pergunta + idioma + IDs dos trechos oficiais; o servidor carrega o texto oficial do pacote assinado
 // (nunca confia em texto arbitrário forjado pelo cliente) e valida a resposta no verificador de fidelidade.
 import { readFile } from 'node:fs/promises';
+import { ehConsultaDeCodigo } from '../web/src/reforma-tributaria/js/nlu.js';
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
 import { verificarFidelidade } from './_lib/fidelidade.js';
 
@@ -103,6 +104,10 @@ export default async function handler(req, res) {
   const idioma = ['pt-BR', 'en', 'es', 'de', 'fr'].includes(body.idioma) ? body.idioma : 'pt-BR';
   if (q.length < 3 || body.v !== 1) { res.status(400).json({ ok: false, error: 'bad_request' }); return; }
   if (avaliarSegurancaFiscal(q).recusar) { res.status(422).json({ ok: false, error: 'seguranca_fiscal' }); return; }
+  // Consulta de código (NCM, NBS, CST, cClassTrib): o registro consultado está nas tabelas do pacote, não nos textos
+  // oficiais que formam o contexto. O modelo responderia sem ver o registro e o verificador não teria como conferir os
+  // números contra ele: a API recusa sem chamar provedor nenhum (a resposta local do app já traz o registro completo).
+  if (ehConsultaDeCodigo(q)) { res.status(422).json({ ok: false, error: 'consulta_codigo' }); return; }
 
   // Resolve trechos EXCLUSIVAMENTE a partir do pacote oficial assinado no servidor (impede injeção de evidência forjada pelo cliente!)
   const mapaOficial = await carregarMapaTrechosOficiais();
@@ -164,7 +169,7 @@ export default async function handler(req, res) {
     try {
       const out = await t.fn();
       if (!out || out.ok !== true || typeof out.answer !== 'string') continue;
-      const ver = verificarFidelidade({ pergunta: q, contexto: context, trechos, resposta: out.answer });
+      const ver = verificarFidelidade({ pergunta: q, contexto: context, trechos, resposta: out.answer, idioma });
       if (ver.ok) {
         res.status(200).json({
           ok: true,

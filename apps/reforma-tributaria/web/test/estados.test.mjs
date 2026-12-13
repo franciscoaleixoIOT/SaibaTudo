@@ -200,3 +200,25 @@ test('busca sem resultado: ícone + texto + Limpar busca; limpar restaura a list
   assert.match(porId('lista-tabelas').innerHTML, /contagem-tabela/);
   assert.equal(focoAtual, porId('input-tabela'));
 });
+test('consulta de código (NCM, NBS, CST, cClassTrib) não oferece "Explicar com IA"; as outras respostas oferecem', () => {
+  const perguntar = (q) => {
+    porId('input-pergunta').value = q;
+    disparar(porId('form-busca'), 'submit', { preventDefault() {} });
+    return porId('resultado-assistente').innerHTML;
+  };
+  for (const q of ['Consultar NCM 02071100', 'cClassTrib 200034', 'CST 200', 'Consultar NBS 1.0101.11.00', 'NCM 99999999']) {
+    const html = perguntar(q);
+    assert.match(html, /class="resposta/, q);
+    assert.ok(!html.includes('btn-explicar-ia'), `${q}: botão de IA oferecido`);
+    assert.ok(!html.includes(cPt.iaConsent), `${q}: aviso de envio à nuvem sem botão`);
+    assert.ok(!html.includes('id="area-ia"'), q);
+    assert.match(html, /id="btn-copiar"/, `${q}: copiar continua`);
+    assert.ok(html.includes(cPt.relatar), `${q}: relatar continua`);
+  }
+  for (const q of ['Como funciona o Cashback?', 'O que muda em 2026?', 'Quais alimentos estão na Cesta Básica com alíquota zero?']) {
+    const html = perguntar(q);
+    assert.match(html, /id="btn-explicar-ia"/, q);
+    assert.ok(html.includes(cPt.iaConsent), q);
+    assert.match(html, /id="area-ia"/, q);
+  }
+});
