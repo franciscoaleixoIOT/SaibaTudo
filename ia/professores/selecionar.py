@@ -7,7 +7,9 @@ ELIMINATÓRIO (a resposta só concorre se cumprir tudo):
   2. no idioma certo (metricas.idioma_ok; texto curto demais para decidir não reprova e fica marcado);
   3. dentro do limite do app (cabe no max_new_tokens do serviço; faixa de palavras da instrução, no AchaVagaAI);
   4. cita ao menos um id de trecho enviado, quando o caso tem trechos (Reforma e Química: o prompt de sistema exige);
-  5. AchaVagaAI: nenhum termo próprio novo (empresa, ferramenta, curso) que não esteja no que a pessoa enviou.
+  5. AchaVagaAI: nenhum termo próprio novo (empresa, ferramenta, curso) que não esteja no que a pessoa enviou. Na tarefa
+     `sugerir_campo` isso já é o verificador de sugestões do app (cada palavra de cada opção tem de vir da entrada), em modo
+     estrito: nenhuma opção da lista pode ser descartada. Ali a heurística de maiúsculas não se aplica.
 ORDEM entre as que sobraram (a primeira diferença decide):
   a. COBERTURA do contexto, em décimos: fração dos fatos verificáveis (números, siglas, códigos, ids; no AchaVagaAI também termos
      próprios) dos trechos que a resposta cita — ou do contexto inteiro, quando não há trechos — que aparecem na resposta;
@@ -15,6 +17,8 @@ ORDEM entre as que sobraram (a primeira diferença decide):
      elegíveis do caso (com uma só elegível, vale 1);
   c. CONCISÃO: a mais curta em caracteres;
   d. desempate final determinístico: nome do professor em ordem alfabética.
+  Em `sugerir_campo` (lista de 2 a 4 opções) a ordem começa pelo NÚMERO de opções aprovadas: o app mostra opções para a pessoa
+  escolher, e "a mais curta" premiaria a lista mínima.
 REGRAS DOS APPS que o seletor mantém:
   - casos protegidos (recusas de segurança química e de fraude fiscal) ficam com o par do corpus atual, sem professor;
   - Química sem contexto e sem trechos: fica o par do corpus atual (não há no que ancorar uma resposta de professor; os pares do
@@ -63,7 +67,8 @@ def medir(caso: dict, resposta: str) -> dict:
     usados = M.fatos_usados(resposta, fatos)
     id_ok, detectado = M.idioma_ok(resposta, caso["idioma_resposta"])
     lim_ok, lim_motivo, tam = M.dentro_do_limite(resposta, caso.get("limites") or {})
-    novos = M.termos_novos(resposta, caso["system"] + "\n" + caso["user"]) if caso["app"] == "achavaga" else []
+    em_lista = bool((caso.get("verificacao") or {}).get("campo"))  # sugerir_campo: quem confere palavra a palavra é o verificador do app
+    novos = M.termos_novos(resposta, caso["system"] + "\n" + caso["user"]) if caso["app"] == "achavaga" and not em_lista else []
     return {
         "idioma_detectado": detectado, "idioma_ok": id_ok, "limite_ok": lim_ok, "limite_motivo": lim_motivo, **tam,
         "cita_trecho": bool(citados) if caso.get("exige_citacao") else True, "ids_citados": citados,
@@ -118,12 +123,13 @@ def escolher(caso: dict, candidatas: list) -> dict:
     avaliadas = []
     for c in candidatas:
         m = medir(caso, c["resposta"])
+        m["opcoes"] = int(c.get("opcoes") or 0)
         avaliadas.append({**c, "medidas": m, "inelegivel": motivo_inelegivel(c["aprovada"], m)})
     eleg = [a for a in avaliadas if a["inelegivel"] is None]
     maioria = consenso([set(a["medidas"]["usados_no_universo"]) for a in eleg])
     for a in eleg:
         a["medidas"]["concordancia"] = round(f1(set(a["medidas"]["usados_no_universo"]), maioria), 4) if len(eleg) > 1 else 1.0
-    eleg.sort(key=lambda a: (-decimo(a["medidas"]["cobertura"]), -decimo(a["medidas"]["concordancia"]), a["medidas"]["chars"], a["professor"]))
+    eleg.sort(key=lambda a: (-a["medidas"]["opcoes"], -decimo(a["medidas"]["cobertura"]), -decimo(a["medidas"]["concordancia"]), a["medidas"]["chars"], a["professor"]))
     return {"escolhida": eleg[0] if eleg else None, "elegiveis": [a["professor"] for a in eleg], "avaliadas": avaliadas}
 
 
@@ -133,7 +139,7 @@ def par(caso: dict, resposta: str, procedencia: dict) -> dict:
             "verificacao": caso.get("verificacao"), "pergunta": caso.get("pergunta"),
             # o par do corpus, no formato do gerador do app, acompanha os casos mantidos (recusas não são reescritas nem reformatadas)
             "par_corpus": caso.get("par_corpus") if procedencia.get("professor") == CORPUS else None,
-            "protegido": bool(caso.get("protegido")), "so_avaliacao": bool(caso.get("so_avaliacao"))}
+            "protegido": bool(caso.get("protegido")), "so_avaliacao": bool(caso.get("so_avaliacao")), "peso": int(caso.get("peso", 1)), "tem_contexto": caso.get("tem_contexto")}
 
 
 def selecionar(casos: list, respostas: list, alvo_aprovado: dict, reescrever_sem_contexto: bool = False) -> tuple:
@@ -142,7 +148,8 @@ def selecionar(casos: list, respostas: list, alvo_aprovado: dict, reescrever_sem
     for r in respostas:
         if r.get("ok_chamada"):
             por_caso.setdefault(r["caso_id"], []).append(
-                {"professor": r["professor"], "modelo": r["modelo"], "resposta": r["resposta"], "aprovada": bool(r["veredito"]["ok"])})
+                {"professor": r["professor"], "modelo": r["modelo"], "resposta": r["resposta"], "aprovada": bool(r["veredito"]["ok"]),
+                 "opcoes": ((r["veredito"].get("opcoes") or {}).get("aprovadas") or 0)})
     pares, sem_par, detalhe = [], [], {}
     for caso in casos:
         cid = caso["id"]
@@ -164,7 +171,7 @@ def selecionar(casos: list, respostas: list, alvo_aprovado: dict, reescrever_sem
             m = e["medidas"]
             pares.append(par(caso, e["resposta"], {
                 "professor": e["professor"], "modelo": e["modelo"], "elegiveis": res["elegiveis"],
-                "criterio": {"cobertura": m["cobertura"], "concordancia": m["concordancia"], "chars": m["chars"], "tokens": m["tokens"],
+                "criterio": {**({"opcoes": m["opcoes"]} if m["opcoes"] else {}), "cobertura": m["cobertura"], "concordancia": m["concordancia"], "chars": m["chars"], "tokens": m["tokens"],
                              "idioma_detectado": m["idioma_detectado"], "ids_citados": m["ids_citados"]}}))
         elif caso.get("alvo") and alvo_aprovado.get(cid):
             pares.append(par(caso, caso["alvo"], {"professor": CORPUS, "motivo": "nenhuma resposta elegível de professor; o par do corpus passa no verificador"}))

@@ -52,13 +52,40 @@ class Orcamento:
         except (OSError, ValueError):
             return 0
 
+    def _travar(self, espera_s: float = 60.0):
+        """Trava entre PROCESSOS (um executor por CLI pode usar o mesmo arquivo): arquivo .lock criado com exclusividade."""
+        trava = self.arquivo.with_suffix(self.arquivo.suffix + ".lock")
+        trava.parent.mkdir(parents=True, exist_ok=True)
+        limite = time.time() + espera_s
+        while True:
+            try:
+                os.close(os.open(str(trava), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                return trava
+            except FileExistsError:
+                try:
+                    if time.time() - trava.stat().st_mtime > 120:  # trava órfã de um processo que morreu
+                        trava.unlink()
+                        continue
+                except OSError:
+                    pass
+                if time.time() > limite:
+                    raise TimeoutError(f"não consegui travar {trava}")
+                time.sleep(0.05)
+
     def gastar(self) -> bool:
         with _trava_orcamento:
-            n = self.usadas()
-            if n >= self.maximo:
-                return False
-            gravar_json(self.arquivo, {"chamadas": n + 1, "maximo": self.maximo})
-            return True
+            trava = self._travar()
+            try:
+                n = self.usadas()
+                if n >= self.maximo:
+                    return False
+                gravar_json(self.arquivo, {"chamadas": n + 1, "maximo": self.maximo})
+                return True
+            finally:
+                try:
+                    trava.unlink()
+                except OSError:
+                    pass
 
 
 def _matar(proc: subprocess.Popen) -> None:
@@ -172,7 +199,7 @@ def rodar_cli(cli: str, tarefas: list, resultados: dict, estado: dict, args, cac
 
 
 def executar(app: str, casos: list, nomes: list, args, cache: Path, orc: Orcamento, chamar=chamar_cli, dormir=time.sleep) -> tuple:
-    enviaveis = [c for c in casos if not c.get("protegido")]
+    enviaveis = [c for c in casos if not c.get("protegido") and not (getattr(args, "pular_avaliacao", False) and c.get("so_avaliacao"))]
     filas = {cli: [] for cli in P.CLIS}
     for caso in enviaveis:  # intercalado por caso: uma execução interrompida deixa todos os professores no mesmo ponto
         for nome in nomes:
@@ -223,6 +250,8 @@ def main(argv=None) -> int:
     ap.add_argument("--orcamento", default=str(OUT / "orcamento.json"))
     ap.add_argument("--cache", default=str(OUT / "cache"))
     ap.add_argument("--quieto", action="store_true")
+    ap.add_argument("--pular-avaliacao", action="store_true",
+                    help="não envia casos `so_avaliacao` (gate/holdout do app: nunca treinam, então não precisam de resposta de professor)")
     a = ap.parse_args(argv)
 
     nomes = [n.strip() for n in a.professores.split(",") if n.strip()]

@@ -1,6 +1,6 @@
 // AchaVagaAI: passa cada caso pelo handler REAL de /api/ia (api/ia.js) no caminho "nuvem SaibaTudo" e captura o que iria ao Space:
 // data = [prompt, idioma, systemPrompt, '[]']. O fetch é capturado: nada sai da máquina.
-// Uso: node proxy_achavaga.mjs <SaibaTudoAchaVagaIA>   (stdin: [{id, tarefa, idioma, entrada, vaga}])
+// Uso: node proxy_achavaga.mjs <SaibaTudoAchaVagaIA>   (stdin: [{id, tarefa, idioma, entrada, vaga, campo?, objetivo?}])
 import { escrever, importarDoApp, lerStdin } from './comum.mjs';
 
 const appDir = process.argv[2];
@@ -24,7 +24,7 @@ for (const it of itens) {
   });
   const req = new Request('https://bancada-professores.invalid/achavagaia/api/ia', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tarefa: it.tarefa, idioma: it.idioma, entrada: it.entrada, vaga: it.vaga ?? '' }),
+    body: JSON.stringify({ tarefa: it.tarefa, idioma: it.idioma, entrada: it.entrada, vaga: it.vaga ?? '', ...(it.campo ? { campo: it.campo } : {}), ...(it.objetivo ? { objetivo: it.objetivo } : {}) }),
   });
   let status = 0;
   let erroProxy = null;

@@ -68,6 +68,23 @@ class Elegibilidade(unittest.TestCase):
         self.assertIn("termo novo", det[c["id"]]["avaliadas"][0]["inelegivel"])
 
 
+    def test_achavaga_sugestoes_quem_barra_e_o_verificador_do_app_e_mais_opcoes_vem_antes(self):
+        c = {"id": "achavaga:s:1", "app": "achavaga", "tipo": "sugerir_campo", "idioma": "pt-BR", "idioma_resposta": "pt-BR", "protegido": False,
+             "system": "Você é o assistente de carreira.", "user": "Sugira opções de título.\nassistente administrativo; excel; erp totvs",
+             "alvo": None, "exige_citacao": False, "limites": {}, "contexto_fatos": "assistente administrativo; excel; erp totvs",
+             "verificacao": {"tarefa": "sugerir_campo", "campo": "titulo", "entrada": "x", "vaga": ""}}
+        duas = "1. Assistente Administrativo\n2. Assistente Administrativo | Excel"
+        tres = duas + "\n3. Assistente Administrativo | ERP TOTVS e Excel"
+
+        def r(prof, texto, ok, n):
+            return {**resp(prof, texto, ok, c["id"]), "veredito": {"ok": ok, "opcoes": {"lidas": texto.count("\n") + 1, "aprovadas": n}}}
+
+        pares, _, det = S.selecionar([c], [r("a", duas, True, 2), r("b", tres, True, 3), r("c", tres + "\n4. Gerente", False, 3)], {})
+        self.assertEqual(pares[0]["procedencia"]["professor"], "b")  # a lista mais curta não ganha da que tem mais opções aprovadas
+        self.assertEqual(pares[0]["procedencia"]["criterio"]["opcoes"], 3)
+        self.assertEqual({a["professor"]: a["inelegivel"] for a in det[c["id"]]["avaliadas"]}, {"a": None, "b": None, "c": "verificador"})
+
+
 class Ordem(unittest.TestCase):
     def test_cobertura_decide_primeiro(self):
         pares, _, _ = S.selecionar([caso_reforma()], [resp("a", PARCIAL), resp("b", COMPLETA)], {})

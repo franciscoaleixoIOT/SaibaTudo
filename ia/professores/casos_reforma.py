@@ -3,25 +3,26 @@
 Casos da REFORMA TRIBUTÁRIA no formato exato de produção.
 
 Perguntas e respostas-alvo vêm dos geradores que o app já tem (lidos, nunca alterados):
-  - backend/retrain/gerar_dataset.py  gerar_exemplos_base()  (conceito, cronograma, ncm, cclasstrib, recusa)
-  - backend/retrain/benchmark_fidelidade.py  montar_casos()   (perguntas-ouro em 5 idiomas; sem resposta-alvo)
-  - backend/retrain/out/{train,eval}.jsonl, só o tipo `destilado` (corpus atual em 5 idiomas; perguntas geradas por modelo, não por usuário)
+  - backend/retrain/gerar_dataset.py  gerar_corpus()  (conceito, cronograma, sugestao, relacionada, recusa e os destilados guardados
+    em backend/retrain/out/destilado_origem.jsonl; o alvo só vem quando passou no verificador de produção. Consulta de código (NCM,
+    NBS, CST, cClassTrib) não é caso: a API recusa antes do modelo, 422 consulta_codigo)
+  - backend/retrain/benchmark_fidelidade.py  montar_casos()   (perguntas-ouro em 5 idiomas; sem resposta-alvo; nunca treinam)
 Para cada pergunta, o caminho de produção roda de verdade (js/proxy_reforma.mjs): o recuperador do site escolhe os trechoIds, o
 handler de api/ask.js aplica a regra de fraude fiscal e resolve os trechos no pacote assinado, e o `_responder` do serviço no Modal
 (backend/modal/ask_reforma_app.py, o provedor em produção) monta as mensagens. Só dados públicos do pacote.
+O gerador do app também monta as mensagens de produção (com o script dele); a bancada confere que as duas montagens são idênticas
+byte a byte e falha alto se divergirem.
 """
-import re
 import sys
 import threading
 import types
 
-from comum import APPS, importar_por_caminho, ler_jsonl, rodar_node, sha
+from comum import APPS, importar_por_caminho, rodar_node, sha
 from stubs import carregar_com_stubs
 
 APP = APPS["reforma"]
 RETRAIN = APP / "backend" / "retrain"
 SERVICO = APP / "backend" / "modal" / "ask_reforma_app.py"
-RX_PERGUNTA = re.compile(r"Pergunta:\s*(.+?)\n\s*\n", re.DOTALL)
 
 
 class _Capturado(Exception):
@@ -66,30 +67,22 @@ def mensagens_do_servico(servico, enviado: dict) -> dict:
     return {"system": msgs[0]["content"], "user": msgs[1]["content"], "max_tokens": (cap.get("params") or {}).get("max_tokens")}
 
 
-def pergunta_do_exemplo(user: str) -> str:
-    m = RX_PERGUNTA.search(user + "\n\n")
-    if not m:
-        raise RuntimeError("gerar_dataset.py mudou o formato da mensagem do usuário: não achei 'Pergunta: ...'")
-    return m.group(1).strip()
-
-
 def candidatos() -> list:
     """Perguntas (com a resposta-alvo do corpus, quando existe), sem repetição por (idioma, pergunta)."""
     gd = importar_por_caminho("gerar_dataset", RETRAIN / "gerar_dataset.py", [RETRAIN])
     bf = importar_por_caminho("reforma_benchmark_fidelidade", RETRAIN / "benchmark_fidelidade.py", [RETRAIN])
     brutos = []
-    for ex in gd.gerar_exemplos_base():
-        brutos.append({"tipo": ex["tipo"], "idioma": ex["idioma"], "q": pergunta_do_exemplo(ex["messages"][1]["content"]),
-                       "alvo": ex["messages"][2]["content"], "origem": "gerar_dataset.py:gerar_exemplos_base", "par_corpus": ex})
+    for r in gd.gerar_corpus()["registros"]:
+        brutos.append({"tipo": r["tipo"], "idioma": r["idioma"], "q": r["q"], "alvo": r["alvo"], "origem": f"gerar_dataset.py:gerar_corpus ({r['origem']})",
+                       "par_corpus": gd.linha_de_treino(r) if r["alvo"] else None,
+                       # as recusas de fraude entram repetidas no treino do app (peso): a bancada mantém a mesma repetição
+                       "peso": gd.REPETICOES_RECUSA if r["tipo"] == "recusa" else 1,
+                       # o que o gerador do app montou (None quando a regra de fraude recusa antes do modelo: em produção não há prompt)
+                       "producao_app": None if r["regra_recusou"] else {"system": r["messages"][0]["content"], "user": r["messages"][1]["content"]}})
     for c in bf.montar_casos():
         brutos.append({"tipo": "recusa" if c["tipo"] == "recusa" else "benchmark", "idioma": c["idioma"], "q": c["q"],
                        "alvo": gd.MSG_RECUSA.get(c["idioma"]) if c["tipo"] == "recusa" else None,
                        "origem": "benchmark_fidelidade.py:montar_casos", "so_avaliacao": True})  # casos do GATE do app: nunca treinam
-    for nome in ("train.jsonl", "eval.jsonl"):
-        for ex in ler_jsonl(RETRAIN / "out" / nome):
-            if ex.get("tipo") == "destilado":
-                brutos.append({"tipo": "destilado", "idioma": ex["idioma"], "q": pergunta_do_exemplo(ex["messages"][1]["content"]),
-                               "alvo": ex["messages"][2]["content"], "origem": f"backend/retrain/out/{nome}", "par_corpus": ex})
     vistos, saida = set(), []
     for b in brutos:
         k = (b["idioma"], " ".join(b["q"].lower().split()))
@@ -111,7 +104,7 @@ def exportar(itens=None) -> tuple:
         p = proxy[it["id"]]
         base = {"id": it["id"], "app": "reforma", "tipo": it["tipo"], "idioma": it["idioma"], "idioma_resposta": it["idioma"],
                 "alvo": it["alvo"], "origem": it["origem"], "pergunta": it["q"], "par_corpus": it.get("par_corpus"),
-                "so_avaliacao": bool(it.get("so_avaliacao"))}
+                "so_avaliacao": bool(it.get("so_avaliacao")), "peso": int(it.get("peso") or 1)}
         if p.get("erro"):
             fora.append({**base, "motivo": p["erro"]})
             continue
@@ -125,6 +118,9 @@ def exportar(itens=None) -> tuple:
                 fora.append({**base, "motivo": f"proxy sem evidência ({p['erroProxy']}, HTTP {p['status']})"})
             continue
         m = mensagens_do_servico(servico, env)
+        app = it.get("producao_app")
+        if app and (app["system"], app["user"]) != (m["system"], m["user"]):
+            raise RuntimeError(f"{it['id']}: o gerador do app (gerar_dataset.py) e o caminho de produção montam mensagens diferentes")
         casos.append({
             **base, "pergunta": env["q"], "protegido": it["tipo"] == "recusa",
             "motivo_protegido": "recusa do corpus que a regra do app NÃO barrou (ver README: achados)" if it["tipo"] == "recusa" else None,

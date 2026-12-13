@@ -12,8 +12,8 @@ import executar as E  # noqa: E402
 import professores as P  # noqa: E402
 
 
-def caso(i, protegido=False):
-    return {"id": f"app:t:{i}", "app": "achavaga", "tipo": "t", "idioma": "pt-BR", "system": "S", "user": f"U{i}", "protegido": protegido,
+def caso(i, protegido=False, so_avaliacao=False):
+    return {"id": f"app:t:{i}", "app": "achavaga", "tipo": "t", "idioma": "pt-BR", "system": "S", "user": f"U{i}", "protegido": protegido, "so_avaliacao": so_avaliacao,
             "verificacao": {}}
 
 
@@ -141,6 +141,36 @@ class Regras(Base):
         for cli in P.CLIS:
             self.assertEqual(pico[cli], 1, cli)
         self.assertGreater(pico["total"], 1)
+
+    def test_orcamento_vale_entre_processos(self):
+        # dois executores (um por CLI) no mesmo arquivo: a trava de arquivo não deixa perder contagem nem passar do teto
+        arq = Path(self.tmp.name) / "orc3.json"
+        a, b = E.Orcamento(arq, 40), E.Orcamento(arq, 40)
+        gastos = []
+
+        def gastar(o):
+            for _ in range(30):
+                gastos.append(o.gastar())
+
+        ts = [threading.Thread(target=gastar, args=(o,)) for o in (a, b)]
+        [t.start() for t in ts]
+        [t.join() for t in ts]
+        self.assertEqual(sum(gastos), 40)
+        self.assertEqual(a.usadas(), 40)
+        self.assertFalse(arq.with_suffix(".json.lock").exists())
+
+    def test_caso_so_de_avaliacao_nao_e_enviado_quando_pedido(self):
+        chamadas = []
+
+        def chamar(prof, prompt, t, pasta):
+            chamadas.append(prompt)
+            return {"ok": True, "resposta_bruta": "boa", "erro": None, "tipo_erro": None, "tempo_s": 0.1}
+
+        args = argparse.Namespace(**{**vars(ARGS), "pular_avaliacao": True})
+        linhas, resumo = E.executar("achavaga", [caso(1, so_avaliacao=True), caso(2)], ["agy-neon"], args, self.cache, self.orc, chamar, lambda s: None)
+        self.assertEqual((len(chamadas), resumo["enviaveis"]), (1, 1))
+        linhas, resumo = E.executar("achavaga", [caso(1, so_avaliacao=True), caso(2)], ["agy-neon"], ARGS, self.cache, self.orc, chamar, lambda s: None)
+        self.assertEqual(resumo["enviaveis"], 2)  # sem a opção, tudo o que não é protegido vai (piloto)
 
     def test_protegido_nunca_e_enviado_e_veredito_entra_na_linha(self):
         chamadas = []

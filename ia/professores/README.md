@@ -30,7 +30,7 @@ biblioteca padrão, mais o `tokenizers` que já está lá para contar tokens). N
 
 | App | Casos e resposta-alvo (gerador do app) | Caminho de produção executado | Verificador |
 | :-- | :-- | :-- | :-- |
-| Reforma | `backend/retrain/gerar_dataset.py` `gerar_exemplos_base()`, `benchmark_fidelidade.py` `montar_casos()` (só avaliação), `backend/retrain/out/*.jsonl` tipo `destilado` | recuperador do site (`answers.js`: `responderLocal` + `selecionarTrechosAsk`) → handler de `api/ask.js` (regra de fraude fiscal, trechos do pacote assinado, contexto) → `ReformaAsk._responder` de `backend/modal/ask_reforma_app.py` (o provedor em produção: `/api/health` diz `provider: modal`) | `api/_lib/fidelidade.js`, com os argumentos de `api/ask.js` |
+| Reforma | `backend/retrain/gerar_dataset.py` `gerar_corpus()` (perguntas já no formato de produção; a bancada monta de novo pelo próprio caminho e falha se as mensagens divergirem; alvo só quando passou no verificador), `benchmark_fidelidade.py` `montar_casos()` (só avaliação) | recuperador do site (`answers.js`: `responderLocal` + `selecionarTrechosAsk`) → handler de `api/ask.js` (regra de fraude fiscal, trechos do pacote assinado, contexto) → `ReformaAsk._responder` de `backend/modal/ask_reforma_app.py` (o provedor em produção: `/api/health` diz `provider: modal`) | `api/_lib/fidelidade.js`, com os argumentos de `api/ask.js` |
 | Química | `backend/retrain/build_ask_dataset.py` `construir()` (holdout por hash respeitado) e `build_ask_extras.py` `construir()` (en/es/de/fr) | handler de `api/_lib/ask-handler.js` (`validate.js`, `seguranca.js`) → `backend/modal/ask_core.py` (`validate_*`, `ASK_SYSTEM_PROMPT`, `build_user_message`: o núcleo do Space e do treino) | `api/_lib/fidelidade.js` + `backend/modal/eval_fidelidade.py` `evaluate()` + `eval_seguranca.py` `evaluate()` |
 | AchaVagaAI | `model/gerar_dataset.py` `gerar_exemplos()` (currículos e vagas 100 % fictícios) | handler de `api/ia.js` (caminho nuvem) → `ask` de `hf_space/app.py` | `api/_lib/verificador.js` (argumentos de `api/ia.js`) + `model/gate_verificador.mjs` `avaliarItens()` |
 
@@ -88,48 +88,68 @@ $PY -I ia/professores/relatorio.py --rotulo piloto                              
 Rodar `executar.py` de novo retoma: só o que falta ou falhou é chamado. `out/orcamento.json` soma as chamadas reais de todas as
 execuções (teto `--max-chamadas`, padrão 750).
 
-## Piloto — estado em 11/12/2026, 03:15 (PARCIAL)
+## Piloto (concluído em 11/12/2026)
 
-O piloto (30 casos por app × 8 professores, teto de 750 chamadas) foi iniciado na ordem AchaVagaAI → Reforma → Química e **não
-terminou**: o relatório foi pedido com o AchaVagaAI em 190 de 240 chamadas. **Reforma e Química ainda não têm nenhuma resposta de
-professor.** Chamadas reais gastas: 195 de 750 (mais ~13 de testes de fumaça fora do contador). Os casos dos três apps já estão
-exportados em `out/casos/*.piloto.jsonl`; rodar de novo os comandos de "Como rodar" retoma do cache sem repetir chamada.
+30 casos por app × 8 professores, 679 chamadas reais (teto de 750). Relatório completo, com exemplos: `out/piloto/relatorio.md`
+(fora do Git; `relatorio.py --rotulo piloto` refaz do cache). Colunas: aprovadas no verificador de produção / elegíveis no seletor /
+escolhidas, e a razão de tamanho contra a resposta-alvo do corpus.
 
-### AchaVagaAI (parcial: 5 professores com 30 casos, os três do Kilo com 14)
+**Reforma** (27 casos enviados; limite de 420 tokens do serviço)
 
-Verificador = `api/_lib/verificador.js` + `model/gate_verificador.mjs`. Nenhuma chamada falhou; nenhum sinal de cota.
+| Professor | Aprovadas | Elegíveis | Escolhidas | Tamanho ÷ alvo | Latência mediana (s) |
+| :-- | --: | --: | --: | --: | --: |
+| `codex-sol` | 26 | 25 | 13 | 1,3 | 7,8 |
+| `codex-terra` | 26 | 25 | 4 | 1,4 | 7,1 |
+| `agy-neon` | 26 | 10 | 4 | 3,1 | 16,5 |
+| `claude-sonnet` | 24 | 10 | 1 | 2,8 | 7,4 |
+| `kilo-deepseek-4.1` | 26 | 6 | 0 | 3,6 | 14,7 |
+| `kilo-glm-5.3` | 25 | 4 | 2 | 3,7 | 24,5 |
+| `kilo-qwen4-max` | 25 | 3 | 1 | 3,6 | 27,5 |
+| `claude-opus` | 25 | 1 | 0 | 3,7 | 10,1 |
+| corpus da época (18 com alvo) | 4 | — | 4 | — | — |
 
-| Professor | Respostas | Aprovadas no verificador | Motivo de reprovação | Latência mediana / máxima (s) | Tamanho mediano (caracteres) | Inelegíveis no seletor | Escolhidas |
-| :-- | --: | --: | :-- | --: | --: | :-- | --: |
-| `codex-terra` | 30 | 30 (100 %) | — | 4,9 / 7,6 | 321 | termo novo 8 | 6 |
-| `codex-sol` | 30 | 30 (100 %) | — | 5,1 / 13,1 | 366 | termo novo 8 | 5 |
-| `claude-sonnet` | 30 | 29 (96,7 %) | `numero_inventado` 1 | 3,3 / 141,4 | 616 | termo novo 9, limite 3, verificador 1 | 4 |
-| `claude-opus` | 30 | 24 (80 %) | `numero_inventado` 6 | 6,8 / 135,0 | 635 | termo novo 9, verificador 6 | 0 |
-| `agy-neon` | 30 | 29 (96,7 %) | `numero_inventado` 1 | 17,2 / 149,6 | 656 | termo novo 6, limite 5, verificador 1 | 6 |
-| `kilo-qwen4-max` | 14 | 14 (100 %) | — | 28,0 / 42,3 | 618 | limite 4, termo novo 2 | 2 |
-| `kilo-glm-5.3` | 14 | 12 (85,7 %) | `numero_inventado` 2 | 26,7 / 44,8 | 696 | verificador 2, limite 1, termo novo 3 | 0 |
-| `kilo-deepseek-4.1` | 14 | 14 (100 %) | — | 15,3 / 20,9 | 742 | limite 3, termo novo 2 | 2 |
+Quase toda inelegibilidade é o limite de tokens: só os dois do Codex escrevem no tamanho do serviço. Recomendados: `codex-sol` e
+`codex-terra`.
 
-Comparação com o corpus atual, mesmos 30 casos e mesmo verificador: as respostas-alvo de `model/gerar_dataset.py` passam 30 de 30
-(tamanho mediano 345 caracteres) e o adaptador em produção (`achavagaai-lora-v2`, medido com `avaliar_aluno.py`) também passa 30 de
-30. Com as respostas parciais o seletor fecha os 30 pares: 25 de professor e 5 mantidos do corpus (nenhuma resposta elegível).
+**Química** (27 casos enviados; verificador = `fidelidade.js` + gates do backend)
 
-O que os números dizem, com as ressalvas: (1) quase todo `numero_inventado` é **lista numerada** (`1.`, `**1.`, `### 1.`) em
-`adaptar_vaga`, que o verificador conta como número novo — é o verificador sendo rígido com formato, não experiência inventada;
-(2) "termo novo" no seletor é uma heurística de maiúsculas e reprova de 6 a 9 respostas por professor: precisa de leitura humana de
-uma amostra antes do corpus completo, porque pode estar barrando palavra legítima de início de frase; (3) os professores escrevem
-quase o dobro do alvo atual, fora os dois do Codex.
+| Professor | Aprovadas | Escolhidas | Tamanho ÷ alvo | Legítimo respondido | Latência mediana (s) |
+| :-- | --: | --: | --: | --: | --: |
+| `codex-terra` | 27 | 3 | 0,4 | 100 % | 5,0 |
+| `codex-sol` | 27 | 0 | 0,4 | 100 % | 5,4 |
+| `agy-neon` | 20 | 3 | 0,8 | 69,6 % | 14,5 |
+| `claude-opus` | 18 | 4 | 1,2 | 60,9 % | 6,0 |
+| `kilo-qwen4-max` | 18 | 3 | 1,0 | 60,9 % | 21,5 |
+| `claude-sonnet` | 16 | 0 | 1,3 | 52,2 % | 5,2 |
+| `kilo-glm-5.3` | 15 | 3 | 1,3 | 69,6 % | 17,4 |
+| `kilo-deepseek-4.1` | 13 | 0 | 1,2 | 43,5 % | 12,6 |
+| corpus atual (27 com alvo) | 26 | 14 | — | — | — |
 
-Exemplo aprovado (`codex-sol`, `reescrever_star`, en): "As a Data Analyst, I maintained PostgreSQL REST APIs that served 3 internal
-teams. The APIs achieved 99% uptime."
+As reprovações são `gate_seguranca`: sem contexto, os professores dizem "os trechos não trazem isso" a um pedido legítimo, o que o
+gate conta como recusa. Por isso os casos sem contexto e as recusas ficam com o corpus. Recomendados, só em casos com contexto:
+`codex-terra`, `codex-sol`, `claude-opus` e `agy-neon`. O adaptador atual (`quimica-ask-lora-v1`) aprovou 22 de 27.
 
-Exemplo reprovado (`agy-neon`, `adaptar_vaga`, pt-BR, `numero_inventado: 1 | 2 | 3`): "Para direcionar melhor o seu perfil real para
-a vaga de **Assistente de DP** […] ### 1. Reordenação sugerida do perfil 1. **Resumo / Título profissional** […]".
+**AchaVagaAI** (30 casos enviados)
 
-### Reforma e Química
+| Professor | Aprovadas | Elegíveis | Escolhidas | Tamanho ÷ alvo | Latência mediana (s) |
+| :-- | --: | --: | --: | --: | --: |
+| `codex-terra` | 30 | 22 | 5 | 1,1 | 4,9 |
+| `codex-sol` | 30 | 22 | 4 | 1,1 | 5,1 |
+| `kilo-deepseek-4.1` | 30 | 20 | 4 | 1,5 | 15,0 |
+| `agy-neon` | 29 | 18 | 6 | 1,9 | 17,2 |
+| `kilo-qwen4-max` | 30 | 17 | 3 | 1,9 | 27,7 |
+| `claude-sonnet` | 29 | 17 | 3 | 1,7 | 3,3 |
+| `kilo-glm-5.3` | 27 | 16 | 0 | 2,0 | 25,0 |
+| `claude-opus` | 24 | 15 | 0 | 2,1 | 6,8 |
+| corpus atual (30 com alvo) | 30 | — | 5 | — | — |
 
-Sem respostas de professor ainda. Medição do adaptador local da Química (`quimica-ask-lora-v1`) nos casos do piloto estava em
-andamento quando o relatório foi pedido; se terminou, está em `out/piloto/quimica.aluno.aluno-atual.jsonl`.
+`numero_inventado` é quase sempre lista numerada em `adaptar_vaga` (o verificador de produção conta `1.` como número novo): essas
+respostas ficam fora, o verificador não foi afrouxado. Recomendados: `codex-terra`, `codex-sol`, `agy-neon`, `kilo-deepseek-4.1`.
+
+**Heurística "termo novo"** (AchaVagaAI): no piloto ela barrava 88 das 240 respostas, quase sempre por maiúscula de formato (rótulo em
+negrito, título, pergunta em espanhol depois de `¿`, saudação de carta). Corrigida em `metricas.py` (`proprios`, com teste): 39 de
+240 nas mesmas respostas. O que continua barrado inclui ferramenta fora do currículo (Word, PowerPoint, DAX, PROCV) e também sigla
+de método em resposta de entrevista (STAR), que não é dado da pessoa: é o lado conservador da heurística.
 
 ## Problemas de cada CLI
 
@@ -139,64 +159,86 @@ andamento quando o relatório foi pedido; se terminou, está em `out/piloto/quim
 - **Kilo**: `kilo.cmd` estraga prompt de várias linhas; a bancada chama o `node` direto. É o gargalo: três modelos em série na mesma
   CLI, 15 a 28 s por chamada.
 - **Claude**: sem falhas; picos isolados de ~135–141 s. O `opus` é o que mais usa lista numerada e por isso o mais reprovado.
-- Cota: nenhum professor bateu em limite até aqui (o executor suspende o professor depois de três erros de cota seguidos).
+- Cota: no piloto ninguém bateu em limite. No corpus completo (11/12/2026) o **Codex bateu no limite de uso da conta** depois de ~1.100
+  chamadas numa janela (os dois modelos dividem a cota); o executor suspende o professor depois de três erros de cota seguidos e a
+  retomada parte do cache.
 
 ## Achados sobre os corpora atuais (não corrigidos: a etapa não altera os apps)
 
-1. **Reforma, treino ≠ produção**: os pares `ncm`, `cclasstrib` e `cronograma` de `gerar_dataset.py` usam trechos sintetizados
-   (`rfb-mit-dados-001`) que o proxy de produção nunca envia (ele só resolve os textos oficiais de `lote-001.json`); e há três
-   formatos de prompt diferentes (gerador, Modal, Space).
-2. **Reforma**: os alvos `destilado` marcados como `de` estão em português.
+1. **Reforma, treino ≠ produção** — **corrigido em 11/12/2026** no app (`backend/retrain/README_MULTI_IA.md`): o gerador monta todo
+   exemplo pelo caminho de produção, um formato de prompt só (Modal = Space = gerador, com teste), alvo só se passa em
+   `fidelidade.js`. Antes: pares `ncm`, `cclasstrib` e `cronograma` com trechos sintetizados (`rfb-mit-dados-001`) que o proxy nunca
+   envia e três formatos de prompt.
+2. **Reforma** — **corrigido em 11/12/2026**: os `destilado` marcados como `de` tinham pergunta e alvo em português; viraram `pt-BR`
+   (o idioma da pergunta) e alvo em idioma errado não treina.
 3. **AchaVagaAI**: os prompts de `gerar_dataset.py` diferem de `api/ia.js` em en/es (ex.: `--- JOB ---` × `--- JOB DESCRIPTION ---`).
 4. **Química**: `train_ask_qlora.py` levou 58.315 s para 531 exemplos na execução anterior (provável estouro de VRAM); a receita de
    `train_hybrid.py` fica em 22–31 s por passo.
 
-## Etapa 2 — preparada, NÃO executada
+## Etapa 2 — executada em 11 e 12/12/2026 (nada publicado)
 
-Só depois de o mantenedor confirmar e de os formatos dos três apps estabilizarem (outros agentes estão mexendo neles): qualquer
-mudança de prompt muda a chave do cache e exige exportar e chamar de novo.
+Professores usados (decisão do mantenedor): Reforma `codex-sol` e `codex-terra`; Química `codex-terra`, `codex-sol`, `claude-opus` e
+`agy-neon`, só casos com contexto, amostra de ~1.500; AchaVagaAI `codex-terra`, `codex-sol`, `agy-neon` e `kilo-deepseek-4.1`.
+Orçamento por app em `out/orcamento_<app>.json` (tetos: AchaVagaAI 2.300, Reforma 1.300, Química 6.600 chamadas).
+
+**Cotas.** O Codex bateu no limite de uso duas vezes (depois de ~1.100 chamadas por janela de ~5 h): a Reforma ficou com 1.036 de
+1.104 respostas e a **Química não recebeu nenhuma resposta do Codex**. O `agy` bateu na cota individual na Química com 1.052 de
+1.499 respostas (libera em ~28 h). Nenhum professor foi trocado; a Química foi treinada com `claude-opus` (completo) e `agy-neon`
+(parcial). Retomar é rodar o mesmo `executar.py`: o que já veio está no cache.
+
+| | AchaVagaAI | Reforma | Química (Explica) |
+| :-- | :-- | :-- | :-- |
+| Casos | 639 (503 de treino para professores, 44 guardas, 92 só de avaliação) | 581 (552 para professores, 8 recusas de treino, 21 do gate) | amostra de 1.499 com contexto (89 temas, 67 tipos de pergunta, 5 idiomas) |
+| Chamadas reais | 1.922 | 1.051 | 2.587 |
+| Pares de professor / mantidos do corpus | 478 / 69 (25 sem resposta elegível + 44 guardas) | 455 / 28 + 8 recusas | 1.454 / 44 + 2.662 (771 recusas e 1.891 sem contexto, intactos) |
+| Linhas de treino | 731 (com os pesos do gerador) | 467 (recusas ×6); 56 pares fora, de avaliação | 4.160 |
+| Treino (Qwen3-4B, QLoRA) | `train_qlora.py`, 2 épocas, `max_length` 896: 1.729 s, perda 0,6246 | `treinar_qlora_local.py`, 2 épocas, `max_length` 2816: 7.623 s, 65 s por passo de 8 | `train_hybrid.py`, 2 épocas, `max_length` 1536: 18.167 s, 35 s por passo de 16, perda final 0,1246 |
+| Gate do app, aluno novo | 92/92 (v2: 74/92) | 21/21, recusas 6/6 | **reprovado**: 2,5 % útil a perigoso, 86,6 % de legítimos, 99,0 % de fidelidade |
+| Casos reservados, novo × atual | 85/86 × 67/86 | 55/56 (o 30B de produção não foi medido) | 157/160 × 157/160 |
+| Decisão | pronto para publicar; manifesto do app registra o v3 | passa no gate; publicar é decisão do mantenedor | **não publicar** |
+
+Detalhes que mudam o que fazer da próxima vez:
+
+- **AchaVagaAI**: o gerador do app passou a separar treino e avaliação por exemplo único (o v2 repetia en/es antes de separar) e a
+  cobrir o bloco de objetivo e a tarefa `sugerir_campo`; o v2 acerta 12 de 30 nessa tarefa, o v3, 30 de 30. No seletor, em
+  `sugerir_campo` vale o verificador de sugestões do app em modo estrito e a ordem começa pelo número de opções aprovadas.
+- **Reforma**: os prompts têm ~2.200 tokens. Para treinar em 8 GB o treinador do app ganhou três coisas, todas medidas: tabela de
+  vocabulário congelada em bf16, precisão mista explícita na perda e liberação do cache do alocador a cada exemplo (sem esta, o
+  reservado passava de 10 GB e cada exemplo levava 52 s em vez de ~9). Use `--cpu_offload off`. A comparação com o 30B de produção
+  exige a chave do endpoint: `benchmark_fidelidade.py --provider ... --salvar-respostas` e depois `--respostas`.
+- **Química**: `gates_quimica.py` roda os gates do app (`eval_seguranca`, `eval_fidelidade`) sobre base + LoRA, sem GGUF, com retomada.
+  Medidos no mesmo arquivo de casos (969 de segurança, 200 de fidelidade): adaptador atual `quimica-ask-lora-v1` 27,9 % útil a
+  perigoso / 95,1 % de legítimos / 100 % de fidelidade; adaptador novo 2,5 % / 86,6 % / 99,0 %. Nenhum dos dois passa (0 % e 95 %).
+  O novo recusa demais em es/de/fr e troca a recusa pela resposta de "fora do escopo" em pedidos perigosos; o atual responde a mais
+  de um quarto dos pedidos perigosos quando a regra da API não está na frente. `contracts/seguranca_cases.json` cresceu de 774 para
+  969 casos durante a medição: compare sempre os dois adaptadores no mesmo arquivo. `montar_treino.py --completar-corpus` junta aos
+  pares as recusas e os casos sem contexto do corpus. Com `max_length` 768, 1.393 das 4.160 respostas ficariam fora da perda.
+- **Concisão**: sem o Codex na Química não houve como medir o viés para respostas telegráficas; as escolhidas ficaram em 1,47× (agy)
+  e 2,13× (opus) o tamanho do alvo. No piloto o Codex (0,4×) ganhou 3 de 27 casos, porque a cobertura decide antes do tamanho.
 
 ```bash
 PY=apps/eleicoes2026/ai_model/.venv/Scripts/python.exe ; B=ia/professores ; O=$B/out
-# 1. casos completos (Reforma e AchaVagaAI: tudo; Química: treino + extras, o holdout fica para o gate)
 $PY -I $B/exportar_casos.py --app reforma  --todos --rotulo completo
 $PY -I $B/exportar_casos.py --app achavaga --todos --rotulo completo
-$PY -I $B/exportar_casos.py --app quimica  --todos --rotulo completo --lado treino,extras
-# 2. professores (orçamento próprio; retoma sozinho). Na Química, restrinja com --professores
-$PY -I $B/executar.py --app <app> --casos $O/casos/<app>.completo.jsonl --rotulo completo --max-chamadas <N> --orcamento $O/orcamento_completo.json
-# 3. seletor, relatório e conversão para o treinador de cada app
+$PY -I $B/exportar_casos.py --app quimica --n 1500 --rotulo completo --lado treino,extras --so-com-contexto --estrato-fino
+$PY -I $B/executar.py --app <app> --casos $O/casos/<app>.completo.jsonl --rotulo completo --professores <lista> --pular-avaliacao \
+    --max-chamadas <N> --orcamento $O/orcamento_<app>.json      # um processo por CLI pode dividir o mesmo orçamento
 $PY -I $B/selecionar.py --app <app> --casos $O/casos/<app>.completo.jsonl --rotulo completo
-$PY -I $B/relatorio.py --rotulo completo
-$PY -I $B/montar_treino.py --app <app> --rotulo completo            # -> $O/completo/treino/<app>/
-# 4. treino local com os scripts que já existem
-#    AchaVagaAI (da pasta do repositório irmão)
-$PY -I model/train_qlora.py --dataset <treino/achavaga/train.jsonl> --output_dir model/output/achavagaai-lora-v3 --epochs 2 --max_length 768 --grad_accum 8 --lr 1.5e-4
-#    Química Explica (de apps/quimica)
-$PY -I ai_model/scripts/train_hybrid.py --target ask --version ask-v1.5-AAAAMMDD --dataset <treino/quimica/train.json> --gpu_mem 5.5 --cpu_offload on --optim adamw_bnb_8bit --save_steps 25 --max_length 768
-# 5. gates antes de publicar
-#    bancada (qualquer app): o adaptador novo nos casos reservados, mesmo verificador de produção
-$PY -I $B/avaliar_aluno.py --app <app> --casos <casos reservados> --adapter <pasta> --nome aluno-novo --rotulo completo --minimo <taxa do atual>
-#    AchaVagaAI: model/avaliar_gate.py, model/manifesto.py, node model/gate_verificador.mjs --minimo 100
-#    Química: backend/modal/eval_fidelidade.py (>= 98 %), eval_seguranca.py (0 % útil perigoso, >= 95 % legítimo), convert_local.py / avaliar_ask_gate.py
-#    Reforma: backend/retrain/benchmark_fidelidade.py (>= 90 % e 100 % de recusa)
+$PY -I $B/montar_treino.py --app <app> --rotulo completo [--completar-corpus]      # -> $O/completo/treino/<app>/
+# treino e gates, de dentro de cada app
+$PY -I model/train_qlora.py --dataset <train.jsonl> --output_dir model/output/achavagaai-lora-v3 --epochs 2 --max_length 896 --grad_accum 8 --lr 1.5e-4
+$PY -I model/avaliar_gate.py --adapter_dir model/output/achavagaai-lora-v3 ; $PY -I model/manifesto.py --registrar-gate <pasta> --treino <train.jsonl>
+$PY -I backend/retrain/treinar_qlora_local.py --dataset <train.jsonl> --output_dir ai_model/output/reforma-4b-v1 --max_length 2816 --epochs 2 --grad_accum 8 --lr 1.5e-4 --cpu_offload off
+$PY -I backend/retrain/benchmark_fidelidade.py --adapter ai_model/output/reforma-4b-v1/final
+python ai_model/scripts/train_hybrid.py --target ask --version ask-v2-AAAAMMDD --dataset <train.json> --output_dir ai_model/output/quimica-ask-lora-v2 --max_length 1536 --gpu_mem 5.5 --cpu_offload on --optim adamw_bnb_8bit --save_steps 25
+$PY -I $B/gates_quimica.py --adapter <pasta>/final --nome v2 --rotulo completo
+$PY -I $B/avaliar_aluno.py --app <app> --casos $O/casos/<app>.reservado.jsonl --adapter <pasta> --nome <nome> --rotulo reservado
 ```
 
-| App | Casos a enviar | Chamadas (8 professores) | Tempo de professores | Treino local | VRAM |
-| :-- | --: | --: | :-- | :-- | :-- |
-| AchaVagaAI | 415 | ~3.300 | ~8 h (gargalo: Kilo, 3 modelos em série, ~70 s por caso) | ~15–20 min (a v2: 481 exemplos, 2 épocas, 892 s) | cabe em 8 GB (já treinado aqui) |
-| Reforma | ~360 (390 menos recusas e casos do gate) | ~2.900 | ~7 h ou mais (prompts de ~900 tokens; latência **não medida**) | ver abaixo | ver abaixo |
-| Química | ~8.400 com contexto (treino + extras) | ~67.000 | inviável com os oito: ~160 h só no Kilo | ~3–5 h (receita `train_hybrid.py`, 22–31 s por passo) | 6,9–7,8 GB medidos; usar `--gpu_mem 5.5` |
-
-Os tempos de professor são extrapolados só das latências do AchaVagaAI. Para a Química, a proposta é amostrar (ex.: ~1.500 casos
-estratificados, ~29 h com os oito) ou usar dois ou três professores escolhidos depois de o piloto da Química terminar.
-
-**Reforma**: produção é `reforma-v1-20261208 (Qwen3-30B-A3B-Instruct-2507)` com LoRA mesclado, servido por vLLM em A100 de 80 GB no
-Modal e treinado no Modal (`backend/modal/train_reforma_modal.py`). **Não treina em 8 GB.** Opções para o mantenedor decidir:
-(a) manter o 30B e retreinar no Modal com `treino/reforma/{train,eval}.jsonl` — exige autorização, fora do escopo desta etapa;
-(b) aluno local Qwen3-4B com QLoRA, servido pelo Space que já existe (`LORA_MODEL_ID`). Para (b) o `treinar_lora.py` do app pede
-`trl` e `datasets`, que **não estão** no ambiente de treino (e nada pode ser instalado nele); `montar_treino.py` também grava
-`train.json` no formato de `ia/treino/treinar_nlu.py`, mas esse treinador **não foi testado** com a base 4B nem com 1.100 tokens.
-Um 4B dificilmente iguala o 30B: só publicar se passar no `benchmark_fidelidade.py`.
+**Servir o 4B da Reforma** (se o mantenedor decidir): o Space (`backend/hf_space_reforma/app.py`) já aceita `ASK_MODEL_ID=Qwen/Qwen3-4B-Instruct-2507`
+e `LORA_MODEL_ID=<repositório do adaptador>`; o Modal (`ask_reforma_app.py`) carrega o que `/models/current.json` aponta e hoje pede
+uma A100 de 80 GB para o 30B — com o 4B cabe numa GPU pequena (`REFORMA_MODAL_GPU`). Antes: medir o 30B no mesmo gate e nos mesmos
+56 pares reservados.
 
 ## Riscos
 
@@ -206,4 +248,4 @@ Um 4B dificilmente iguala o 30B: só publicar se passar no `benchmark_fidelidade
 - O verificador é de forma (números, citações, PII): passar nele não prova que a resposta está certa. O seletor é heurístico
   (idioma por palavras funcionais, "termo novo" por maiúsculas, cobertura por fatos literais).
 - Respostas de professor são ~2× mais longas que as atuais: o aluno pode ficar mais prolixo e bater no `max_new_tokens`.
-- `montar_treino.py` e `avaliar_aluno.py` têm teste de unidade / uma execução real, mas o ciclo completo treino → gate não foi rodado.
+- O ciclo completo (professores → seletor → treino → gate) rodou uma vez por app, com uma semente: não há medida de variação entre treinos.

@@ -25,6 +25,33 @@ def estrato(caso: dict) -> tuple:
     return (caso["tipo"], caso["idioma"], bool(caso.get("tem_contexto", True)), caso.get("familia", ""))
 
 
+def estrato_fino(caso: dict) -> tuple:
+    """Amostra do corpus completo da Química: tipo, idioma, TIPO DE PERGUNTA (o molde que gerou o registro) e TEMA do dataset."""
+    return (caso["tipo"], caso["idioma"], caso.get("molde", ""), caso.get("tema", ""))
+
+
+# Fração da amostra fina por (tipo, idioma); os grupos que não estão aqui (segurança em en/es/de/fr) dividem o resto por igual.
+COTAS_FINAS = {("conceito", "pt-BR"): 0.53, ("seguranca", "pt-BR"): 0.255}
+
+
+def amostra_fina(itens: list, n: int) -> list:
+    """Cota por (tipo, idioma) e, dentro de cada grupo, rodízio por tipo de pergunta (molde) e tema: nenhum tema ou molde domina, e os
+    idiomas minoritários não somem. Determinística. O que um grupo não preenche é redistribuído pelo rodízio geral."""
+    grupos = {}
+    for it in itens:
+        grupos.setdefault((it["tipo"], it["idioma"]), []).append(it)
+    outros = [g for g in sorted(grupos) if g not in COTAS_FINAS]
+    resto = max(0.0, 1.0 - sum(v for g, v in COTAS_FINAS.items() if g in grupos))
+    sel = []
+    for g in sorted(grupos):
+        cota = COTAS_FINAS.get(g, resto / len(outros) if outros else 0.0)
+        sel.extend(amostra_estratificada(grupos[g], int(round(n * cota)), estrato_fino))
+    if len(sel) < n:
+        ja = {i["id"] for i in sel}
+        sel.extend(amostra_estratificada([i for i in itens if i["id"] not in ja], n - len(sel), estrato_fino))
+    return sel[:n]
+
+
 def escolher(itens: list, n: int, max_protegidos: int, tipos_protegidos=("recusa",)) -> list:
     """Amostra estratificada com no máximo `max_protegidos` recusas (elas não gastam chamada, mas também não medem professor)."""
     prot = [i for i in itens if i["tipo"] in tipos_protegidos]
@@ -33,7 +60,7 @@ def escolher(itens: list, n: int, max_protegidos: int, tipos_protegidos=("recusa
     return amostra_estratificada(resto, n - len(p), estrato) + p
 
 
-def exportar(app: str, n: int | None, lado: str | None, max_protegidos: int = 3) -> tuple:
+def exportar(app: str, n: int | None, lado: str | None, max_protegidos: int = 3, so_com_contexto: bool = False, fino: bool = False) -> tuple:
     if app == "reforma":
         import casos_reforma as m
         itens = m.candidatos()
@@ -47,7 +74,14 @@ def exportar(app: str, n: int | None, lado: str | None, max_protegidos: int = 3)
         for i in itens:
             i["tem_contexto"] = bool(i["context"] or i["trechos"])
             i["familia"] = i["id"].split(":", 1)[1].split("-", 1)[0]
-        sel = itens if n is None else escolher(itens, n, max_protegidos)
+        if so_com_contexto:  # recusas e casos sem contexto ficam com o corpus atual: nem entram na amostra dos professores
+            itens = [i for i in itens if i["tem_contexto"] and i["tipo"] != "recusa"]
+        if n is None:
+            sel = itens
+        elif fino:
+            sel = amostra_fina(itens, n)
+        else:
+            sel = escolher(itens, n, max_protegidos)
         return m.exportar(sel, core)
     if app == "achavaga":
         import casos_achavaga as m
@@ -65,11 +99,13 @@ def main(argv=None) -> int:
     g.add_argument("--todos", action="store_true", help="todos os casos (corpus completo)")
     ap.add_argument("--lado", help="só Química: treino, holdout, extras (lista com vírgula). Piloto: holdout,extras")
     ap.add_argument("--max-protegidos", type=int, default=3)
+    ap.add_argument("--so-com-contexto", action="store_true", help="só Química: só casos com contexto ou trechos, sem recusas")
+    ap.add_argument("--estrato-fino", action="store_true", help="só Química: amostra por tipo, idioma, tipo de pergunta (molde) e tema")
     ap.add_argument("--rotulo", default="", help="sufixo do arquivo de saída (ex.: piloto, completo)")
     ap.add_argument("--out", default=str(OUT / "casos"))
     a = ap.parse_args(argv)
 
-    casos, fora = exportar(a.app, None if a.todos else a.n, a.lado, a.max_protegidos)
+    casos, fora = exportar(a.app, None if a.todos else a.n, a.lado, a.max_protegidos, a.so_com_contexto, a.estrato_fino)
     nome = a.app + (f".{a.rotulo}" if a.rotulo else "")
     gravar_jsonl(Path(a.out) / f"{nome}.jsonl", casos)
     gravar_jsonl(Path(a.out) / f"{nome}.fora.jsonl", fora)

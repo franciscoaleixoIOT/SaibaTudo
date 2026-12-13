@@ -10,6 +10,8 @@ de cada registro. Cada caso passa pelo handler REAL de api/_lib/ask-handler.js (
 seguranca.js) e as mensagens são montadas por backend/modal/ask_core.py, o mesmo núcleo do Space e do treino.
 Só dados licenciados do pacote e do dataset (nada de LivrosQuimica, nada de pergunta de usuário).
 """
+import re
+
 from comum import APPS, importar_por_caminho, rodar_node
 
 APP = APPS["quimica"]
@@ -53,10 +55,14 @@ def candidatos(com_extras: bool = True) -> tuple:
     finally:
         bad.montar_exemplo = original
     itens = []
+    por_id = {r["id"]: r for r in registros}
     for lado, lista in (("treino", treino), ("holdout", holdout)):
         for ex in lista:
+            rec = por_id.get(ex["id"]) or {}
             itens.append({"id": f"quimica:{ex['id']}", "tipo": ex["tipo"], "idioma": "pt-BR", "lado": lado, **crus[ex["id"]],
-                          "alvo": ex["output"], "origem": "build_ask_dataset.py:construir", "par_corpus": ex})
+                          "alvo": ex["output"], "origem": "build_ask_dataset.py:construir", "par_corpus": ex,
+                          # para a amostra estratificada: tema do dataset (quando há) e tipo de pergunta (o molde que gerou o registro)
+                          "tema": rec.get("tema") or "", "molde": rec.get("geradoPor") or ""})
 
     if com_extras:
         crus_x = {}
@@ -74,7 +80,8 @@ def candidatos(com_extras: bool = True) -> tuple:
             bae.exemplo = original_x
         for ex in extras:
             itens.append({"id": f"quimica:{ex['id']}", "tipo": ex["tipo"], "idioma": ex["idioma"], "lado": "extras", **crus_x[ex["id"]],
-                          "alvo": ex["output"], "origem": "build_ask_extras.py:construir", "par_corpus": ex})
+                          "alvo": ex["output"], "origem": "build_ask_extras.py:construir", "par_corpus": ex,
+                          "tema": "", "molde": "extras:" + re.sub(r"-?\d+", "", ex["id"])})
     return itens, core
 
 
@@ -90,7 +97,7 @@ def exportar(itens=None, core=None) -> tuple:
         tem_ctx = bool(it["context"] or it["trechos"])
         base = {"id": it["id"], "app": "quimica", "tipo": it["tipo"], "idioma": it["idioma"], "idioma_resposta": idioma_da_resposta(core, it["idioma"]),
                 "alvo": it["alvo"], "origem": it["origem"], "lado": it["lado"], "pergunta": it["q"], "tem_contexto": tem_ctx,
-                "par_corpus": it.get("par_corpus"), "so_avaliacao": it["lado"] == "holdout"}
+                "par_corpus": it.get("par_corpus"), "so_avaliacao": it["lado"] == "holdout", "tema": it.get("tema", ""), "molde": it.get("molde", "")}
         env = p["enviado"]
         if it["tipo"] == "recusa" or (env is None and p["erroProxy"] == "seguranca"):
             if it["tipo"] != "recusa":

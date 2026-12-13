@@ -8,7 +8,8 @@ Nada é gravado dentro dos apps: a saída fica em ia/professores/out/<rotulo>/tr
             as mensagens são as do SERVIÇO em produção (Modal), não as do gerador antigo: treino = serviço
   quimica   train.jsonl + train.json  {instruction, input, output, text, id, tipo, nivel}  (train_ask_qlora.py --dataset / train_hybrid.py --dataset)
             `text` montado pelo ask_core VIVO do app
-  achavaga  train.jsonl + eval.jsonl  {lang, tarefa, entrada, vaga, messages}              (model/train_qlora.py --dataset; model/avaliar_gate.py --eval_file)
+  achavaga  train.jsonl               {lang, tarefa, entrada, vaga, [campo, objetivo], messages}  (model/train_qlora.py --dataset)
+            a avaliação é o eval.jsonl do gerador do app (model/gerar_dataset.py), que nunca treina; pares repetem pelo peso do gerador
 A procedência de cada par (qual professor, ou corpus_atual) vai em procedencia.jsonl, na mesma ordem, e nunca entra no texto de treino.
 
   python -I ia/professores/montar_treino.py --app quimica --rotulo completo
@@ -38,9 +39,17 @@ def linha_reforma(p: dict) -> dict:
 
 
 def linha_achavaga(p: dict) -> dict:
+    """O formato de model/gerar_dataset.py registro(): os campos de que o gate precisa (inclusive campo e objetivo) e as mensagens."""
+    if p.get("par_corpus"):  # guardas de não-invenção e pares mantidos: a linha do gerador do app, como está
+        return dict(p["par_corpus"])
     v = p["verificacao"]
-    return {"lang": p["idioma"], "tarefa": v["tarefa"], "entrada": v["entrada"], "vaga": v["vaga"],
-            "messages": [{"role": "system", "content": p["system"]}, {"role": "user", "content": p["user"]}, {"role": "assistant", "content": p["resposta"]}]}
+    linha = {"lang": p["idioma"], "tarefa": v["tarefa"], "entrada": v["entrada"], "vaga": v["vaga"]}
+    if v.get("campo"):
+        linha["campo"] = v["campo"]
+    if v.get("objetivo"):
+        linha["objetivo"] = v["objetivo"]
+    linha["messages"] = [{"role": "system", "content": p["system"]}, {"role": "user", "content": p["user"]}, {"role": "assistant", "content": p["resposta"]}]
+    return linha
 
 
 def linha_quimica(p: dict, core) -> dict:
@@ -64,7 +73,24 @@ def instrucoes(linhas: list) -> list:
              "tipo": l.get("tipo"), "idioma": l.get("idioma")} for l in linhas]
 
 
-def montar(app: str, pares: list) -> dict:
+def complemento_quimica(ids_dos_pares: set) -> list:
+    """O que na Química NÃO vai aos professores e fica com o corpus atual, intacto: as recusas de segurança e os casos sem contexto nem
+    trechos (treino e extras do app; o holdout nunca treina). Devolve as linhas do gerador do app, com a procedência."""
+    import casos_quimica
+
+    itens, _core = casos_quimica.candidatos()
+    saida = []
+    for it in itens:
+        if it["lado"] == "holdout" or it["id"] in ids_dos_pares or not it.get("par_corpus"):
+            continue
+        sem_contexto = not (it["context"] or it["trechos"])
+        if it["tipo"] == "recusa" or sem_contexto:
+            saida.append({"caso_id": it["id"], "linha": dict(it["par_corpus"]),
+                          "motivo": "recusa de segurança: par do corpus" if it["tipo"] == "recusa" else "sem contexto nem trechos: par do corpus"})
+    return saida
+
+
+def montar(app: str, pares: list, completar: bool = False) -> dict:
     core = None
     if app == "quimica":
         import casos_quimica
@@ -78,9 +104,17 @@ def montar(app: str, pares: list) -> dict:
         if linha is None:
             fora.append({"caso_id": p["caso_id"], "motivo": "par protegido sem linha no corpus do app"})
             continue
-        destino = avaliacao if (app != "quimica" and eh_eval(p["caso_id"])) else treino
-        destino.append(linha)
-        proc.append({"caso_id": p["caso_id"], "lado": "eval" if destino is avaliacao else "train", **p["procedencia"]})
+        # AchaVagaAI e Química: a avaliação é a do APP (eval.jsonl do gerador, holdout por hash), marcada `so_avaliacao` na exportação;
+        # aqui tudo o que sobrou treina. Reforma: divisão estável por hash do id do caso.
+        destino = avaliacao if (app == "reforma" and eh_eval(p["caso_id"])) else treino
+        # peso do gerador do app (AchaVagaAI: en/es ×2, armadilhas ×3): o par repete no TREINO, nunca na avaliação
+        for _ in range(max(1, int(p.get("peso") or 1)) if destino is treino else 1):
+            destino.append(linha)
+            proc.append({"caso_id": p["caso_id"], "lado": "eval" if destino is avaliacao else "train", **p["procedencia"]})
+    if app == "quimica" and completar:
+        for c in complemento_quimica({p["caso_id"] for p in pares}):
+            treino.append(c["linha"])
+            proc.append({"caso_id": c["caso_id"], "lado": "train", "professor": "corpus_atual", "motivo": c["motivo"]})
     return {"train": treino, "eval": avaliacao, "procedencia": proc, "fora": fora}
 
 
@@ -88,11 +122,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--app", required=True, choices=("reforma", "quimica", "achavaga"))
     ap.add_argument("--rotulo", default="completo")
+    ap.add_argument("--completar-corpus", action="store_true",
+                    help="só Química: junta aos pares as recusas de segurança e os casos sem contexto do corpus do app (treino + extras), intactos")
     a = ap.parse_args(argv)
     pares = ler_jsonl(OUT / a.rotulo / f"{a.app}.pares.jsonl")
     if not pares:
         raise SystemExit(f"sem pares em {OUT / a.rotulo}: rode selecionar.py antes")
-    r = montar(a.app, pares)
+    r = montar(a.app, pares, a.completar_corpus)
     destino = OUT / a.rotulo / "treino" / a.app
     gravar_jsonl(destino / "train.jsonl", r["train"])
     if a.app == "quimica":

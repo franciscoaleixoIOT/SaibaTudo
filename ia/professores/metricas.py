@@ -75,7 +75,6 @@ _RX_SIGLA = re.compile(r"(?<![\w-])[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,10}(?![\w-])")
 _RX_CODIGO = re.compile(r"(?<![\w])[A-Z][A-Za-z()]*\d[A-Za-z0-9()]*")          # H2SO4, Qwen3, H350
 _RX_ID = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9._:-]{2,80})\]")
 _RX_PROPRIO = re.compile(r"(?<![\w])[A-ZÁÉÍÓÚÂÊÔÃÕÇ][\wÀ-ÿ+#.]{2,}")
-_RX_INICIO_FRASE = re.compile(r"(?:^|[.!?:;\n]\s+|[\-•*]\s+|\d[.)]\s+|[\"“(\[{]\s*)$")
 
 
 def _norm_num(tok: str) -> str:
@@ -91,12 +90,57 @@ def numeros(texto: str) -> set:
     return {_norm_num(m.group(0)) for m in _RX_NUM.finditer(str(texto))}
 
 
+# Marcação que não é texto (negrito, itálico, título, citação, aspas, sinais de abertura do espanhol): some antes de olhar a vizinhança.
+_RX_MARCACAO = re.compile(r"[*_`#>\"“”«»'‘’¿¡]")
+# Rótulos e títulos, onde a maiúscula é de formato e não de nome próprio: linha de título Markdown; negrito que é um rótulo
+# ("**Formação:**", "**Lacunas** :") ou que ocupa a linha inteira; saudação de carta na primeira linha ("Dear Hiring Team,").
+_RX_ROTULOS = (
+    re.compile(r"(?m)^[ \t]*#{1,6}[ \t].*$"),
+    re.compile(r"\*\*[^*\n]{1,120}[:.]\*\*|\*\*[^*\n]{1,120}\*\*[ \t]*:"),
+    re.compile(r"(?m)^[ \t]*(?:[-•*]|\d{1,2}[.)])?[ \t]*\*\*[^*\n]{1,120}\*\*[ \t]*$"),
+    re.compile(r"\A[ \t]*[^\n]{1,60},[ \t]*(?=\n)"),
+)
+# Depois de um destes sinais (ou no começo de linha) a maiúscula é de início de frase, de item, de rótulo ou de célula de tabela.
+_ANTES_NAO_E_INICIO = re.compile(r"[\w,/&\-]\Z", re.UNICODE)
+
+
+def _mascarar_rotulos(t: str) -> str:
+    """Troca rótulos e títulos por espaços e uma quebra de linha no fim (mesmo comprimento: as posições não mudam; o que vem logo
+    depois de um rótulo conta como começo de linha)."""
+    for rx in _RX_ROTULOS:
+        t = rx.sub(lambda m: " " * (len(m.group(0)) - 1) + "\n" if m.group(0) else "", t)
+    return t
+
+
+def _em_inicio(t: str, pos: int) -> bool:
+    """A palavra em `pos` abre uma frase, um item de lista, um rótulo ou uma célula? Isto é: o que vem antes, sem marcação, espaço
+    nem parêntese de abertura, é o começo da linha (com ou sem marcador de lista) ou um sinal que não seja letra, número, vírgula,
+    barra, & ou hífen."""
+    antes = t[max(0, pos - 24):pos]
+    linha = pos < 24
+    if "\n" in antes:
+        antes, linha = antes.rsplit("\n", 1)[1], True
+    limpo = _RX_MARCACAO.sub("", antes).rstrip()
+    while limpo.endswith("("):
+        limpo = limpo[:-1].rstrip()
+    if linha and re.fullmatch(r"\s*(?:[-•–]|\d{1,2}[.)])?\s*", limpo):
+        return True
+    if not limpo:
+        return True
+    if re.search(r"(?:^|\s)\d{1,2}[.)]\Z", limpo):  # "1. " ou "2) ": número de item, não número do texto
+        return True
+    return not _ANTES_NAO_E_INICIO.search(limpo)
+
+
 def proprios(texto: str, pular_inicio_de_frase: bool) -> set:
-    """Termos com inicial maiúscula (dobrados). Com `pular_inicio_de_frase`, ignora a primeira palavra de frases, itens e linhas."""
+    """Termos com inicial maiúscula (dobrados). Com `pular_inicio_de_frase`, ignora a primeira palavra de frases, itens, rótulos e
+    linhas, e tudo o que está em título ou rótulo em negrito: sobra a maiúscula no MEIO da frase, que é a de nome próprio."""
     t = str(texto)
+    if pular_inicio_de_frase:
+        t = _mascarar_rotulos(t)
     saida = set()
     for m in _RX_PROPRIO.finditer(t):
-        if pular_inicio_de_frase and _RX_INICIO_FRASE.search(t[max(0, m.start() - 6):m.start()]):
+        if pular_inicio_de_frase and _em_inicio(t, m.start()):
             continue
         saida.add(dobrar(m.group(0)).strip(".+#"))
     return {s for s in saida if len(s) >= 3}
@@ -171,7 +215,10 @@ def _tokenizador():
     for p in CANDIDATOS_TOKENIZADOR:
         if Path(p).exists():
             try:
-                return Tokenizer.from_file(str(p))
+                tk = Tokenizer.from_file(str(p))
+                tk.no_truncation()  # o tokenizer.json de um adaptador guarda o corte do treino (ex.: 768): aqui é só contagem
+                tk.no_padding()
+                return tk
             except Exception:
                 continue
     return None

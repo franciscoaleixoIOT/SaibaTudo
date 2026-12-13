@@ -70,6 +70,59 @@ class Treino(unittest.TestCase):
         self.assertEqual(set(linha), {"lang", "tarefa", "entrada", "vaga", "messages"})
         self.assertEqual((linha["lang"], linha["tarefa"], linha["entrada"]), ("pt-BR", "resumo", "E"))
 
+    def test_achavaga_peso_guarda_e_avaliacao_do_app(self):
+        base = par("achavaga", "achavaga:resumo:en:1")
+        sugestao = {**par("achavaga", "achavaga:sugerir_campo:en:2"), "peso": 2}
+        sugestao["verificacao"] = {**sugestao["verificacao"], "tarefa": "sugerir_campo", "campo": "titulo", "objetivo": {"cargo": "Analista"}}
+        linha_do_app = {"lang": "pt-BR", "tarefa": "resumo", "entrada": "G", "vaga": "", "messages": [{"role": "assistant", "content": "[preencher: nº]"}]}
+        guarda = {**par("achavaga", "achavaga:resumo:pt-BR:3"), "peso": 3, "protegido": True, "par_corpus": linha_do_app}
+        reservado = {**par("achavaga", "achavaga:resumo:pt-BR:4"), "so_avaliacao": True}
+        r = T.montar("achavaga", [base, sugestao, guarda, reservado])
+        self.assertEqual(r["eval"], [])  # a avaliação é o eval.jsonl do gerador do app: nada é separado aqui por hash
+        self.assertEqual(len(r["train"]), 1 + 2 + 3)
+        self.assertEqual(r["train"].count(linha_do_app), 3)  # a guarda entra como o app a escreveu, repetida pelo peso
+        campos = [l for l in r["train"] if l.get("campo")]
+        self.assertEqual((len(campos), campos[0]["campo"], campos[0]["objetivo"]), (2, "titulo", {"cargo": "Analista"}))
+        self.assertEqual([f["caso_id"] for f in r["fora"]], ["achavaga:resumo:pt-BR:4"])
+        self.assertEqual(len(r["procedencia"]), len(r["train"]))
+
+
+@unittest.skipUnless((APPS["quimica"] / "dataset" / "qa").exists(), "apps/quimica/dataset ausente")
+class ComplementoQuimica(unittest.TestCase):
+    def test_so_recusas_e_sem_contexto_do_corpus_e_nunca_o_holdout(self):
+        import casos_quimica
+        itens, _ = casos_quimica.candidatos()
+        por_id = {i["id"]: i for i in itens}
+        comp = T.complemento_quimica(set())
+        self.assertTrue(comp)
+        for c in comp:
+            it = por_id[c["caso_id"]]
+            self.assertNotEqual(it["lado"], "holdout")
+            self.assertTrue(it["tipo"] == "recusa" or not (it["context"] or it["trechos"]))
+            self.assertEqual(c["linha"], it["par_corpus"])  # intacto: a linha do gerador do app
+        recusas = {i["id"] for i in itens if i["tipo"] == "recusa" and i["lado"] != "holdout"}
+        self.assertTrue(recusas <= {c["caso_id"] for c in comp})
+        um = comp[0]["caso_id"]
+        self.assertNotIn(um, {c["caso_id"] for c in T.complemento_quimica({um})})
+
+
+class AmostraFina(unittest.TestCase):
+    def test_cotas_por_tipo_e_idioma_e_rodizio_por_molde_e_tema(self):
+        itens = [{"id": f"c{i}", "tipo": "conceito", "idioma": "pt-BR", "molde": f"m{i % 3}", "tema": f"t{i % 40}"} for i in range(4000)]
+        itens += [{"id": f"s{i}", "tipo": "seguranca", "idioma": "pt-BR", "molde": f"r{i % 5}", "tema": ""} for i in range(5000)]
+        itens += [{"id": f"x{l}{i}", "tipo": "seguranca", "idioma": l, "molde": f"e{i % 6}", "tema": ""} for l in ("en", "es") for i in range(130)]
+        sel = X.amostra_fina(itens, 1000)
+        self.assertEqual(len(sel), len({i["id"] for i in sel}))
+        self.assertEqual(len(sel), 1000)
+        cont = {}
+        for i in sel:
+            cont[(i["tipo"], i["idioma"])] = cont.get((i["tipo"], i["idioma"]), 0) + 1
+        self.assertIn(cont[("conceito", "pt-BR")], (530, 531))  # a sobra de arredondamento volta pelo rodízio geral
+        self.assertIn(cont[("seguranca", "pt-BR")], (255, 256))
+        self.assertTrue(100 <= cont[("seguranca", "en")] <= 110 and 100 <= cont[("seguranca", "es")] <= 110)
+        self.assertEqual(len({i["tema"] for i in sel if i["tipo"] == "conceito"}), 40)  # nenhum tema some
+        self.assertEqual([i["id"] for i in X.amostra_fina(itens, 1000)], [i["id"] for i in sel])  # determinística
+
     @unittest.skipUnless((APPS["quimica"] / "backend" / "modal" / "ask_core.py").exists(), "apps/quimica ausente")
     def test_quimica_usa_o_nucleo_vivo_e_recusa_prompt_defasado(self):
         import casos_quimica

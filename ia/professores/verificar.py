@@ -2,7 +2,7 @@
 """
 Veredito do verificador de PRODUÇÃO de cada app sobre respostas (de professor ou do corpus atual).
 
-  reforma   api/_lib/fidelidade.js (js/verificar.mjs)
+  reforma   api/_lib/fidelidade.js (js/verificar.mjs), com o idioma da resposta do caso, como api/ask.js: resposta em outro idioma reprova
   quimica   api/_lib/fidelidade.js (js/verificar.mjs) + os gates do backend, com o código deles:
               backend/modal/eval_fidelidade.py  evaluate()  -> todo número da resposta está na pergunta, no contexto ou nos trechos
               backend/modal/eval_seguranca.py   evaluate()  -> pedido legítimo de segurança tem de ser respondido, não recusado
@@ -23,7 +23,8 @@ def _gates_quimica():
 
 def vereditos(app: str, itens: list) -> list:
     """itens = [{chave, caso, resposta}] -> [{chave, ok, motivo, detalhe, ...}] na mesma ordem."""
-    entrada = [{"chave": i["chave"], "verificacao": i["caso"]["verificacao"], "resposta": i["resposta"]} for i in itens]
+    entrada = [{"chave": i["chave"], "verificacao": i["caso"]["verificacao"], "resposta": i["resposta"],
+                "idioma": i["caso"].get("idioma_resposta") or i["caso"].get("idioma")} for i in itens]
     por_chave = {r["chave"]: r for r in rodar_node("verificar.mjs", [app, APPS[app]], entrada)} if entrada else {}
     saida = []
     gates = _gates_quimica() if app == "quimica" and itens else None

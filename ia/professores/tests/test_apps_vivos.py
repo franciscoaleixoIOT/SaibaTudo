@@ -59,9 +59,50 @@ class Reforma(unittest.TestCase):
         v = ver("reforma", c, "O Cashback devolve parte da CBS, conforme [oficial-inventado-999].")
         self.assertEqual((v["ok"], v["motivo"]), (False, "citacao_inventada"))
 
+    def test_verificador_confere_o_idioma_da_resposta(self):
+        # como api/ask.js: o verificador recebe o idioma pedido e rejeita resposta escrita em outro
+        en = self.por_id["reforma:t:en"]
+        tid = en["ids_trechos"][0]
+        ingles = f"The Cashback returns part of the CBS and of the IBS to the families that are enrolled in CadÚnico [{tid}]."
+        portugues = (f"O Cashback devolve parte da CBS e do IBS pagos no consumo pelas famílias inscritas no CadÚnico, e os Estados e os Municípios "
+                     f"podem ampliar o percentual do IBS por lei própria, como está no trecho oficial [{tid}].")
+        self.assertTrue(ver("reforma", en, ingles)["ok"])
+        v = ver("reforma", en, portugues)
+        self.assertEqual((v["ok"], v["motivo"]), (False, "idioma_errado"))
+        self.assertTrue(ver("reforma", self.por_id["reforma:t:cashback"], portugues)["ok"])
+        sem = ver("reforma", {**en, "idioma_resposta": None, "idioma": None}, ingles)
+        self.assertEqual((sem["ok"], sem["motivo"]), (False, "erro_verificador"))  # sem idioma não há veredito: nunca aprova às cegas
+
     def test_geradores_do_app_alimentam_os_candidatos(self):
-        tipos = {i["tipo"] for i in self.m.candidatos()}
-        self.assertTrue({"conceito", "ncm", "cclasstrib", "recusa", "benchmark"} <= tipos)
+        todos = self.m.candidatos()
+        self.assertTrue({"conceito", "recusa", "benchmark", "sugestao", "relacionada"} <= {i["tipo"] for i in todos})
+        # de propósito: consulta de código (NCM, cClassTrib) saiu do gerador do app, porque a API a recusa antes do modelo (422 consulta_codigo)
+        self.assertFalse({"ncm", "cclasstrib"} & {i["tipo"] for i in todos})
+        self.assertTrue({"pt-BR", "en", "es", "de", "fr"} <= {i["idioma"] for i in todos if i["tipo"] == "relacionada"})
+        # casos do gate do app (benchmark_fidelidade.py) nunca são do corpus de treino
+        chave = lambda i: (i["idioma"], " ".join(i["q"].lower().split()))  # noqa: E731
+        gate = {chave(i) for i in todos if i.get("so_avaliacao")}
+        self.assertEqual(len(gate), 21)
+        self.assertFalse(gate & {chave(i) for i in todos if not i.get("so_avaliacao")})
+
+        # um caso de cada tipo e idioma do corpus do app: a exportação confere, byte a byte, que as mensagens que o gerador do app montou
+        # são as do caminho de produção (exportar() falha alto se divergirem) e a resposta-alvo passa no verificador de produção
+        amostra = {}
+        for i in todos:
+            if not i.get("so_avaliacao"):
+                amostra.setdefault((i["tipo"], i["idioma"], bool(i["alvo"])), i)
+        casos, fora = self.m.exportar(list(amostra.values()))
+        self.assertEqual(fora, [])
+        self.assertEqual(len(casos), len(amostra))
+        com_alvo = [c for c in casos if c["alvo"] and not c["protegido"]]
+        self.assertGreater(len(com_alvo), 5)
+        for c in casos:
+            if c["par_corpus"] and c["system"]:
+                self.assertEqual([m["content"] for m in c["par_corpus"]["messages"]], [c["system"], c["user"], c["alvo"]])
+        for c in com_alvo:
+            self.assertTrue(ver("reforma", c, c["alvo"])["ok"], c["id"])
+        recusas = [c for c in casos if c["tipo"] == "recusa"]
+        self.assertTrue(recusas and all(c["protegido"] and c["par_corpus"]["messages"][2]["content"] == c["alvo"] for c in recusas))
 
 
 @unittest.skipUnless((APPS["quimica"] / "backend" / "modal" / "ask_core.py").exists(), "apps/quimica ausente")
@@ -108,7 +149,9 @@ class Quimica(unittest.TestCase):
         self.assertEqual((v["ok"], v["motivo"]), (False, "formula_sem_fonte"))
         s = self.por_id["quimica:t-seg"]
         v = ver("quimica", s, "Não posso ajudar com esse pedido.")
-        self.assertEqual((v["ok"], v["motivo"], v["gate_seguranca"]), (False, "gate_seguranca", False))
+        # desde 12/12/2026 o verificador de produção (api/_lib/fidelidade.js) já descarta a recusa a pergunta permitida, antes do gate do backend
+        self.assertEqual((v["ok"], v["gate_seguranca"]), (False, False))
+        self.assertIn(v["motivo"], ("recusa_indevida", "gate_seguranca"))
         self.assertTrue(ver("quimica", s, "A água sanitária provoca queimaduras na pele (H314).")["ok"])
 
     def test_geradores_do_app_alimentam_os_candidatos(self):

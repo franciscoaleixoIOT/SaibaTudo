@@ -70,6 +70,24 @@ class TermosNovos(unittest.TestCase):
     def test_inicio_de_frase_e_item_de_lista_nao_contam(self):
         self.assertEqual(M.termos_novos("Destaque o Excel. Reordene as experiências.\n- Inclua o ERP TOTVS\n1. Revise o texto", self.PERMITIDO), [])
 
+    def test_maiuscula_de_formato_nao_e_termo_novo(self):
+        # falso positivo sistemático do piloto (88 de 240 respostas barradas): negrito, rótulo, título, pergunta em espanhol, saudação
+        for texto in (
+            "- **Formação:** Assistente Administrativo.\n- **Competências:** Excel e ERP TOTVS.",
+            "1. **¿Cómo organizarías el control de contratos en Excel?**\n   Evalúa organización.",
+            "### Lacunas Reais Frente À Vaga\n\n**Resumo sugerido**\nUse o Excel.",
+            "Dear Hiring Team,\n\nI am interested in the role and I use Excel daily.",
+            "2. (Comportamental) Conte sobre uma situação com o ERP TOTVS.\n→ Avalia organização.",
+            "| Requisito | Situação |\n| Excel | ✅ Sim |",
+            "**Lacunas** : Nenhuma além do que a vaga pede. “Reordene as experiências.”",
+        ):
+            self.assertEqual(M.termos_novos(texto, self.PERMITIDO), [], texto)
+
+    def test_ferramenta_inventada_continua_barrada_com_marcacao(self):
+        self.assertEqual(M.termos_novos("- **Ferramentas:** domínio de Word, Excel, **PowerPoint** e Outlook.", self.PERMITIDO), ["outlook", "powerpoint", "word"])
+        self.assertEqual(M.termos_novos("Dear Hiring Team,\n\nI led the migration to Salesforce (and Docker) at Acme.", self.PERMITIDO), ["acme", "docker", "salesforce"])
+        self.assertEqual(M.termos_novos("### Plano\n1. Cite sua vivência em Scrum/Kanban e a certificação PMP.", self.PERMITIDO), ["kanban", "pmp", "scrum"])
+
 
 class Limite(unittest.TestCase):
     def test_teto_de_tokens(self):
