@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-13T06:06:07Z",
+  "geradoEm": "2026-12-14T18:21:18Z",
   "modo": "completo",
   "idiomas": [
     "pt-BR",
@@ -288,7 +288,7 @@
     },
     "clp": {
       "status": "ok",
-      "segundos": 0.8,
+      "segundos": 0.9,
       "celex": "02008R1272-20260701",
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:02008R1272-20260701",
       "idiomas": [
@@ -334,7 +334,7 @@
     },
     "compostos": {
       "status": "ok",
-      "segundos": 2.0,
+      "segundos": 2.3,
       "compostos": 1993,
       "descartados": [],
       "duplicados": [
@@ -606,7 +606,7 @@
     },
     "termoquimicaWikipedia": {
       "status": "ok",
-      "segundos": 0.2,
+      "segundos": 0.3,
       "compostos": 1981,
       "comTituloEn": 1942,
       "paginasLidas": 1942,
@@ -1165,7 +1165,7 @@
     },
     "livrosAbertos": {
       "status": "ok",
-      "segundos": 769.7,
+      "segundos": 780.0,
       "obras": {
         "unila-73": {
           "trechos": 0,
@@ -1384,7 +1384,7 @@
     },
     "faraday": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 0.0,
       "secoes": 8,
       "trechos": 235,
       "trechosCurtos": 15,
@@ -1392,7 +1392,7 @@
     },
     "goldBook": {
       "status": "bloqueado",
-      "segundos": 0.5,
+      "segundos": 0.6,
       "motivo": "HTTP 403 em https://goldbook.iupac.org/"
     }
   },
@@ -1543,7 +1543,7 @@
       "goldbook.iupac.org": 2
     }
   },
-  "duracaoSegundos": 775.8,
-  "versao": "20261213T060607Z-99028621040a",
+  "duracaoSegundos": 786.9,
+  "versao": "20261214T182118Z-082c89a20ca0",
   "erros": []
 }
