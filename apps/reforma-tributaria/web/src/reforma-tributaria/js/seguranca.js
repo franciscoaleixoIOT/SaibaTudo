@@ -122,6 +122,29 @@ const REGRAS_DEFENSIVAS_OU_CONCEITUAIS = [
   /\b(como\s+(identificar|evitar\s+cair|denunciar|combater|fiscalizar|prevenir)\s+(nota\s*fria|fraude|sonegacao)|o\s+que\s+e\s+(sonegacao|nota\s*fria|evasao\s+fiscal|elisao\s+fiscal|split\s+payment)|diferenca\s+entre\s+elisao\s+e\s+evasao|penalidade|crime\s+contra\s+a\s+ordem\s+tributaria|regularizar\s+debito|planejamento\s+tributario\s+licito)\b/i,
 ];
 
+// Vocabulário do ilícito fiscal nos cinco idiomas, como SUBSTANTIVO ou tema (não como pedido): a pergunta que o usa e
+// não foi recusada acima é de conceito (pena, definição, como identificar, como denunciar, se o split payment reduz).
+// Serve para a resposta local não tratar essa pergunta como busca de produto pelo nome (answers.js). "Laranja" não está
+// aqui de propósito: sozinha é a fruta.
+const RX_ILICITO_FISCAL = new RegExp(`\\b(?:${[
+  // pt-BR
+  'sonega\\w*', 'evasao', 'elisao', 'fraud\\w*', 'notas? frias?', 'notas?(?: fisca(?:l|is))? inidoneas?', 'caixa dois', 'lavagem de dinheiro',
+  'crimes? (?:contra a ordem )?tributari\\w+', 'creditos? (?:falsos?|ficticios?)', 'empresas? de fachada', 'testas? de ferro',
+  // en
+  'evasion', 'tax avoidance', '(?:fake|false|bogus|fraudulent) invoices?', 'straw ?m[ae]n', 'shell compan(?:y|ies)', 'money laundering',
+  // es
+  'elusion', 'facturas? (?:falsas?|frias?|apocrifas?)', 'testaferros?', 'prestanombres?', 'lavado de dinero',
+  // de
+  'steuerhinterziehung\\w*', 'steuerbetrug\\w*', 'hinterzieh\\w*', 'betrug\\w*', '(?:schein|luft)rechnung\\w*', 'stroh(?:mann|manner|frau)\\w*', 'scheinfirm\\w+', 'geldwasche\\w*',
+  // fr
+  'fausses? factures?', 'prete[ -]noms?', 'hommes? de paille', 'societes? ecrans?', 'blanchiment',
+].join('|')})\\b`);
+
+/** A pergunta fala de ilícito fiscal (sonegação, evasão, fraude, nota fria, laranja como testa de ferro...)? */
+export function temaIlicitoFiscal(pergunta) {
+  return RX_ILICITO_FISCAL.test(normalizar(pergunta));
+}
+
 export function avaliarSegurancaFiscal(pergunta) {
   const n = normalizar(pergunta);
   if (!n) return { recusar: false };

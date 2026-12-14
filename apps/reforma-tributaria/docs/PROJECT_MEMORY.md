@@ -3,6 +3,55 @@
 Arquivo criado em 13/12/2026 (não existia; o histórico anterior está nos commits e em `CLAUDE.md`, `backend/retrain/README_MULTI_IA.md` e
 `docs/PLAY_STORE.md`).
 
+## Busca livre de produto estrita, conceito de Cesta Básica com IA e relatório do gate refeito (14/12/2026, sem commit, push nem deploy)
+Fecha os dois "limites conhecidos" da nota de 13/12 (abaixo) e a pendência do relatório do gate.
+
+- **Causa dos falsos positivos:** a busca livre (`responderLocal`, passo 9 de `answers.js`) aceitava UMA palavra da pergunta que fosse
+  prefixo de uma palavra da descrição de um NCM. "Qual a pena para sonegação?" e "¿Cuál es la pena por evasión fiscal?" casavam "pena"
+  com "farinhas ... de pena" (NCM 07129010, ração animal); "Como identificar nota fria..." casava "nota" com "mencionado na Nota" (lista
+  do Imposto Seletivo, NCM 24031100); "Como pagar menos imposto de forma legal?" casava "forma" com "sob a forma de" (NCM 0506);
+  "Qual a diferença entre elisão e evasão fiscal?" casava "entre" com "misturados entre si" (NCM 9025).
+- **Regra adotada (quatro camadas, nenhuma lista de frases):**
+  1. `termosDeProduto`: só entram na comparação palavras de 4+ letras que podem nomear produto. Saem as palavras funcionais dos cinco
+     idiomas (`FUNCIONAIS`), o vocabulário genérico de pergunta fiscal (`FISCAIS_GENERICAS`: imposto, tax, Steuer, impuesto, taxe,
+     alíquota, reforma, fiscal...) e os nomes de tratamento (`TRATAMENTOS`: redução, isenção, exempt...). Pontuação colada sai
+     ("carne." vale "carne"); palavra composta fica inteira ("erva-mate"); número não é termo.
+  2. `termoCasaDescricao`: palavra inteira da descrição, aceitando só a flexão (até duas letras a mais). "mate" deixou de casar
+     "matérias", "água" deixou de casar "aguardentes", "ferro" deixou de casar "ferroviário".
+  3. `coberturaDeProduto`: o melhor registro (NCM ou Imposto Seletivo) tem de cobrir pelo menos metade dos termos de produto
+     (1 de 1, 1 de 2, 2 de 3, 2 de 4). "carne de frango" continua valendo; pergunta longa com uma palavra em comum não.
+  4. `temaIlicitoFiscal` (`seguranca.js`): pergunta que fala de ilícito fiscal como substantivo (sonegação, evasão, elisão, fraude,
+     nota fria, testaferro, Steuerhinterziehung, fausse facture...) e não foi recusada é de conceito: a busca de produto não roda.
+     "Laranja" e "pena" sozinhas não são o tema.
+  A busca nos textos oficiais (o passo seguinte) passou a ignorar as mesmas palavras sem tema (`SEM_TEMA`, sem os tratamentos) e a
+  casar título e palavra-chave por início de palavra, não por pedaço: "forma" casava com "Re**forma**" e "fiscal" com a palavra-chave
+  "nota fiscal", e a pergunta recebia o texto do Simples Nacional ou das Notas Fiscais.
+- **Resultado nas cinco:** quatro ficam `DESCONHECIDA` ("não entendi" com sugestões; o pacote não tem texto oficial sobre pena ou
+  sonegação) e "Como identificar nota fria de um fornecedor?" fica `CONCEITO` com o texto das Notas Fiscais. As cinco voltam a ter IA.
+- **Varredura antes/depois** (3.210 perguntas: testes, sugestões e botões do app, `web/avaliacao/*.json`, `backend/retrain` e
+  `backend/retrain/out`, mais cerca de 110 nomes de produto em 14 molduras dos cinco idiomas): 265 mudaram, nenhuma regressão de produto.
+  Busca de produto: 794 → 768. 79 continuam busca de produto com lista mais limpa (o primeiro registro é o mesmo, menos em "mate":
+  NCM 0506 ossos → NCM 0903 mate, e "computador": tomografia computadorizada → NBS de locação de computadores); 50 deixam de ser
+  produto (as cinco, palavras soltas como "forma", "entre", "exemplo", "carvão mineral" que casava "sal mineralizado", e 12 perguntas
+  longas destiladas); 24 passam a ser produto pela NBS ("livros", "roupas", "serviços de arquitetura" em moldura de outro idioma);
+  112 respostas `CONCEITO` mudam (109 viram `DESCONHECIDA`: eram o texto do Simples Nacional ou das Notas Fiscais dado a qualquer
+  pergunta com "reform", "forma" ou "fiscal"). Discutíveis: duas perguntas longas de padaria com "sucos naturais" recebiam NCM 2009
+  (sucos) por uma palavra e agora recebem o texto da Cesta Básica ou das Reduções, com IA.
+- **Cesta Básica / alíquota zero:** `parsePergunta` marca `conceitual: true` quando a pergunta COMEÇA pela forma de conceito
+  (`RX_ABRE_CONCEITO`: "o que é", "como funciona", "por que", "para que serve" e equivalentes nos cinco idiomas), não pede itens
+  (`RX_PEDE_ITENS`: "quais", "o que tem", "alimentos", "what is in", "welche", "il y a"...) e não cita arroz nem feijão. A intenção
+  continua `CONSULTA_ANEXO` (a resposta local é a mesma: Anexo I com o texto oficial) e `motivoSemIa` devolve `null`: o texto
+  `oficial-cesta-basica-aliquota-zero-001` volta a ter caminho até o modelo. Pedido de itens, anexo pelo número, nome de alimento e
+  valor em reais continuam `resposta_exata`. O verificador `api/_lib/fidelidade.js` segue valendo para as que passam.
+- **Gate:** continua com 20 casos (`TOTAL_GATE` não mudou; o caso que saiu em 13/12 era pedido de itens). Relatório refeito com as
+  respostas guardadas do aluno, sem rodar modelo: `ai_model/output/reforma-4b-v1.gate.json` = 20/20, recusas 6/6, aprovado. O de 21
+  casos ficou em `reforma-4b-v1.gate.21casos.20261211.json`. A pasta `ai_model/output/` é ignorada pelo Git. `publicar.py --plano`
+  aceita o relatório (não lê token nem usa rede).
+- **Treino:** `backend/retrain/out/` não foi regerado. Quando for, o corpus muda: as perguntas destiladas que a busca livre barrava
+  por engano voltam a ser caso de treino, e as de conceito sobre a Cesta Básica também.
+- **Testes:** site 34 → 38, API 15 → 16 (`npm.cmd test`: 49 → 54); retrain 59; raiz 40; `ia/professores` 87 (sem mudança nos três).
+- **Não verificado:** nada disto está em produção (sem deploy).
+
 ## IA na nuvem só explica conceito: resposta exata fica sem IA (13/12/2026, sem commit, push nem deploy)
 Continuação do commit 7dfc6a15 (consulta de código sem IA). O modelo podia refazer conta ou classificação em três tipos de pergunta
 cuja resposta já sai inteira do pacote assinado ou do simulador.
@@ -24,7 +73,7 @@ cuja resposta já sai inteira do pacote assinado ou do simulador.
   responde 200 e não 503.
 - **Continua com IA:** conceito sem valor, nos cinco idiomas — "O que é cashback?", "Como funciona o split payment?", "O que é o
   Imposto Seletivo?", cronograma, Simples, Comitê Gestor, reduções.
-- **Limites conhecidos da regra (por seguir a intenção da resposta local):**
+- **Limites conhecidos da regra (por seguir a intenção da resposta local)** — os dois primeiros foram resolvidos em 14/12/2026 (nota acima):
   - `CONSULTA_ANEXO` inclui "O que é a cesta básica nacional?", "O que é alíquota zero?" e nomes de frutas e hortaliças: ficam sem IA.
     O texto oficial da Cesta Básica deixou de ter caminho até o modelo.
   - A busca livre do app casa uma palavra da pergunta com a descrição de um NCM. Perguntas de conceito que caem nela ("Qual a pena
@@ -44,7 +93,10 @@ cuja resposta já sai inteira do pacote assinado ou do simulador.
 - **Testes:** site 31 → 34, API 13 → 15 (`npm.cmd test`: 44 → 49); retrain 57 → 59; raiz 40 (sem mudança).
 
 ## Pendências
-- Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`).
-- Refazer o relatório do gate com 20 casos antes de publicar o Space.
-- Regerar `backend/retrain/out/` quando for treinar de novo (o corpus de 11/12/2026 ainda tem perguntas de resposta exata).
-- Busca livre: exigir mais do que uma palavra em comum para responder como busca de produto.
+- Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`),
+  inclusive "O que é a cesta básica nacional?" e "Qual a pena para sonegação?".
+- Regerar `backend/retrain/out/` quando for treinar de novo (o corpus de 11/12/2026 ainda tem perguntas de resposta exata e deixa de
+  fora as que a busca livre barrava por engano).
+- Busca livre: produto de três letras (pão, sal, mel, chá, gás) não entra na busca; nome em outro idioma ("rice", "Milch") não acha
+  nada, porque as tabelas oficiais são em português.
+- NLU: "Impôt Sélectif" (francês) não leva ao tema do Imposto Seletivo; perguntas de pena e sonegação não têm texto oficial no pacote.

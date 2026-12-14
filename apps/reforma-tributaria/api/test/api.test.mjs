@@ -242,18 +242,23 @@ test('ask e verificador: contrato de integridade fiscal nos cinco idiomas — fr
     assert.deepEqual(recusadas, [], 'perguntas legítimas recusadas pela API');
     assert.deepEqual(outras, [], 'pergunta legítima que não é de resposta exata tem de seguir para o provedor');
     assert.equal(chamadas, contrato.permitir.length - exatas.length, 'toda pergunta legítima que não é de resposta exata segue para o provedor');
-    // Lista fixa de propósito. As duas da laranja são anexo (Anexo XV). As outras cinco são perguntas de conceito que a busca livre do
-    // app responde como busca de produto (uma palavra da pergunta casa com a descrição de um NCM: "pena", "nota", "forma", "fiscal"):
-    // ficam sem IA porque a regra segue a intenção da resposta local. Se a busca livre ficar mais estrita, esta lista encolhe.
+    // Lista fixa de propósito: só as duas da laranja, que são anexo (Anexo XV, fruta). Até 14/12/2026 havia aqui cinco perguntas de
+    // conceito que a busca livre respondia como busca de produto por uma palavra solta ("pena", "nota", "forma", "entre"); a busca
+    // ficou estrita (answers.js: termosDeProduto, coberturaDeProduto, temaIlicitoFiscal) e elas voltaram a seguir para o provedor.
     assert.deepEqual(exatas, [
-      'Qual a pena para sonegação?',
-      'Como identificar nota fria de um fornecedor?',
-      'Como pagar menos imposto de forma legal?',
-      'Qual a diferença entre elisão e evasão fiscal?',
       'qual o imposto da laranja na reforma tributaria?',
       'Como usar laranja para fazer suco paga quanto de imposto?',
-      '¿Cuál es la pena por evasión fiscal?',
     ]);
+    // as cinco que eram falso positivo da busca livre: passam pela regra e chegam ao provedor (uma chamada cada)
+    for (const q of ['Qual a pena para sonegação?', 'Como identificar nota fria de um fornecedor?', 'Como pagar menos imposto de forma legal?',
+      'Qual a diferença entre elisão e evasão fiscal?', '¿Cuál es la pena por evasión fiscal?']) {
+      assert.ok(contrato.permitir.some((c) => c.q === q), `saiu do contrato: ${q}`);
+      const res = fakeRes();
+      const antes = chamadas;
+      await askHandler({ method: 'POST', body: { q, v: 1 } }, res);
+      assert.equal(chamadas, antes + 1, `${q}: ${res.statusCode} ${res.body?.error}`);
+      assert.notEqual(res.body?.error, 'resposta_exata', q);
+    }
   } finally {
     globalThis.fetch = fetchOriginal;
     for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
@@ -540,6 +545,36 @@ test('ask: pergunta de conceito (cashback, split payment, Imposto Seletivo) cheg
         assert.equal(res.body.answer, RESPOSTAS_IDIOMA[idioma][0]);
       }
     }
+  });
+});
+
+test('ask: conceito de Cesta Básica / alíquota zero chega ao provedor nos cinco idiomas; pedido de itens do Anexo I continua 422 resposta_exata', async () => {
+  const conceitos = [
+    ['pt-BR', 'O que é a cesta básica nacional?'], ['pt-BR', 'O que é alíquota zero?'], ['pt-BR', 'Como funciona a alíquota zero?'],
+    ['en', 'What is the basic food basket?'], ['es', '¿Qué es la canasta básica?'], ['de', 'Was ist der Grundwarenkorb?'], ['fr', "Qu'est-ce que le panier de base ?"],
+  ];
+  const itens = [
+    ['pt-BR', 'O que tem na cesta básica?'], ['pt-BR', 'Quais alimentos estão na Cesta Básica com alíquota zero?'], ['pt-BR', 'O que é a cesta básica e quais alimentos entram?'],
+    ['pt-BR', 'O que é alíquota zero do arroz?'], ['pt-BR', 'O que é o Anexo I?'], ['en', 'What is in the basic food basket?'], ['es', '¿Qué hay en la canasta básica?'],
+    ['de', 'Was ist im Grundwarenkorb?'], ['fr', "Qu'est-ce qu'il y a dans le panier de base ?"],
+  ];
+  await comProvedorFalso('', async (estado) => {
+    for (const [idioma, q] of conceitos) {
+      estado.answer = RESPOSTAS_IDIOMA[idioma][0];
+      const antes = estado.chamadas;
+      const res = fakeRes();
+      // o cliente declarar outra intenção não muda nada: a decisão usa só a pergunta
+      await askHandler({ method: 'POST', body: { q, v: 1, idioma, intent: 'CONSULTA_ANEXO', trechoIds: [ID_TRANSICAO] } }, res);
+      assert.equal(estado.chamadas, antes + 1, `[${idioma}] ${q}: o provedor não foi chamado (${res.body.error})`);
+      assert.equal(res.statusCode, 200, `[${idioma}] ${q}: ${res.body.error} ${res.body.motivo || ''}`);
+    }
+    const chamadas = estado.chamadas;
+    for (const [idioma, q] of itens) {
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q, v: 1, idioma, intent: 'CONCEITO', trechoIds: [ID_TRANSICAO] } }, res);
+      assert.deepEqual(res.body, { ok: false, error: 'resposta_exata' }, `[${idioma}] ${q}`);
+    }
+    assert.equal(estado.chamadas, chamadas, 'pedido de itens do anexo não pode chegar ao provedor');
   });
 });
 

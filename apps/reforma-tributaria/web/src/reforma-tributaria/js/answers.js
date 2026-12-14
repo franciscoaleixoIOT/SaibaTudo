@@ -6,7 +6,7 @@
 import { catalogo, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { parsePergunta } from './nlu.js';
 import { gerarRelacionadas, temasDaNovidade } from './relacionadas.js';
-import { normalizar } from './seguranca.js';
+import { normalizar, temaIlicitoFiscal } from './seguranca.js';
 import { compararTransicao, simularOperacao } from './simulador.js';
 
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
@@ -19,6 +19,93 @@ const VAZIAS = new Set(('qual quais como quando onde quem que para por com sem s
 function tokens(s) {
   return [...new Set(normalizar(s).split(' ').filter((w) => w.length >= 3))];
 }
+
+// ---- Busca livre de produto: o que NÃO nomeia produto ---------------------------------------------------------------
+// A busca livre compara palavras da pergunta com a descrição oficial da NCM/NBS. Só entram na comparação as palavras
+// que podem nomear um produto: saem as palavras funcionais dos cinco idiomas do app (artigos, preposições, pronomes,
+// interrogativos, verbos de pergunta) e o vocabulário genérico de pergunta fiscal ("imposto", "tax", "Steuer",
+// "alíquota", "reforma"...). Sem isto "entre", "forma" ou "esse" casavam com "misturados entre si", "sob a forma de" e
+// "esses produtos" das descrições, e "Welche Steuer gilt für leite?" contava quatro termos em vez de um.
+// Formas já normalizadas (minúsculas, sem acento). Não é lista de frases: nenhuma pergunta inteira está aqui.
+const FUNCIONAIS = [
+  // pt-BR
+  'qual quais como quando onde quem que para por com sem sobre uma uns umas dos das nos nas pelo pela pelos pelas num numa'
+  + ' isso isto esse essa esses essas este esta estes estas aquele aquela aquilo ele ela eles elas voce voces nosso nossa'
+  + ' meu minha meus minhas seu sua seus suas dele dela mesmo mesma tambem ainda apenas somente entre ate desde contra durante'
+  + ' apos antes depois quanto quanta quantos quantas cada todo toda todos todas algum alguma alguns algumas nenhum nenhuma'
+  + ' outro outra outros outras qualquer quaisquer muito muita muitos muitas pouco pouca mais menos aqui agora hoje sempre'
+  + ' nunca porque pois entao mas porem assim tal tais caso casos forma formas tipo tipos jeito maneira modo exemplo exemplos'
+  + ' coisa coisas parte lista listas item itens produto produtos servico servicos'
+  + ' ser sera serao sao foi era estar esta estao estou ter tem tenho temos tinha haver existe existem vai vou vao ficar fica'
+  + ' ficam pagar paga pagam pago pagarei pagara cobrar cobra cobram cobrado cobrada incide incidem incidir custa custam custar'
+  + ' funciona funcionam funcionar posso pode podem poder devo deve devem quero queria preciso precisa saber sei gostaria fazer'
+  + ' faz faco feito comprar compro vender vendo vale valem usar explicar explique diga dizer falar sou somos',
+  // en
+  'the what which how when where who why does did will would can could should are was were been being have has had this that'
+  + ' these those there here with without for from about under over into onto and but not you your our their its much many any'
+  + ' some more less than then also only just still such pay pays paid paying charge charged apply applies applied work works'
+  + ' mean means explain tell know want need get',
+  // es
+  'cual cuales como cuando donde quien que para por con sin sobre una unos unas los las del esto este esta estos estas ese esa'
+  + ' eso esos esas aquel pero tambien muy mas menos mucho mucha muchos muchas poco cada todo toda todos todas algun alguna otro'
+  + ' otra entre hasta desde segun soy somos eres son fue era estar estan tengo tiene tienen hay paga pagan pagar pago cuanto'
+  + ' cuanta cuantos cuantas cobra cuesta funciona funcionan puedo puede quiero necesito saber hacer hace',
+  // de
+  'welche welcher welches welchem welchen wie was wann wer warum wieso der die das den dem des ein eine einen einem einer eines'
+  + ' und oder aber nicht auch nur noch schon sehr mehr weniger viel viele fur mit ohne uber unter auf aus bei beim nach von vom'
+  + ' zum zur durch gegen zwischen ist sind war wird werden wurde hat haben gibt gilt gelten kann konnen muss mussen soll will'
+  + ' mochte ich mein meine wir unser sie ihr man dies diese dieser dieses hoch hohe kostet kosten zahlen zahle zahlt bezahlen',
+  // fr
+  'quel quelle quels quelles comment quand pourquoi qui que quoi est sont etait sera etre avoir ont avec sans pour par sur sous'
+  + ' dans des les une aux cette ces cet mon mes son ses notre nos votre vos leur leurs mais aussi tres plus moins beaucoup peu'
+  + ' tout tous toute toutes entre depuis chez vers combien dois doit peut peux veux faut fait faire payer paie paye coute'
+  + ' fonctionne',
+].join(' ');
+// Vocabulário genérico de pergunta fiscal: aparece em qualquer pergunta e não distingue tema nem produto.
+const FISCAIS_GENERICAS = [
+  'imposto impostos tributo tributos tributacao tributaria tributario tributado tributada tributar reforma aliquota aliquotas'
+  + ' taxa taxas valor valores preco precos caro cara barato barata fiscal fiscais brasil brasileira brasileiro lei leis novo'
+  + ' nova consultar consulta',
+  'tax taxes taxed taxation rate rates reform brazil brazilian price prices cost costs new law laws',
+  'impuesto impuestos tributacion tasa tasas alicuota alicuotas precio precios brasilena brasileno ley leyes nueva nuevo',
+  'steuer steuern steuersatz steuersatze besteuert besteuerung satz steuerreform brasilien brasilianische brasilianischen preis'
+  + ' gesetz neue neuen',
+  'taxe taxes impot impots fiscale fiscales fiscalite taux reforme bresil bresilien bresilienne prix loi nouvelle nouveau',
+].join(' ');
+// Nomes de tratamento tributário: distinguem TEMA (ficam na busca nos textos oficiais), mas não nomeiam produto.
+const TRATAMENTOS = 'carga cobranca reducao reducoes reduzida reduzido isencao isento isenta desconto beneficio beneficios incidencia regra regras'
+  + ' exempt exemption reduced reduction rule rules reduccion reducciones exencion exento exenta ermassigung ermassigt befreit befreiung'
+  + ' reduction reduit reduite exonere exoneration';
+/** Palavras que não distinguem tema nenhum (busca nos textos oficiais) e, com os tratamentos, as que não nomeiam produto. */
+const SEM_TEMA = new Set([...VAZIAS, ...`${FUNCIONAIS} ${FISCAIS_GENERICAS}`.split(' ')]);
+const NAO_PRODUTO = new Set([...SEM_TEMA, ...TRATAMENTOS.split(' ')]);
+const singular = (w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
+
+/**
+ * Termos da pergunta que podem nomear um produto ou serviço: palavras de 4 letras ou mais (sem a pontuação das pontas:
+ * "carne." vale "carne"; a palavra composta fica inteira, "erva-mate"), sem número, fora de NAO_PRODUTO, no singular simples.
+ */
+export function termosDeProduto(pergunta) {
+  const palavras = normalizar(pergunta).split(' ').map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+    .filter((w) => w.length >= 4 && !/^[\d.,/%-]+$/.test(w));
+  return [...new Set(palavras.filter((w) => !NAO_PRODUTO.has(w) && !NAO_PRODUTO.has(singular(w))).map(singular))];
+}
+
+/**
+ * O termo casa com uma PALAVRA da descrição oficial (já normalizada), aceitando só a flexão: até duas letras a mais
+ * ("carne" casa "carnes", "computador" casa "computadores"). Prefixo de outra palavra não vale: "mate" não é "matérias",
+ * "água" não é "aguardentes", "ferro" não é "ferroviário".
+ */
+export function termoCasaDescricao(descricao, termo) {
+  return new RegExp(`\\b${termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z0-9]{0,2}(?![a-z0-9])`).test(descricao);
+}
+
+/**
+ * A pergunta só é busca de produto se o melhor registro encontrado cobrir pelo menos metade dos termos de produto
+ * (1 de 1, 1 de 2, 2 de 3, 2 de 4...). Uma palavra solta em comum numa pergunta longa ("nota" em "Como identificar
+ * nota fria de um fornecedor?") não basta; "carne de frango" (a NCM diz "carnes de aves") continua valendo.
+ */
+export const coberturaDeProduto = (melhor, total) => total > 0 && melhor > 0 && melhor * 2 >= total;
 
 /**
  * Escolhe até 4 TEXTOS oficiais (dados.textos) para /api/ask: primeiro os que a resposta local usou, depois os mais
@@ -780,16 +867,22 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     });
   }
 
-  // 9. Busca livre: produto ou serviço pelo nome (NCM, Imposto Seletivo, NBS) e textos oficiais
-  const termos = tokens(p.textoOriginal).filter((w) => !VAZIAS.has(w));
+  // 9. Busca livre: produto ou serviço pelo nome (NCM, Imposto Seletivo, NBS) e textos oficiais.
+  // Fica de fora a pergunta sobre ilícito fiscal (pena, conceito, como identificar, como denunciar): é de conceito, nunca
+  // de produto ("pena" casava com "farinha de pena" da NCM). E a busca só responde se o melhor registro cobrir pelo
+  // menos metade dos termos de produto da pergunta (coberturaDeProduto).
+  const termos = tokens(p.textoOriginal).filter((w) => !SEM_TEMA.has(w));
   const palavraBate = (alvo, w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(alvo);
-  const termosProduto = termos.filter((w) => w.length >= 4).map((w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w));
-  const pontuar = (desc) => termosProduto.filter((w) => palavraBate(desc, w)).length;
-  const ncmMatch = termosProduto.length
-    ? (dados.ncmBeneficios || []).map((b) => ({ b, pts: pontuar(normalizar(b.descricao)) })).filter((x) => x.pts > 0)
-        .sort((a, b) => b.pts - a.pts || soDigitos(a.b.ncm).length - soDigitos(b.b.ncm).length).map((x) => x.b)
+  const termosProduto = temaIlicitoFiscal(p.textoOriginal) ? [] : termosDeProduto(p.textoOriginal);
+  const pontuar = (desc) => termosProduto.filter((w) => termoCasaDescricao(desc, w)).length;
+  const pontuados = (lista) => (termosProduto.length ? (lista || []).map((b) => ({ b, pts: pontuar(normalizar(b.descricao)) })).filter((x) => x.pts > 0) : []);
+  const ncmPts = pontuados(dados.ncmBeneficios);
+  const isPts = pontuados(dados.impostoSeletivoNcm);
+  const cobre = coberturaDeProduto(Math.max(0, ...ncmPts.map((x) => x.pts), ...isPts.map((x) => x.pts)), termosProduto.length);
+  const ncmMatch = cobre
+    ? ncmPts.sort((a, b) => b.pts - a.pts || soDigitos(a.b.ncm).length - soDigitos(b.b.ncm).length).map((x) => x.b)
     : [];
-  const isMatch = termosProduto.length ? (dados.impostoSeletivoNcm || []).filter((x) => pontuar(normalizar(x.descricao)) > 0) : [];
+  const isMatch = cobre ? isPts.map((x) => x.b) : [];
   const nbsMatch = termosProduto.length && !ncmMatch.length ? (dados.nbsServicos || []).filter((x) => pontuar(normalizar(x.descricao)) === termosProduto.length).slice(0, 6) : [];
 
   if (ncmMatch.length || isMatch.length || nbsMatch.length) {
@@ -828,7 +921,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     const alvo = normalizar(`${t.titulo} ${(t.palavrasChave || []).join(' ')} ${t.textoPt}`);
     let pts = 0;
     for (const w of termos) {
-      if (normalizar(t.titulo).includes(w) || (t.palavrasChave || []).some((k) => normalizar(k).includes(w))) pts += 4;
+      if (palavraBate(normalizar(t.titulo), w) || (t.palavrasChave || []).some((k) => palavraBate(normalizar(k), w))) pts += 4;
       else if (palavraBate(alvo, w)) pts += 1;
     }
     return { t, pts };

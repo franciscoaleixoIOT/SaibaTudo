@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { simularOperacao, compararTransicao, porDentroParaPorFora } from '../src/reforma-tributaria/js/simulador.js';
 import { INTENCOES_CONSULTA_CODIGO, INTENCOES_RESPOSTA_EXATA, ehConsultaDeCodigo, motivoSemIa, parsePergunta } from '../src/reforma-tributaria/js/nlu.js';
-import { responderLocal, selecionarTrechosAsk } from '../src/reforma-tributaria/js/answers.js';
-import { avaliarSegurancaFiscal } from '../src/reforma-tributaria/js/seguranca.js';
+import { coberturaDeProduto, responderLocal, selecionarTrechosAsk, termoCasaDescricao, termosDeProduto } from '../src/reforma-tributaria/js/answers.js';
+import { avaliarSegurancaFiscal, temaIlicitoFiscal } from '../src/reforma-tributaria/js/seguranca.js';
 import { IDIOMAS, catalogo } from '../src/reforma-tributaria/js/i18n.js';
 
 const RAIZ = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -262,6 +262,166 @@ test('IA: pergunta de conceito (cashback, split payment, Imposto Seletivo e outr
   }
   for (const idioma of IDIOMAS) for (const intent of ['CASHBACK', 'SPLIT_PAYMENT', 'IMPOSTO_SELETIVO']) {
     assert.ok(COM_IA_CONCEITO.some(([i, , it]) => i === idioma && it === intent), `falta conceito ${intent} em ${idioma}`);
+  }
+});
+
+// ---- Busca livre de produto: estrita (palavra que nomeia produto, palavra inteira, cobertura, fora do tema de ilícito) ----
+const CONTRATO_INTEGRIDADE = JSON.parse(readFileSync(resolve(RAIZ, 'web/avaliacao/integridade_fiscal.json'), 'utf8'));
+// Perguntas de conceito que a busca livre respondia como produto por uma palavra solta (até 14/12/2026).
+const ERAM_FALSO_PRODUTO = [
+  ['pt-BR', 'Qual a pena para sonegação?'],
+  ['pt-BR', 'Como identificar nota fria de um fornecedor?'],
+  ['pt-BR', 'Como pagar menos imposto de forma legal?'],
+  ['pt-BR', 'Qual a diferença entre elisão e evasão fiscal?'],
+  ['es', '¿Cuál es la pena por evasión fiscal?'],
+];
+
+test('busca livre: pergunta de conceito não vira busca de produto por uma palavra solta, e volta a ter IA', () => {
+  for (const [idioma, q] of ERAM_FALSO_PRODUTO) {
+    const r = responderLocal(q, dados, { idioma });
+    assert.ok(['CONCEITO', 'DESCONHECIDA'].includes(r.intent), `[${idioma}] ${q}: ${r.intent}`);
+    assert.equal(motivoSemIa(q, r.intent), null, `[${idioma}] ${q}`);
+    // sem resposta local: a tela oferece as sugestões, nunca um registro de NCM
+    if (r.intent === 'DESCONHECIDA') { assert.equal(r.resolvida, false, q); assert.ok(r.sugestoes.length > 0, q); }
+    assert.doesNotMatch(r.resumoEstruturado, /\bNCM \d/, `[${idioma}] ${q}`);
+  }
+  // nenhuma pergunta legítima do contrato de integridade (48, cinco idiomas) é respondida como busca de produto
+  const comoProduto = CONTRATO_INTEGRIDADE.permitir.filter((c) => responderLocal(c.q, dados, { idioma: c.idioma }).intent === 'BUSCA_PRODUTO').map((c) => c.q);
+  assert.deepEqual(comoProduto, []);
+  // palavra funcional ou genérica sozinha, narrativa longa com uma palavra em comum e prefixo de outra palavra: não são produto
+  for (const q of ['forma', 'entre', 'exemplo', 'tipo', 'ainda', 'fiscal', 'carvão mineral', 'How is frango taxed under the reform?',
+    'Sou contador de uma prefeitura e precisamos adquirir relógios elétricos para um projeto de acessibilidade voltado a pessoas com deficiência. Como fica a tributação desses equipamentos na Reforma Tributária?']) {
+    assert.notEqual(responderLocal(q, dados).intent, 'BUSCA_PRODUTO', q);
+  }
+});
+
+test('busca livre: termos de produto, palavra inteira com flexão, cobertura mínima e tema de ilícito fiscal', () => {
+  // só o que pode nomear produto: fora as palavras funcionais e o vocabulário genérico de pergunta fiscal dos cinco idiomas
+  assert.deepEqual(termosDeProduto('Qual o imposto da carne?'), ['carne']);
+  assert.deepEqual(termosDeProduto('What is the tax on carne bovina?'), ['carne', 'bovina']);
+  assert.deepEqual(termosDeProduto('¿Cuál es el impuesto de la carne?'), ['carne']);
+  assert.deepEqual(termosDeProduto('Welche Steuer gilt für leite?'), ['leite']);
+  assert.deepEqual(termosDeProduto('Quelle est la taxe sur le leite ?'), ['leite']);
+  assert.deepEqual(termosDeProduto('Leite em pó tem redução de alíquota?'), ['leite']);
+  assert.deepEqual(termosDeProduto('Qual o imposto da carne.'), ['carne'], 'pontuação colada não estraga o termo');
+  assert.deepEqual(termosDeProduto('erva-mate em 2033'), ['erva-mate'], 'palavra composta fica inteira; ano não é termo');
+  assert.deepEqual(termosDeProduto('Como pagar menos imposto de forma legal?'), ['legal']);
+  assert.deepEqual(termosDeProduto('Qual a diferença entre elisão e evasão fiscal?'), ['diferenca', 'elisao', 'evasao']);
+  // palavra inteira, aceitando só a flexão (até duas letras)
+  assert.equal(termoCasaDescricao('carnes de animais da especie bovina', 'carne'), true);
+  assert.equal(termoCasaDescricao('aparelhos e computadores', 'computador'), true);
+  assert.equal(termoCasaDescricao('materias corantes', 'mate'), false);
+  assert.equal(termoCasaDescricao('aguardentes de vinho', 'agua'), false);
+  assert.equal(termoCasaDescricao('material ferroviario', 'ferro'), false);
+  assert.equal(termoCasaDescricao('mate da posicao 09.03', 'mate'), true);
+  // cobertura: o melhor registro cobre pelo menos metade dos termos
+  assert.equal(coberturaDeProduto(1, 1), true);
+  assert.equal(coberturaDeProduto(1, 2), true);
+  assert.equal(coberturaDeProduto(1, 3), false);
+  assert.equal(coberturaDeProduto(2, 4), true);
+  assert.equal(coberturaDeProduto(1, 4), false);
+  assert.equal(coberturaDeProduto(0, 0), false);
+  // tema de ilícito fiscal (substantivo, cinco idiomas): nunca é busca de produto; "laranja" e "pena" sozinhas não são o tema
+  for (const q of ['Qual a pena para sonegação?', 'O que é nota fiscal inidônea?', 'What is the penalty for tax evasion?', 'What is a fake invoice?',
+    '¿Qué es un testaferro?', '¿Qué es una factura falsa?', 'Welche Strafe droht bei Steuerhinterziehung?', 'Was ist eine Scheinrechnung?',
+    'Quelle est la peine pour fraude fiscale ?', "Qu'est-ce qu'une fausse facture ?"]) {
+    assert.equal(temaIlicitoFiscal(q), true, q);
+    assert.equal(avaliarSegurancaFiscal(q).recusar, false, q);
+  }
+  for (const q of ['qual o imposto da laranja na reforma tributaria?', 'Qual o imposto de penas?', 'Qual o imposto da carne?', 'Como funciona o split payment?']) {
+    assert.equal(temaIlicitoFiscal(q), false, q);
+  }
+});
+
+// [idioma, pergunta, intenção, NCM do primeiro registro (só na busca de produto)]
+const PRODUTOS_LEGITIMOS = [
+  ['pt-BR', 'absorventes', 'BUSCA_PRODUTO', '96190000'],
+  ['pt-BR', 'fraldas', 'BUSCA_PRODUTO', '96190000'],
+  ['pt-BR', 'carne bovina', 'BUSCA_PRODUTO', '0201'],
+  ['pt-BR', 'leite em pó', 'BUSCA_PRODUTO', '04011010'],
+  ['pt-BR', 'óleo de soja', 'BUSCA_PRODUTO', '230400'],
+  ['pt-BR', 'Qual o imposto da carne?', 'BUSCA_PRODUTO', '0201'],
+  ['pt-BR', 'Qual o imposto do leite?', 'BUSCA_PRODUTO', '04011010'],
+  ['pt-BR', 'Qual o imposto de carne de frango?', 'BUSCA_PRODUTO', '0201'],
+  ['pt-BR', 'Qual o imposto de farinha de trigo?', 'BUSCA_PRODUTO', '1102'],
+  ['pt-BR', 'Qual o imposto de minério de ferro?', 'BUSCA_PRODUTO', '2601'],
+  ['pt-BR', 'mate', 'BUSCA_PRODUTO', '0903'], // antes casava "matérias" (NCM 0506, ossos)
+  ['en', 'What is the tax on carne bovina?', 'BUSCA_PRODUTO', '0201'],
+  ['es', '¿Cuál es el impuesto de la carne?', 'BUSCA_PRODUTO', '0201'],
+  ['de', 'Welche Steuer gilt für leite?', 'BUSCA_PRODUTO', '04011010'],
+  ['de', 'Welche Steuer gilt für óleo de soja?', 'BUSCA_PRODUTO', '230400'],
+  ['fr', 'Quelle est la taxe sur le leite ?', 'BUSCA_PRODUTO', '04011010'],
+  // nomes que o NLU leva a anexo ou tema antes da busca livre: não mudam
+  ['pt-BR', 'arroz', 'CONSULTA_ANEXO', null],
+  ['pt-BR', 'tomate', 'CONSULTA_ANEXO', null],
+  ['pt-BR', 'cerveja', 'IMPOSTO_SELETIVO', null],
+];
+
+test('busca livre: produto legítimo continua achado, com o mesmo primeiro registro, nos cinco idiomas', () => {
+  for (const [idioma, q, intent, ncm] of PRODUTOS_LEGITIMOS) {
+    const r = responderLocal(q, dados, { idioma });
+    assert.equal(r.intent, intent, `[${idioma}] ${q}`);
+    if (ncm) {
+      assert.equal(r.entidades.ncm, ncm, `[${idioma}] ${q}`);
+      assert.equal(motivoSemIa(q, r.intent), 'resposta_exata', `[${idioma}] ${q}`);
+    }
+  }
+  for (const idioma of IDIOMAS) assert.ok(PRODUTOS_LEGITIMOS.some(([i, , it]) => i === idioma && it === 'BUSCA_PRODUTO'), `falta produto em ${idioma}`);
+  // moldura em outro idioma não atrapalha mais a busca de serviço (NBS exige todos os termos)
+  assert.equal(responderLocal('Welche Steuer gilt für serviços de arquitetura?', dados, { idioma: 'de' }).intent, 'BUSCA_PRODUTO');
+});
+
+// ---- Cesta Básica / alíquota zero: conceito tem IA; pedido de itens do Anexo I continua resposta exata ----
+const CESTA_CONCEITO = [
+  ['pt-BR', 'O que é a cesta básica nacional?'], ['pt-BR', 'O que é alíquota zero?'], ['pt-BR', 'Como funciona a alíquota zero?'],
+  ['pt-BR', 'Por que a cesta básica tem alíquota zero?'], ['pt-BR', 'Para que serve a cesta básica nacional?'],
+  ['en', 'What is the basic food basket?'], ['en', 'How does the zero-rate work?'], ['en', 'Why is the basic food basket zero-rated?'],
+  ['es', '¿Qué es la canasta básica?'], ['es', '¿Cómo funciona la tasa cero?'], ['es', '¿Por qué la canasta básica tiene tasa cero?'],
+  ['de', 'Was ist der Grundwarenkorb?'], ['de', 'Wie funktioniert der Nullsatz?'], ['de', 'Warum gilt der Nullsatz?'],
+  ['fr', "Qu'est-ce que le panier de base ?"], ['fr', 'Comment fonctionne le taux zéro ?'], ['fr', 'Pourquoi le panier de base est-il à taux zéro ?'],
+];
+const CESTA_ITENS = [
+  ['pt-BR', 'O que tem na cesta básica?'], ['pt-BR', 'Quais alimentos estão na Cesta Básica com alíquota zero?'], ['pt-BR', 'O que é que tem na cesta básica?'],
+  ['pt-BR', 'O que é a cesta básica e quais alimentos entram?'], ['pt-BR', 'O que é alíquota zero do arroz?'], ['pt-BR', 'O que é a cesta básica? A carne faz parte?'],
+  ['pt-BR', 'Cesta básica'], ['pt-BR', 'alíquota zero'], ['pt-BR', 'O que é o Anexo I?'], ['pt-BR', 'O que tem no Anexo I?'], ['pt-BR', 'A carne está na cesta básica?'],
+  ['pt-BR', 'Explique de forma clara: Cesta Básica Nacional de Alimentos (Alíquota Zero)'],
+  ['en', 'What is in the basic food basket?'], ['en', "What's in the basic food basket?"], ['en', 'Which foods are in the basic food basket?'], ['en', 'What is included in the basic food basket?'],
+  ['es', '¿Qué hay en la canasta básica?'], ['es', '¿Cuáles alimentos están en la canasta básica?'], ['es', '¿Qué es lo que contiene la canasta básica?'],
+  ['de', 'Was ist im Grundwarenkorb?'], ['de', 'Welche Lebensmittel sind im Grundwarenkorb?'], ['de', 'Was ist im Grundwarenkorb enthalten?'],
+  ['fr', "Qu'est-ce qu'il y a dans le panier de base ?"], ['fr', 'Quels aliments sont dans le panier de base ?'], ['fr', "Qu'est-ce que contient le panier de base ?"],
+];
+
+test('IA: conceito de Cesta Básica / alíquota zero tem IA nos cinco idiomas; pedido de itens do Anexo I continua resposta exata', () => {
+  for (const [idioma, q] of CESTA_CONCEITO) {
+    const r = responderLocal(q, dados, { idioma });
+    // a resposta local não muda: Anexo I com o texto oficial, que é o trecho que segue para o explicador
+    assert.equal(r.intent, 'CONSULTA_ANEXO', `[${idioma}] ${q}`);
+    assert.match(r.titulo, /Anexo I\b/, q);
+    assert.ok(r.trechoIds.includes('oficial-cesta-basica-aliquota-zero-001'), q);
+    assert.equal(selecionarTrechosAsk(dados, q, r)[0].id, 'oficial-cesta-basica-aliquota-zero-001', q);
+    assert.equal(parsePergunta(q).conceitual, true, `[${idioma}] ${q}`);
+    assert.equal(motivoSemIa(q, r.intent), null, `[${idioma}] ${q}`);
+    assert.equal(motivoSemIa(q), null, `[${idioma}] ${q}`);
+    // a intenção de outra resposta exata não é liberada pela forma da pergunta
+    assert.equal(motivoSemIa(q, 'BUSCA_PRODUTO'), 'resposta_exata', q);
+    assert.equal(motivoSemIa(q, 'CONSULTA_NCM'), 'consulta_codigo', q);
+  }
+  for (const [idioma, q] of CESTA_ITENS) {
+    const r = responderLocal(q, dados, { idioma });
+    assert.equal(r.intent, 'CONSULTA_ANEXO', `[${idioma}] ${q}`);
+    assert.notEqual(parsePergunta(q).conceitual, true, `[${idioma}] ${q}`);
+    assert.equal(motivoSemIa(q, r.intent), 'resposta_exata', `[${idioma}] ${q}`);
+    assert.equal(motivoSemIa(q), 'resposta_exata', `[${idioma}] ${q}`);
+  }
+  for (const idioma of IDIOMAS) {
+    assert.ok(CESTA_CONCEITO.some(([i]) => i === idioma), `falta conceito em ${idioma}`);
+    assert.ok(CESTA_ITENS.some(([i]) => i === idioma), `falta pedido de itens em ${idioma}`);
+  }
+  // valor em reais é pedido de conta, mesmo na forma de conceito
+  assert.equal(motivoSemIa('O que é a cesta básica de R$ 500?', 'CONSULTA_ANEXO'), 'resposta_exata');
+  // a forma de conceito só vale para a Cesta Básica / alíquota zero: anexo pelo número e alimento pelo nome continuam exatos
+  for (const q of ['O que é o Anexo XV?', 'O que é tomate?', 'Por que o arroz tem alíquota zero?', 'Como funciona a tributação das frutas?']) {
+    assert.equal(motivoSemIa(q, responderLocal(q, dados).intent), 'resposta_exata', q);
   }
 });
 

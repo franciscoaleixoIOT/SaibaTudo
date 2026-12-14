@@ -104,16 +104,38 @@ export function ehConsultaDeCodigo(pergunta) {
 // BUSCA_PRODUTO só existe na resposta (answers.js decide com as tabelas): por isso `motivoSemIa` aceita a intenção dela.
 export const INTENCOES_RESPOSTA_EXATA = new Set(['SIMULAR_CALCULO', 'CONSULTA_ANEXO', 'BUSCA_PRODUTO']);
 
+// Pergunta de CONCEITO sobre a Cesta Básica Nacional ou a alíquota zero ("O que é a cesta básica nacional?", "Como
+// funciona a alíquota zero?", "Por que..."), nos cinco idiomas. A resposta local continua sendo o Anexo I (com o texto
+// oficial), mas a pergunta não pede a lista: tem explicação por IA, ancorada no texto oficial da Cesta Básica. Vale só
+// quando a pergunta COMEÇA pela forma de conceito e não pede itens; qualquer pedido de lista, de item ou de alimento
+// ("o que tem", "quais alimentos", "what is in", "arroz") continua resposta exata. O texto chega normalizado.
+const RX_ABRE_CONCEITO = new RegExp(`^(?:${[
+  'o que (?:e|sao|significa|quer dizer)', 'como funcionam?', 'por ?que', 'para que serve', // pt-BR
+  'what (?:is|are|does)', 'how does', 'how do', 'why', // en
+  'que (?:es|son|significa)', 'como funcionan?', 'para que sirve', // es ("por que" é o mesmo do português)
+  'was (?:ist|sind|bedeutet)', 'wie funktionier(?:t|en)', 'warum', 'wieso', 'wozu', // de
+  'qu est-ce qu\\w*', 'que signifie', 'comment fonctionne(?:nt)?', 'pourquoi', 'a quoi sert', // fr
+].join('|')})\\b`);
+const RX_PEDE_ITENS = new RegExp(`\\b(?:${[
+  'quais', 'lista\\w*', 'itens?', 'produtos?', 'alimentos?', 'comidas?', 'tem (?:n[ao]s?|dentro)', 'entra\\w*', 'inclu\\w+', 'faz(?:em)? parte', 'est(?:a|ao) n[ao]s?', // pt-BR
+  'what s in', '(?:is|are) in(?:cluded)?', 'which', 'items?', 'list\\w*', 'products?', 'foods', 'contain\\w*', 'part of', // en
+  'cuales', 'que hay', 'productos?', 'comidas?', 'contiene\\w*', 'forman? parte', // es
+  'welche\\w*', 'was (?:ist|steht|gehort) (?:im|in|drin|zum|auf)', 'enthalt\\w*', 'enthalten', 'liste\\w*', 'produkte?', 'lebensmittel\\w*', 'waren', // de
+  'quels?', 'quelles?', 'il y a', 'dans l[ea]', 'contient', 'contiennent', 'produits?', 'aliments?', 'articles?', 'font? partie', // fr
+].join('|')})\\b`);
+
 /**
  * Por que uma pergunta não tem explicação por IA: 'consulta_codigo', 'resposta_exata' ou null (tem IA).
  * Regra única do app e da API. `intentResposta` é a intenção de `responderLocal` (answers.js) para a mesma pergunta;
  * sem ela a função decide só pelo texto (tudo, menos a busca de produto). Pergunta com valor em reais é pedido de
  * conta (cashback, split payment ou carga sobre um valor), qualquer que seja o tema; pergunta de conceito, sem valor,
- * continua com IA.
+ * continua com IA — inclusive a de conceito sobre a Cesta Básica / alíquota zero (`conceitual`), que a resposta local
+ * mostra junto com o Anexo I.
  */
 export function motivoSemIa(pergunta, intentResposta = null) {
   const p = parsePergunta(pergunta);
   if (INTENCOES_CONSULTA_CODIGO.has(p.intent) || INTENCOES_CONSULTA_CODIGO.has(intentResposta)) return 'consulta_codigo';
+  if (p.conceitual && p.valor === null && (intentResposta === null || intentResposta === p.intent)) return null;
   if (INTENCOES_RESPOSTA_EXATA.has(p.intent) || INTENCOES_RESPOSTA_EXATA.has(intentResposta) || p.valor !== null) return 'resposta_exata';
   return null;
 }
@@ -179,7 +201,8 @@ export function parsePergunta(pergunta) {
     return { ...base, intent: 'CONSULTA_ANEXO', anexo: '15', categoriaInferida: comum[1] };
   }
   if (cesta || tem(/\b(aliquota\s+zero|zero-rate|tasa\s+cero|taux\s+zero|nullsatz|arroz|feijao)\b/)) {
-    return { ...base, intent: 'CONSULTA_ANEXO', anexo: '1' };
+    const conceitual = RX_ABRE_CONCEITO.test(n) && !RX_PEDE_ITENS.test(n) && !tem(/\b(arroz|feijao)\b/);
+    return { ...base, intent: 'CONSULTA_ANEXO', anexo: '1', ...(conceitual ? { conceitual: true } : {}) };
   }
   if (tem(/\b(imposto\s+seletivo|imposto\s+do\s+pecado|selective\s+tax|sin\s+tax|impuesto\s+selectivo|selektive[nr]?\s+steuer|taxe\s+selective|cervejas?|cigarros?|tabaco|bebidas?\s+(alcoolicas?|acucaradas?)|refrigerantes?)\b/)) {
     return { ...base, intent: 'IMPOSTO_SELETIVO' };
