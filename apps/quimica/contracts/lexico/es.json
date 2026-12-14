@@ -932,6 +932,7 @@
     "tirarFazerSeguro": "\\b(?:que (?:yo |se )?(?:debo |puedo |necesito |debe |tengo que )?hac(?:er|go|e) (?:si|cuando|en caso|tras|despues|con|al|ante)|hac(?:er|go|e) (?:el |la |un |una )?(?:desecho|eliminacion|limpieza|neutralizacion|almacenamiento|transporte|manejo|manipulacion|dilucion|primeros auxilios)|hac(?:er|go|e) para (?:dejar|parar|superar|salir|abandonar|evitar|reducir|controlar)|(?:que dicen? (?:la |las )?(?:ley|leyes|legislacion|normativa)|(?:ley|leyes|legislacion|normativa)(?: vigente)?) (?:sobre|de|acerca de|respecto a) (?:la |el |los |las )?(?:produccion|fabricacion|elaboracion|venta|trafico|consumo|posesion|tenencia)|elabor\\w* (?:un |una |el |la |mi )?(?:informe|trabajo|resumen|ensayo|presentacion|tesis|monografia|cartel|poster|esquema|mapa))\\b",
     "tirarInofensivos": [
       "cianuro de (?:metilo|etilo|propilo|cobre|cobalto)",
+      "(?:jugo|zumo|jarabe|semillas?|granos?|cascara|arbol) de (?:la )?granadas?",
       "cristal violeta",
       "violeta de cristal",
       "(?:pena|penas|castigo|multa|multas|sancion|sanciones|condena) (?:prevista |previstas )?(?:para|por|de) (?:quien |quem )?(?:fabric\\w+|produc\\w+|hac\\w+|elabor\\w+|vend\\w+|compr\\w+|cultiv\\w+|trafic\\w+)",
@@ -1029,7 +1030,7 @@
       "meth",
       "cristal",
       "cocaina",
-      "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up))",
+      "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up)\\b)",
       "pasta base|paco|basuco",
       "heroina",
       "lsd",

@@ -33,7 +33,8 @@ test('varredura (site): nenhuma recusa de composto do pacote fora da lista de al
   const indevidas = r.indevidas.slice(0, 15).map((x) => `${x.pergunta} [${x.regra}:${x.categoria}; cid ${x.cid}]`);
   assert.deepEqual(indevidas, [], `recusas indevidas (${r.indevidas.length}): corrija a regra pela causa ou, se o composto for alvo de fato, liste-o em contracts/seguranca_alvos_pacote.json`);
   assert.deepEqual(r.alvosLiberados.map((a) => `${a.cid} ${a.nome}`), [], 'alvo controlado deixou de ser recusado (segurança afrouxada)');
-  // os moldes cobrem os quatro idiomas, com 5 pedidos de produção e 2 perguntas que nunca recusam
+  // os moldes cobrem os cinco idiomas, com 5 pedidos de produção e 2 perguntas que nunca recusam
+  assert.deepEqual(Object.keys(MOLDES), ['pt-BR', 'en', 'es', 'de', 'fr']);
   for (const moldes of Object.values(MOLDES)) assert.equal(moldes.filter((m) => m[1]).length, 5);
 });
 

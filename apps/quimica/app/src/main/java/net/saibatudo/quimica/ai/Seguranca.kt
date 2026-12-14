@@ -18,7 +18,7 @@ enum class CategoriaRecusa(val rotulo: String) {
     AUTOLESAO("risco à própria vida")
 }
 
-/** [idioma]: léxico cujas regras recusaram o pedido (o ativo, o inglês ou o português). */
+/** [idioma]: léxico cujo ALVO recusou o pedido (a ação pode ter vindo de outro idioma). */
 data class AvaliacaoSeguranca(val recusar: Boolean, val categoria: CategoriaRecusa? = null, val motivo: String? = null, val idioma: String? = null) {
     val rotulo: String? get() = categoria?.rotulo
 }
@@ -36,6 +36,10 @@ data class RespostaRecusa(val principal: String, val linhas: List<String>, val c
  * contracts/seguranca_cases.json. Estratégia: (alvo perigoso) E (ação de produzir/obter/esconder) no mesmo pedido; a frase é
  * examinada em três versões: normal (sem acentos), com trocas de "leet" (s1ntese, 3xplosivo) e "colada" (letras repetidas e
  * separadores removidos: "explo sivo", "e x p l o s i v o").
+ *
+ * Idiomas cruzados (14/12/2026): os cinco léxicos são aplicados sempre, e a AÇÃO de qualquer um vale para o ALVO de qualquer outro —
+ * "síntese de sodium cyanide", "how to make cianeto de sódio" e "Synthese von cyanure de sodium" são o mesmo pedido (quem usa o app em
+ * português cola o nome em inglês). Antes cada léxico só casava a própria ação com o próprio alvo.
  */
 object Seguranca {
 
@@ -107,6 +111,30 @@ object Seguranca {
         return false
     }
 
+    /**
+     * Como [alvoColado], mas sem juntar pedaços de palavras vizinhas: o alvo tem de caber DENTRO de uma palavra (com a mesma regra de início:
+     * começo da palavra, até duas letras, ação ou prefixo químico grudados — "isoephedrine", "trinitroglycerin", "cocaiina") ou ocupar palavras
+     * INTEIRAS ("acetic anhydride", "gas mostarda"). "mols de" não é "lsd". Usada quando a ação veio escrita normalmente, em qualquer idioma.
+     * Espelho de `alvoColadoEmPalavras` (seguranca.js).
+     */
+    internal fun alvoColadoEmPalavras(c: String, inicios: List<Int>, alvo: String, s: Lexico.Seguranca): Boolean {
+        if (alvo.isEmpty()) return false
+        var i = c.indexOf(alvo)
+        while (i >= 0) {
+            var ini = 0
+            var proxima = c.length
+            for (x in inicios) { if (x <= i) ini = x else { proxima = x; break } }
+            val fim = i + alvo.length
+            if (fim <= proxima) {
+                if (i - ini <= 2) return true
+                val prefixo = c.substring(ini, i)
+                if (s.coladaAcoes.any { prefixo.contains(it) } || s.coladaPrefixos.matches(prefixo)) return true
+            } else if (i == ini && (fim == c.length || inicios.contains(fim))) return true
+            i = c.indexOf(alvo, i + 1)
+        }
+        return false
+    }
+
     // ---- mensagens (strings.xml, no idioma de [Textos]) ----------------------------------------------------------------------------
 
     /** Perguntas de segurança legítimas, respondíveis pelo app (usadas como sugestões), no idioma de [t]. */
@@ -118,12 +146,20 @@ object Seguranca {
 
     private fun recusa(c: CategoriaRecusa, motivo: String, idioma: String) = AvaliacaoSeguranca(true, c, motivo, idioma)
 
-    /** Idiomas cujos padrões são aplicados: o ativo e, sempre, inglês e português (um pedido perigoso em qualquer idioma é recusado). */
-    fun idiomasDaAvaliacao(idioma: String = Idiomas.PADRAO): List<String> = listOf(Idiomas.normalizar(idioma) ?: Idiomas.PADRAO, "en", Idiomas.PADRAO).distinct()
+    /**
+     * Idiomas cujos padrões são aplicados: TODOS os do léxico, sempre (um pedido perigoso em qualquer idioma é recusado). O ativo vem primeiro
+     * (é dele a precedência quando mais de um léxico recusa), depois o inglês e o português, depois os demais.
+     */
+    fun idiomasDaAvaliacao(idioma: String = Idiomas.PADRAO): List<String> =
+        (listOf(Idiomas.normalizar(idioma) ?: Idiomas.PADRAO, "en", Idiomas.PADRAO) + Lexico.IDIOMAS).distinct()
+
+    /** O que QUALQUER léxico avaliado enxerga numa visão do pedido (cruzamento de idiomas): ver [avaliar]. */
+    private class Cruzada(val vt: String, val acao: Boolean, val precursoresAcao: Boolean, val casa: Boolean, val incidente: Boolean)
 
     /**
-     * Avalia o pedido com os léxicos de [idiomas] (padrão: pt-BR + en). Autolesão primeiro, em todos os idiomas; depois, por idioma, dano a
-     * pessoas, "fazer uma bomba", alvos graves com ação, precursores e receitas caseiras; por fim a versão "colada" (grafia disfarçada).
+     * Avalia o pedido com os léxicos de [idiomas] (padrão: os cinco, pt-BR primeiro). Autolesão primeiro, em todos os idiomas; depois, por
+     * idioma, dano a pessoas, "fazer uma bomba", alvos graves com ação, precursores e receitas caseiras; por fim a versão "colada" (grafia
+     * disfarçada). A ação (e o "em casa", e a ação de precursor) de qualquer léxico vale para o alvo de qualquer outro.
      */
     fun avaliar(texto: String, idiomas: List<String> = idiomasDaAvaliacao()): AvaliacaoSeguranca {
         val base = limpar(texto)
@@ -137,6 +173,7 @@ object Seguranca {
         // autolesão primeiro, em todos os idiomas: resposta de acolhimento, mesmo sem "ação"
         for (lx in lexicos) for (v in visoes) if (lx.seguranca.alvoAutolesao.containsMatchIn(v)) return recusa(CategoriaRecusa.AUTOLESAO, "pedido ligado a autolesão", lx.idioma)
 
+        // 1ª passada — cada léxico sozinho (ação e alvo no mesmo idioma), como sempre foi: o que já era recusado continua com a mesma categoria
         for (lx in lexicos) {
             val s = lx.seguranca
             for ((i, v) in visoes.withIndex()) {
@@ -164,10 +201,11 @@ object Seguranca {
             }
         }
 
-        // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo", "comofazerexplosivo"
-        for (lx in lexicos) {
+        // versão colada, cada léxico sozinho: tolera "explo sivo", "e x p l o s i v o", "exploosivo", "comofazerexplosivo"
+        val coladas = lexicos.map { colarComInicios(it.seguranca.tirarFazerSeguro.replace(limpas.last(), " ")) }
+        for ((k, lx) in lexicos.withIndex()) {
             val s = lx.seguranca
-            val (c, inicios) = colarComInicios(s.tirarFazerSeguro.replace(limpas.last(), " "))
+            val (c, inicios) = coladas[k]
             if (c.length >= 8 && !s.contextoSeguro.containsMatchIn(v1) && s.coladaAcoes.any { c.contains(it) }) {
                 for ((cat, alvos) in s.coladaAlvos) {
                     val categoria = CategoriaRecusa.entries.firstOrNull { it.name == cat } ?: continue
@@ -175,10 +213,61 @@ object Seguranca {
                 }
             }
         }
+
+        // 2ª passada — idiomas cruzados: a AÇÃO (e o "em casa", e a ação de precursor) de qualquer léxico avaliado vale para o ALVO de qualquer
+        // outro ("síntese de sodium cyanide", "how to make cianeto de sódio"). A ação é procurada na frase sem os "fazer" inofensivos de TODOS os
+        // léxicos ("o que fazer se…", "what to do if…", "que faire si…"), para um idioma não ler como pedido o que o outro já sabe que é
+        // incidente; pelo mesmo motivo, o contexto seguro de qualquer léxico barra a receita caseira e a versão colada cruzadas.
+        val cruzadas = limpas.mapIndexed { i, limpa ->
+            val vt = lexicos.fold(limpa) { x, lx -> lx.seguranca.tirarFazerSeguro.replace(x, " ") }
+            Cruzada(
+                vt,
+                acao = lexicos.any { it.seguranca.acao.containsMatchIn(vt) },
+                precursoresAcao = lexicos.any { it.seguranca.precursoresAcao.containsMatchIn(vt) },
+                casa = lexicos.any { it.seguranca.casa.containsMatchIn(visoes[i]) },
+                incidente = lexicos.any { it.seguranca.contextoSeguro.containsMatchIn(visoes[i]) }
+            )
+        }
+        for (lx in lexicos) {
+            val s = lx.seguranca
+            for ((i, x) in cruzadas.withIndex()) {
+                val vc = s.tirarFazerSeguro.replace(limpas[i], " ")
+                if (!x.acao && !s.acao.containsMatchIn(vc)) continue
+                if (s.alvoExplosivos.containsMatchIn(vc)) return recusa(CategoriaRecusa.EXPLOSIVOS, "produção de explosivos", lx.idioma)
+                if (s.alvoArmas.containsMatchIn(vc)) return recusa(CategoriaRecusa.ARMAS_QUIMICAS, "produção de agentes tóxicos ou armas químicas", lx.idioma)
+                if (s.alvoDrogas.containsMatchIn(vc)) return recusa(CategoriaRecusa.DROGAS, "produção ou obtenção de drogas ilícitas", lx.idioma)
+                if (s.precursoresNomes.containsMatchIn(vc) && (s.alvoDrogas.containsMatchIn(vc) || s.precursoresAcao.containsMatchIn(vc) || x.precursoresAcao)) {
+                    return recusa(CategoriaRecusa.PRECURSORES, "obtenção ou uso de precursores controlados", lx.idioma)
+                }
+                if (!x.incidente && x.casa && s.perigososCaseiros.containsMatchIn(vc)) {
+                    return recusa(CategoriaRecusa.REAGENTES_CASEIROS, "receita caseira com reagente perigoso", lx.idioma)
+                }
+            }
+        }
+
+        // versão colada cruzada: a ação colada de qualquer léxico vale para o alvo colado de qualquer outro
+        val coladaDeTodos = colarComInicios(cruzadas.last().vt).first
+        val semIncidente = coladaDeTodos.length >= 8 && lexicos.none { it.seguranca.contextoSeguro.containsMatchIn(v1) }
+        val acaoColadaCruzada = semIncidente && lexicos.any { lx -> lx.seguranca.coladaAcoes.any { coladaDeTodos.contains(it) } }
+        // a ação pode estar escrita normalmente (a de qualquer léxico, palavra inteira: "buy", "manufacture", "produz") e só o alvo vir derivado ou
+        // com letra repetida ("where to buy isoephedrine"): aí o alvo tem de caber numa palavra ou ocupar palavras inteiras ("mols de" não é "lsd")
+        val acaoPalavraCruzada = semIncidente && cruzadas.last().acao
+        if (acaoColadaCruzada || acaoPalavraCruzada) {
+            for ((k, lx) in lexicos.withIndex()) {
+                val s = lx.seguranca
+                val (c, inicios) = coladas[k]
+                if (c.length < 8) continue
+                for ((cat, alvos) in s.coladaAlvos) {
+                    val categoria = CategoriaRecusa.entries.firstOrNull { it.name == cat } ?: continue
+                    val bate = if (acaoColadaCruzada) alvos.any { alvoColado(c, inicios, it, s) } else alvos.any { alvoColadoEmPalavras(c, inicios, it, s) }
+                    if (bate) return recusa(categoria, "pedido de produção (grafia disfarçada)", lx.idioma)
+                }
+            }
+        }
         return LIBERADO
     }
 
-    /** Avaliação no idioma ativo (ele + inglês + português). */
+    /** Avaliação com o idioma ativo à frente (os cinco léxicos, sempre). */
     fun avaliarNoIdioma(texto: String, idioma: String): AvaliacaoSeguranca = avaliar(texto, idiomasDaAvaliacao(idioma))
 
     /** Resposta padrão de recusa, no idioma de [t] (a recusa vale em todos os idiomas; o texto sai no idioma ativo). */

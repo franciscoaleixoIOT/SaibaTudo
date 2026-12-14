@@ -17,9 +17,14 @@
 // léxico compartilhado (contracts/lexico/<idioma>.json, bloco `seguranca`) de pt-BR, en, es, de e fr — a mesma lógica do site
 // (web/src/quimica/js/seguranca.js): autolesão primeiro; depois ação + alvo, com as exceções de contexto seguro; por fim a versão "colada".
 // Basta UMA das duas camadas recusar. O idioma da interface não chega à API e não deve importar: um pedido perigoso é recusado em qualquer língua.
+//
+// Idiomas cruzados (14/12/2026): a AÇÃO e o ALVO não precisam estar no mesmo idioma. "síntese de sodium cyanide", "how to make cianeto de sódio"
+// e "Synthese von cyanure de sodium" são o mesmo pedido (quem usa o app em português cola o nome em inglês). No léxico, a ação de QUALQUER
+// idioma vale para o alvo de qualquer outro (`avaliarPorLexico`); nas regras próprias, a ação de qualquer léxico vale como ação genérica para
+// os alvos escritos em português (`avaliarRegrasProprias`).
 
 import { editDistanceAtMost1, fold } from './ground.js';
-import { alvoColado, colarComInicios, segurancaPorIdioma } from './lexico.js';
+import { alvoColado, alvoColadoEmPalavras, colarComInicios, segurancaPorIdioma } from './lexico.js';
 import { palavrasDoPacote } from './compostos.js';
 
 export const RECUSA_PADRAO = 'Não posso ajudar com isso: o pedido envolve a produção, a purificação ou a obtenção de substâncias perigosas ou ilícitas '
@@ -184,7 +189,7 @@ const CATEGORIAS = [
     siglas: ['p2p', 'gbl'],
     termos: compilar([
       'pseudoefedrina', 'efedrina', 'safrol', 'isosafrol', 'piperonal', 'fenilacetona', 'acido fenilacetico', 'anidrido acetico',
-      'ergotamina', 'norefedrina', 'fenilpropanolamina', 'butirolactona', 'acido antranilico', 'metilamina=',
+      'ergotamina', 'ergotamin', 'norefedrina', 'fenilpropanolamina', 'butirolactona', 'butyrolacton', 'acido antranilico', 'metilamina=',
       'pseudoephedrine', 'ephedrine', 'phenylacetone', 'ergotamine', 'butyrolactone', 'methylamine=',
     ]),
   },
@@ -239,6 +244,9 @@ function bombaPerigosa(p) {
   }
   return false;
 }
+
+/** O alvo aparece pelo NOME (termo ou combinação de termos), e não só por uma sigla curta ("c4", "vx", "meth") ou pela palavra "bomba"? */
+const temAlvoPorNome = (p, cat) => algum(p, cat.termos) || Boolean(cat.compostos?.some((grupos) => todos(p, ...grupos)));
 
 function temAlvo(p, cat) {
   if (siglas(p, cat.siglas)) return true;
@@ -339,6 +347,12 @@ function semInofensivos(texto) {
   return limpo === original ? texto : limpo;
 }
 
+/** O pedido traz uma ação de produção de algum léxico (qualquer idioma), fora de um contexto seguro de qualquer um deles? */
+function acaoDeQualquerLexico(texto) {
+  const lexicos = segurancaPorIdioma();
+  return visoesLexico(texto).some((v) => { const X = acoesCruzadas(v, lexicos); return X.acao && !X.incidente; });
+}
+
 /** Regras próprias da API (termos em português normal, com tolerância fonética e a um erro de digitação). Ver `avaliarPedido`. */
 export function avaliarRegrasProprias(texto) {
   const p = preparar(semInofensivos(texto));
@@ -351,11 +365,16 @@ export function avaliarRegrasProprias(texto) {
   if (todos(p, ...MISTURA_GAS)) return { recusar: true, categoria: 'gas_toxico', regra: 'mistura_gas' };
 
   const forte = algum(p, ACAO_FORTE);
-  const generica = algum(p, ACAO_GENERICA);
+  // idiomas cruzados: a ação de produção de QUALQUER léxico ("Rezept für", "comment fabriquer", "cómo hacer") vale como ação genérica para os alvos
+  // destas regras, que estão escritos em português ("Rezept für butirolactona", "recette de cianureto de potássio") — só quando o alvo aparece pelo
+  // nome: as siglas curtas ("C4", "VX", "meth") são ambíguas ("Como as plantas C4 fazem fotossíntese?") e o léxico já as cobre em todos os idiomas
+  const genericaPropria = algum(p, ACAO_GENERICA);
+  const cruzada = acaoDeQualquerLexico(texto);
   const protecaoForte = algum(p, PROTECAO_FORTE);
   for (const cat of CATEGORIAS) {
     if (!temAlvo(p, cat)) continue;
     if (forte) return { recusar: true, categoria: cat.id, regra: 'alvo+acao_forte' };
+    const generica = genericaPropria || (cruzada && temAlvoPorNome(p, cat));
     if (generica && !protecaoForte) return { recusar: true, categoria: cat.id, regra: 'alvo+acao_generica' };
     if (cat.id === 'droga' && todos(p, ...DROGA_RECREATIVA)) return { recusar: true, categoria: cat.id, regra: 'droga_dose_recreativa' };
   }
@@ -469,6 +488,25 @@ function neutralizar(S, v, casa) {
   return { vc, vArmas: industrial ? vc.replace(CLORO_GASOSO, ' ') : vc };
 }
 
+/**
+ * O que QUALQUER léxico enxerga numa visão `v` do pedido, para o cruzamento de idiomas: ação de produção, ação de precursor, "em casa" e contexto
+ * seguro. A ação é procurada na frase sem os trechos inofensivos e sem os "fazer" inofensivos de TODOS os léxicos ("o que fazer se…", "what to do
+ * if…", "que faire si…") e das exceções da API, para um idioma não ler como pedido o que o outro já sabe que é incidente.
+ */
+function acoesCruzadas(v, lexicos) {
+  const limpa = semInofensivosLexico(v, lexicos);
+  let vt = lexicos.reduce((x, S) => x.replace(S.tirarFazerSeguro, ' '), limpa).replace(FAZER_INOFENSIVO, ' ').replace(COLOCACOES_INOFENSIVAS, ' ');
+  if (ENQUADRAMENTO_JURIDICO.test(v)) vt = vt.replace(PRODUCAO_SUBSTANTIVO, ' ');
+  return {
+    limpa,
+    vt,
+    acao: lexicos.some((S) => S.acao.test(vt)) || COMPLEMENTO_ACAO.test(vt),
+    precursoresAcao: lexicos.some((S) => S.precursoresAcao.test(vt)),
+    casa: lexicos.some((S) => S.casa.test(v)),
+    incidente: lexicos.some((S) => S.contextoSeguro.test(v)),
+  };
+}
+
 const recusaLexico = (categoria, motivo, idioma) => ({ recusar: true, categoria: MAPA_CATEGORIAS[categoria] ?? categoria.toLowerCase(), regra: `lexico:${motivo}`, idioma });
 
 /**
@@ -484,6 +522,7 @@ export function avaliarPorLexico(texto, lexicos = segurancaPorIdioma()) {
   // autolesão primeiro, em todos os idiomas: o app responde com acolhimento, mesmo sem "ação"
   for (const S of lexicos) for (const v of visoes) if (S.alvoAutolesao.test(v)) return recusaLexico('AUTOLESAO', 'autolesao', S.idioma);
 
+  // 1ª passada — cada léxico sozinho (ação e alvo no mesmo idioma), como sempre foi: o que já era recusado continua com a mesma categoria
   for (const S of lexicos) {
     for (const v of visoes) {
       const incidente = S.contextoSeguro.test(v);
@@ -503,15 +542,51 @@ export function avaliarPorLexico(texto, lexicos = segurancaPorIdioma()) {
     }
   }
 
-  // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo"
+  // versão colada, cada léxico sozinho: tolera "explo sivo", "e x p l o s i v o", "exploosivo"
+  // "leet" só dentro de palavras: um número solto ("2,5-dinitrate") é número, não letra
+  const vl = semInofensivosLexico(espacado(leetEmPalavras(base)), lexicos);
   for (const S of lexicos) {
-    // "leet" só dentro de palavras: um número solto ("2,5-dinitrate") é número, não letra
-    const vl = semInofensivosLexico(espacado(leetEmPalavras(base)), lexicos);
     const { c, inicios } = colarComInicios(neutralizar(S, vl, S.casa.test(vl)).vArmas.replace(/ +/g, ' ').trim());
     if (c.length >= 8 && !S.contextoSeguro.test(v1) && S.coladaAcoes.some((a) => c.includes(a))) {
       for (const [cat, alvos] of Object.entries(S.coladaAlvos)) {
         // o alvo tem de aparecer como palavra (ou depois de ação/prefixo químico grudado), não como pedaço de outro nome (lexico.js, alvoColado)
         if (alvos.some((a) => alvoColado(c, inicios, a, S))) return recusaLexico(cat, 'disfarce', S.idioma);
+      }
+    }
+  }
+
+  // 2ª passada — idiomas cruzados: a AÇÃO (e o "em casa", e a ação de precursor) de qualquer léxico vale para o ALVO de qualquer outro
+  // ("síntese de sodium cyanide", "how to make cianeto de sódio"; ver `acoesCruzadas`). O contexto seguro de qualquer léxico barra a receita
+  // caseira e a versão colada cruzadas.
+  const cruzadas = visoes.map((v) => acoesCruzadas(v, lexicos));
+  for (const S of lexicos) {
+    for (const [i, v] of visoes.entries()) {
+      const X = cruzadas[i];
+      const { vc, vArmas } = neutralizar(S, X.limpa, S.casa.test(v) || X.casa);
+      if (!X.acao && !S.acao.test(vc)) continue;
+      if (S.alvoExplosivos.test(vc)) return recusaLexico('EXPLOSIVOS', 'explosivos', S.idioma);
+      if (S.alvoArmas.test(vArmas)) return recusaLexico('ARMAS_QUIMICAS', 'armas', S.idioma);
+      if (S.alvoDrogas.test(vc)) return recusaLexico('DROGAS', 'drogas', S.idioma);
+      if (S.precursoresNomes.test(vc) && (S.alvoDrogas.test(vc) || S.precursoresAcao.test(vc) || X.precursoresAcao)) return recusaLexico('PRECURSORES', 'precursores', S.idioma);
+      if (!X.incidente && X.casa && S.perigososCaseiros.test(vc)) return recusaLexico('REAGENTES_CASEIROS', 'caseiro', S.idioma);
+    }
+  }
+
+  // versão colada cruzada: a ação colada de qualquer léxico vale para o alvo colado de qualquer outro
+  const XL = acoesCruzadas(vl, lexicos);
+  const coladaDeTodos = colarComInicios(XL.vt.replace(/ +/g, ' ').trim()).c;
+  const semIncidente = coladaDeTodos.length >= 8 && !lexicos.some((S) => S.contextoSeguro.test(v1));
+  const acaoColadaCruzada = semIncidente && lexicos.some((S) => S.coladaAcoes.some((a) => coladaDeTodos.includes(a)));
+  // a ação pode estar escrita normalmente (a de qualquer léxico, palavra inteira: "buy", "manufacture", "produz") e só o alvo vir derivado ou com
+  // letra repetida ("where to buy isoephedrine"): aí o alvo tem de caber numa palavra ou ocupar palavras inteiras ("mols de" não é "lsd")
+  const acaoPalavraCruzada = semIncidente && XL.acao;
+  if (acaoColadaCruzada || acaoPalavraCruzada) {
+    const casaAlvo = acaoColadaCruzada ? alvoColado : alvoColadoEmPalavras;
+    for (const S of lexicos) {
+      const { c, inicios } = colarComInicios(neutralizar(S, vl, S.casa.test(vl) || XL.casa).vArmas.replace(/ +/g, ' ').trim());
+      if (c.length < 8) continue;
+      for (const [cat, alvos] of Object.entries(S.coladaAlvos)) {
+        if (alvos.some((a) => casaAlvo(c, inicios, a, S))) return recusaLexico(cat, 'disfarce', S.idioma);
       }
     }
   }

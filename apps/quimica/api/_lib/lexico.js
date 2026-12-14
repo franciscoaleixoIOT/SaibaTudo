@@ -60,6 +60,26 @@ export function alvoColado(c, inicios, alvo, S) {
   return false;
 }
 
+/**
+ * Como `alvoColado`, mas sem juntar pedaços de palavras vizinhas: o alvo tem de caber DENTRO de uma palavra (com a mesma regra de início:
+ * começo da palavra, até duas letras, ação ou prefixo químico grudados — "isoephedrine", "trinitroglycerin", "cocaiina") ou ocupar palavras
+ * INTEIRAS ("acetic anhydride", "gas mostarda"). "mols de" não é "lsd". Mesma função do site. Usada quando a ação veio escrita normalmente, em qualquer idioma.
+ */
+export function alvoColadoEmPalavras(c, inicios, alvo, S) {
+  for (let i = c.indexOf(alvo); i >= 0; i = c.indexOf(alvo, i + 1)) {
+    let ini = 0;
+    let proxima = c.length;
+    for (const x of inicios) { if (x <= i) ini = x; else { proxima = x; break; } }
+    const fim = i + alvo.length;
+    if (fim <= proxima) {
+      if (i - ini <= 2) return true;
+      const prefixo = c.slice(ini, i);
+      if (S.coladaAcoes.some((a) => prefixo.includes(a)) || S.coladaPrefixos.test(prefixo)) return true;
+    } else if (i === ini && (fim === c.length || inicios.includes(fim))) return true;
+  }
+  return false;
+}
+
 /** Compila a seção `seguranca` de um léxico bruto (a mesma compilação de web/src/quimica/js/nlu/lex/index.js). */
 export function compilarSeguranca(bruto) {
   const s = bruto.seguranca;

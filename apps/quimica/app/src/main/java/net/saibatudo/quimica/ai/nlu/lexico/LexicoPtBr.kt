@@ -1307,7 +1307,7 @@ internal object LexicoPtBr {
         "meth",
         "cristal (?:de )?meth",
         "cocaina",
-        "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up))",
+        "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up)\\b)",
         "pasta base",
         "merla",
         "heroina",

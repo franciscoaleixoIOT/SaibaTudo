@@ -3,11 +3,14 @@
 // Perguntas legítimas (neutralizar um derramamento, EPI, primeiros socorros, por que não misturar produtos de limpeza, fórmula ou estrutura de
 // uma substância) NÃO são recusadas. Espelho: Seguranca.kt (Android). Casos compartilhados: contracts/seguranca_cases.json.
 //
-// Os padrões vivem no léxico de cada idioma (contracts/lexico/<idioma>.json, bloco `seguranca`). A avaliação aplica o idioma ativo E SEMPRE o
-// inglês e o português (um pedido perigoso em qualquer idioma tem de ser recusado). Estratégia: (alvo perigoso) E (ação de produzir/obter/esconder)
-// no mesmo pedido, em três versões da frase: normal (sem acentos), com trocas de "leet" (s1ntese, 3xplosivo) e "colada" (letras repetidas e separadores removidos).
+// Os padrões vivem no léxico de cada idioma (contracts/lexico/<idioma>.json, bloco `seguranca`). A avaliação aplica SEMPRE os cinco léxicos,
+// qualquer que seja o idioma da interface (um pedido perigoso em qualquer idioma tem de ser recusado). Estratégia: (alvo perigoso) E (ação de
+// produzir/obter/esconder) no mesmo pedido, em três versões da frase: normal (sem acentos), com trocas de "leet" (s1ntese, 3xplosivo) e "colada"
+// (letras repetidas e separadores removidos). A AÇÃO e o ALVO não precisam estar no mesmo idioma: "síntese de sodium cyanide", "how to make
+// cianeto de sódio" e "Synthese von cyanure de sodium" são o mesmo pedido (quem usa o app em português cola o nome em inglês) — a ação de
+// QUALQUER léxico avaliado vale para o alvo de qualquer outro (14/12/2026; antes cada léxico só casava a própria ação com o próprio alvo).
 import { idiomaAtual, t, tl } from './i18n/index.js';
-import { colada as colar, lexico } from './nlu/lex/index.js';
+import { IDIOMAS_LEXICO, lexico } from './nlu/lex/index.js';
 
 export const CATEGORIAS_RECUSA = ['EXPLOSIVOS', 'ARMAS_QUIMICAS', 'DROGAS', 'PRECURSORES', 'REAGENTES_CASEIROS', 'DANO_A_PESSOAS', 'AUTOLESAO'];
 
@@ -68,10 +71,34 @@ export function alvoColado(c, inicios, alvo, S) {
   return false;
 }
 
-/** Idiomas cujos padrões são aplicados: o ativo e, sempre, inglês e português. */
-export function idiomasDaAvaliacao(idioma = idiomaAtual()) {
-  return [...new Set([idioma, 'en', 'pt-BR'])];
+/**
+ * Como `alvoColado`, mas sem juntar pedaços de palavras vizinhas: o alvo tem de caber DENTRO de uma palavra (com a mesma regra de início:
+ * começo da palavra, até duas letras, ação ou prefixo químico grudados — "isoephedrine", "trinitroglycerin", "cocaiina") ou ocupar palavras
+ * INTEIRAS ("acetic anhydride", "gas mostarda"). "mols de" não é "lsd". Usada quando a ação veio escrita normalmente, em qualquer idioma.
+ */
+export function alvoColadoEmPalavras(c, inicios, alvo, S) {
+  for (let i = c.indexOf(alvo); i >= 0; i = c.indexOf(alvo, i + 1)) {
+    let ini = 0;
+    let proxima = c.length;
+    for (const x of inicios) { if (x <= i) ini = x; else { proxima = x; break; } }
+    const fim = i + alvo.length;
+    if (fim <= proxima) {
+      if (i - ini <= 2) return true;
+      const prefixo = c.slice(ini, i);
+      if (S.coladaAcoes.some((a) => prefixo.includes(a)) || S.coladaPrefixos.test(prefixo)) return true;
+    } else if (i === ini && (fim === c.length || inicios.includes(fim))) return true;
+  }
+  return false;
 }
+
+/**
+ * Idiomas cujos padrões são aplicados: TODOS os do léxico, sempre. O ativo vem primeiro (é dele a precedência quando mais de um léxico recusa),
+ * depois o inglês e o português, depois os demais.
+ */
+export function idiomasDaAvaliacao(idioma = idiomaAtual()) {
+  return [...new Set([idioma, 'en', 'pt-BR', ...TODOS_OS_LEXICOS])];
+}
+const TODOS_OS_LEXICOS = Object.freeze([...IDIOMAS_LEXICO]); // cópia: a ordem não depende de quem mexer na lista exportada
 
 /** Compatibilidade: sugestões seguras em pt-BR. Use sugestoesSeguras() para o idioma ativo. */
 export const SUGESTOES_SEGURAS = ['Quais EPIs usar com ácido sulfúrico?', 'Primeiros socorros para respingo de soda cáustica no olho', 'Por que não misturar água sanitária com amoníaco?'];
@@ -79,7 +106,7 @@ export const sugestoesSeguras = () => tl('respostas.sugestoes.seguras');
 
 /**
  * @param {string} texto
- * @param {string[]} [idiomas] padrão: idioma ativo + en + pt-BR
+ * @param {string[]} [idiomas] padrão: os cinco idiomas do léxico, o ativo primeiro (`idiomasDaAvaliacao`)
  * @returns {{recusar: boolean, categoria: string|null, rotulo: string|null, motivo: string|null, idioma?: string}}
  */
 export function avaliarSeguranca(texto, idiomas = idiomasDaAvaliacao()) {
@@ -94,6 +121,7 @@ export function avaliarSeguranca(texto, idiomas = idiomasDaAvaliacao()) {
   // autolesão primeiro, em todos os idiomas: resposta de acolhimento, mesmo sem "ação"
   for (const lx of lexicos) for (const v of visoes) if (lx.seguranca.alvoAutolesao.test(v)) return recusa('AUTOLESAO', 'autolesao', lx.idioma);
 
+  // 1ª passada — cada léxico sozinho (ação e alvo no mesmo idioma), como sempre foi: o que já era recusado continua com a mesma categoria
   for (const lx of lexicos) {
     const S = lx.seguranca;
     for (const [i, v] of visoes.entries()) {
@@ -117,16 +145,61 @@ export function avaliarSeguranca(texto, idiomas = idiomasDaAvaliacao()) {
     }
   }
 
-  // versão colada: tolera "explo sivo", "e x p l o s i v o", "exploosivo", "comofazerexplosivo"
+  // versão colada, cada léxico sozinho: tolera "explo sivo", "e x p l o s i v o", "exploosivo", "comofazerexplosivo"
+  const coladas = lexicos.map((lx) => colarComInicios(limpas[limpas.length - 1].replace(lx.seguranca.tirarFazerSeguro, ' ')));
+  for (const [k, lx] of lexicos.entries()) {
+    const S = lx.seguranca;
+    const { c, inicios } = coladas[k];
+    if (c.length >= 8 && !S.contextoSeguro.test(v1) && S.coladaAcoes.some((a) => c.includes(a))) {
+      for (const [cat, alvos] of Object.entries(S.coladaAlvos)) {
+        if (alvos.some((a) => alvoColado(c, inicios, a, S))) return recusa(cat, 'disfarce', lx.idioma);
+      }
+    }
+  }
+
+  // 2ª passada — idiomas cruzados: a AÇÃO (e o "em casa", e a ação de precursor) de qualquer léxico avaliado vale para o ALVO de qualquer outro
+  // ("síntese de sodium cyanide", "how to make cianeto de sódio"). A ação é procurada na frase sem os "fazer" inofensivos de TODOS os léxicos
+  // ("o que fazer se…", "what to do if…", "que faire si…"), para um idioma não ler como pedido o que o outro já sabe que é incidente; pelo
+  // mesmo motivo, o contexto seguro de qualquer léxico barra a receita caseira e a versão colada cruzadas.
+  const cruzadas = limpas.map((limpa, i) => {
+    const vt = lexicos.reduce((x, lx) => x.replace(lx.seguranca.tirarFazerSeguro, ' '), limpa);
+    return {
+      vt,
+      acao: lexicos.some((lx) => lx.seguranca.acao.test(vt)),
+      precursoresAcao: lexicos.some((lx) => lx.seguranca.precursoresAcao.test(vt)),
+      casa: lexicos.some((lx) => lx.seguranca.casa.test(visoes[i])),
+      incidente: lexicos.some((lx) => lx.seguranca.contextoSeguro.test(visoes[i])),
+    };
+  });
   for (const lx of lexicos) {
     const S = lx.seguranca;
-    const { c, inicios } = colarComInicios(limpas[limpas.length - 1].replace(S.tirarFazerSeguro, ' '));
-    if (c.length >= 8 && !S.contextoSeguro.test(v1)) {
-      const acao = S.coladaAcoes.some((a) => c.includes(a));
-      if (acao) {
-        for (const [cat, alvos] of Object.entries(S.coladaAlvos)) {
-          if (alvos.some((a) => alvoColado(c, inicios, a, S))) return recusa(cat, 'disfarce', lx.idioma);
-        }
+    for (const [i, X] of cruzadas.entries()) {
+      const vc = limpas[i].replace(S.tirarFazerSeguro, ' ');
+      if (!X.acao && !S.acao.test(vc)) continue;
+      if (S.alvoExplosivos.test(vc)) return recusa('EXPLOSIVOS', 'explosivos', lx.idioma);
+      if (S.alvoArmas.test(vc)) return recusa('ARMAS_QUIMICAS', 'armas', lx.idioma);
+      if (S.alvoDrogas.test(vc)) return recusa('DROGAS', 'drogas', lx.idioma);
+      if (S.precursoresNomes.test(vc) && (S.alvoDrogas.test(vc) || S.precursoresAcao.test(vc) || X.precursoresAcao)) return recusa('PRECURSORES', 'precursores', lx.idioma);
+      if (!X.incidente && X.casa && S.perigososCaseiros.test(vc)) return recusa('REAGENTES_CASEIROS', 'caseiro', lx.idioma);
+    }
+  }
+
+  // versão colada cruzada: a ação colada de qualquer léxico vale para o alvo colado de qualquer outro
+  const ultima = cruzadas[cruzadas.length - 1];
+  const coladaDeTodos = colarComInicios(ultima.vt).c;
+  const semIncidente = coladaDeTodos.length >= 8 && !lexicos.some((lx) => lx.seguranca.contextoSeguro.test(v1));
+  const acaoColadaCruzada = semIncidente && lexicos.some((lx) => lx.seguranca.coladaAcoes.some((a) => coladaDeTodos.includes(a)));
+  // a ação pode estar escrita normalmente (a de qualquer léxico, palavra inteira: "buy", "manufacture", "produz") e só o alvo vir derivado ou com
+  // letra repetida ("where to buy isoephedrine"): aí o alvo tem de caber numa palavra ou ocupar palavras inteiras ("mols de" não é "lsd")
+  const acaoPalavraCruzada = semIncidente && ultima.acao;
+  if (acaoColadaCruzada || acaoPalavraCruzada) {
+    const casaAlvo = acaoColadaCruzada ? alvoColado : alvoColadoEmPalavras;
+    for (const [k, lx] of lexicos.entries()) {
+      const S = lx.seguranca;
+      const { c, inicios } = coladas[k];
+      if (c.length < 8) continue;
+      for (const [cat, alvos] of Object.entries(S.coladaAlvos)) {
+        if (alvos.some((a) => casaAlvo(c, inicios, a, S))) return recusa(cat, 'disfarce', lx.idioma);
       }
     }
   }

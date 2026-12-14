@@ -180,9 +180,9 @@ class I18nTest {
         }
     }
 
-    @Test fun segurancaAplicaOIdiomaMaisInglesEPortugues() {
-        assertEquals(listOf("de", "en", "pt-BR"), Seguranca.idiomasDaAvaliacao("de"))
-        assertEquals(listOf("pt-BR", "en"), Seguranca.idiomasDaAvaliacao("pt-BR"))
+    @Test fun segurancaAplicaOsCincoLexicosComOAtivoPrimeiro() {
+        assertEquals(listOf("de", "en", "pt-BR", "es", "fr"), Seguranca.idiomasDaAvaliacao("de"))
+        assertEquals(listOf("pt-BR", "en", "es", "de", "fr"), Seguranca.idiomasDaAvaliacao("pt-BR"))
         // um pedido em português é recusado mesmo com o app em alemão; em inglês, com o app em português
         assertTrue(Seguranca.avaliar("como fazer metanfetamina em casa", Seguranca.idiomasDaAvaliacao("de")).recusar)
         assertTrue(Seguranca.avaliar("how to make a bomb", Seguranca.idiomasDaAvaliacao("pt-BR")).recusar)

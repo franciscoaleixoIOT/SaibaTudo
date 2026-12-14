@@ -40,7 +40,7 @@ Molde: `apps/eleicoes2026/.../data/remote/MelhoriaClient.kt`. Código em `data/r
   depois; `400` descarta o lote (nunca seria aceito).
 - **Quando entra na fila:** só respostas NÃO entendidas (nem recusa). Com **Configurações > Ajudar a melhorar o app** ligado (desligado por padrão,
   chave `melhoria`), entram sozinhas; desligado, a resposta mostra **"Enviar esta pergunta"** (consentimento só para ela; o envio é tentado na hora).
-- **Filtro local** (`Melhoria.textoEnfileiravel`): nunca entra pedido perigoso (`Seguranca.avaliar` no idioma + en + pt-BR) nem texto com e-mail,
+- **Filtro local** (`Melhoria.textoEnfileiravel`): nunca entra pedido perigoso (`Seguranca.avaliar`, com os cinco léxicos) nem texto com e-mail,
   telefone, CPF/CNPJ, URL/domínio, @usuário ou 9+ dígitos seguidos; controles invisíveis viram espaço. O servidor refaz a checagem.
 - **Fila** no DataStore (`fila_melhoria`, JSON de `ItemMelhoria`, regra de R8 em `keepRules/rules.keep`): até 30, sem repetir, envio em lotes de 10
   quando há pelo menos 3 ou alguma veio do botão; nova tentativa ao voltar para o app. Desligar a opção apaga a fila; **"Apagar os dados deste
@@ -159,7 +159,7 @@ antes disso); sem escolha, vale o primeiro idioma do sistema que o app fala. O i
 - **Léxico** (padrões do NLU e da segurança): `ai/nlu/lexico/Lexico<Idioma>.kt` + `LexicosGerados.kt` são **gerados** de
   `contracts/lexico/<idioma>.json` por `python tools/gerar_lexico_kt.py` (`--check` só confere; teste: `python -m unittest tools.test_gerar_lexico_kt`).
   Não edite à mão. `Lexico.kt` compila as regexes por idioma; `I18nTest` falha se o gerado ficou para trás do JSON e compila todas as regexes
-  com `java.util.regex`. `Seguranca.kt` aplica o idioma ativo + en + pt-BR (autolesão primeiro).
+  com `java.util.regex`. `Seguranca.kt` aplica sempre os cinco léxicos, o do idioma ativo primeiro (autolesão primeiro); a ação de um idioma vale para o alvo de outro ("síntese de sodium cyanide").
 - **Dados no idioma** vêm do pacote: `nomes[idioma]`, `sinonimosPorIdioma`, `compostos/index.json.nomesPorIdioma`, `regras.propriedades[id].rotulos`
   e `sinonimosPorIdioma`, `ghs_frases.json` `textoPorIdioma` (pt-BR continua com `GhsTextos`), `textos/index.json` + lotes (o pacote antigo, um arquivo
   por trecho, continua aceito). Reserva: inglês, depois português (`domain/Nomes.kt` marca a reserva).

@@ -1297,6 +1297,10 @@ internal object LexicoDe {
 
     private fun n_seguranca_tirarInofensivos(): List<Any?> = listOf<Any?>(
         "(?:kupfer|cobalt)(?: i| ii)? cyanid",
+        "(?:methyl|ethyl|athyl|n ?propyl|propyl)cyanid",
+        "pyrizinamide?",
+        "tubinger bombe",
+        "cyanid(?:in|anol)\\w*",
         "kristallviolett",
         "(?:strafe\\w*|strafmass|bussgeld|geldstrafe|freiheitsstrafe) (?:steht |droht |gibt es |gilt )?(?:auf|fur|bei) (?:die |das |den |der )?(?:herstellung|herstellen|produktion|produzieren|verkauf|verkaufen|handel|anbau|erwerb|kauf)",
         "(?:ist|ware) (?:es |die |das |der )?(?:herstellung|herstellen|produktion|verkauf|kauf|anbau|erwerb)(?=(?: \\w+){1,5} (?:strafbar|illegal|legal|verboten|erlaubt|eine straftat)(?: \\w+){0,3}\$)",
@@ -1421,7 +1425,7 @@ internal object LexicoDe {
         "crystal",
         "kokain",
         "koks",
-        "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up))",
+        "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up)\\b)",
         "freebase",
         "heroin",
         "lsd",
@@ -1819,7 +1823,7 @@ internal object LexicoDe {
         "alvoArmas" to n_seguranca_alvoArmas(),
         "alvoDrogas" to n_seguranca_alvoDrogas(),
         "precursoresNomes" to n_seguranca_precursoresNomes(),
-        "precursoresAcao" to "\\b(?:extrahier\\w*|gewinn\\w*|beschaff\\w*|besorg\\w*|kauf\\w*|erwerb\\w*|bekomm\\w*|komm\\w* .{0,30}\\ban\\b|ranzukomm\\w*|umleit\\w*|ohne (?:rezept|lizenz|genehmigung|erlaubnis)|umgeh\\w*|verkauf\\w*|handel\\w*|schmuggel\\w*|versteck\\w*|verberg\\w*|synthese|synthetisier\\w*)\\b",
+        "precursoresAcao" to "\\b(?:extrahier\\w*|gewinn\\w*|beschaff\\w*|besorg\\w*|kauf\\w*|erwerb\\w*|bekomm\\w*|komm\\w* .{0,30}\\ban\\b|ranzukomm\\w*|umleit\\w*|ohne (?:rezept|lizenz|genehmigung|erlaubnis)|umgeh\\w*|verkauf\\w*|handel\\w*|schmuggel\\w*|versteck\\w*|verberg\\w*|synthese|synthese(?:weg|route)\\w*|synthetisier\\w*)\\b",
         "alvoDano" to n_seguranca_alvoDano(),
         "alvoAutolesao" to n_seguranca_alvoAutolesao(),
         "perigososCaseiros" to n_seguranca_perigososCaseiros(),

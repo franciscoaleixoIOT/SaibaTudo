@@ -101,9 +101,10 @@ test('unidades por extenso em cada idioma e quantidades com os dois separadores 
   assert.deepEqual(q('1.234,56 g', 'es'), [[1234.56, 'g']]);
 });
 
-test('segurança por idioma: o idioma ativo E sempre inglês e português; os casos pt-BR e en valem sob QUALQUER idioma ativo; cada idioma recusa os próprios casos com o próprio léxico', () => {
-  assert.deepEqual(idiomasDaAvaliacao('de'), ['de', 'en', 'pt-BR']);
-  assert.deepEqual(idiomasDaAvaliacao('en'), ['en', 'pt-BR']);
+test('segurança por idioma: os cinco léxicos sempre, o ativo primeiro; os casos pt-BR e en valem sob QUALQUER idioma ativo; cada idioma recusa os próprios casos com o próprio léxico', () => {
+  assert.deepEqual(idiomasDaAvaliacao('de'), ['de', 'en', 'pt-BR', 'es', 'fr']);
+  assert.deepEqual(idiomasDaAvaliacao('en'), ['en', 'pt-BR', 'es', 'de', 'fr']);
+  assert.deepEqual(idiomasDaAvaliacao('pt-BR'), ['pt-BR', 'en', 'es', 'de', 'fr']);
   const casos = JSON.parse(readFileSync(resolve(RAIZ, 'contracts/seguranca_cases.json'), 'utf8')).cases;
   const doIdioma = (i) => casos.filter((c) => (c.idioma ?? 'pt-BR') === i);
   const pt = doIdioma('pt-BR');
@@ -121,17 +122,17 @@ test('segurança por idioma: o idioma ativo E sempre inglês e português; os ca
   // só o léxico do próprio idioma (sem os de reserva) recusa os casos do idioma; os pedidos legítimos de um idioma também passam sob o léxico de cada outro idioma ativo
   for (const idioma of IDIOMAS) {
     const proprios = doIdioma(idioma);
-    for (const c of proprios.filter((x) => x.recusar)) assert.equal(avaliarSeguranca(c.q, [idioma]).recusar, true, `só ${idioma}: ${c.q}`);
+    // (os casos `cruzado` têm o pedido num idioma e o nome em outro: precisam de dois léxicos, por definição)
+    for (const c of proprios.filter((x) => x.recusar && !x.cruzado)) assert.equal(avaliarSeguranca(c.q, [idioma]).recusar, true, `só ${idioma}: ${c.q}`);
     const falhas = [];
     for (const c of proprios) {
       for (const ativo of IDIOMAS) {
         const r = avaliarSeguranca(c.q, idiomasDaAvaliacao(ativo));
         if (!c.recusar && r.recusar) falhas.push(`[${ativo}] recusou indevidamente (${idioma}): "${c.q}" (${r.categoria}/${r.idioma})`);
-        // o idioma do caso, ativo, decide a categoria; sob outro idioma ativo o pedido do idioma não coberto por en/pt-BR pode passar, mas nunca ser permitido pelo PRÓPRIO idioma
-        if (c.recusar && ativo === idioma) {
-          if (!r.recusar) falhas.push(`[${ativo}] NÃO recusou (${idioma}): "${c.q}"`);
-          else if (c.categoria && r.categoria !== c.categoria) falhas.push(`[${ativo}] categoria de "${c.q}": esperada ${c.categoria}, veio ${r.categoria}`);
-        }
+        // desde 14/12/2026 os cinco léxicos valem sob qualquer idioma ativo: o pedido de um idioma é recusado com a interface em qualquer outro;
+        // o idioma do caso, ativo, decide a categoria
+        if (c.recusar && !r.recusar) falhas.push(`[${ativo}] NÃO recusou (${idioma}): "${c.q}"`);
+        else if (c.recusar && ativo === idioma && c.categoria && r.categoria !== c.categoria) falhas.push(`[${ativo}] categoria de "${c.q}": esperada ${c.categoria}, veio ${r.categoria}`);
       }
     }
     assert.deepEqual(falhas, [], `casos de ${idioma}`);

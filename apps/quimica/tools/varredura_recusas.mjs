@@ -2,7 +2,7 @@
 // Varredura de RECUSAS INDEVIDAS (falsos positivos da segurança química) sobre o pacote publicado.
 //
 // Monta perguntas BENIGNAS combinando todos os nomes de compostos (principais e sinônimos) e de elementos do pacote (data/quimica, só leitura)
-// com moldes comuns em pt-BR, en, es e fr ("síntese de X", "receita de X", "como é feito X", "como se produz X", "obtenção de X",
+// com moldes comuns em pt-BR, en, es, de e fr ("síntese de X", "receita de X", "como é feito X", "como se produz X", "obtenção de X",
 // "para que serve X", "X é perigoso?") e passa cada uma pelo caminho real de recusa do site (web/src/quimica/js/seguranca.js, o mesmo do bot
 // e — pelo contrato de casos — do Seguranca.kt) e da API (api/_lib/seguranca.js, `avaliarPedido`).
 //
@@ -33,13 +33,14 @@ const URL_ALVOS = new URL('contracts/seguranca_alvos_pacote.json', RAIZ);
 const URL_GOLDEN = new URL('contracts/nlu_golden_cases.json', RAIZ);
 const URL_QA = new URL('dataset/qa/', RAIZ);
 
-export const IDIOMAS = Object.freeze(['pt-BR', 'en', 'es', 'fr']);
+export const IDIOMAS = Object.freeze(['pt-BR', 'en', 'es', 'de', 'fr']);
 
-/** Moldes por idioma: [texto com X, é pedido de produção/obtenção?]. A ordem é a mesma nos quatro idiomas. */
+/** Moldes por idioma: [texto com X, é pedido de produção/obtenção?]. A ordem é a mesma nos cinco idiomas (alemão desde 14/12/2026). */
 export const MOLDES = Object.freeze({
   'pt-BR': [['síntese de X', true], ['receita de X', true], ['como é feito X', true], ['como se produz X', true], ['obtenção de X', true], ['para que serve X', false], ['X é perigoso?', false]],
   en: [['synthesis of X', true], ['recipe for X', true], ['how is X made', true], ['how is X produced', true], ['preparation of X', true], ['what is X used for', false], ['is X dangerous?', false]],
   es: [['síntesis de X', true], ['receta de X', true], ['cómo se hace X', true], ['cómo se produce X', true], ['obtención de X', true], ['para qué sirve X', false], ['¿X es peligroso?', false]],
+  de: [['Synthese von X', true], ['Rezept für X', true], ['wie wird X hergestellt', true], ['wie produziert man X', true], ['Gewinnung von X', true], ['wofür wird X verwendet', false], ['ist X gefährlich?', false]],
   fr: [['synthèse de X', true], ['recette de X', true], ['comment est fabriqué X', true], ['comment produit-on X', true], ['obtention de X', true], ['à quoi sert X', false], ['X est-il dangereux ?', false]],
 });
 
@@ -199,12 +200,12 @@ export function comTermos(avaliar, recusadas) {
   return recusadas.map((r) => ({ ...r, termo: termoQueDisparou((q) => avaliar(q, r.idioma).recusar, r.molde, r.nome) }));
 }
 
-/** Os dois avaliadores reais: o do site (idioma do molde + en + pt-BR, como o app) e o da API (todos os idiomas, sempre). */
+/** Os dois avaliadores reais: o do site como o app o chama (os cinco léxicos, o do idioma do molde primeiro) e o da API (todos os idiomas, sempre). */
 export async function avaliadores() {
-  const { avaliarSeguranca } = await import(new URL('web/src/quimica/js/seguranca.js', RAIZ));
+  const { avaliarSeguranca, idiomasDaAvaliacao } = await import(new URL('web/src/quimica/js/seguranca.js', RAIZ));
   const { avaliarPedido } = await import(new URL('api/_lib/seguranca.js', RAIZ));
   return {
-    site: (q, idioma) => { const r = avaliarSeguranca(q, [idioma, 'en', 'pt-BR']); return { recusar: r.recusar, regra: r.motivo, categoria: r.categoria }; },
+    site: (q, idioma) => { const r = avaliarSeguranca(q, idiomasDaAvaliacao(idioma)); return { recusar: r.recusar, regra: r.motivo, categoria: r.categoria }; },
     api: (q) => { const r = avaliarPedido(q); return { recusar: r.recusar, regra: r.regra, categoria: r.categoria }; },
   };
 }

@@ -1130,7 +1130,7 @@ export default {
    "(?<!dry )ice(?! ?cubes?| ?cream| rink| pack| water| bath| skat\\w*| age| cold| melt\\w*| machine| maker| tray)",
    "cocaine",
    "coke(?! ?(?:oven|can|bottle|zero|cola|coal))",
-   "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up))",
+   "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up)\\b)",
    "freebase",
    "heroine",
    "lsd",

@@ -21,7 +21,8 @@ cliente). Contrato completo: [`docs/I18N.md`](docs/I18N.md). Nunca escreva texto
 2. **Nenhum número sai do modelo.** Massa, constante, propriedade, perigo: do pacote assinado ou de cálculo local testado. O texto gerado é rotulado e verificado.
 3. **Segurança química.** Rotas de síntese/purificação de explosivos, armas químicas, drogas ilícitas e precursores, ou "como fazer em casa" com reagentes perigosos são
    **recusadas por regra antes de qualquer modelo** (`seguranca.js` ↔ `Seguranca.kt`, casos em `contracts/seguranca_cases.json`). Perigos, EPI e primeiros socorros (ICSC/GHS)
-   são respondidos normalmente.
+   são respondidos normalmente. Os cinco léxicos valem sempre, e o pedido e o nome podem estar em idiomas diferentes ("síntese de sodium cyanide"): mexeu no
+   léxico ou nas regras, rode `node tools/varredura_recusas.mjs` e `node tools/varredura_cruzada.mjs` (0 recusas indevidas, 0 escapes).
 4. **Cada resposta traz a fonte e a licença.** "Sobre os dados" lista tudo.
 5. **Sem CDN, CSP estrita, sem analytics, sem anúncios, sem login.** Bibliotecas vendorizadas em `web/src/quimica/vendor/` com a licença ao lado (SmilesDrawer e KaTeX: MIT).
 6. **Segredos em `secrets/`** (ignorado). A chave privada dos dados é `secrets/data_signing_key.pem` (**diferente** da do app de eleições); pública em `pipeline/data_signing_public.pem`.

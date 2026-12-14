@@ -9,7 +9,7 @@
 import { extrairEquacao, RX_SETA, RX_SETA_DUPLA } from './calc/extrairequacao.js';
 import { acharUnidade } from './calc/unidades.js';
 import { lerNumero } from './formato.js';
-import { avaliarSeguranca } from './seguranca.js';
+import { avaliarSeguranca, idiomasDaAvaliacao } from './seguranca.js';
 import { normalizar } from './texto.js';
 import { tokensOriginais } from './dicionario.js';
 import { lexico } from './nlu/lex/index.js';
@@ -403,8 +403,8 @@ export function parse(pergunta, dic, contexto = null, lex = dic?.lex ?? lexico()
   const I = lex.intencoes;
   const P = lex.pistas;
 
-  // 1) segurança: antes de tudo (idioma do léxico + inglês + português)
-  const seg = avaliarSeguranca(original, [lex.idioma, 'en', 'pt-BR']);
+  // 1) segurança: antes de tudo (os cinco léxicos, o do idioma primeiro; ação e alvo podem estar em idiomas diferentes)
+  const seg = avaliarSeguranca(original, idiomasDaAvaliacao(lex.idioma));
   if (seg.recusar) { p.intent = 'RECUSA_PERIGO'; p.seguranca = seg; return p; }
 
   const unidades = dic.unidades ?? null;

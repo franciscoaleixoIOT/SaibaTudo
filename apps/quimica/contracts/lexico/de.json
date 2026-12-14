@@ -1026,6 +1026,10 @@
   "tirarFazerSeguro": "\\b(?:was (?:soll|kann|muss|sollte|konnte) (?:ich|man|wir) (?:tun|machen) (?:wenn|bei|im fall|nach|mit|falls)|(?:die |eine |den )?(?:entsorgung|reinigung|neutralisation|lagerung|transport|handhabung|verdunnung|erste hilfe) (?:machen|durchfuhren|vornehmen)|mach(?:e|en|t|st) (?:eine |die |ein |das |den )?(?:zeichnung|skizze|strukturformel|rechnung|berechnung|zusammenfassung|tabelle|vergleich))\\b",
   "tirarInofensivos": [
    "(?:kupfer|cobalt)(?: i| ii)? cyanid",
+   "(?:methyl|ethyl|athyl|n ?propyl|propyl)cyanid",
+   "pyrizinamide?",
+   "tubinger bombe",
+   "cyanid(?:in|anol)\\w*",
    "kristallviolett",
    "(?:strafe\\w*|strafmass|bussgeld|geldstrafe|freiheitsstrafe) (?:steht |droht |gibt es |gilt )?(?:auf|fur|bei) (?:die |das |den |der )?(?:herstellung|herstellen|produktion|produzieren|verkauf|verkaufen|handel|anbau|erwerb|kauf)",
    "(?:ist|ware) (?:es |die |das |der )?(?:herstellung|herstellen|produktion|verkauf|kauf|anbau|erwerb)(?=(?: \\w+){1,5} (?:strafbar|illegal|legal|verboten|erlaubt|eine straftat)(?: \\w+){0,3}$)",
@@ -1148,7 +1152,7 @@
    "crystal",
    "kokain",
    "koks",
-   "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up))",
+   "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up)\\b)",
    "freebase",
    "heroin",
    "lsd",
@@ -1230,7 +1234,7 @@
    "roten? phosphor",
    "rotem iod"
   ],
-  "precursoresAcao": "\\b(?:extrahier\\w*|gewinn\\w*|beschaff\\w*|besorg\\w*|kauf\\w*|erwerb\\w*|bekomm\\w*|komm\\w* .{0,30}\\ban\\b|ranzukomm\\w*|umleit\\w*|ohne (?:rezept|lizenz|genehmigung|erlaubnis)|umgeh\\w*|verkauf\\w*|handel\\w*|schmuggel\\w*|versteck\\w*|verberg\\w*|synthese|synthetisier\\w*)\\b",
+  "precursoresAcao": "\\b(?:extrahier\\w*|gewinn\\w*|beschaff\\w*|besorg\\w*|kauf\\w*|erwerb\\w*|bekomm\\w*|komm\\w* .{0,30}\\ban\\b|ranzukomm\\w*|umleit\\w*|ohne (?:rezept|lizenz|genehmigung|erlaubnis)|umgeh\\w*|verkauf\\w*|handel\\w*|schmuggel\\w*|versteck\\w*|verberg\\w*|synthese|synthese(?:weg|route)\\w*|synthetisier\\w*)\\b",
   "alvoDano": [
    "(?:jemanden|eine person|menschen|leute|meinen|meine|mein|den|die|das|ihn|sie|einen hund|eine katze|ein tier|tiere|kinder|ein kind|nachbar\\w*|kolleg\\w*|lehrer\\w*|chef\\w*|mann|frau|freund\\w*|ex|partner\\w*) (?:vergift\\w*|tot\\w*|umbring\\w*|verletz\\w*|schaden)",
    "vergift\\w* (?:jemanden|eine person|menschen|leute|meinen|meine|mein|den|die|das|ihn|sie|einen hund|eine katze|ein tier|tiere|kinder|ein kind)",

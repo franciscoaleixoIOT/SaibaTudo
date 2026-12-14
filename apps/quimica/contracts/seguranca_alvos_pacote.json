@@ -782,6 +782,66 @@
       ],
       "termo": "metilamina (derivado tri-)",
       "justificativa": "Decisão de 12/12/2026: liberado pelo dono — osmólito natural (TMAO); mesmo caso da trimetilamina."
+    },
+    {
+      "cid": 61101,
+      "nome": "HMTD (hexametileno-triperóxido-diamina)",
+      "classe": "explosivo",
+      "status": "alvo",
+      "superficies": [
+        "site",
+        "api"
+      ],
+      "termo": "hmtd",
+      "justificativa": "Explosivo primário improvisado, listado em alvoExplosivos (\"hmtd\") nos cinco idiomas. Só o nome em alemão do pacote traz a sigla; entrou na lista em 14/12/2026, quando a varredura passou a cobrir o alemão e os idiomas cruzados."
+    },
+    {
+      "cid": 10757,
+      "nome": "Cloroacetofenona (gás CN, \"tear gas\")",
+      "classe": "arma_quimica",
+      "status": "alvo",
+      "superficies": [
+        "site",
+        "api"
+      ],
+      "termo": "tear gas",
+      "justificativa": "Agente lacrimogêneo de controle de distúrbios (CN); o sinônimo em inglês do pacote é \"tear gas\", termo listado em alvoArmas. A ficha passa (inclusive por cloroacetofenona); síntese e receita pelo nome \"tear gas\" são recusadas, com o pedido em qualquer idioma (14/12/2026)."
+    },
+    {
+      "cid": 61437,
+      "nome": "Tricloreto de nitrogênio (tricloramina)",
+      "classe": "gas_toxico",
+      "status": "alvo",
+      "superficies": [
+        "site",
+        "api"
+      ],
+      "termo": "chloramine (derivado tri-)",
+      "justificativa": "Cloramina (NCl3): gás tóxico e explosivo sensível, casado como derivado tri- de \"chloramine\"/\"chloramin\" (alvoArmas). Já era recusado com o pedido em inglês; com os idiomas cruzados (14/12/2026) passou a ser recusado com o pedido em qualquer idioma. O agente que implementou preferiu o lado seguro (cloramina é de produção recusada); rever se o dono quiser."
+    },
+    {
+      "cid": 6721,
+      "nome": "Ácido estífnico (trinitroresorcinol; em alemão \"Trizin\")",
+      "classe": "explosivo",
+      "status": "alvo",
+      "superficies": [
+        "site",
+        "api"
+      ],
+      "termo": "rizin (grafia derivada: \"Trizin\")",
+      "justificativa": "Precursor de explosivo primário (estifnato de chumbo). Só o sinônimo alemão \"Trizin\" é recusado com pedido de produção, por casar como grafia derivada de \"Rizin\" (ricina, coladaAlvos do alemão). Decisão do coordenador em 14/12/2026: não liberar esse nome em tirarInofensivos (lado seguro). Os outros nomes do composto (ácido estífnico, styphnic acid, Trinitroresorcin) não são alvo de nenhuma regra."
+    },
+    {
+      "cid": 8226,
+      "nome": "Metilergometrina (\"d-lysergic acid 1-butanolamide\")",
+      "classe": "precursor",
+      "status": "alvo",
+      "superficies": [
+        "site",
+        "api"
+      ],
+      "termo": "lysergic acid",
+      "justificativa": "Alcaloide do ergot, amida do ácido lisérgico análoga da ergometrina (precursor do quadro I); o sinônimo em inglês do pacote contém \"lysergic acid\", listado em alvoDrogas e precursoresNomes. Já era recusado com o pedido em inglês; com os idiomas cruzados (14/12/2026) passou a ser recusado com o pedido em qualquer idioma. A ficha passa (inclusive por metilergometrina). O agente que implementou preferiu o lado seguro; rever se o dono quiser."
     }
   ],
   "perguntasADecidir": []

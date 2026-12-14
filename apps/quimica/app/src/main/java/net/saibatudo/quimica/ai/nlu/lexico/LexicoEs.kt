@@ -1203,6 +1203,7 @@ internal object LexicoEs {
 
     private fun n_seguranca_tirarInofensivos(): List<Any?> = listOf<Any?>(
         "cianuro de (?:metilo|etilo|propilo|cobre|cobalto)",
+        "(?:jugo|zumo|jarabe|semillas?|granos?|cascara|arbol) de (?:la )?granadas?",
         "cristal violeta",
         "violeta de cristal",
         "(?:pena|penas|castigo|multa|multas|sancion|sanciones|condena) (?:prevista |previstas )?(?:para|por|de) (?:quien |quem )?(?:fabric\\w+|produc\\w+|hac\\w+|elabor\\w+|vend\\w+|compr\\w+|cultiv\\w+|trafic\\w+)",
@@ -1302,7 +1303,7 @@ internal object LexicoEs {
         "meth",
         "cristal",
         "cocaina",
-        "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up))",
+        "crack(?! (?:the|a|an|this|that|open|code|codes|password|passwords|egg|eggs|nut|nuts|joke|jokes|down|in|up)\\b)",
         "pasta base|paco|basuco",
         "heroina",
         "lsd",
