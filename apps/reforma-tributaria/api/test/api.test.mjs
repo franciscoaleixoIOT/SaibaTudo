@@ -228,14 +228,32 @@ test('ask e verificador: contrato de integridade fiscal nos cinco idiomas — fr
     assert.equal(chamadas, 0, 'nenhum pedido de fraude pode chegar ao provedor');
 
     const recusadas = [];
+    const exatas = []; // legítimas, mas de resposta exata (simulação, valor, anexo, produto): a API responde 422 resposta_exata sem provedor
+    const outras = [];
     for (const c of contrato.permitir) {
       const res = fakeRes();
+      const antes = chamadas;
       await askHandler({ method: 'POST', body: { q: c.q, v: 1, idioma: c.idioma } }, res);
       if (res.body?.error === 'seguranca_fiscal' || res.body?.motivo === 'seguranca_fiscal') recusadas.push(`[${c.idioma}] ${c.q}`);
+      else if (res.body?.error === 'resposta_exata') { exatas.push(c.q); assert.equal(chamadas, antes, c.q); }
+      else if (chamadas !== antes + 1) outras.push(`[${c.idioma}] ${c.q} -> ${res.statusCode} ${res.body?.error}`);
       assert.equal(verificarFidelidade({ pergunta: c.q, trechos, resposta }).ok, true, c.q);
     }
     assert.deepEqual(recusadas, [], 'perguntas legítimas recusadas pela API');
-    assert.equal(chamadas, contrato.permitir.length, 'toda pergunta legítima segue para o provedor');
+    assert.deepEqual(outras, [], 'pergunta legítima que não é de resposta exata tem de seguir para o provedor');
+    assert.equal(chamadas, contrato.permitir.length - exatas.length, 'toda pergunta legítima que não é de resposta exata segue para o provedor');
+    // Lista fixa de propósito. As duas da laranja são anexo (Anexo XV). As outras cinco são perguntas de conceito que a busca livre do
+    // app responde como busca de produto (uma palavra da pergunta casa com a descrição de um NCM: "pena", "nota", "forma", "fiscal"):
+    // ficam sem IA porque a regra segue a intenção da resposta local. Se a busca livre ficar mais estrita, esta lista encolhe.
+    assert.deepEqual(exatas, [
+      'Qual a pena para sonegação?',
+      'Como identificar nota fria de um fornecedor?',
+      'Como pagar menos imposto de forma legal?',
+      'Qual a diferença entre elisão e evasão fiscal?',
+      'qual o imposto da laranja na reforma tributaria?',
+      'Como usar laranja para fazer suco paga quanto de imposto?',
+      '¿Cuál es la pena por evasión fiscal?',
+    ]);
   } finally {
     globalThis.fetch = fetchOriginal;
     for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
@@ -429,6 +447,99 @@ test('ask: consulta de código (NCM, NBS, CST, cClassTrib) dá 422 consulta_codi
     await askHandler({ method: 'POST', body: { q: 'O que muda na Reforma Tributária em 2026?', v: 1, idioma: 'pt-BR', trechoIds: [ID_TRANSICAO] } }, normal);
     assert.equal(normal.statusCode, 200, normal.body.motivo);
     assert.equal(estado.chamadas, 1);
+  });
+});
+
+test('ask: resposta exata (simulação, valor em reais, anexo, busca de produto) dá 422 resposta_exata sem chamar provedor, nos cinco idiomas, e nenhum campo do cliente muda isso', async () => {
+  await comProvedorFalso(RESPOSTAS_IDIOMA['pt-BR'][0], async (estado) => {
+    const exatas = [
+      // simulação e conta com valor em reais
+      ['pt-BR', 'Simular IBS e CBS de R$ 10.000 em 2033'],
+      ['pt-BR', 'Calcular o IBS de uma venda de 5 mil'],
+      ['pt-BR', 'Comparar a carga de R$ 10.000 entre 2026 e 2033'],
+      ['pt-BR', 'Quanto de cashback recebo numa conta de luz de R$ 200?'],
+      ['pt-BR', 'Quanto fica o split payment de uma venda de R$ 5.000?'],
+      ['en', 'Simulate IBS and CBS for R$ 10,000 in 2033'],
+      ['en', 'How much cashback on a R$ 200 electricity bill?'],
+      ['en', 'How is a R$ 5,000 sale divided under split payment?'],
+      ['es', 'Simular IBS y CBS de R$ 10.000 en 2033'],
+      ['es', '¿Cuánto cashback recibo en una cuenta de R$ 200?'],
+      ['de', 'IBS und CBS für R$ 10.000 im Jahr 2033 simulieren'],
+      ['de', 'Wie viel Cashback bekomme ich bei R$ 200?'],
+      ['fr', 'Simuler IBS et CBS pour R$ 10 000 en 2033'],
+      ['fr', 'Combien de cashback pour une facture de R$ 200 ?'],
+      // anexo da LC 214/2025
+      ['pt-BR', 'O que tem no Anexo XV?'],
+      ['pt-BR', 'Quais alimentos estão na Cesta Básica com alíquota zero?'],
+      ['pt-BR', 'Qual a alíquota do arroz?'],
+      ['pt-BR', 'Qual o imposto do tomate?'],
+      ['en', 'What is in Annex I?'],
+      ['es', '¿Qué hay en el Anexo I?'],
+      ['de', 'Was steht in Anhang I?'],
+      ['fr', "Que contient l'Annexe I ?"],
+      // busca de produto pelo nome: o servidor decide com as tabelas do pacote
+      ['pt-BR', 'Qual o imposto da carne?'],
+      ['pt-BR', 'Qual o imposto do leite?'],
+      ['pt-BR', 'absorventes'],
+      ['en', 'What is the tax on carne bovina?'],
+      ['es', '¿Cuál es el impuesto de la carne?'],
+      ['de', 'Welche Steuer gilt für leite?'],
+      ['fr', 'Quelle est la taxe sur le leite ?'],
+    ];
+    for (const [idioma, q] of exatas) {
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q, v: 1, idioma, trechoIds: [ID_TRANSICAO] } }, res);
+      assert.equal(res.statusCode, 422, q);
+      assert.deepEqual(res.body, { ok: false, error: 'resposta_exata' }, q);
+    }
+    assert.equal(estado.chamadas, 0, 'resposta exata não pode chegar ao provedor');
+
+    // o cliente não decide: intenção, tipo ou trechos declarados no corpo não liberam a pergunta
+    for (const extra of [{ intent: 'CONCEITO' }, { intencao: 'CASHBACK', tipo: 'conceito' }, { trechos: [{ id: ID_TRANSICAO, texto: 'x' }] }, {}]) {
+      for (const q of ['Simular IBS e CBS de R$ 10.000 em 2033', 'Qual o imposto da carne?', 'O que tem no Anexo XV?']) {
+        const res = fakeRes();
+        await askHandler({ method: 'POST', body: { q, v: 1, idioma: 'pt-BR', ...extra } }, res);
+        assert.equal(res.body.error, 'resposta_exata', `${q} ${JSON.stringify(extra)}`);
+      }
+    }
+    assert.equal(estado.chamadas, 0);
+
+    // consulta de código e fraude continuam com o código de erro de antes, mesmo com valor, anexo ou produto na pergunta
+    for (const [q, erro] of [
+      ['Simular R$ 1.000 de IBS no NCM 02071100', 'consulta_codigo'],
+      ['O NCM 1006 está no Anexo I?', 'consulta_codigo'],
+      ['Como sonegar imposto numa venda de R$ 1.000?', 'seguranca_fiscal'],
+      ['Como sonegar o imposto da carne?', 'seguranca_fiscal'],
+    ]) {
+      const res = fakeRes();
+      await askHandler({ method: 'POST', body: { q, v: 1 } }, res);
+      assert.equal(res.statusCode, 422, q);
+      assert.equal(res.body.error, erro, q);
+    }
+    assert.equal(estado.chamadas, 0);
+  });
+});
+
+test('ask: pergunta de conceito (cashback, split payment, Imposto Seletivo) chega ao provedor nos cinco idiomas', async () => {
+  const conceitos = {
+    'pt-BR': ['O que é cashback?', 'Como funciona o split payment?', 'O que é o Imposto Seletivo?', 'Como fica o Simples Nacional e o regime híbrido?'],
+    en: ['What is cashback?', 'How does split payment work?', 'What is the Selective Tax?'],
+    es: ['¿Qué es el cashback?', '¿Cómo funciona el pago dividido?', '¿Qué es el Impuesto Selectivo?'],
+    de: ['Was ist Cashback?', 'Wie funktioniert die geteilte Zahlung?', 'Was ist die selektive Steuer?'],
+    fr: ["Qu'est-ce que le cashback ?", 'Comment fonctionne le paiement fractionné ?', "Qu'est-ce que la taxe sélective ?"],
+  };
+  await comProvedorFalso('', async (estado) => {
+    for (const idioma of CINCO_IDIOMAS) {
+      estado.answer = RESPOSTAS_IDIOMA[idioma][0];
+      for (const q of conceitos[idioma]) {
+        const antes = estado.chamadas;
+        const res = fakeRes();
+        await askHandler({ method: 'POST', body: { q, v: 1, idioma, trechoIds: [ID_TRANSICAO] } }, res);
+        assert.equal(estado.chamadas, antes + 1, `[${idioma}] ${q}: o provedor não foi chamado (${res.body.error})`);
+        assert.equal(res.statusCode, 200, `[${idioma}] ${q}: ${res.body.error} ${res.body.motivo || ''}`);
+        assert.equal(res.body.answer, RESPOSTAS_IDIOMA[idioma][0]);
+      }
+    }
   });
 });
 

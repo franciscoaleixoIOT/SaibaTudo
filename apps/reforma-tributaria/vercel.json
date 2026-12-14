@@ -74,7 +74,7 @@
       "includeFiles": "data/reforma-tributaria/manifest.json"
     },
     "api/ask.js": {
-      "includeFiles": "data/reforma-tributaria/textos/oficial/lote-001.json",
+      "includeFiles": "data/reforma-tributaria/**",
       "maxDuration": 60
     }
   }

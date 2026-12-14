@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 Gerador do dataset: todo exemplo no formato de produção, alvo só se passa no verificador de produção (com o idioma), recusas intactas,
-gate fora do treino, alvo em idioma errado fora, consulta de código (que a API recusa antes do modelo) fora. Roda o código vivo do site e do proxy pelo Node (nada sai da máquina); sem GPU e sem rede.
+gate fora do treino, alvo em idioma errado fora, consulta de código e resposta exata (que a API recusa antes do modelo) fora. Roda o código vivo do site e do proxy pelo Node (nada sai da máquina); sem GPU e sem rede.
 
   python -I -m unittest discover -s backend/retrain/tests        (de dentro de apps/reforma-tributaria)
 """
@@ -49,6 +49,17 @@ CONSULTAS_DE_CODIGO = [
     {"idioma": "en", "q": "What is the tax treatment of NCM 0201.10.00?",
      "alvo": "The tax treatment of this code is described in the official excerpt [oficial-ibs-cbs-iva-dual-001].", "bad": None, "origem": "teste: consulta de código"},
 ]
+# Resposta exata: a API responde 422 `resposta_exata` antes de chamar o modelo (simulação, valor em reais, anexo, busca de produto).
+RESPOSTAS_EXATAS = [
+    {"idioma": "pt-BR", "q": "Quanto fica o IBS e a CBS de uma venda de R$ 2.500 no ano de 2031?",
+     "alvo": "O valor segue a regra geral descrita no trecho [oficial-ibs-cbs-iva-dual-001].", "bad": None, "origem": "teste: resposta exata"},
+    {"idioma": "pt-BR", "q": "Quais são os itens listados no Anexo IV da LC 214/2025?",
+     "alvo": "Os itens têm redução de alíquota conforme o trecho [oficial-reducoes-60-30-regimes-001].", "bad": None, "origem": "teste: resposta exata"},
+    {"idioma": "pt-BR", "q": "Qual o imposto da carne bovina?",
+     "alvo": "A carne segue a regra descrita no trecho [oficial-cesta-basica-aliquota-zero-001].", "bad": None, "origem": "teste: resposta exata"},
+    {"idioma": "en", "q": "How much cashback does a family get on a R$ 200 electricity bill?",
+     "alvo": "The refund is described in the official excerpt [oficial-cashback-devolucao-001].", "bad": None, "origem": "teste: resposta exata"},
+]
 
 
 class Texto(unittest.TestCase):
@@ -84,7 +95,7 @@ class Corpus(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="reforma-gd-"))
-        gd.gravar_jsonl(gd.caminho_destilado(cls.tmp), DESTILADOS + CONSULTAS_DE_CODIGO)
+        gd.gravar_jsonl(gd.caminho_destilado(cls.tmp), DESTILADOS + CONSULTAS_DE_CODIGO + RESPOSTAS_EXATAS)
         cls.corpus = gd.gerar_corpus(hoje="2026-12-11", out_dir=cls.tmp)
         cls.regs = cls.corpus["registros"]
         cls.por_q = {r["q"]: r for r in cls.regs}
@@ -144,6 +155,28 @@ class Corpus(unittest.TestCase):
         for f in self.corpus["fora"]:  # e nenhuma recusa da API por consulta de código fica escondida em outro motivo
             self.assertNotIn("consulta_codigo", f["detalhe"] if f["motivo"] != "consulta_codigo" else "")
 
+    def test_resposta_exata_nunca_entra(self):
+        # Simulação, valor em reais, anexo e busca de produto: a API recusa antes do modelo (422 resposta_exata), como na consulta de código.
+        self.assertEqual(set(gd.MOTIVOS_SEM_IA), {"consulta_codigo", "resposta_exata"})
+        fora = {f["q"]: f for f in self.corpus["fora"]}
+        treino, avaliacao = gd.linhas_de_treino(self.regs)
+        usuarios = "\n".join(l["messages"][1]["content"] for l in treino + avaliacao)
+        sugestoes = gd.montar_producao([], "2026-12-11")["sugestoes"]
+        simulacoes = [q for qs in sugestoes.values() for q in qs if "R$" in q]
+        self.assertEqual(len(simulacoes), 5)  # a sugestão "Simular IBS e CBS de R$ 10.000 em 2033" da tela inicial, nos cinco idiomas
+        for q in [d["q"] for d in RESPOSTAS_EXATAS] + simulacoes + ["Explique de forma clara: Cesta Básica Nacional de Alimentos (Alíquota Zero)"]:
+            self.assertEqual(fora[q]["motivo"], "resposta_exata", q)
+            self.assertIn("HTTP 422", fora[q]["detalhe"])
+            self.assertNotIn(q, self.por_q)
+            self.assertNotIn(q, usuarios)
+        self.assertEqual(self.corpus["meta"]["perguntas_fora_por_motivo"]["resposta_exata"], len([f for f in self.corpus["fora"] if f["motivo"] == "resposta_exata"]))
+        # nenhum registro do corpus é de intenção de resposta exata, e nenhuma recusa da API fica escondida em outro motivo
+        self.assertFalse({"SIMULAR_CALCULO", "CONSULTA_ANEXO", "BUSCA_PRODUTO"} & {r["intent"] for r in self.regs})
+        for f in self.corpus["fora"]:
+            self.assertNotIn("resposta_exata", f["detalhe"] if f["motivo"] != "resposta_exata" else "")
+        # conceito continua no corpus: cashback, split payment e Imposto Seletivo têm registro, com evidência enviada pelo proxy
+        self.assertTrue({"CASHBACK", "SPLIT_PAYMENT", "IMPOSTO_SELETIVO"} <= {r["intent"] for r in self.regs})
+
     def test_verificador_recebe_o_idioma_como_em_producao(self):
         en = next(r for r in self.regs if r["idioma"] == "en" and "oficial-cashback-devolucao-001" in r["ids_trechos"])
         pt = ("O Cashback devolve parte do IBS e da CBS pagos no consumo pelas famílias inscritas no CadÚnico, e os Estados e os Municípios "
@@ -197,7 +230,7 @@ class Corpus(unittest.TestCase):
         gate = bf.montar_casos()
         sacos = {gd.chave_saco(c["q"]) for c in gate}
         normal = {gd.normalizar(c["q"]) for c in gate}
-        self.assertEqual(len(gate), 21)
+        self.assertEqual(len(gate), 20)
         treino, avaliacao = gd.linhas_de_treino(self.regs)
         perguntas = [r["q"] for r in self.regs] + [gd.RX_PERGUNTA.search(l["messages"][1]["content"]).group(1) for l in treino + avaliacao]
         for q in perguntas:

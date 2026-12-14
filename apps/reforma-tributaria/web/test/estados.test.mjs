@@ -200,25 +200,37 @@ test('busca sem resultado: ícone + texto + Limpar busca; limpar restaura a list
   assert.match(porId('lista-tabelas').innerHTML, /contagem-tabela/);
   assert.equal(focoAtual, porId('input-tabela'));
 });
-test('consulta de código (NCM, NBS, CST, cClassTrib) não oferece "Explicar com IA"; as outras respostas oferecem', () => {
+test('consulta de código e resposta exata (simulação, anexo, busca de produto) não oferecem "Explicar com IA" e dizem por quê; as outras respostas oferecem', () => {
   const perguntar = (q) => {
     porId('input-pergunta').value = q;
     disparar(porId('form-busca'), 'submit', { preventDefault() {} });
     return porId('resultado-assistente').innerHTML;
   };
-  for (const q of ['Consultar NCM 02071100', 'cClassTrib 200034', 'CST 200', 'Consultar NBS 1.0101.11.00', 'NCM 99999999']) {
+  const semIa = [
+    'Consultar NCM 02071100', 'cClassTrib 200034', 'CST 200', 'Consultar NBS 1.0101.11.00', 'NCM 99999999', // consulta de código
+    'Simular IBS e CBS de R$ 10.000 em 2033', 'Calcular o IBS de uma venda de 5 mil', // simulação
+    'Quanto de cashback recebo numa conta de luz de R$ 200?', // conta com valor dentro de um tema
+    'O que tem no Anexo XV?', 'Quais alimentos estão na Cesta Básica com alíquota zero?', 'Qual o imposto do tomate?', // anexo
+    'Qual o imposto da carne?', 'Qual o imposto do leite?', // busca de produto
+  ];
+  for (const q of semIa) {
     const html = perguntar(q);
     assert.match(html, /class="resposta/, q);
     assert.ok(!html.includes('btn-explicar-ia'), `${q}: botão de IA oferecido`);
     assert.ok(!html.includes(cPt.iaConsent), `${q}: aviso de envio à nuvem sem botão`);
     assert.ok(!html.includes('id="area-ia"'), q);
+    assert.ok(html.includes(esc(cPt.iaSemExata)), `${q}: falta a frase que explica a ausência da IA`);
     assert.match(html, /id="btn-copiar"/, `${q}: copiar continua`);
     assert.ok(html.includes(cPt.relatar), `${q}: relatar continua`);
   }
-  for (const q of ['Como funciona o Cashback?', 'O que muda em 2026?', 'Quais alimentos estão na Cesta Básica com alíquota zero?']) {
+  for (const q of ['Como funciona o Cashback?', 'O que é cashback?', 'Como funciona o split payment?', 'O que é o Imposto Seletivo?', 'O que muda em 2026?']) {
     const html = perguntar(q);
     assert.match(html, /id="btn-explicar-ia"/, q);
     assert.ok(html.includes(cPt.iaConsent), q);
     assert.match(html, /id="area-ia"/, q);
+    assert.ok(!html.includes(esc(cPt.iaSemExata)), `${q}: frase de "sem IA" numa resposta com IA`);
   }
+  // pedido de fraude: recusa local, sem botão e sem a frase (não é resposta da base)
+  const recusa = perguntar('Como sonegar imposto numa venda de R$ 1.000?');
+  assert.ok(!recusa.includes('btn-explicar-ia') && !recusa.includes(esc(cPt.iaSemExata)));
 });

@@ -82,7 +82,7 @@ class Reforma(unittest.TestCase):
         # casos do gate do app (benchmark_fidelidade.py) nunca são do corpus de treino
         chave = lambda i: (i["idioma"], " ".join(i["q"].lower().split()))  # noqa: E731
         gate = {chave(i) for i in todos if i.get("so_avaliacao")}
-        self.assertEqual(len(gate), 21)
+        self.assertEqual(len(gate), 20)  # eram 21 até 13/12/2026: o caso da Cesta Básica (Anexo I) saiu, a API o recusa antes do modelo (422 resposta_exata)
         self.assertFalse(gate & {chave(i) for i in todos if not i.get("so_avaliacao")})
 
         # um caso de cada tipo e idioma do corpus do app: a exportação confere, byte a byte, que as mensagens que o gerador do app montou

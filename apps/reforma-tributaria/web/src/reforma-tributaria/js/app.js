@@ -3,7 +3,7 @@
 import { responderLocal, selecionarTrechosAsk } from './answers.js';
 import { htmlBuscaVazia, htmlCarregando, htmlErroCarga } from './estados.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
-import { INTENCOES_CONSULTA_CODIGO, ehConsultaDeCodigo } from './nlu.js';
+import { motivoSemIa } from './nlu.js';
 import { PERFIS } from './perfis.js';
 import { contemDadoPessoal, normalizar } from './seguranca.js';
 import { compararTransicao, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
@@ -375,9 +375,10 @@ function renderResposta(r) {
 
   const fontesHtml = (r.fontes || []).map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener noreferrer">${esc(f.nome)}</a>` : esc(f.nome))).join(' · ');
   const issueUrl = `https://github.com/franciscoaleixoIOT/SaibaTudo/issues/new?labels=reforma-tributaria&title=${encodeURIComponent(`[Reforma Tributária] Relato: ${r.titulo.slice(0, 70)}`)}`;
-  // Consulta de código (NCM, NBS, CST, cClassTrib): a resposta é o registro da tabela oficial, que a IA da nuvem não
-  // recebe — sem "Explicar com IA" (a API recusa do mesmo jeito). Copiar e relatar continuam.
-  const comIa = !INTENCOES_CONSULTA_CODIGO.has(r.intent) && !ehConsultaDeCodigo(r.pergunta);
+  // Consulta de código (NCM, NBS, CST, cClassTrib), simulação, anexo e busca de produto: a resposta é o registro da
+  // tabela oficial ou a conta do simulador, que a IA da nuvem não recebe — sem "Explicar com IA" (a API recusa do mesmo
+  // jeito) e com uma frase que diz por quê. Copiar e relatar continuam.
+  const comIa = !motivoSemIa(r.pergunta, r.intent);
   const acoesIa = !isRecusa
     ? `<div class="resp-ia">
          <div class="resp-acoes-bar">
@@ -386,7 +387,7 @@ function renderResposta(r) {
            <a class="btn btn-contorno peq" href="${issueUrl}" target="_blank" rel="noopener noreferrer">${esc(c.relatar)}</a>
          </div>
          ${comIa ? `<p class="ia-consent">${esc(c.iaConsent)}</p>
-         <div id="area-ia"></div>` : ''}
+         <div id="area-ia"></div>` : `<p class="ia-consent" id="ia-sem-motivo">${esc(c.iaSemExata)}</p>`}
        </div>`
     : '';
 

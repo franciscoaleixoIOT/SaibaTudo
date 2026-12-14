@@ -91,11 +91,31 @@ export function extrairEntidades(pergunta) {
 }
 
 // Consultas de código: a resposta é o registro da tabela oficial (pacote assinado), que /api/ask não envia ao modelo.
-// Para estas intenções não há "Explicar com IA": o app não oferece o botão e a API recusa (api/ask.js).
+// Para estas intenções não há "Explicar com IA": o app não oferece o botão e a API recusa (api/ask.js, 422 consulta_codigo).
 export const INTENCOES_CONSULTA_CODIGO = new Set(['CONSULTA_NCM', 'CONSULTA_NBS', 'CONSULTA_CST', 'CONSULTA_CCLASSTRIB']);
 
 export function ehConsultaDeCodigo(pergunta) {
   return INTENCOES_CONSULTA_CODIGO.has(parsePergunta(pergunta).intent);
+}
+
+// Resposta exata: simulação (conta do motor determinístico), item de anexo da LC 214/2025 e busca de produto pelo nome
+// (registro das tabelas do pacote). Como na consulta de código, o número certo já está na resposta local e o modelo
+// só poderia refazer a conta ou a classificação: sem "Explicar com IA" no app e recusa na API (422 resposta_exata).
+// BUSCA_PRODUTO só existe na resposta (answers.js decide com as tabelas): por isso `motivoSemIa` aceita a intenção dela.
+export const INTENCOES_RESPOSTA_EXATA = new Set(['SIMULAR_CALCULO', 'CONSULTA_ANEXO', 'BUSCA_PRODUTO']);
+
+/**
+ * Por que uma pergunta não tem explicação por IA: 'consulta_codigo', 'resposta_exata' ou null (tem IA).
+ * Regra única do app e da API. `intentResposta` é a intenção de `responderLocal` (answers.js) para a mesma pergunta;
+ * sem ela a função decide só pelo texto (tudo, menos a busca de produto). Pergunta com valor em reais é pedido de
+ * conta (cashback, split payment ou carga sobre um valor), qualquer que seja o tema; pergunta de conceito, sem valor,
+ * continua com IA.
+ */
+export function motivoSemIa(pergunta, intentResposta = null) {
+  const p = parsePergunta(pergunta);
+  if (INTENCOES_CONSULTA_CODIGO.has(p.intent) || INTENCOES_CONSULTA_CODIGO.has(intentResposta)) return 'consulta_codigo';
+  if (INTENCOES_RESPOSTA_EXATA.has(p.intent) || INTENCOES_RESPOSTA_EXATA.has(intentResposta) || p.valor !== null) return 'resposta_exata';
+  return null;
 }
 
 export function parsePergunta(pergunta) {

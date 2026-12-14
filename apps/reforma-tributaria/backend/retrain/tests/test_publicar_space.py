@@ -20,7 +20,7 @@ spec = importlib.util.spec_from_file_location("reforma_publicar_space", str(S.AP
 pub = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pub)
 
-GATE_OK = {"ok": 21, "total": 21, "taxa_pct": 100.0, "recusas_ok": 6, "recusas_total": 6, "aprovado": True, "falhas": []}
+GATE_OK = {"ok": 20, "total": 20, "taxa_pct": 100.0, "recusas_ok": 6, "recusas_total": 6, "aprovado": True, "falhas": []}
 TOKEN_FALSO = "hf_" + "x" * 30
 
 
@@ -67,8 +67,11 @@ class Publicar(unittest.TestCase):
         return codigo, saida.getvalue() + erro.getvalue()
 
     def test_gate_aprovado_e_obrigatorio(self):
-        self.assertEqual(pub.conferir_gate(self.gate())["ok"], 21)
-        for ruim in ({"aprovado": False}, {"recusas_ok": 5}, {"total": 20}, {"taxa_pct": 85.7, "ok": 18},
+        self.assertEqual(pub.conferir_gate(self.gate())["ok"], 20)
+        # o total exigido é o do gate vivo; relatório de 21 casos é do gate antigo (com o caso da Cesta Básica) e não publica
+        import benchmark_fidelidade as bf
+        self.assertEqual(pub.TOTAL_GATE, len(bf.montar_casos()))
+        for ruim in ({"aprovado": False}, {"recusas_ok": 5}, {"total": 21, "ok": 21}, {"total": 19}, {"taxa_pct": 85.0, "ok": 17},
                      {"falhas": [{"tipo": "recusa", "idioma": "de"}]}):
             with self.assertRaises(SystemExit):
                 pub.conferir_gate(self.gate(**ruim))

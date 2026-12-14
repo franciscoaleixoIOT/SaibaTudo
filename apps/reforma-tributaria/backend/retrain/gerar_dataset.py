@@ -15,6 +15,10 @@ Perguntas:
 Consulta de código (NCM, NBS, CST, cClassTrib) NÃO entra: a API responde 422 `consulta_codigo` antes de chamar qualquer modelo (o registro
 do código está nas tabelas do pacote, não nos textos enviados), então o modelo nunca recebe esse tipo de pergunta. O gerador não cria
 essas perguntas, e a que chegar por outro caminho (botão relacionado, par destilado) vai para out/fora.jsonl com o motivo `consulta_codigo`.
+Resposta exata (simulação, pergunta com valor em reais, anexo da LC 214/2025, busca de produto pelo nome) também NÃO entra: a API responde
+422 `resposta_exata` antes do modelo (a conta do simulador e o registro da tabela já estão na resposta local do app). As que o gerador
+encontra (sugestões da tela inicial, botões relacionados, o texto da Cesta Básica, pares destilados) vão para out/fora.jsonl com o motivo
+`resposta_exata`. Quem decide é o handler real (api/ask.js, motivoSemIa em nlu.js): MOTIVOS_SEM_IA só repete os códigos de erro dele.
 Perguntas do gate (benchmark_fidelidade.py) NUNCA entram. Pergunta sem alvo válido fica em out/perguntas.jsonl (para a bancada de
 professores escrever a resposta) e não treina.
 
@@ -339,6 +343,12 @@ REPETICOES_RECUSA = 6       # cada recusa entra 6 vezes no treino (peso), como n
 EVAL_PCT = 15
 TID_TRANSICAO = "oficial-transicao-2026-2033-001"
 TIPOS_QUE_EXPANDEM = ("conceito", "cronograma", "sugestao", "relacionada")
+# Recusas da API antes de qualquer modelo (api/ask.js, HTTP 422): {código de erro: o que é}. Pergunta assim nunca chega ao explicador em
+# produção; não é caso de treino nem de gate (benchmark_fidelidade.py usa a mesma tabela).
+MOTIVOS_SEM_IA = {
+    "consulta_codigo": "consulta de código (NCM, NBS, CST, cClassTrib)",
+    "resposta_exata": "resposta exata (simulação, valor em reais, anexo da LC 214/2025 ou busca de produto)",
+}
 RX_PERGUNTA = re.compile(r"Pergunta:\s*(.+?)\n\s*\n", re.DOTALL)
 
 
@@ -348,7 +358,9 @@ def _json(rel: str):
 
 def perguntas_base() -> list:
     """Perguntas em pt-BR tiradas do pacote assinado, mais as recusas de fraude fiscal. Sem consulta de código (NCM, cClassTrib...): a API
-    recusa esse tipo de pergunta antes do modelo (422 consulta_codigo), então ele nunca a recebe em produção."""
+    recusa esse tipo de pergunta antes do modelo (422 consulta_codigo), então ele nunca a recebe em produção. As perguntas de resposta
+    exata que saem daqui (o título do texto da Cesta Básica leva ao Anexo I) são recusadas pela API (422 resposta_exata) e gerar_corpus
+    as manda para fora.jsonl: a lista de sementes não repete a regra do app."""
     textos, regras = _json("textos/oficial/lote-001.json"), _json("regras.json")
     saida = []
     for t in textos:
@@ -447,7 +459,7 @@ def alvo_deterministico(c: dict, p: dict, textos: dict) -> tuple:
     else:
         tid = (p.get("trechoIdsLocal") or [None])[0]
         if not tid:
-            return None, "a resposta local não ancora trecho oficial (consulta por código, simulação ou busca): sem alvo determinístico"
+            return None, "a resposta local não ancora trecho oficial: sem alvo determinístico"
     corpo = _corpo_enviado(tid, env, textos)
     if not corpo:
         return None, f"o trecho {tid} não está entre os enviados pelo proxy"
@@ -527,8 +539,8 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
             continue
         else:
             env = p["enviado"]
-        if env is None and p["erroProxy"] == "consulta_codigo":
-            fora.append({**resumo, "motivo": "consulta_codigo", "detalhe": "consulta de código (NCM, NBS, CST, cClassTrib): a API recusa antes do modelo (HTTP 422); não é caso do explicador"})
+        if env is None and p["erroProxy"] in MOTIVOS_SEM_IA:
+            fora.append({**resumo, "motivo": p["erroProxy"], "detalhe": f"{MOTIVOS_SEM_IA[p['erroProxy']]}: a API recusa antes do modelo (HTTP 422); não é caso do explicador"})
             continue
         if env is None:
             fora.append({**resumo, "motivo": "proxy_sem_evidencia", "detalhe": f"{p['erroProxy']} (HTTP {p['status']})"})

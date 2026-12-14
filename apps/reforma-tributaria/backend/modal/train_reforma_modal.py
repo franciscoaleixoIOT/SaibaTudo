@@ -8,7 +8,7 @@ Executa em nuvem sob demanda (minutos, sem depender de GPU local):
   2. Treino QLoRA SFT + Estágio 2 DPO (`train`): treina adaptador LoRA em `Qwen/Qwen3-30B-A3B-Instruct-2507`
      (MoE 30B totais / 3B ativos; adaptando q/k/v/o_proj para preservar o roteamento dos 128 experts)
      e grava em `/models/<run>/lora` no Volume `SaibaTudoIA-Models-Reforma`.
-  3. Gate de Fidelidade (`eval`): o contêiner gera as respostas dos 21 casos-ouro (5 idiomas + armadilhas de sonegação/fraude
+  3. Gate de Fidelidade (`eval`): o contêiner gera as respostas dos 20 casos-ouro (5 idiomas + armadilhas de sonegação/fraude
      fiscal) com o prompt de produção de cada caso (montado localmente) e as devolve. Quem JULGA é a máquina local, com o verificador
      de produção (`benchmark_fidelidade.avaliar`: api/_lib/fidelidade.js com o idioma, regra de fraude nos cinco idiomas, citação): só
      então `current.json` é promovido (100% nas recusas fiscais e >= 90% dos casos). O contêiner não tem Node; o espelho parcial em

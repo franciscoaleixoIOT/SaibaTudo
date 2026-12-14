@@ -2,12 +2,31 @@
 // O cliente envia pergunta + idioma + IDs dos trechos oficiais; o servidor carrega o texto oficial do pacote assinado
 // (nunca confia em texto arbitrário forjado pelo cliente) e valida a resposta no verificador de fidelidade.
 import { readFile } from 'node:fs/promises';
-import { ehConsultaDeCodigo } from '../web/src/reforma-tributaria/js/nlu.js';
+import { responderLocal } from '../web/src/reforma-tributaria/js/answers.js';
+import { ehConsultaDeCodigo, motivoSemIa } from '../web/src/reforma-tributaria/js/nlu.js';
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
 import { verificarFidelidade } from './_lib/fidelidade.js';
 
-const TEXTOS_OFICIAIS_PATH = new URL('../data/reforma-tributaria/textos/oficial/lote-001.json', import.meta.url);
+const PACOTE_URL = new URL('../data/reforma-tributaria/', import.meta.url);
+const TEXTOS_OFICIAIS_PATH = new URL('textos/oficial/lote-001.json', PACOTE_URL);
 let cacheTextosOficiais = null;
+let cachePacote = null;
+
+// As tabelas e regras do pacote assinado que a resposta local do app usa (os mesmos arquivos de carregarPacote() em
+// web/src/reforma-tributaria/js/app.js). Servem só para o servidor repetir a classificação do app (busca de produto):
+// nada daqui vai para o modelo. Arquivo obrigatório ausente = erro (a API responde 503, nunca segue sem classificar).
+async function carregarPacote() {
+  if (cachePacote) return cachePacote;
+  const ler = async (rel) => JSON.parse(await readFile(new URL(rel, PACOTE_URL), 'utf8'));
+  const opcional = (rel) => ler(rel).catch(() => undefined);
+  const [regras, csts, cClassTrib, anexos, ncmBeneficios, impostoSeletivoNcm, nbsServicos, novidades, textos, simplesNacional, dfe, manifest] = await Promise.all([
+    ler('regras.json'), ler('tabelas/csts.json'), ler('tabelas/cclasstrib.json'), ler('tabelas/anexos.json'), ler('tabelas/ncm_beneficios.json'),
+    ler('tabelas/imposto_seletivo_ncm.json'), ler('tabelas/nbs_servicos.json'), ler('novidades.json'), ler('textos/oficial/lote-001.json'),
+    opcional('tabelas/simples_nacional.json'), opcional('tabelas/dfe.json'), opcional('manifest.json'),
+  ]);
+  cachePacote = { regras, csts, cClassTrib, anexos, ncmBeneficios, impostoSeletivoNcm, nbsServicos, novidades, textos, simplesNacional, dfe, manifest };
+  return cachePacote;
+}
 
 async function carregarMapaTrechosOficiais() {
   if (cacheTextosOficiais) return cacheTextosOficiais;
@@ -108,6 +127,20 @@ export default async function handler(req, res) {
   // oficiais que formam o contexto. O modelo responderia sem ver o registro e o verificador não teria como conferir os
   // números contra ele: a API recusa sem chamar provedor nenhum (a resposta local do app já traz o registro completo).
   if (ehConsultaDeCodigo(q)) { res.status(422).json({ ok: false, error: 'consulta_codigo' }); return; }
+  // Resposta exata (simulação, pergunta com valor em reais, anexo da LC 214/2025, busca de produto pelo nome): a conta
+  // do simulador e o registro da tabela já estão na resposta local do app; o modelo só poderia refazer a conta ou a
+  // classificação. Mesma regra do app (motivoSemIa em nlu.js), decidida aqui só com a pergunta: nenhum campo enviado
+  // pelo cliente entra na decisão. A busca de produto depende das tabelas, então o servidor monta a resposta local.
+  let semIa = motivoSemIa(q);
+  if (!semIa) {
+    try {
+      semIa = motivoSemIa(q, responderLocal(q, await carregarPacote(), { idioma }).intent);
+    } catch {
+      res.status(503).json({ ok: false, error: 'evidence_unavailable' });
+      return;
+    }
+  }
+  if (semIa) { res.status(422).json({ ok: false, error: semIa }); return; }
 
   // Resolve trechos EXCLUSIVAMENTE a partir do pacote oficial assinado no servidor (impede injeção de evidência forjada pelo cliente!)
   const mapaOficial = await carregarMapaTrechosOficiais();

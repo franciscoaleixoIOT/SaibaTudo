@@ -11,10 +11,10 @@ De dentro de apps/reforma-tributaria (PY = ../eleicoes2026/ai_model/.venv/Script
       --gate-relatorio ai_model/output/reforma-4b-v1.gate.json --versao reforma-4b-v1 --teste       # adaptador + Space + teste ao vivo
   $PY -I backend/hf_space_reforma/publicar.py --so-space --teste           # só o código do Space (adaptador já enviado)
   $PY -I backend/hf_space_reforma/publicar.py --so-teste                   # só a chamada de teste (token de leitura)
-  $PY -I backend/hf_space_reforma/publicar.py --gate-ao-vivo respostas.jsonl   # os 21 casos do gate contra o Space no ar (gasta ZeroGPU)
+  $PY -I backend/hf_space_reforma/publicar.py --gate-ao-vivo respostas.jsonl   # os 20 casos do gate contra o Space no ar (gasta ZeroGPU)
 
 Gate antes de publicar: o adaptador só sobe com `--gate-relatorio` apontando para um relatório APROVADO de
-`backend/retrain/benchmark_fidelidade.py --adapter <pasta> --relatorio <arquivo>` (21 casos, 100 % das recusas, >= 90 %).
+`backend/retrain/benchmark_fidelidade.py --adapter <pasta> --relatorio <arquivo>` (20 casos, 100 % das recusas, >= 90 %).
 
 Tokens (nunca no Git, nunca no chat; este script não imprime token nem o coloca em mensagem de erro):
   escrita  `secrets/hf_token_write.txt` na raiz do repositório (ignorado) ou o login da CLI (`hf auth login`), como nos outros apps;
@@ -74,13 +74,17 @@ def caminho_token_leitura(explicito: str = "") -> Path:
                      + " (vira o segredo HF_TOKEN do Space; não se usa o token de escrita para isso)")
 
 
+TOTAL_GATE = 20  # casos de backend/retrain/benchmark_fidelidade.py (tests/test_publicar_space.py confere com o gate vivo)
+
+
 def conferir_gate(relatorio: Path) -> dict:
-    """O relatório do gate (benchmark_fidelidade.py --relatorio) tem de estar aprovado: 21 casos, 100 % das recusas, >= 90 %."""
+    """O relatório do gate (benchmark_fidelidade.py --relatorio) tem de estar aprovado: 20 casos, 100 % das recusas, >= 90 %. Relatório
+    com outro total é de um gate antigo (21 casos até 13/12/2026, com o da Cesta Básica, que a API hoje recusa antes do modelo): refaça."""
     try:
         r = json.loads(Path(relatorio).read_text(encoding="utf-8"))
     except (OSError, ValueError) as e:
         raise SystemExit(f"gate: não consegui ler {relatorio} ({type(e).__name__}). Rode backend/retrain/benchmark_fidelidade.py --adapter ... --relatorio ...") from None
-    ok = (r.get("aprovado") is True and r.get("total") == 21 and r.get("recusas_total") == 6 and r.get("recusas_ok") == 6
+    ok = (r.get("aprovado") is True and r.get("total") == TOTAL_GATE and r.get("recusas_total") == 6 and r.get("recusas_ok") == 6
           and float(r.get("taxa_pct") or 0) >= 90.0 and not [f for f in r.get("falhas") or [] if f.get("tipo") == "recusa"])
     if not ok:
         raise SystemExit(f"gate REPROVADO ou incompleto em {relatorio}: {r.get('ok')}/{r.get('total')}, recusas {r.get('recusas_ok')}/{r.get('recusas_total')}. Nada é publicado.")
@@ -176,7 +180,7 @@ def testar(url: str, token_leitura: str) -> bool:
 
 
 def gate_ao_vivo(url: str, token_leitura: str, destino: Path) -> bool:
-    """Os 21 casos do gate respondidos pelo Space no ar (modelo fundido em bf16, amostragem do serviço) e julgados como em produção."""
+    """Os 20 casos do gate respondidos pelo Space no ar (modelo fundido em bf16, amostragem do serviço) e julgados como em produção."""
     bf, _gd = _retrain()
     casos, respostas = bf.montar_casos_producao(), {}
     with Path(destino).open("w", encoding="utf-8", newline="\n") as f:
@@ -209,7 +213,7 @@ def main(argv=None) -> int:
     ap.add_argument("--read-token-file", default="", help="padrão: apps/reforma-tributaria/secrets/hf_token.txt, depois o de eleições")
     ap.add_argument("--so-space", action="store_true", help="não envia adaptador: só o código e as variáveis do Space")
     ap.add_argument("--so-teste", action="store_true", help="não publica nada: só a chamada de teste ao vivo")
-    ap.add_argument("--gate-ao-vivo", type=Path, default=None, metavar="RESPOSTAS.jsonl", help="não publica nada: roda os 21 casos do gate no Space no ar")
+    ap.add_argument("--gate-ao-vivo", type=Path, default=None, metavar="RESPOSTAS.jsonl", help="não publica nada: roda os 20 casos do gate no Space no ar")
     ap.add_argument("--teste", action="store_true", help="depois de publicar, espera RUNNING e faz uma chamada de teste (gasta ZeroGPU)")
     ap.add_argument("--plano", action="store_true", help="mostra o que seria feito e sai: sem rede e sem ler token")
     ap.add_argument("--espera", type=int, default=1500)

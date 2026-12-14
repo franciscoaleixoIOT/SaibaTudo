@@ -23,8 +23,8 @@ function tokens(s) {
 /**
  * Escolhe até 4 TEXTOS oficiais (dados.textos) para /api/ask: primeiro os que a resposta local usou, depois os mais
  * próximos da pergunta por palavras do título, das palavras-chave e do corpo. O chamador envia só os ids.
- * Não inclui registros das tabelas (NCM, NBS, CST, cClassTrib): por isso consulta de código não tem explicação
- * por IA (INTENCOES_CONSULTA_CODIGO em nlu.js; a API também recusa).
+ * Não inclui registros das tabelas (NCM, NBS, CST, cClassTrib, anexos) nem contas do simulador: por isso consulta de
+ * código, simulação, anexo e busca de produto não têm explicação por IA (motivoSemIa em nlu.js; a API também recusa).
  */
 export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
   const termos = tokens(`${pergunta ?? ''} ${resposta?.titulo ?? ''}`);

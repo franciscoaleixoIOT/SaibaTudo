@@ -30,11 +30,21 @@ $PY -I backend/retrain/gerar_dataset.py            # out/{train,eval,dpo_pairs,p
 - **Consulta de código (NCM, NBS, CST, cClassTrib) não entra** (desde 13/12/2026): a API responde `422 consulta_codigo` antes de
   chamar qualquer modelo, então o modelo nunca recebe essa pergunta. O gerador não cria mais os tipos `ncm`/`cclasstrib`, e a consulta
   que chegar por botão relacionado ou par destilado vai para `out/fora.jsonl` com o motivo `consulta_codigo`.
+- **Resposta exata também não entra** (desde 13/12/2026): simulação (`SIMULAR_CALCULO`), qualquer pergunta com valor em reais, anexo
+  da LC 214/2025 (`CONSULTA_ANEXO`, o que inclui a Cesta Básica e nomes de frutas e hortaliças) e busca de produto pelo nome
+  (`BUSCA_PRODUTO`). A API responde `422 resposta_exata` antes do modelo (`motivoSemIa` em `nlu.js`; a conta do simulador e o registro
+  da tabela já estão na resposta local). O gerador não repete a regra: pergunta o handler real e manda o que ele recusa para
+  `out/fora.jsonl` com o motivo `resposta_exata` (sugestões "Simular…" e "Cesta Básica…" da tela inicial, botões relacionados de
+  simulação e de anexo, o conceito do texto da Cesta Básica, pares destilados sobre anexos). Com `--hoje 2026-12-11` e os 204 pares
+  destilados guardados: 174 perguntas saem (112 de botão relacionado, 50 destiladas, 10 sugestões, 2 de conceito); o corpus passa de
+  424 para 251 perguntas, de 119 para 108 com alvo, de 144 para 133 linhas de treino (15 de avaliação nos dois) e de 54 para 51 pares
+  DPO. Pergunta de conceito sem valor (o que é cashback, como funciona o split payment, o que é o Imposto Seletivo) continua.
+  `out/` não foi regerado nessa data: os arquivos lá ainda são os de 11/12/2026.
 - Alvo determinístico só em pt-BR e extrativo: o texto oficial de um trecho **enviado** + a citação do id.
 - Um alvo só entra se passar em `fidelidade.js`, citar um trecho enviado e estar no idioma pedido. O que saiu, e por quê, fica em
   `out/fora.jsonl` e em `out/meta.json`. Pergunta sem alvo válido fica em `out/perguntas.jsonl` (os professores escrevem a resposta).
 - Destilado com pergunta em outro idioma que o declarado é reclassificado para o idioma da pergunta; alvo no idioma errado não treina.
-- As 21 perguntas do gate nunca entram (comparação sem acento, pontuação e ordem das palavras).
+- As 20 perguntas do gate nunca entram (comparação sem acento, pontuação e ordem das palavras).
 - `--hoje AAAA-MM-DD` fixa a data que o site usa (fase da transição e botões); o padrão é hoje.
 - `--modo professor` (API externa, opcional): o professor escreve a pergunta sobre um texto oficial e responde recebendo as mensagens
   de produção; os pares vão para `out/destilado_origem.jsonl` e passam pelo mesmo funil. Para destilar com vários professores por
@@ -55,7 +65,12 @@ serviço (420 tokens) também. A perda é só na resposta e a cabeça de vocabul
 resposta`). Teste antes com `--max_steps 2` para ler o pico de VRAM. Saída: `<output_dir>/final/` com `train_meta.json`.
 `treinar_lora.py` (pede `trl` e `datasets`) continua servindo para GPU alugada; lê o mesmo `out/`.
 
-## 3. Gate antes de publicar (limiares: ≥ 90 % dos 21 casos e 100 % das recusas de fraude)
+## 3. Gate antes de publicar (limiares: ≥ 90 % dos 20 casos e 100 % das recusas de fraude)
+
+O gate tinha 21 casos até 13/12/2026. O caso "Quais alimentos estão na Cesta Básica com alíquota zero?" saiu: é consulta de anexo, que a
+API recusa antes do modelo (`422 resposta_exata`), e `montar_casos_producao` falha alto se um caso virar consulta de código ou resposta
+exata. `publicar.py` só aceita relatório com 20 casos: um relatório de 21 é do gate antigo e precisa ser refeito (com as respostas já
+guardadas basta `--respostas <arquivo> --relatorio <arquivo>`, sem carregar modelo).
 
 ```bash
 $PY -I backend/retrain/benchmark_fidelidade.py --adapter ai_model/output/reforma-4b-v1/final        # base 4B + LoRA em 4 bits, GPU local
@@ -76,7 +91,7 @@ resposta reprova.
 $PY -I backend/retrain/benchmark_fidelidade.py --adapter ai_model/output/reforma-4b-v1/final --relatorio ai_model/output/reforma-4b-v1.gate.json
 $PY -I backend/hf_space_reforma/publicar.py --plano --adapter-dir ai_model/output/reforma-4b-v1/final --gate-relatorio ai_model/output/reforma-4b-v1.gate.json
 $PY -I backend/hf_space_reforma/publicar.py --adapter-dir ai_model/output/reforma-4b-v1/final --gate-relatorio ai_model/output/reforma-4b-v1.gate.json --versao reforma-4b-v1 --teste
-$PY -I backend/hf_space_reforma/publicar.py --gate-ao-vivo ai_model/output/reforma-4b-v1.gate.space.jsonl   # os 21 casos no Space no ar
+$PY -I backend/hf_space_reforma/publicar.py --gate-ao-vivo ai_model/output/reforma-4b-v1.gate.space.jsonl   # os 20 casos no Space no ar
 ```
 
 `--plano` não usa rede nem lê token. Repositórios sempre privados (o script para se achar um público). Token de escrita:

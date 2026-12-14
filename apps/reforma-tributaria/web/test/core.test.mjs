@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { simularOperacao, compararTransicao, porDentroParaPorFora } from '../src/reforma-tributaria/js/simulador.js';
-import { parsePergunta } from '../src/reforma-tributaria/js/nlu.js';
+import { INTENCOES_CONSULTA_CODIGO, INTENCOES_RESPOSTA_EXATA, ehConsultaDeCodigo, motivoSemIa, parsePergunta } from '../src/reforma-tributaria/js/nlu.js';
 import { responderLocal, selecionarTrechosAsk } from '../src/reforma-tributaria/js/answers.js';
 import { avaliarSegurancaFiscal } from '../src/reforma-tributaria/js/seguranca.js';
 import { IDIOMAS, catalogo } from '../src/reforma-tributaria/js/i18n.js';
@@ -181,4 +181,92 @@ test('i18n: todos os 5 idiomas possuem catálogo completo e sugestões respondí
       assert.equal(r.resolvida, true, `${idioma}: ${s}`);
     }
   }
+});
+
+// ---- Explicação por IA: fora de consulta de código e de resposta exata (simulação, anexo, busca de produto) ----
+// [idioma, pergunta, intenção da resposta local]
+const SEM_IA_EXATA = [
+  ['pt-BR', 'Simular IBS e CBS de R$ 10.000 em 2033', 'SIMULAR_CALCULO'],
+  ['pt-BR', 'Calcular o IBS de uma venda de 5 mil', 'SIMULAR_CALCULO'],
+  ['pt-BR', 'Comparar a carga de R$ 10.000 entre 2026 e 2033', 'SIMULAR_CALCULO'],
+  ['pt-BR', 'Quanto fica o split payment de uma venda de R$ 5.000?', 'SIMULAR_CALCULO'],
+  ['en', 'Simulate IBS and CBS for R$ 10,000 in 2033', 'SIMULAR_CALCULO'],
+  ['es', 'Simular IBS y CBS de R$ 10.000 en 2033', 'SIMULAR_CALCULO'],
+  ['de', 'IBS und CBS für R$ 10.000 im Jahr 2033 simulieren', 'SIMULAR_CALCULO'],
+  ['fr', 'Simuler IBS et CBS pour R$ 10 000 en 2033', 'SIMULAR_CALCULO'],
+  // valor em reais dentro de um tema: é pedido de conta, mesmo com a intenção do tema
+  ['pt-BR', 'Quanto de cashback recebo numa conta de luz de R$ 200?', 'CASHBACK'],
+  ['en', 'How much cashback on a R$ 200 electricity bill?', 'CASHBACK'],
+  ['es', '¿Cuánto cashback recibo en una cuenta de R$ 200?', 'CASHBACK'],
+  ['de', 'Wie viel Cashback bekomme ich bei R$ 200?', 'CASHBACK'],
+  ['fr', 'Combien de cashback pour une facture de R$ 200 ?', 'CASHBACK'],
+  ['en', 'How is a R$ 5,000 sale divided under split payment?', 'SPLIT_PAYMENT'],
+  // anexo da LC 214/2025 (pelo número, pela cesta básica ou pelo nome do alimento)
+  ['pt-BR', 'O que tem no Anexo XV?', 'CONSULTA_ANEXO'],
+  ['pt-BR', 'Quais alimentos estão na Cesta Básica com alíquota zero?', 'CONSULTA_ANEXO'],
+  ['pt-BR', 'Qual a alíquota do arroz?', 'CONSULTA_ANEXO'],
+  ['pt-BR', 'Qual o imposto do tomate?', 'CONSULTA_ANEXO'],
+  ['en', 'What is in Annex I?', 'CONSULTA_ANEXO'],
+  ['es', '¿Qué hay en el Anexo I?', 'CONSULTA_ANEXO'],
+  ['de', 'Was steht in Anhang I?', 'CONSULTA_ANEXO'],
+  ['fr', "Que contient l'Annexe I ?", 'CONSULTA_ANEXO'],
+  // busca de produto pelo nome nas tabelas (a intenção só aparece na resposta local)
+  ['pt-BR', 'Qual o imposto da carne?', 'BUSCA_PRODUTO'],
+  ['pt-BR', 'Qual o imposto do leite?', 'BUSCA_PRODUTO'],
+  ['pt-BR', 'absorventes', 'BUSCA_PRODUTO'],
+  ['en', 'What is the tax on carne bovina?', 'BUSCA_PRODUTO'],
+  ['es', '¿Cuál es el impuesto de la carne?', 'BUSCA_PRODUTO'],
+  ['de', 'Welche Steuer gilt für leite?', 'BUSCA_PRODUTO'],
+  ['fr', 'Quelle est la taxe sur le leite ?', 'BUSCA_PRODUTO'],
+];
+const COM_IA_CONCEITO = [
+  ['pt-BR', 'O que é cashback?', 'CASHBACK'], ['pt-BR', 'Como funciona o split payment?', 'SPLIT_PAYMENT'], ['pt-BR', 'O que é o Imposto Seletivo?', 'IMPOSTO_SELETIVO'],
+  ['en', 'What is cashback?', 'CASHBACK'], ['en', 'How does split payment work?', 'SPLIT_PAYMENT'], ['en', 'What is the Selective Tax?', 'IMPOSTO_SELETIVO'],
+  ['es', '¿Qué es el cashback?', 'CASHBACK'], ['es', '¿Cómo funciona el pago dividido?', 'SPLIT_PAYMENT'], ['es', '¿Qué es el Impuesto Selectivo?', 'IMPOSTO_SELETIVO'],
+  ['de', 'Was ist Cashback?', 'CASHBACK'], ['de', 'Wie funktioniert die geteilte Zahlung?', 'SPLIT_PAYMENT'], ['de', 'Was ist die selektive Steuer?', 'IMPOSTO_SELETIVO'],
+  ['fr', "Qu'est-ce que le cashback ?", 'CASHBACK'], ['fr', 'Comment fonctionne le paiement fractionné ?', 'SPLIT_PAYMENT'], ['fr', "Qu'est-ce que la taxe sélective ?", 'IMPOSTO_SELETIVO'],
+  ['pt-BR', 'O que muda na Reforma Tributária em 2026 e 2027?', 'CRONOGRAMA_TRANSICAO'], ['pt-BR', 'Como fica o Simples Nacional e o regime híbrido?', 'SIMPLES_NACIONAL'],
+  ['pt-BR', 'O que é o IBS?', 'IBS_CBS'], ['pt-BR', 'Remédios têm redução?', 'REDUCOES'], ['pt-BR', 'O que faz o Comitê Gestor do IBS (LC 227/2026)?', 'COMITE_GESTOR'],
+];
+
+test('IA: resposta exata (simulação, valor em reais, anexo, busca de produto) fica sem IA nos cinco idiomas; consulta de código mantém o motivo próprio', () => {
+  assert.deepEqual([...INTENCOES_RESPOSTA_EXATA].sort(), ['BUSCA_PRODUTO', 'CONSULTA_ANEXO', 'SIMULAR_CALCULO']);
+  assert.deepEqual([...INTENCOES_CONSULTA_CODIGO].sort(), ['CONSULTA_CCLASSTRIB', 'CONSULTA_CST', 'CONSULTA_NBS', 'CONSULTA_NCM']);
+  const intencoesVistas = new Set();
+  for (const [idioma, q, intent] of SEM_IA_EXATA) {
+    const r = responderLocal(q, dados, { idioma });
+    assert.equal(r.intent, intent, `[${idioma}] ${q}`);
+    assert.equal(motivoSemIa(q, r.intent), 'resposta_exata', `[${idioma}] ${q}`);
+    assert.equal(ehConsultaDeCodigo(q), false, `[${idioma}] ${q}: não é consulta de código`);
+    // só a busca de produto precisa das tabelas; o resto se decide pelo texto da pergunta
+    assert.equal(motivoSemIa(q), intent === 'BUSCA_PRODUTO' ? null : 'resposta_exata', `[${idioma}] ${q}`);
+    intencoesVistas.add(intent);
+  }
+  for (const intent of INTENCOES_RESPOSTA_EXATA) assert.ok(intencoesVistas.has(intent), `falta caso de ${intent}`);
+  for (const idioma of IDIOMAS) for (const intent of INTENCOES_RESPOSTA_EXATA) {
+    assert.ok(SEM_IA_EXATA.some(([i, , it]) => i === idioma && it === intent), `falta caso de ${intent} em ${idioma}`);
+  }
+  // consulta de código: o motivo antigo não muda, mesmo com valor, anexo ou produto na pergunta
+  for (const q of ['Consultar NCM 02071100', 'cClassTrib 200034', 'CST 200', 'Consultar NBS 1.0101.11.00', 'NCM 99999999',
+    'Simular R$ 1.000 de IBS no NCM 02071100', 'O NCM 1006 está no Anexo I?', 'Qual o imposto da carne NCM 0201?']) {
+    assert.equal(motivoSemIa(q, responderLocal(q, dados, { idioma: 'pt-BR' }).intent), 'consulta_codigo', q);
+    assert.equal(motivoSemIa(q), 'consulta_codigo', q);
+  }
+});
+
+test('IA: pergunta de conceito (cashback, split payment, Imposto Seletivo e outros temas) continua com IA nos cinco idiomas', () => {
+  for (const [idioma, q, intent] of COM_IA_CONCEITO) {
+    const r = responderLocal(q, dados, { idioma });
+    assert.equal(r.intent, intent, `[${idioma}] ${q}`);
+    assert.equal(motivoSemIa(q, r.intent), null, `[${idioma}] ${q}`);
+  }
+  for (const idioma of IDIOMAS) for (const intent of ['CASHBACK', 'SPLIT_PAYMENT', 'IMPOSTO_SELETIVO']) {
+    assert.ok(COM_IA_CONCEITO.some(([i, , it]) => i === idioma && it === intent), `falta conceito ${intent} em ${idioma}`);
+  }
+});
+
+test('i18n: a frase "sem IA nesta resposta" existe nos cinco idiomas, cada uma no seu', () => {
+  const frases = IDIOMAS.map((i) => catalogo(i).iaSemExata);
+  for (const f of frases) assert.ok(typeof f === 'string' && f.length > 40, String(f));
+  assert.equal(new Set(frases).size, IDIOMAS.length);
 });
