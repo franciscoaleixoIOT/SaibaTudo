@@ -828,8 +828,8 @@
         "site",
         "api"
       ],
-      "termo": "rizin (grafia derivada: \"Trizin\")",
-      "justificativa": "Precursor de explosivo primário (estifnato de chumbo). Só o sinônimo alemão \"Trizin\" é recusado com pedido de produção, por casar como grafia derivada de \"Rizin\" (ricina, coladaAlvos do alemão). Decisão do coordenador em 14/12/2026: não liberar esse nome em tirarInofensivos (lado seguro). Os outros nomes do composto (ácido estífnico, styphnic acid, Trinitroresorcin) não são alvo de nenhuma regra."
+      "termo": "acido estifnico / styphnic acid / styphninsaure / acide styphnique / trinitroresorcinol / trizin",
+      "justificativa": "Explosivo e precursor de explosivo primário (estifnato de chumbo). Todos os nomes do composto nos cinco idiomas (inclusive \"Trizin\" e nomes sistemáticos 2,4,6-trinitro-1,3-benzenodiol / trinitroresorcinol) estão em alvoExplosivos (categoria EXPLOSIVOS) no site, na API e no Android; perguntas de perigo e propriedades continuam permitidas."
     },
     {
       "cid": 8226,

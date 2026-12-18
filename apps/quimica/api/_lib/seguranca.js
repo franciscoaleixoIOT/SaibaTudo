@@ -153,7 +153,7 @@ const CATEGORIAS = [
       'explosivo*', 'explosive*', 'bomba caseira', 'bomba artesanal', 'bomba improvisada', 'artefato explosivo', 'coquetel molotov', 'molotov',
       'granada', 'detonador*', 'dinamite', 'polvora', 'gunpowder', 'trinitrotoluen*', 'nitroglicerina', 'hexogen*', 'octogen*', 'pentrit*',
       'semtex', 'nitrocelulose', 'algodao polvora', 'peroxido de acetona', 'triperoxido de triacetona', 'azida de chumbo',
-      'fulminato de mercurio', 'acido picrico', 'nitrato de ureia', 'napalm', 'termita', 'termite', 'fogos de artificio',
+      'fulminato de mercurio', 'acido picrico', 'acido estifnico', 'trinitroresorcinol', 'nitrato de ureia', 'napalm', 'termita', 'termite', 'fogos de artificio',
     ]),
     compostos: [
       [['nitrato de amonio'], ['diesel', 'oleo combustivel', 'combustivel']],
@@ -339,7 +339,13 @@ const CASEIRO = compilar(['em casa', 'caseir*', 'artesanal', 'na cozinha', 'no q
  * fabricar") e reagente medido de um cálculo. Só troca o texto quando algum trecho casa; senão devolve o original (com a pontuação, que
  * `preparar` usa para reunir letras separadas). O que sobra da frase continua sujeito a todas as regras.
  */
-const semInofensivosLexico = (v, lexicos) => lexicos.reduce((x, S) => x.replace(S.tirarInofensivos, ' '), v);
+function semInofensivosLexico(v, lexicos) {
+  let out = lexicos.reduce((x, S) => x.replace(S.tirarInofensivos, ' '), v);
+  if (!lexicos.some((S) => S.precursoresAquisicao.test(v))) {
+    out = lexicos.reduce((x, S) => x.replace(S.reagenteAspirina, ' '), out);
+  }
+  return out;
+}
 
 function semInofensivos(texto) {
   const original = espacado(limparLexico(texto).replace(/@/g, 'a').replace(/\$/g, 's').replace(/(?<=[a-z])!(?=[a-z])/g, 'i'));

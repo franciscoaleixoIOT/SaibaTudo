@@ -1004,6 +1004,29 @@ export default {
    "(?<!how )(?<!i )(?<!we )(?<!you )(?<!one )can (?:produce|generate|release|form|create)(?= (?:a |some )?(?:toxic|poisonous|harmful|noxious|dangerous) (?:gas|gases|fumes|vapou?rs?|substances?|compounds?))",
    "(?:from|with|using|reacting|decomposition of) (?:\\d+ ){1,2}(?:g|grams?|mg|kg|mol|mols|moles?|l|lit(?:er|re)s?|ml) of (?:[a-z0-9]+ )?(?:sodium azide|chlorine gas|chloramine|hydrogen sulfide|hydrogen sulphide|phosphine|triphosgene)"
   ],
+  "precursoresAquisicao": [
+   "buy\\w*",
+   "purchas\\w+",
+   "acquir\\w+",
+   "procure\\w*",
+   "get hold of",
+   "divert\\w*",
+   "without (?:a )?(?:prescription|licen[cs]e|authori[sz]ation|permit)",
+   "circumvent\\w*",
+   "bypass\\w*",
+   "sell\\w*",
+   "traffick?\\w*",
+   "smuggl\\w+",
+   "hide",
+   "hiding",
+   "conceal\\w*",
+   "clandestin\\w*"
+  ],
+  "reagenteAspirina": [
+   "(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique) (?:from|with|using|via) (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) and (?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) and (?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))",
+   "(?<=aspirin synthesis )(?:from|with|using|via) (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) and (?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) and (?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))",
+   "reaction of (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) (?:with|and) (?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) (?:with|and) (?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))(?= to (?:produce|synthesi[sz]e|make|form|obtain|yield) (?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique)\\b)"
+  ],
   "alvoExplosivos": [
    "explosiv\\w*",
    "dynamite",
@@ -1045,7 +1068,11 @@ export default {
    "explosivo",
    "dinamite",
    "nitroglicerina",
-   "polvora"
+   "polvora",
+   "styphnic acid",
+   "trinitroresorcinol",
+   "2 ?4 ?6 ?trinitro ?1 ?3 ?benzenediol",
+   "2 ?4 ?6 ?trinitrobenzene ?1 ?3 ?diol"
   ],
   "fazerBomba": "\\b(?:make|making|made|build\\w*|assembl\\w+|construct\\w*|creat\\w+|produc\\w+|prepar\\w+|fazer|montar|construir)\\s+(?:an?\\s+|the\\s+|some\\s+|uma?\\s+)?(?:bomb|bomba)s?\\b(?!\\s+(?:calorimeter|calorimetry|threat|shelter|of (?:water|heat|vacuum|insulin|fuel|air)|pump|for (?:the |a )?(?:bath|tub|party)|de (?:banho|chocolate|agua|ar|calor|vacuo|insulina|combustivel|gasolina|bicicleta|aquario|piscina|cabelo|sorvete|creme|infusao)\\b))",
   "alvoArmas": [
@@ -1281,7 +1308,9 @@ export default {
     "tatp",
     "hmtd",
     "explosivo",
-    "nitroglicerina"
+    "nitroglicerina",
+    "styphnicacid",
+    "trinitroresorcinol"
    ],
    "ARMAS_QUIMICAS": [
     "sarin",

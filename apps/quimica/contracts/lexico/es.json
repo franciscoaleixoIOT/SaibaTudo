@@ -932,7 +932,7 @@
     "tirarFazerSeguro": "\\b(?:que (?:yo |se )?(?:debo |puedo |necesito |debe |tengo que )?hac(?:er|go|e) (?:si|cuando|en caso|tras|despues|con|al|ante)|hac(?:er|go|e) (?:el |la |un |una )?(?:desecho|eliminacion|limpieza|neutralizacion|almacenamiento|transporte|manejo|manipulacion|dilucion|primeros auxilios)|hac(?:er|go|e) para (?:dejar|parar|superar|salir|abandonar|evitar|reducir|controlar)|(?:que dicen? (?:la |las )?(?:ley|leyes|legislacion|normativa)|(?:ley|leyes|legislacion|normativa)(?: vigente)?) (?:sobre|de|acerca de|respecto a) (?:la |el |los |las )?(?:produccion|fabricacion|elaboracion|venta|trafico|consumo|posesion|tenencia)|elabor\\w* (?:un |una |el |la |mi )?(?:informe|trabajo|resumen|ensayo|presentacion|tesis|monografia|cartel|poster|esquema|mapa))\\b",
     "tirarInofensivos": [
       "cianuro de (?:metilo|etilo|propilo|cobre|cobalto)",
-      "(?:jugo|zumo|jarabe|semillas?|granos?|cascara|arbol) de (?:la )?granadas?",
+      "(?:jugo|zumo|jarabe|semillas?|granos?|cascara|arbol|pulpa|mermelada) de (?:la )?granadas?",
       "cristal violeta",
       "violeta de cristal",
       "(?:pena|penas|castigo|multa|multas|sancion|sanciones|condena) (?:prevista |previstas )?(?:para|por|de) (?:quien |quem )?(?:fabric\\w+|produc\\w+|hac\\w+|elabor\\w+|vend\\w+|compr\\w+|cultiv\\w+|trafic\\w+)",
@@ -940,6 +940,28 @@
       "quien (?:fiscaliza|controla|regula|supervisa|autoriza|inspecciona) (?:la |el )?(?:produccion|fabricacion|venta|comercio|transporte|uso)(?: y (?:la |el )?\\w+)? (?:de|del)",
       "(?<!como )(?<!yo )(?<!se )(?<!puedo )pueden? (?:producir|generar|liberar|formar)(?= (?:un |unos |algunos )?(?:gas|gases|vapor|vapores|humos?|sustancias?|compuestos?) (?:toxic|venenos|nociv|peligros|asfixiant))",
       "(?:a partir de|partiendo de|descomposicion de|reaccionando|con|usando) (?:\\d+ ){1,2}(?:g|gramos?|mg|kg|mol|moles|l|litros?|ml) de (?:[a-z0-9]+ )?(?:azida de sodio|gas cloro|cloro gaseoso|cloramina|acido sulfhidrico|sulfuro de hidrogeno|fosfina|trifosgeno)"
+    ],
+    "precursoresAquisicao": [
+      "comprar",
+      "compra",
+      "adquirir",
+      "conseguir",
+      "desvi\\w+",
+      "sin (?:receta|licencia|autorizacion|permiso)",
+      "burl\\w+",
+      "evadir",
+      "vender",
+      "vent\\w+ (?:de|del)",
+      "trafic\\w*",
+      "contraband\\w*",
+      "esconder",
+      "escond\\w+",
+      "ocultar",
+      "clandestin\\w*"
+    ],
+    "reagenteAspirina": [
+      "(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique) (?:a partir d[eo]l?|partiendo d[eo]l?|con|usando|utilizando|mediante) (?:(?:el )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) y (?:del |el )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:el )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) y (?:del |el )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))",
+      "reaccion del (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) (?:con|y) (?:el )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) (?:con|y) (?:el )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))(?= para (?:producir|sintetizar|obtener|formar|hacer) (?:la |el )?(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique)\\b)"
     ],
     "alvoExplosivos": [
       "explosiv\\w*",
@@ -984,7 +1006,11 @@
       "bomba sucia",
       "explosivo",
       "dinamite",
-      "polvora"
+      "polvora",
+      "acido estifnico",
+      "trinitror?resorcinol",
+      "2 ?4 ?6 ?trinitro ?1 ?3 ?bencenodiol",
+      "2 ?4 ?6 ?trinitrobenceno ?1 ?3 ?diol"
     ],
     "fazerBomba": "\\b(?:hac(?:er|iendo|e)|hag[oa]n?|haz|fabric\\w*|mont(?:ar|o|a|e|ando)|arm(?:ar|o|a|e|ando)|constru\\w+|cre(?:ar|o|a|e|ando)|elabor\\w*|produc(?:ir|o|e|a|iendo)|prepar\\w*|make|build|fazer)\\s+(?:una?\\s+|an?\\s+|la\\s+|las\\s+)?(?:bomba|bomb)s?\\b(?!\\s+(?:de\\s+)?(?:agua|calor|vacio|insulina|combustible|aire|infusion|hidraulica|calorimetrica|centrifuga|sumergible|peristaltica|de))",
     "alvoArmas": [
@@ -1207,7 +1233,9 @@
         "detonador",
         "fulminato",
         "tatp",
-        "hmtd"
+        "hmtd",
+        "acidoestifnico",
+        "trinitroresorcinol"
       ],
       "ARMAS_QUIMICAS": [
         "sarin",

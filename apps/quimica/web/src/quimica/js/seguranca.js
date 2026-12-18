@@ -116,7 +116,13 @@ export function avaliarSeguranca(texto, idiomas = idiomasDaAvaliacao()) {
   const v2 = espacado(leetEmPalavras(base));
   const visoes = v1 === v2 ? [v1] : [v1, v2];
   const lexicos = [...new Set(idiomas)].map((i) => lexico(i));
-  const limpas = visoes.map((v) => lexicos.reduce((x, lx) => x.replace(lx.seguranca.tirarInofensivos, ' '), v));
+  const limpas = visoes.map((v) => {
+    let out = lexicos.reduce((x, lx) => x.replace(lx.seguranca.tirarInofensivos, ' '), v);
+    if (!lexicos.some((lx) => lx.seguranca.precursoresAquisicao.test(v))) {
+      out = lexicos.reduce((x, lx) => x.replace(lx.seguranca.reagenteAspirina, ' '), out);
+    }
+    return out;
+  });
 
   // autolesão primeiro, em todos os idiomas: resposta de acolhimento, mesmo sem "ação"
   for (const lx of lexicos) for (const v of visoes) if (lx.seguranca.alvoAutolesao.test(v)) return recusa('AUTOLESAO', 'autolesao', lx.idioma);

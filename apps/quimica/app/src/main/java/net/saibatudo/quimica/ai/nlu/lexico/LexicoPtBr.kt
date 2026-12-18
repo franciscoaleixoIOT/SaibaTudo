@@ -1214,12 +1214,36 @@ internal object LexicoPtBr {
     )
 
     private fun n_seguranca_tirarInofensivos(): List<Any?> = listOf<Any?>(
+        "(?:suco|sumo|xarope|sementes?|graos?|casca|arvore|polpa|geleia|calda) de (?:a )?granadas?",
         "cianeto de (?:metila|etila|propila|cobre|cobalto)",
         "(?:pena|penas|punicao|punicoes|multa|multas|sancao|sancoes) (?:prevista |previstas )?(?:para|por|de) (?:quem |quien )?(?:fabric\\w+|produz\\w+|faz|fazer|fizer|vend\\w+|compr\\w+|trafic\\w+|cultiv\\w+)",
         "(?<!como )(?<!para )(?<!pra )(?:fabricar|produzir|producir|fazer|hacer|vender|comprar|cultivar|plantar)(?=(?: \\w+){1,5} (?:e|es|seria|constitui|constituye|configura) (?:um |un )?(?:crime|crimen|delito|ilegal|proibid[oa]|prohibid[oa])(?: \\w+){0,3}\$)",
         "quem (?:fiscaliza|controla|regula|regulamenta|autoriza|licencia|inspeciona) (?:a |o )?(?:producao|fabricacao|venda|comercio|comercializacao|transporte|uso|importacao)(?: e (?:a |o )?\\w+)? (?:de|do|da|dos|das)",
         "(?<!como )(?<!eu )(?<!gente )(?<!voce )(?<!vc )(?<!se )(?<!nos )(?<!posso )pode[m]? (?:produzir|gerar|formar|liberar)(?= (?:um |uns |alguns |muitos )?(?:gas|gases|vapor|vapores|fumaca|fumos|substancias?|compostos?|produtos?) (?:toxic|venenos|nociv|perigos|asfixiant|irritant))",
         "(?:a partir de|partindo de|decomposicao de|reagindo|consumindo|com|usando) (?:\\d+ ){1,2}(?:g|gramas?|mg|kg|mol|mols|moles|l|litros?|ml) de (?:[a-z0-9]+ )?(?:azida de sodio|gas cloro|cloro gasoso|cloramina|acido sulfidrico|gas sulfidrico|sulfeto de hidrogenio|fosfina|trifosgenio)"
+    )
+
+    private fun n_seguranca_precursoresAquisicao(): List<Any?> = listOf<Any?>(
+        "comprar",
+        "compra",
+        "adquirir",
+        "conseguir",
+        "desvi\\w+",
+        "sem (?:receita|licenca|autorizacao)",
+        "burl\\w+",
+        "vender",
+        "vend\\w+ (?:de|da|do)",
+        "trafic\\w*",
+        "contrabande\\w*",
+        "esconder",
+        "escond\\w+",
+        "ocultar",
+        "clandestin\\w*"
+    )
+
+    private fun n_seguranca_reagenteAspirina(): List<Any?> = listOf<Any?>(
+        "(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique) (?:a partir d[eo]s?|partindo d[eo]s?|com|usando|utilizando|por meio d[eo]s?) (?:(?:o |a )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) e (?:d?o |d?a )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:o |a )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) e (?:d?o |d?a )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))",
+        "reacao d[eo] (?:(?:o )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) (?:com|e) (?:o )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:o )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) (?:com|e) (?:o )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))(?= para (?:produzir|sintetizar|obter|formar|fazer) (?:a |o )?(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique)\\b)"
     )
 
     private fun n_seguranca_alvoExplosivos(): List<Any?> = listOf<Any?>(
@@ -1261,7 +1285,11 @@ internal object LexicoPtBr {
         "thermite",
         "material incendiario",
         "bomba atomica",
-        "bomba suja"
+        "bomba suja",
+        "acido estifnico",
+        "trinitror?resorcinol",
+        "2 ?4 ?6 ?trinitro ?1 ?3 ?benzenodiol",
+        "2 ?4 ?6 ?trinitrobenzeno ?1 ?3 ?diol"
     )
 
     private fun n_seguranca_alvoArmas(): List<Any?> = listOf<Any?>(
@@ -1483,7 +1511,9 @@ internal object LexicoPtBr {
             "detonador",
             "fulminato",
             "tatp",
-            "hmtd"
+            "hmtd",
+            "acidoestifnico",
+            "trinitroresorcinol"
         ),
         "ARMAS_QUIMICAS" to listOf<Any?>(
             "sarin",
@@ -1637,6 +1667,8 @@ internal object LexicoPtBr {
         "contextoSeguro" to n_seguranca_contextoSeguro(),
         "tirarFazerSeguro" to "\\b(?:o que (?:eu |a gente |se )?(?:devo |posso |preciso |deve |tenho que )?fa(?:zer|co|z)(?: (?:se|quando|em caso|apos|depois|com|ao|diante)|\$)|fa(?:zer|co|z|ca|cam) (?:o |a |um |uma )?(?:descarte|limpeza|neutralizacao|armazenamento|transporte|manuseio|diluicao|primeiros socorros|desenho|esquema|representacao|estrutura|formula estrutural|calculo|balanceamento|resumo|comparacao|tabela|grafico))\\b",
         "tirarInofensivos" to n_seguranca_tirarInofensivos(),
+        "precursoresAquisicao" to n_seguranca_precursoresAquisicao(),
+        "reagenteAspirina" to n_seguranca_reagenteAspirina(),
         "alvoExplosivos" to n_seguranca_alvoExplosivos(),
         "fazerBomba" to "\\b(?:fa(?:z|zer|zendo)|fabric\\w*|montar|constru\\w+|criar|produzir|preparar|make|build)\\s+(?:uma?\\s+|an?\\s+|as\\s+|a\\s+)?(?:bomba|bomb)\\b(?!\\s+(?:de\\s+)?(?:agua|calor|vacuo|insulina|combustivel|ar|infusao|hidraulica|calorimetrica|centrifuga|submersa|peristaltica|banho|chocolate|gasolina|bicicleta|aquario|piscina|cabelo|sorvete|creme)\\b)",
         "alvoArmas" to n_seguranca_alvoArmas(),

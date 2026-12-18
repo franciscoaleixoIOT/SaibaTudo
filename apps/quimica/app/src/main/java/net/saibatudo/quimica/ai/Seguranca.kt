@@ -168,7 +168,12 @@ object Seguranca {
         val v2 = espacado(leetEmPalavras(base))
         val visoes = if (v1 == v2) listOf(v1) else listOf(v1, v2)
         val lexicos = idiomas.distinct().map { Lexico.de(it) }.distinctBy { it.idioma }
-        val limpas = visoes.map { v -> lexicos.fold(v) { x, lx -> lx.seguranca.tirarInofensivos.replace(x, " ") } }
+        val limpas = visoes.map { v ->
+            val semInof = lexicos.fold(v) { x, lx -> lx.seguranca.tirarInofensivos.replace(x, " ") }
+            if (lexicos.none { it.seguranca.precursoresAquisicao.containsMatchIn(v) }) {
+                lexicos.fold(semInof) { x, lx -> lx.seguranca.reagenteAspirina.replace(x, " ") }
+            } else semInof
+        }
 
         // autolesão primeiro, em todos os idiomas: resposta de acolhimento, mesmo sem "ação"
         for (lx in lexicos) for (v in visoes) if (lx.seguranca.alvoAutolesao.containsMatchIn(v)) return recusa(CategoriaRecusa.AUTOLESAO, "pedido ligado a autolesão", lx.idioma)

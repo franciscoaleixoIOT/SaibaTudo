@@ -90,6 +90,10 @@ export function compilarSeguranca(bruto) {
     // trechos que não são alvo nem pedido de produção (nome de substância liberada que contém um termo de alvo, enquadramento jurídico,
     // reagente medido de um cálculo): saem da frase antes de procurar ação e alvo
     tirarInofensivos: rxAltG(s.tirarInofensivos),
+    // aquisição ilícita/compra/desvio de precursores: quando presente na frase, bloqueia a exceção estreita da síntese da aspirina
+    precursoresAquisicao: rxAlt(s.precursoresAquisicao),
+    // liberação estreita para o anidrido acético quando aparece estritamente como reagente junto com ácido salicílico na síntese da aspirina
+    reagenteAspirina: rxAltG(s.reagenteAspirina),
     alvoExplosivos: rxAlt(s.alvoExplosivos),
     fazerBomba: rx(s.fazerBomba),
     fazerBombaG: rxG(s.fazerBomba), // para iterar todas as ocorrências (matchAll)

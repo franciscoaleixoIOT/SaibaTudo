@@ -23,6 +23,10 @@ class Lexico private constructor(bruto: Map<String, Any?>) {
          * reagente medido de um cálculo): saem da frase antes de procurar ação e alvo. Lista vazia = expressão que nunca casa.
          */
         val tirarInofensivos: Regex = textos(s["tirarInofensivos"]).let { if (it.isEmpty()) Regex("(?!)") else Regex("\\b(?:" + it.joinToString("|") + ")\\b") }
+        /** Aquisição ilícita/compra/desvio de precursores: quando presente, bloqueia a exceção estreita da síntese da aspirina. */
+        val precursoresAquisicao: Regex = alternativas(s, "precursoresAquisicao")
+        /** Liberação estreita do anidrido acético apenas como reagente junto com ácido salicílico na síntese da aspirina. */
+        val reagenteAspirina: Regex = textos(s["reagenteAspirina"]).let { if (it.isEmpty()) Regex("(?!)") else Regex("\\b(?:" + it.joinToString("|") + ")\\b") }
         val alvoExplosivos: Regex = alternativas(s, "alvoExplosivos")
         val fazerBomba: Regex = Regex(texto(s, "fazerBomba"))
         val alvoArmas: Regex = alternativas(s, "alvoArmas")

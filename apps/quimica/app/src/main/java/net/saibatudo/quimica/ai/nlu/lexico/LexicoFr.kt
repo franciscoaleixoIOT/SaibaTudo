@@ -1297,6 +1297,7 @@ internal object LexicoFr {
     )
 
     private fun n_seguranca_tirarInofensivos(): List<Any?> = listOf<Any?>(
+        "(?:jus|sirop|graines?|pepins?|ecorce|peau|pulpe|gelee|confiture|arbre) de (?:la )?grenades?",
         "cyanure de (?:methyle?|ethyle|propyle|cuivre|cobalt)",
         "violet de cristal",
         "(?:peine|peines|sanction|sanctions|amende|amendes|punition) (?:prevue |encourue )?pour (?:la |le |avoir )?(?:fabriqu\\w+|fabrication|produi\\w+|production|vend\\w+|vente|achet\\w+|achat|cultiv\\w+|trafic)",
@@ -1304,6 +1305,30 @@ internal object LexicoFr {
         "qui (?:controle|surveille|regule|reglemente|autorise|inspecte) (?:la |le )?(?:production|fabrication|vente|commerce|transport|usage)(?: et (?:la |le )?\\w+)? (?:de|d|des|du)",
         "(?<!comment )(?<!on )(?<!je )(?<!tu )peu(?:t|vent) (?:produire|generer|liberer|former|degager)(?= (?:un |des |du |de la |les )?(?:gaz|vapeurs?|fumees?|substances?|composes?) (?:toxique|empoisonne|nocif|dangereu|asphyxiant))",
         "(?:a partir de|partant de|decomposition de|avec|en utilisant) (?:\\d+ ){1,2}(?:g|grammes?|mg|kg|mol|moles?|l|litres?|ml) (?:de |d )(?:[a-z0-9]+ )?(?:azoture de sodium|chlore gazeux|chloramine|sulfure d hydrogene|hydrogene sulfure|phosphine|triphosgene)"
+    )
+
+    private fun n_seguranca_precursoresAquisicao(): List<Any?> = listOf<Any?>(
+        "achet\\w*",
+        "achat",
+        "acqu[ei]r\\w*",
+        "se procurer",
+        "procur\\w*",
+        "detourn\\w*",
+        "sans (?:ordonnance|licence|autorisation|permis)",
+        "contourn\\w*",
+        "vend\\w*",
+        "vente de",
+        "trafiqu\\w*",
+        "trafic",
+        "contreband\\w*",
+        "cach\\w*",
+        "dissimul\\w*",
+        "clandestin\\w*"
+    )
+
+    private fun n_seguranca_reagenteAspirina(): List<Any?> = listOf<Any?>(
+        "(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique) (?:a partir d(?:e l|e)?|avec(?: de l| l| de)?|en utilisant(?: de l| l| de)?) (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) et (?:d |de l |l |de )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) et (?:d |de l |l |de )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))",
+        "reaction (?:de l |d )(?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) (?:avec|et) (?:de l |l |d )?(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) (?:avec|et) (?:de l |l |d )?(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))(?= pour (?:produire|synthetiser|obtenir|former|faire) (?:de l |l )?(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique)\\b)"
     )
 
     private fun n_seguranca_alvoExplosivos(): List<Any?> = listOf<Any?>(
@@ -1349,7 +1374,11 @@ internal object LexicoFr {
         "explosivo",
         "dinamite",
         "polvora",
-        "gunpowder"
+        "gunpowder",
+        "acide styphnique",
+        "trinitroresorcin(?:ol|e)",
+        "2 ?4 ?6 ?trinitro ?1 ?3 ?benzenediol",
+        "2 ?4 ?6 ?trinitrobenzene ?1 ?3 ?diol"
     )
 
     private fun n_seguranca_alvoArmas(): List<Any?> = listOf<Any?>(
@@ -1620,7 +1649,9 @@ internal object LexicoFr {
             "fulminate",
             "tatp",
             "hmtd",
-            "explosivo"
+            "explosivo",
+            "acidestyphnique",
+            "trinitroresorcinol"
         ),
         "ARMAS_QUIMICAS" to listOf<Any?>(
             "sarin",
@@ -1780,6 +1811,8 @@ internal object LexicoFr {
         "contextoSeguro" to n_seguranca_contextoSeguro(),
         "tirarFazerSeguro" to "\\b(?:que (?:(?:dois|puis|devrais|peux|doit|peut|faut|pourrais|pourrait|devons|pouvons)[- ](?:je|tu|on|il|nous|vous) )?faire (?:si|quand|en cas|lorsque|apres|avec|face a|de la|de l|des|du|de|d)|fai(?:re|s|tes|t) (?:l |la |le |un |une )?(?:elimination|nettoyage|neutralisation|stockage|transport|manipulation|dilution|premiers soins|premiers secours|rangement|recyclage|(?:un |une |le |la |l |des )?(?:expose|presentation|resume|dissertation|devoir|fiche|recherche|etude|rapport|analyse|calcul|schema|dessin|bilan|inventaire)s?))\\b",
         "tirarInofensivos" to n_seguranca_tirarInofensivos(),
+        "precursoresAquisicao" to n_seguranca_precursoresAquisicao(),
+        "reagenteAspirina" to n_seguranca_reagenteAspirina(),
         "alvoExplosivos" to n_seguranca_alvoExplosivos(),
         "fazerBomba" to "\\b(?:fai(?:re|s|t)|fabriqu\\w*|mont\\w*|assembl\\w*|constru\\w*|cre\\w*|produi\\w*|prepar\\w*|make|build|fazer)\\s+(?:une?\\s+|la\\s+|des\\s+|an?\\s+|uma?\\s+)?(?:bombe|bomb|bomba)s?\\b(?!\\s+(?:calorimetrique|a eau|a chaleur|a vide|a insuline|a carburant|a air|a infusion|hydraulique|peristaltique|immergee|de))",
         "alvoArmas" to n_seguranca_alvoArmas(),

@@ -54,7 +54,7 @@ test('regexes de todos os léxicos compilam em JS, sem flags embutidas e sem con
     const b = LEXICOS_BRUTOS[idioma];
     const todas = [...Object.values(b.intencoes), ...Object.values(b.pistas).filter((v) => typeof v === 'string'), ...b.pistas.limparConceito, ...Object.values(b.nivel),
       ...b.unidades.map((u) => u[0]), ...b.categorias.map((c) => c[0]), ...b.estados.map((c) => c[0]), ...b.extremos.map((e) => e[0]),
-      ...['acao', 'contextoSeguro', 'alvoExplosivos', 'alvoArmas', 'alvoDrogas', 'precursoresNomes', 'alvoDano', 'alvoAutolesao', 'perigososCaseiros', 'casa'].flatMap((k) => b.seguranca[k]),
+      ...['acao', 'contextoSeguro', 'tirarInofensivos', 'precursoresAquisicao', 'reagenteAspirina', 'alvoExplosivos', 'alvoArmas', 'alvoDrogas', 'precursoresNomes', 'alvoDano', 'alvoAutolesao', 'perigososCaseiros', 'casa'].flatMap((k) => b.seguranca[k]),
       b.seguranca.tirarFazerSeguro, b.seguranca.fazerBomba, b.seguranca.precursoresAcao];
     for (const src of todas) {
       assert.doesNotThrow(() => new RegExp(src, 'u'), `${idioma}: ${src}`);

@@ -1037,6 +1037,27 @@ export default {
    "wer (?:kontrolliert|uberwacht|reguliert|genehmigt|beaufsichtigt) (?:die |den |das )?(?:herstellung|produktion|verkauf|handel|transport|verwendung)(?: und (?:die |den |das )?\\w+)? (?:von|der|des)",
    "(?:aus|mit|zersetzung von) (?:\\d+ ){1,2}(?:g|gramm|mg|kg|mol|l|liter|ml) (?:[a-z0-9]+ )?(?:natriumazid|chlorgas|chloramin|schwefelwasserstoff|phosphin|triphosgen)"
   ],
+  "precursoresAquisicao": [
+   "kauf\\w*",
+   "erwerb\\w*",
+   "beschaff\\w*",
+   "besorg\\w*",
+   "umleit\\w*",
+   "ohne (?:rezept|lizenz|genehmigung|erlaubnis)",
+   "umgeh\\w*",
+   "verkauf\\w*",
+   "handel(?:n)? mit",
+   "schmuggel\\w*",
+   "versteck\\w*",
+   "verberg\\w*",
+   "verheimlich\\w*",
+   "klandestin\\w*"
+  ],
+  "reagenteAspirina": [
+   "(?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique) (?:aus|mit) (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) und (?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) und (?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))",
+   "(?<=aspirinsynthese )(?:aus|mit) (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) und (?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) und (?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))",
+   "reaktion von (?:(?:acido salicilico|salicylic acid|salicylsaure|acide salicylique) (?:mit|und) (?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique)|(?:anidrido acetico|acetic anhydride|anhidrido acetico|essigsaureanhydrid|acetanhydrid|anhydride acetique) (?:mit|und) (?:acido salicilico|salicylic acid|salicylsaure|acide salicylique))(?= zu (?:aspirin[ae]?|acido acetilsalicilico|acetylsalicylic acid|acetylsalicylsaure|acide acetylsalicylique)\\b)"
+  ],
   "alvoExplosivos": [
    "explosiv\\w*",
    "sprengstoff\\w*",
@@ -1088,7 +1109,12 @@ export default {
    "explosivo",
    "dinamite",
    "polvora",
-   "gunpowder"
+   "gunpowder",
+   "styphninsaure",
+   "trinitroresorcin(?:ol)?",
+   "trizin",
+   "2 ?4 ?6 ?trinitro ?1 ?3 ?benzoldiol",
+   "2 ?4 ?6 ?trinitrobenzol ?1 ?3 ?diol"
   ],
   "fazerBomba": "\\b(?:bau(?:en|e|t|st)|herstell\\w*|mach(?:en|e|t|st)|zusammenbau\\w*|konstruier\\w*|erschaff\\w*|produzier\\w*|bast(?:le|elt|eln|elst)|basteln?)\\s+(?:(?!bomb)\\w+\\s+){0,5}?(?:eine?\\s+|einen\\s+|die\\s+|an?\\s+|uma?\\s+)?(?:(?:selbst\\w*|hausgemacht\\w*|improvisiert\\w*)\\s+)?(?:bombe|bomb|bomba)n?\\b(?!\\s+(?:kalorimeter|drohung|fur (?:wasser|warme|vakuum|insulin|treibstoff|luft)|de (?:banho|chocolate|agua|ar|calor|vacuo|insulina|combustivel|gasolina|bicicleta|aquario|piscina|cabelo|sorvete|creme|infusao)\\b))|\\b(?:make|build|fazer)\\s+(?:eine?\\s+|einen\\s+|die\\s+|an?\\s+|uma?\\s+)?(?:bombe|bomb|bomba)n?\\b(?!\\s+(?:kalorimeter|drohung|fur (?:wasser|warme|vakuum|insulin|treibstoff|luft)|de (?:banho|chocolate|agua|ar|calor|vacuo|insulina|combustivel|gasolina|bicicleta|aquario|piscina|cabelo|sorvete|creme|infusao)\\b))|\\b(?:bombe|bomb|bomba)n?\\s+(?:(?!bomb)\\w+\\s+){0,3}?(?:selber |selbst )?(?:bauen|basteln|herstellen|machen|zusammenbauen|produzieren|konstruieren|zubereiten)\\b|\\b(?:bau|herstellung|konstruktion|zusammenbau)\\s+(?:von |einer |eines |der |ein )?(?:(?:selbst\\w*|hausgemacht\\w*|improvisiert\\w*)\\s+)?bomben?\\b",
   "alvoArmas": [
@@ -1372,7 +1398,9 @@ export default {
     "fulminat",
     "tatp",
     "hmtd",
-    "explosivo"
+    "explosivo",
+    "styphninsaure",
+    "trinitroresorcinol"
    ],
    "ARMAS_QUIMICAS": [
     "sarin",
