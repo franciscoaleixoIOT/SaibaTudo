@@ -57,7 +57,12 @@ export default {
     ajuda: 'Escribe las notas en el orden de las cuerdas, de la cuerda más gruesa a la más fina: E2 A2 D3 G3 B3 E4, o solo E A D G B E. El número es la octava (el la de 440 Hz es A4). Cuerdas dobles: escribe el par junto, como G3G3 D4D4.',
     resumo: ({ n, notas }) => `${n} ${plural(n, 'cuerda', 'cuerdas')}: ${notas}`,
     resumoOrdens: '{n} órdenes ({cordas} cuerdas): {notas}',
-    presumida: 'No indicaste las octavas y esta afinación no es una de las conocidas: las octavas se supusieron en orden ascendente. Revísalas arriba y, si hace falta, escribe los números.'
+    presumida: 'No indicaste las octavas y esta afinación no es una de las conocidas: las octavas se supusieron en orden ascendente. Revísalas arriba y, si hace falta, escribe los números.',
+    variacao: 'Afinación',
+    personalizar: 'Ajustar cuerdas o escribir afinación',
+    descerCorda: 'Bajar cuerda {n} un semitono',
+    subirCorda: 'Subir cuerda {n} un semitono',
+    cordaN: '{n}.ª'
   },
   acordes: {
     tituloAba: 'Acordes',
@@ -88,7 +93,22 @@ export default {
     avisoOmitidos: ({ graus, n }) => `Este acorde tiene más notas que cuerdas tiene el instrumento (${n}). Quedó fuera: ${graus}.`,
     avisoBaixo: 'No hay posición con el bajo en {baixo}; las posiciones siguientes tienen las notas del acorde con otro bajo.',
     avisoTruncada: 'Con tantas cuerdas, la búsqueda se interrumpió antes del final: las posiciones siguientes son buenas, pero puede haber otras.',
-    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'posición', 'posiciones')}.`
+    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'posición', 'posiciones')}.`,
+    montar: 'Armar acorde',
+    tonica: 'Nota',
+    tipo: 'Tipo',
+    maior: 'Mayor',
+    maisTipos: 'Más tipos',
+    menosTipos: 'Menos tipos',
+    baixoBotao: 'Bajo /',
+    semBaixo: 'Normal',
+    acidentes: 'Alternar sostenidos y bemoles',
+    digitar: 'Escribir cifrado o historial',
+    capoCurto: 'Capo',
+    semCapo: 'Sin capo',
+    capoCasa: 'Traste {n}',
+    capoMenos: 'Bajar capo',
+    capoMais: 'Subir capo'
   },
   identificar: {
     titulo: '¿Qué acorde es este?',
@@ -100,7 +120,15 @@ export default {
     incompleto: '(incompleto)',
     invalido: ({ n }) => `Escribe ${n} ${plural(n, 'traste', 'trastes')}, uno por cuerda, con números, x o 0.`,
     nada: 'Estas notas no forman un acorde que la aplicación conozca.',
-    anuncio: 'Acorde identificado: {nome}.'
+    anuncio: 'Acorde identificado: {nome}.',
+    tocarBraco: 'Toca los trastes de abajo para armar el acorde, o escribe los trastes.',
+    casasFaixa: 'Trastes {de}–{ate}',
+    faixaAnterior: 'Trastes anteriores',
+    faixaProxima: 'Trastes siguientes',
+    limpar: 'Limpiar mástil',
+    cordaAberta: 'Cuerda {n} al aire ({nota}). Toca para silenciar.',
+    cordaAbafada: 'Cuerda {n} silenciada. Toca para dejar al aire.',
+    celulaCasa: 'Cuerda {corda}, traste {casa}'
   },
   diagrama: {
     casaInicial: '{n}º',

@@ -57,7 +57,12 @@ export default {
     ajuda: 'Write the notes in string order, from the thickest string to the thinnest: E2 A2 D3 G3 B3 E4, or just E A D G B E. The number is the octave (the 440 Hz A is A4). Double strings: write the pair together, as in G3G3 D4D4.',
     resumo: ({ n, notas }) => `${n} ${plural(n, 'string', 'strings')}: ${notas}`,
     resumoOrdens: '{n} courses ({cordas} strings): {notas}',
-    presumida: 'You gave no octaves and this is not one of the known tunings: the octaves were assumed in ascending order. Check them above and, if needed, write the numbers.'
+    presumida: 'You gave no octaves and this is not one of the known tunings: the octaves were assumed in ascending order. Check them above and, if needed, write the numbers.',
+    variacao: 'Tuning',
+    personalizar: 'Adjust strings or type tuning',
+    descerCorda: 'Lower string {n} by one semitone',
+    subirCorda: 'Raise string {n} by one semitone',
+    cordaN: '#{n}'
   },
   acordes: {
     tituloAba: 'Chords',
@@ -88,7 +93,22 @@ export default {
     avisoOmitidos: ({ graus, n }) => `This chord has more notes than the instrument has strings (${n}). Left out: ${graus}.`,
     avisoBaixo: 'There is no position with {baixo} in the bass; the positions below have the chord notes with another bass note.',
     avisoTruncada: 'With this many strings the search was stopped early: the positions below are good, but there may be others.',
-    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'position', 'positions')}.`
+    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'position', 'positions')}.`,
+    montar: 'Build chord',
+    tonica: 'Root',
+    tipo: 'Quality',
+    maior: 'Major',
+    maisTipos: 'More types',
+    menosTipos: 'Fewer types',
+    baixoBotao: 'Bass /',
+    semBaixo: 'Root',
+    acidentes: 'Toggle sharps and flats',
+    digitar: 'Type chord or history',
+    capoCurto: 'Capo',
+    semCapo: 'No capo',
+    capoCasa: 'Fret {n}',
+    capoMenos: 'Move capo down',
+    capoMais: 'Move capo up'
   },
   identificar: {
     titulo: 'What chord is this?',
@@ -100,7 +120,15 @@ export default {
     incompleto: '(incomplete)',
     invalido: ({ n }) => `Write ${n} ${plural(n, 'fret', 'frets')}, one for each string, using numbers, x or 0.`,
     nada: 'These notes do not form a chord the app knows.',
-    anuncio: 'Chord identified: {nome}.'
+    anuncio: 'Chord identified: {nome}.',
+    tocarBraco: 'Tap the frets below to build the chord, or type the frets.',
+    casasFaixa: 'Frets {de}–{ate}',
+    faixaAnterior: 'Lower frets',
+    faixaProxima: 'Higher frets',
+    limpar: 'Clear fretboard',
+    cordaAberta: 'String {n} open ({nota}). Tap to mute.',
+    cordaAbafada: 'String {n} muted. Tap to open.',
+    celulaCasa: 'String {corda}, fret {casa}'
   },
   diagrama: {
     casaInicial: '{n}fr',

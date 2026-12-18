@@ -8,7 +8,7 @@ import { interpretarCifra } from '../nucleo/cifra.js';
 import { LIMITES, afinacoesParaAcorde, variacaoPercentual } from '../nucleo/tensao.js';
 import { atualizar, carregar } from '../prefs.js';
 import { mensagemDeErroDeCifra } from './acordes.js';
-import { afinacaoEmUso, anunciar, avisoEl, caixaComHistorico, chip, cifraDeExemplo, contexto, roteador, seletorDeAfinacao } from './componentes.js';
+import { afinacaoEmUso, anunciar, avisoEl, caixaComHistorico, chip, cifraDeExemplo, contexto, roteador, seletorDeAcorde, seletorDeAfinacao } from './componentes.js';
 
 const EXEMPLOS = ['Cm', 'D', 'G', 'Dsus4', 'Em7', 'C6'];
 const semitons = (n) => (n === 0 ? '0' : n > 0 ? `+${n}` : `−${-n}`);
@@ -83,6 +83,7 @@ export function viewAfinacoes({ query }) {
 
   const buscar = (texto) => {
     estado.cifra = texto;
+    montador.sincronizar(texto);
     try {
       const url = new URL(location.href);
       url.searchParams.set('c', texto);
@@ -93,6 +94,7 @@ export function viewAfinacoes({ query }) {
     return true;
   };
 
+  const montador = seletorDeAcorde({ comBaixo: false, inicial: estado.cifra, aoEscolher: buscar });
   const caixa = caixaComHistorico({ id: 'campo-aberta', rotulo: t('afinacoes.campo'), exemplo: t('afinacoes.exemplo'), chaveHistorico: 'historicoAbertas', aoEnviar: buscar, rotuloEnviar: t('afinacoes.buscar') });
   const afinacaoUi = seletorDeAfinacao({ aoMudar: mostrar, idBase: 'ref' });
 
@@ -109,10 +111,13 @@ export function viewAfinacoes({ query }) {
 
   const no = h('div', null,
     h('div', { class: 'hero' }, h('h1', { id: 'titulo-pagina', tabindex: '-1' }, t('afinacoes.titulo')), h('p', null, t('afinacoes.sub'))),
-    h('section', { class: 'painel', 'aria-label': t('afinacoes.referencia') }, h('h2', { class: 'painel-titulo' }, t('afinacoes.referencia')), h('p', { class: 'ajuda-campo' }, t('afinacoes.referenciaAjuda')), afinacaoUi.el, limites),
-    h('section', { class: 'painel', 'aria-label': t('afinacoes.campo') },
-      h('label', { class: 'campo-rotulo', for: 'campo-aberta' }, t('afinacoes.campo')), caixa.el,
-      h('div', { class: 'chips sugestoes', role: 'group', 'aria-label': t('acordes.exemplos') }, EXEMPLOS.map((x) => cifraDeExemplo(x)).map((c) => chip({ rotulo: c, ariaLabel: t('afinacoes.exemploAria', { cifra: c }), onClick: () => { buscar(c); } })))),
+    h('section', { class: 'painel painel-inst', 'aria-label': t('afinacoes.referencia') }, h('h2', { class: 'painel-titulo' }, t('afinacoes.referencia')), h('p', { class: 'ajuda-campo' }, t('afinacoes.referenciaAjuda')), afinacaoUi.el, limites),
+    h('section', { class: 'painel painel-montador', 'aria-label': t('afinacoes.campo') },
+      montador.el,
+      h('details', { class: 'opcoes digitar-detalhes' },
+        h('summary', null, t('acordes.digitar')),
+        h('label', { class: 'campo-rotulo', for: 'campo-aberta' }, t('afinacoes.campo')), caixa.el,
+        h('div', { class: 'chips sugestoes', role: 'group', 'aria-label': t('acordes.exemplos') }, EXEMPLOS.map((x) => cifraDeExemplo(x)).map((c) => chip({ rotulo: c, ariaLabel: t('afinacoes.exemploAria', { cifra: c }), onClick: () => { buscar(c); } }))))),
     resultado);
   mostrar();
   return { titulo: t('afinacoes.tituloAba'), node: no };

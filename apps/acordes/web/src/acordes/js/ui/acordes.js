@@ -7,9 +7,9 @@ import { t } from '../i18n/index.js';
 import { interpretarAfinacao, textoDaAfinacao } from '../nucleo/afinacao.js';
 import { ErroCifra, interpretarCifra, nomeDoAcorde } from '../nucleo/cifra.js';
 import { identificar } from '../nucleo/identificar.js';
-import { gerarPosicoes, lerCasas } from '../nucleo/posicoes.js';
+import { gerarPosicoes, lerCasas, textoDasCasas } from '../nucleo/posicoes.js';
 import { atualizar, carregar } from '../prefs.js';
-import { afinacaoEmUso, anunciar, avisoEl, caixaComHistorico, cartaoDiagrama, chip, cifraDeExemplo, contexto, seletorDeAfinacao, toast } from './componentes.js';
+import { afinacaoEmUso, anunciar, avisoEl, caixaComHistorico, cartaoDiagrama, chip, cifraDeExemplo, contexto, seletorDeAcorde, seletorDeAfinacao, toast } from './componentes.js';
 
 const POR_PAGINA = 12;
 const EXEMPLOS = ['C', 'Am', 'G7', 'F#m7(b5)', 'Bb7M', 'Dsus4', 'E7(#9)', 'C/E'];
@@ -99,34 +99,124 @@ export function viewAcordes({ query }) {
     anunciar(r.posicoes.length ? t('acordes.anuncio', { nome, n: r.posicoes.length }) : t('acordes.semPosicao'));
   }
 
-  const buscar = (texto) => {
+  const buscar = (texto, { gravar = true } = {}) => {
     estado.cifra = texto;
     estado.mostradas = POR_PAGINA;
-    gravarUrl(texto);
+    if (gravar) gravarUrl(texto);
+    montador.sincronizar(texto);
     mostrar();
     try { interpretarCifra(texto, { alema: contexto().alema }); } catch { return false; } // cifra recusada: o texto fica no campo para corrigir
     return true;
   };
 
-  const caixa = caixaComHistorico({ id: 'campo-cifra', rotulo: t('acordes.campo'), exemplo: t('acordes.exemplo'), chaveHistorico: 'historicoCifras', aoEnviar: buscar, rotuloEnviar: t('acordes.buscar') });
-  const afinacaoUi = seletorDeAfinacao({ aoMudar: () => { gravarUrl(estado.cifra); refletirOpcoes(); mostrar(); identificarCasas(); } });
+  const inicial = (query.get('c') ?? '').trim().slice(0, 80);
+  const montador = seletorDeAcorde({ inicial: inicial || 'C', aoEscolher: (cifra) => { buscar(cifra); } });
+  const caixa = caixaComHistorico({ id: 'campo-cifra', rotulo: t('acordes.campo'), exemplo: t('acordes.exemplo'), chaveHistorico: 'historicoCifras', aoEnviar: (texto) => buscar(texto), rotuloEnviar: t('acordes.buscar') });
+  const afinacaoUi = seletorDeAfinacao({ aoMudar: () => { gravarUrl(estado.cifra); refletirOpcoes(); mostrar(); sincronizarBracoComAfinacao(); identificarCasas(); } });
 
-  // opções secundárias (recolhidas): capotraste, número de casas, escala
+  // barra rápida de capotraste por toque (sem abrir teclado) + opções avançadas recolhidas
+  const capoBarra = h('div', { class: 'capo-barra', role: 'group', 'aria-label': t('acordes.capoCurto') });
   const numero = (id, valor, min, max, aoMudar) => h('input', { id, class: 'campo curto', type: 'number', inputmode: 'numeric', min: String(min), max: String(max), step: '1', value: String(valor),
     onChange: (e) => { const v = Math.round(Number(e.target.value)); if (Number.isFinite(v) && v >= min && v <= max) aoMudar(v); else e.target.value = String(valor); } });
   const opcoes = h('div', { class: 'opcoes-grade' });
   function refletirOpcoes() {
     const prefs = carregar();
-    const mudar = (campo) => (v) => { atualizar({ [campo]: v }); gravarUrl(estado.cifra); refletirOpcoes(); mostrar(); identificarCasas(); };
+    const mudar = (campo) => (v) => { atualizar({ [campo]: v }); gravarUrl(estado.cifra); refletirOpcoes(); mostrar(); desenharBraco(); identificarCasas(); };
+    trocar(capoBarra,
+      h('span', { class: 'campo-rotulo capo-rotulo' }, t('acordes.capoCurto')),
+      h('div', { class: 'stepper' },
+        h('button', { type: 'button', class: 'btn-icone step-btn', 'aria-label': t('acordes.capoMenos'), disabled: prefs.capo <= 0, onClick: () => mudar('capo')(Math.max(0, prefs.capo - 1)) }, '−'),
+        h('span', { class: prefs.capo > 0 ? 'step-valor ativo' : 'step-valor', 'aria-live': 'polite' }, prefs.capo === 0 ? t('acordes.semCapo') : t('acordes.capoCasa', { n: prefs.capo })),
+        h('button', { type: 'button', class: 'btn-icone step-btn', 'aria-label': t('acordes.capoMais'), disabled: prefs.capo >= 12, onClick: () => mudar('capo')(Math.min(12, prefs.capo + 1)) }, '+')));
     trocar(opcoes, 
       h('label', { class: 'campo-grupo' }, h('span', { class: 'campo-rotulo' }, t('acordes.capo')), numero('op-capo', prefs.capo, 0, 12, mudar('capo')), h('span', { class: 'ajuda-campo' }, t('acordes.capoAjuda'))),
       h('label', { class: 'campo-grupo' }, h('span', { class: 'campo-rotulo' }, t('acordes.casas')), numero('op-casas', prefs.casas, 5, 24, mudar('casas')), h('span', { class: 'ajuda-campo' }, t('acordes.casasAjuda'))),
       h('label', { class: 'campo-grupo' }, h('span', { class: 'campo-rotulo' }, t('acordes.escala')), numero('op-escala', prefs.escalaMm, 200, 1200, mudar('escalaMm')), h('span', { class: 'ajuda-campo' }, t('acordes.escalaAjuda'))));
   }
-  refletirOpcoes();
 
-  // que acorde é este?
+  // que acorde é este? — braço interativo por toque + campo sincronizado
+  const CASAS_VISIVEIS = 5;
+  const bracoEstado = { casas: [], inicio: 1 };
+  const bracoWrap = h('div', { class: 'braco-wrap' });
   const campoCasas = h('input', { id: 'campo-casas', class: 'campo', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', maxlength: '80', placeholder: t('identificar.exemplo'), 'aria-describedby': 'ajuda-casas' });
+
+  function sincronizarBracoComAfinacao() {
+    const n = afinacaoEmUso(carregar()).ordens.length;
+    if (bracoEstado.casas.length !== n) {
+      bracoEstado.casas = Array.from({ length: n }, () => 0);
+      bracoEstado.inicio = 1;
+      campoCasas.value = '';
+    }
+    desenharBraco();
+  }
+
+  function aplicarBracoNoCampo() {
+    const todasMudaOuSolta = bracoEstado.casas.every((v) => v <= 0);
+    const algumaAtiva = bracoEstado.casas.some((v) => v >= 0);
+    campoCasas.value = algumaAtiva ? textoDasCasas(bracoEstado.casas) : '';
+    desenharBraco();
+    if (!todasMudaOuSolta || bracoEstado.casas.some((v) => v === -1)) identificarCasas();
+    else identificarCasas();
+  }
+
+  function desenharBraco() {
+    const prefs = carregar();
+    const ctx = contexto(prefs);
+    const af = afinacaoEmUso(prefs);
+    const n = af.ordens.length;
+    if (bracoEstado.casas.length !== n) bracoEstado.casas = Array.from({ length: n }, () => 0);
+    const maxCasa = Math.max(CASAS_VISIVEIS, prefs.casas);
+    const maxInicio = Math.max(1, maxCasa - CASAS_VISIVEIS + 1);
+    if (bracoEstado.inicio > maxInicio) bracoEstado.inicio = maxInicio;
+    const ordemIndices = Array.from({ length: n }, (_, i) => (prefs.canhoto ? n - 1 - i : i));
+    const fim = bracoEstado.inicio + CASAS_VISIVEIS - 1;
+
+    const barra = h('div', { class: 'braco-barra' },
+      h('div', { class: 'stepper' },
+        h('button', { type: 'button', class: 'btn-icone step-btn', 'aria-label': t('identificar.faixaAnterior'), disabled: bracoEstado.inicio <= 1, onClick: () => { bracoEstado.inicio = Math.max(1, bracoEstado.inicio - 1); desenharBraco(); } }, '−'),
+        h('span', { class: 'step-valor' }, t('identificar.casasFaixa', { de: bracoEstado.inicio, ate: fim })),
+        h('button', { type: 'button', class: 'btn-icone step-btn', 'aria-label': t('identificar.faixaProxima'), disabled: bracoEstado.inicio >= maxInicio, onClick: () => { bracoEstado.inicio = Math.min(maxInicio, bracoEstado.inicio + 1); desenharBraco(); } }, '+')),
+      h('button', { type: 'button', class: 'btn btn-texto peq', onClick: () => { bracoEstado.casas = Array.from({ length: n }, () => 0); bracoEstado.inicio = 1; campoCasas.value = ''; identificado.replaceChildren(); desenharBraco(); } }, t('identificar.limpar')));
+
+    const cab = h('div', { class: 'braco-linha braco-cab' },
+      h('span', { class: 'braco-num' }, ''),
+      ordemIndices.map((idx) => {
+        const val = bracoEstado.casas[idx];
+        const nCorda = n - idx;
+        const notaCorda = ctx.nota(af.ordens[idx].notas[0]);
+        const marca = val === -1 ? '×' : val === 0 ? '○' : String(val);
+        const aria = val === -1 ? t('identificar.cordaAbafada', { n: nCorda }) : t('identificar.cordaAberta', { n: nCorda, nota: notaCorda });
+        return h('button', {
+          type: 'button',
+          class: `braco-topo${val === -1 ? ' muda' : val > 0 ? ' presa' : ' solta'}`,
+          'aria-label': aria,
+          onClick: () => { bracoEstado.casas[idx] = val === 0 ? -1 : 0; aplicarBracoNoCampo(); }
+        }, h('span', { class: 'braco-topo-nota' }, notaCorda), h('span', { class: 'braco-topo-estado' }, marca));
+      }));
+
+    const linhas = Array.from({ length: CASAS_VISIVEIS }, (_, k) => {
+      const casa = bracoEstado.inicio + k;
+      return h('div', { class: 'braco-linha' },
+        h('span', { class: 'braco-num' }, String(casa)),
+        ordemIndices.map((idx) => {
+          const nCorda = n - idx;
+          const ativo = bracoEstado.casas[idx] === casa;
+          return h('button', {
+            type: 'button',
+            class: ativo ? 'braco-cel on' : 'braco-cel',
+            'aria-pressed': ativo ? 'true' : 'false',
+            'aria-label': t('identificar.celulaCasa', { corda: nCorda, casa }),
+            onClick: () => { bracoEstado.casas[idx] = ativo ? 0 : casa; aplicarBracoNoCampo(); }
+          }, h('span', { class: 'braco-fio', 'aria-hidden': 'true' }), ativo ? h('span', { class: 'braco-ponto', 'aria-hidden': 'true' }, String(casa)) : null);
+        }));
+    });
+
+    trocar(bracoWrap, barra, h('div', { class: bracoEstado.inicio === 1 ? 'braco-grade pestana' : 'braco-grade' }, cab, ...linhas));
+  }
+
+  refletirOpcoes();
+  sincronizarBracoComAfinacao();
+
   function identificarCasas() {
     const texto = campoCasas.value.trim();
     if (!texto) { identificado.replaceChildren(); return; }
@@ -135,6 +225,8 @@ export function viewAcordes({ query }) {
     const afinacao = afinacaoEmUso(prefs);
     const casas = lerCasas(texto, afinacao.ordens.length);
     if (!casas) { trocar(identificado, avisoEl(t('identificar.invalido', { n: afinacao.ordens.length }), { erro: true })); return; }
+    bracoEstado.casas = [...casas];
+    desenharBraco();
     const achados = identificar(afinacao, casas, { capo: prefs.capo, max: 6 });
     if (!achados.length) { trocar(identificado, avisoEl(t('identificar.nada'))); return; }
     const principal = achados[0];
@@ -151,17 +243,21 @@ export function viewAcordes({ query }) {
 
   const no = h('div', null,
     h('div', { class: 'hero' }, h('h1', { id: 'titulo-pagina', tabindex: '-1' }, t('acordes.titulo')), h('p', null, t('acordes.sub'))),
-    h('section', { class: 'painel', 'aria-label': t('afinacao.secao') }, afinacaoUi.el,
+    h('section', { class: 'painel painel-inst', 'aria-label': t('afinacao.secao') }, afinacaoUi.el, capoBarra,
       h('details', { class: 'opcoes' }, h('summary', null, t('acordes.opcoes')), opcoes)),
-    h('section', { class: 'painel', 'aria-label': t('acordes.campo') },
-      h('label', { class: 'campo-rotulo', for: 'campo-cifra' }, t('acordes.campo')), caixa.el,
-      h('div', { class: 'chips sugestoes', role: 'group', 'aria-label': t('acordes.exemplos') }, EXEMPLOS.map((x) => cifraDeExemplo(x)).map((c) => chip({ rotulo: c, ariaLabel: t('acordes.exemploAria', { cifra: c }), onClick: () => { if (buscar(c)) document.getElementById('resultado-titulo')?.focus({ preventScroll: true }); } }))),
-      h('p', { class: 'ajuda-campo' }, t('acordes.ajuda'))),
+    h('section', { class: 'painel painel-montador', 'aria-label': t('acordes.campo') },
+      montador.el,
+      h('details', { class: 'opcoes digitar-detalhes' },
+        h('summary', null, t('acordes.digitar')),
+        h('label', { class: 'campo-rotulo', for: 'campo-cifra' }, t('acordes.campo')), caixa.el,
+        h('div', { class: 'chips sugestoes', role: 'group', 'aria-label': t('acordes.exemplos') }, EXEMPLOS.map((x) => cifraDeExemplo(x)).map((c) => chip({ rotulo: c, ariaLabel: t('acordes.exemploAria', { cifra: c }), onClick: () => { if (buscar(c)) document.getElementById('resultado-titulo')?.focus({ preventScroll: true }); } }))),
+        h('p', { class: 'ajuda-campo' }, t('acordes.ajuda')))),
     resultado,
     h('details', { class: 'painel identificar' }, h('summary', null, t('identificar.titulo')),
+      h('p', { class: 'ajuda-campo' }, t('identificar.tocarBraco')), bracoWrap,
       h('p', { class: 'ajuda-campo', id: 'ajuda-casas' }, t('identificar.ajuda')), formCasas, identificado));
 
-  const inicial = (query.get('c') ?? '').trim().slice(0, 80);
   if (inicial) { estado.cifra = inicial; mostrar(); }
+  else { estado.cifra = 'C'; mostrar(); }
   return { titulo: t('acordes.tituloAba'), node: no };
 }

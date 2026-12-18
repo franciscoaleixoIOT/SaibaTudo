@@ -1,5 +1,14 @@
 # SaibaTudo Acordes — memória do projeto
 
+## Interface mobile por toque (18/12/2026, sem commit nem deploy)
+Pedido: melhorar a interface para ficar mais bonita e prática no celular, permitindo selecionar tudo por toque sem precisar digitar.
+- **Instrumento e afinação (`ui/componentes.js`, `seletorDeAfinacao`):** faixa horizontal de botões de toque por instrumento (violão, ukulele, cavaquinho, bandolim, viola caipira, violão 7/12, baixo, banjo) + faixa de variações de afinação do instrumento ativo; afinador interativo corda a corda (`+`/`−` semitom por ordem) junto da lista/campo recolhidos em "Ajustar cordas ou digitar afinação".
+- **Montador visual de acordes (`ui/componentes.js`, `seletorDeAcorde`):** usado nas telas **Acordes** (com baixo alternativo `/`) e **Afinações** (sem baixo): grade tátil de 12 tônicas (6×2 no celular, 12×1 no desktop) com botão `♯ / ♭`, qualidades essenciais (10) + expansível "Mais tipos" (12), baixo `/` opcional, prévia destacada da cifra atual e atualização imediata dos diagramas a cada toque (respeitando escrita brasileira/internacional e notação alemã `H`/`B`). A caixa de digitação/histórico continua acessível e sincronizada em `<details>`. Na abertura sem `?c=`, a tela Acordes já exibe Dó maior (`C`) pronto para tocar.
+- **Capotraste rápido por toque (`ui/acordes.js`):** controle `−` / `Sem capo` (`Casa N`) / `+` direto no painel do instrumento, sincronizado com `#op-capo` e a URL.
+- **Braço interativo em "Que acorde é este?" (`ui/acordes.js`):** grade tocável com as cordas do instrumento em uso (respeita modo canhoto), cabeçalho para alternar corda solta (`○`) / abafada (`×`), deslocamento de faixa de casas (`−`/`+`) e botão Limpar, identificando o acorde ao vivo sem digitar `x32010` (mantém `#campo-casas` sincronizado).
+- **Visual e i18n:** `css/app.css` renovado (cartões, botões táteis ≥ 44 px, distinção visual de acidentes claro/escuro, setas em `<details>`, barras horizontais sem barra de rolagem aparente); novas chaves nos cinco catálogos (`pt-BR`, `en`, `es`, `de`, `fr`).
+- **Conferido:** 171/171 testes do Acordes (`ui.test.mjs`, `i18n.test.mjs`, `site.test.mjs`, build, CSP, manifestos, tema) e 40/40 da raiz; conferido no Chrome headless (360×780, 320×640 e 1280×800, claro e escuro, telas Acordes e Afinações) com toques reais no instrumento, capo, montador (`Gm7/D`) e braço interativo (`x32010` → `C`): 0 erros de console/CSP e 0 rolagem horizontal.
+
 ## Estado em 13/12/2026
 Primeira versão do site, **funcionando localmente e ainda não publicada**. A ligação ao domínio e à home está pronta no repositório
 (seção "Ligação ao domínio e à home"); falta a primeira publicação (`PENDENCIAS.md`). O que existe:

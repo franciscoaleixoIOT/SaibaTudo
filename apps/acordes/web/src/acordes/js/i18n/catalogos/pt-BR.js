@@ -58,7 +58,12 @@ export default {
     ajuda: 'Escreva as notas na ordem do braço, de cima para baixo: E2 A2 D3 G3 B3 E4, ou só E A D G B E. O número é a oitava (o lá de 440 Hz é A4). Cordas duplas: escreva o par junto, como G3G3 D4D4.',
     resumo: ({ n, notas }) => `${n} ${plural(n, 'corda', 'cordas')}: ${notas}`,
     resumoOrdens: '{n} ordens ({cordas} cordas): {notas}',
-    presumida: 'Você não informou as oitavas e esta afinação não é uma das conhecidas: as oitavas foram supostas em ordem crescente. Confira acima e, se precisar, escreva com os números.'
+    presumida: 'Você não informou as oitavas e esta afinação não é uma das conhecidas: as oitavas foram supostas em ordem crescente. Confira acima e, se precisar, escreva com os números.',
+    variacao: 'Afinação',
+    personalizar: 'Ajustar cordas ou digitar afinação',
+    descerCorda: 'Descer corda {n} um semitom',
+    subirCorda: 'Subir corda {n} um semitom',
+    cordaN: '{n}ª'
   },
   acordes: {
     tituloAba: 'Acordes',
@@ -89,7 +94,22 @@ export default {
     avisoOmitidos: ({ graus, n }) => `Este acorde tem mais notas do que o instrumento tem cordas (${n}). Ficou de fora: ${graus}.`,
     avisoBaixo: 'Não há posição com o baixo em {baixo}; as posições abaixo têm as notas do acorde com outro baixo.',
     avisoTruncada: 'Com tantas cordas, a busca foi interrompida antes do fim: as posições abaixo são boas, mas pode haver outras.',
-    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'posição', 'posições')}.`
+    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'posição', 'posições')}.`,
+    montar: 'Montar acorde',
+    tonica: 'Nota',
+    tipo: 'Tipo',
+    maior: 'Maior',
+    maisTipos: 'Mais tipos',
+    menosTipos: 'Menos tipos',
+    baixoBotao: 'Baixo /',
+    semBaixo: 'Normal',
+    acidentes: 'Alternar sustenidos e bemóis',
+    digitar: 'Digitar cifra ou histórico',
+    capoCurto: 'Capotraste',
+    semCapo: 'Sem capo',
+    capoCasa: 'Casa {n}',
+    capoMenos: 'Descer capotraste',
+    capoMais: 'Subir capotraste'
   },
   identificar: {
     titulo: 'Que acorde é este?',
@@ -101,7 +121,15 @@ export default {
     incompleto: '(incompleto)',
     invalido: ({ n }) => `Escreva ${n} ${plural(n, 'casa', 'casas')}, uma para cada corda, usando números, x ou 0.`,
     nada: 'Estas notas não formam um acorde que o app conheça.',
-    anuncio: 'Acorde identificado: {nome}.'
+    anuncio: 'Acorde identificado: {nome}.',
+    tocarBraco: 'Toque nas casas abaixo para montar o acorde, ou digite as casas.',
+    casasFaixa: 'Casas {de}–{ate}',
+    faixaAnterior: 'Casas anteriores',
+    faixaProxima: 'Casas seguintes',
+    limpar: 'Limpar braço',
+    cordaAberta: 'Corda {n} solta ({nota}). Toque para abafar.',
+    cordaAbafada: 'Corda {n} abafada. Toque para soltar.',
+    celulaCasa: 'Corda {corda}, casa {casa}'
   },
   diagrama: {
     casaInicial: '{n}ª',

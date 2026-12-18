@@ -57,7 +57,12 @@ export default {
     ajuda: 'Écrivez les notes dans l\'ordre des cordes, de la plus grosse à la plus fine : E2 A2 D3 G3 B3 E4, ou seulement E A D G B E. Le chiffre est l\'octave en notation anglo-saxonne (le la à 440 Hz est A4). Cordes doubles : écrivez la paire ensemble, comme G3G3 D4D4.',
     resumo: ({ n, notas }) => `${n} ${plural(n, 'corde', 'cordes')} : ${notas}`,
     resumoOrdens: '{n} chœurs ({cordas} cordes) : {notas}',
-    presumida: 'Vous n\'avez pas indiqué les octaves et cet accordage ne fait pas partie de ceux qui sont connus : les octaves ont été supposées par ordre croissant. Vérifiez-les ci-dessus et, si besoin, écrivez les chiffres.'
+    presumida: 'Vous n\'avez pas indiqué les octaves et cet accordage ne fait pas partie de ceux qui sont connus : les octaves ont été supposées par ordre croissant. Vérifiez-les ci-dessus et, si besoin, écrivez les chiffres.',
+    variacao: 'Accordage',
+    personalizar: 'Ajuster les cordes ou saisir un accordage',
+    descerCorda: 'Baisser la corde {n} d\'un demi-ton',
+    subirCorda: 'Monter la corde {n} d\'un demi-ton',
+    cordaN: '{n}e'
   },
   acordes: {
     tituloAba: 'Accords',
@@ -88,7 +93,22 @@ export default {
     avisoOmitidos: ({ graus, n }) => `Cet accord a plus de notes que l'instrument n'a de cordes (${n}). Laissé de côté : ${graus}.`,
     avisoBaixo: 'Il n\'y a pas de position avec {baixo} à la basse ; les positions ci-dessous ont les notes de l\'accord avec une autre basse.',
     avisoTruncada: 'Avec autant de cordes, la recherche a été interrompue avant la fin : les positions ci-dessous sont bonnes, mais il peut y en avoir d\'autres.',
-    anuncio: ({ nome, n }) => `${nome} : ${n} ${plural(n, 'position', 'positions')}.`
+    anuncio: ({ nome, n }) => `${nome} : ${n} ${plural(n, 'position', 'positions')}.`,
+    montar: 'Composer un accord',
+    tonica: 'Fondamentale',
+    tipo: 'Type',
+    maior: 'Majeur',
+    maisTipos: 'Plus de types',
+    menosTipos: 'Moins de types',
+    baixoBotao: 'Basse /',
+    semBaixo: 'Normal',
+    acidentes: 'Alterner dièses et bémols',
+    digitar: 'Saisir un accord ou historique',
+    capoCurto: 'Capodastre',
+    semCapo: 'Sans capo',
+    capoCasa: 'Case {n}',
+    capoMenos: 'Descendre le capodastre',
+    capoMais: 'Monter le capodastre'
   },
   identificar: {
     titulo: 'Quel est cet accord ?',
@@ -100,7 +120,15 @@ export default {
     incompleto: '(incomplet)',
     invalido: ({ n }) => `Écrivez ${n} ${plural(n, 'case', 'cases')}, une par corde, avec des chiffres, x ou 0.`,
     nada: 'Ces notes ne forment pas un accord que l\'application connaît.',
-    anuncio: 'Accord identifié : {nome}.'
+    anuncio: 'Accord identifié : {nome}.',
+    tocarBraco: 'Touchez les cases ci-dessous pour former l\'accord, ou saisissez les cases.',
+    casasFaixa: 'Cases {de}–{ate}',
+    faixaAnterior: 'Cases précédentes',
+    faixaProxima: 'Cases suivantes',
+    limpar: 'Effacer le manche',
+    cordaAberta: 'Corde {n} à vide ({nota}). Touchez pour étouffer.',
+    cordaAbafada: 'Corde {n} étouffée. Touchez pour jouer à vide.',
+    celulaCasa: 'Corde {corda}, case {casa}'
   },
   diagrama: {
     casaInicial: 'c. {n}',

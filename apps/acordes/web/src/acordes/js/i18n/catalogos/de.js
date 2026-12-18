@@ -58,7 +58,12 @@ export default {
     ajuda: 'Schreibe die Töne in der Reihenfolge der Saiten, von der dicksten zur dünnsten: E2 A2 D3 G3 H3 E4 oder nur E A D G H E. Die Zahl ist die Oktave (das A mit 440 Hz ist A4). Doppelsaiten: das Paar zusammenschreiben, zum Beispiel G3G3 D4D4.',
     resumo: ({ n, notas }) => `${n} ${plural(n, 'Saite', 'Saiten')}: ${notas}`,
     resumoOrdens: '{n} Chöre ({cordas} Saiten): {notas}',
-    presumida: 'Du hast keine Oktaven angegeben und diese Stimmung ist keine der bekannten: Die Oktaven wurden aufsteigend angenommen. Prüfe sie oben und schreibe bei Bedarf die Zahlen dazu.'
+    presumida: 'Du hast keine Oktaven angegeben und diese Stimmung ist keine der bekannten: Die Oktaven wurden aufsteigend angenommen. Prüfe sie oben und schreibe bei Bedarf die Zahlen dazu.',
+    variacao: 'Stimmung',
+    personalizar: 'Saiten anpassen oder Stimmung eingeben',
+    descerCorda: 'Saite {n} einen Halbton tiefer',
+    subirCorda: 'Saite {n} einen Halbton höher',
+    cordaN: '{n}.'
   },
   acordes: {
     tituloAba: 'Akkorde',
@@ -89,7 +94,22 @@ export default {
     avisoOmitidos: ({ graus, n }) => `Dieser Akkord hat mehr Töne, als das Instrument Saiten hat (${n}). Weggelassen: ${graus}.`,
     avisoBaixo: 'Es gibt keinen Griff mit {baixo} im Bass; die Griffe unten enthalten die Akkordtöne mit einem anderen Basston.',
     avisoTruncada: 'Bei so vielen Saiten wurde die Suche vorzeitig beendet: Die Griffe unten sind gut, es kann aber weitere geben.',
-    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'Griff', 'Griffe')}.`
+    anuncio: ({ nome, n }) => `${nome}: ${n} ${plural(n, 'Griff', 'Griffe')}.`,
+    montar: 'Akkord wählen',
+    tonica: 'Grundton',
+    tipo: 'Typ',
+    maior: 'Dur',
+    maisTipos: 'Mehr Typen',
+    menosTipos: 'Weniger Typen',
+    baixoBotao: 'Bass /',
+    semBaixo: 'Standard',
+    acidentes: 'Kreuze und Bs wechseln',
+    digitar: 'Symbol eingeben oder Verlauf',
+    capoCurto: 'Kapodaster',
+    semCapo: 'Ohne Kapo',
+    capoCasa: 'Bund {n}',
+    capoMenos: 'Kapodaster tiefer',
+    capoMais: 'Kapodaster höher'
   },
   identificar: {
     titulo: 'Welcher Akkord ist das?',
@@ -101,7 +121,15 @@ export default {
     incompleto: '(unvollständig)',
     invalido: ({ n }) => `Schreibe ${n} ${plural(n, 'Bund', 'Bünde')}, einen pro Saite, mit Zahlen, x oder 0.`,
     nada: 'Diese Töne ergeben keinen Akkord, den die App kennt.',
-    anuncio: 'Akkord bestimmt: {nome}.'
+    anuncio: 'Akkord bestimmt: {nome}.',
+    tocarBraco: 'Tippe unten auf die Bünde, um den Akkord zu greifen, oder gib sie ein.',
+    casasFaixa: 'Bünde {de}–{ate}',
+    faixaAnterior: 'Tiefere Bünde',
+    faixaProxima: 'Höhere Bünde',
+    limpar: 'Griffbrett leeren',
+    cordaAberta: 'Saite {n} leer ({nota}). Tippen zum Abdämpfen.',
+    cordaAbafada: 'Saite {n} abgedämpft. Tippen für leere Saite.',
+    celulaCasa: 'Saite {corda}, Bund {casa}'
   },
   diagrama: {
     casaInicial: '{n}.',

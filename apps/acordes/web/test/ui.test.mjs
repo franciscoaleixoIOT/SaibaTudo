@@ -237,3 +237,27 @@ test('inversão: o cartão e o texto alternativo dizem a nota do baixo quando el
     assert.ok(!textoAlternativo(fund, { nome: 'F#m7', t: (c, p) => t(c, p, idioma), nomeNota: nome, baixo: inversaoDaPosicao(fund, fsm7) }).includes(esperado[idioma][1]));
   }
 });
+
+test('montador de acordes por toque: toda combinação de tônica, qualidade e baixo gera cifra válida nos cinco idiomas', async () => {
+  const { QUALIDADES_PRINCIPAIS, QUALIDADES_EXTRAS, montarCifraPorPartes } = await import('../src/acordes/js/ui/componentes.js');
+  const { escritaDeCifras } = await import('../src/acordes/js/i18n/index.js');
+  const todas = [...QUALIDADES_PRINCIPAIS, ...QUALIDADES_EXTRAS];
+  assert.ok(QUALIDADES_PRINCIPAIS.length >= 8 && QUALIDADES_EXTRAS.length >= 8);
+  for (const idioma of IDIOMAS) {
+    const alema = estiloDeNotas('auto', idioma).tipo === 'alema';
+    const escrita = escritaDeCifras('auto', idioma);
+    for (const suf of todas) {
+      for (const pc of [0, 1, 6, 10, 11]) {
+        const cifra = montarCifraPorPartes(pc, suf, { grafia: 'usual', baixoPc: (pc + 4) % 12, alema, escrita, ascii: true });
+        const lido = interpretarCifra(cifra, { alema });
+        assert.equal(lido.tonica.pc, pc, `${idioma} ${suf} -> ${cifra}`);
+        assert.equal(lido.baixo?.pc, (pc + 4) % 12, `${idioma} baixo ${cifra}`);
+      }
+    }
+  }
+  // alemão: si = H, si bemol = B; brasileira: maj7 = 7M
+  assert.equal(montarCifraPorPartes(11, '7', { alema: true, escrita: 'internacional', ascii: true }), 'H7');
+  assert.equal(montarCifraPorPartes(10, 'maj7', { alema: true, escrita: 'internacional', ascii: true }), 'Bmaj7');
+  assert.equal(montarCifraPorPartes(0, 'maj7', { alema: false, escrita: 'brasileira', ascii: true }), 'C7M');
+  assert.equal(montarCifraPorPartes(0, '', { baixoPc: 0, alema: false, escrita: 'brasileira', ascii: true }), 'C', 'baixo igual à tônica é omitido');
+});
