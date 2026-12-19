@@ -302,12 +302,12 @@ export function criarHandlerExplicar({ fetchFn = globalThis.fetch, env = process
 
     const executar = async () => {
       const modalPrimeiro = temModal && String(env.ACORDES_IA_PRIMARY || '').trim() === 'modal';
-      const prazo = now() + 27_000;
+      const prazo = now() + 52_000;
       const tentativas = [];
-      const fnHf = () => chamarHfSpace({ spaceUrl: hfUrl, token: hfToken, pedido, fetchFn, timeoutMs: temModal ? 15_000 : 25_000 });
+      const fnHf = () => chamarHfSpace({ spaceUrl: hfUrl, token: hfToken, pedido, fetchFn, timeoutMs: temModal ? 20_000 : 45_000 });
       const fnModal = async () => {
         if (!(await budgetModal(modalCap, env, fetchFn))) return { ok: false, status: 503, error: 'budget_exceeded' };
-        return chamarOpenAiCompat({ apiUrl, apiToken, apiModel, pedido, fetchFn, timeoutMs: Math.max(5_000, prazo - now()) });
+        return chamarOpenAiCompat({ apiUrl, apiToken, apiModel, pedido, fetchFn, timeoutMs: Math.max(8_000, prazo - now()) });
       };
       if (modalPrimeiro) { tentativas.push(fnModal); if (temHf) tentativas.push(fnHf); }
       else { if (temHf) tentativas.push(fnHf); if (temModal) tentativas.push(fnModal); }

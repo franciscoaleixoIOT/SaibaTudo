@@ -48,7 +48,7 @@ export function renderRespostaProfessor(texto) {
 export async function consultarProfessorIa({ tipo, modo = 'detalhado', dados, idioma = idiomaAtual(), fetchFn = null }) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return { ok: false, motivo: 'offline' };
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 25_000);
+  const timer = setTimeout(() => ctrl.abort(), 55_000);
   const chamar = fetchFn ?? ((u, o) => globalThis.fetch(u, o));
   try {
     const r = await chamar(ENDPOINT_PROFESSOR, {
