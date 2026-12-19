@@ -25,6 +25,7 @@ let estadoCarga = 'carregando';
 let erroCarga = null;
 let modoIaAtual = 'detalhado';
 let itemSimuladoCtx = null;
+let consultaAnterior = null;
 
 const ROTULO_INTENT = {
   CONSULTA_ANEXO: 'Anexo / Benefício Legal',
@@ -486,15 +487,17 @@ function renderTextoIa(texto, trechosMapa) {
       const trechoIds = trechos.map((t) => t.id);
       const trechosMapa = new Map((dados.textos || []).map((t) => [String(t.id), t]));
       for (const t of trechos) if (!trechosMapa.has(String(t.id))) trechosMapa.set(String(t.id), { id: t.id, titulo: t.id, textoPt: t.texto });
+      const anterior = consultaAnterior && consultaAnterior.q !== r.pergunta ? consultaAnterior : undefined;
       const resp = await fetch('/reforma-tributaria/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q: r.pergunta, trechoIds, idioma: idiomaAtual(), modo: modoIaAtual, perfil: perfilAtual, v: 1 }),
+        body: JSON.stringify({ q: r.pergunta, trechoIds, idioma: idiomaAtual(), modo: modoIaAtual, perfil: perfilAtual, anterior, v: 1 }),
       });
       const d = await resp.json().catch(() => null);
       if (seq !== iaReqSeq) return;
       if (resp.ok && d?.ok && d.answer) {
         iaJaGerada = true;
+        consultaAnterior = { q: r.pergunta.slice(0, 200), trechoIds: trechoIds.slice(0, 3) };
         const rotModo = c.iaModos?.[d.modo || modoIaAtual] || '';
         area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">${esc(d.model || 'SaibaTudo IA')}${rotModo ? ` · ${esc(rotModo)}` : ''}</div><div class="ia-box-corpo">${renderTextoIa(d.answer, trechosMapa)}</div><div id="ia-trecho-detalhe"></div><small>${esc(c.iaAviso)}</small></div>`;
         area.querySelector('.ia-box-corpo')?.addEventListener('click', (ev) => {
@@ -725,6 +728,16 @@ function renderSimulador() {
         ${s.cashbackTotal > 0 ? `<div class="kv destaque"><span class="rot">${esc(c.sim.cashback)} (CBS ${fmtMoeda(s.cashbackCBS, id)} + IBS ${fmtMoeda(s.cashbackIBS, id)})</span><span class="val">-${fmtMoeda(s.cashbackTotal, id)}</span></div>` : ''}
       </div>
       ${memoriaHtml}
+      <div class="resp-ia">
+        <div class="resp-acoes-bar">
+          <button type="button" id="btn-sim-ia" class="btn btn-contorno peq">${esc(c.sim.explicarSimIa)}</button>
+        </div>
+        <div class="ia-modos-bar" id="sim-ia-modos" role="group" aria-label="${esc(c.iaModos.titulo)}">
+          <span class="ia-modos-rot">${esc(c.iaModos.titulo)}</span>
+          ${(['simples', 'detalhado', 'tecnico']).map((m) => `<button type="button" class="chip ${m === modoIaAtual ? 'ativo' : ''}" data-sim-ia-modo="${m}" aria-pressed="${m === modoIaAtual}">${esc(c.iaModos[m])}</button>`).join('')}
+        </div>
+        <div id="area-sim-ia"></div>
+      </div>
       <p class="sim-nota">${esc(s.notaAno)}</p>
       <p class="sim-nota">${esc(s.notaRegime)}</p>
       <div class="tabela-rolagem">
@@ -747,6 +760,61 @@ function renderSimulador() {
       </div>
     </article>`;
   $('btn-limpar-sim-item')?.addEventListener('click', () => { itemSimuladoCtx = null; renderSimulador(); });
+  const btnSimIa = $('btn-sim-ia');
+  let simIaReq = 0;
+  let simIaGerada = false;
+  const rodarSimIa = async (modoEscolhido = modoIaAtual) => {
+    if (!btnSimIa) return;
+    const seq = ++simIaReq;
+    modoIaAtual = modoEscolhido;
+    document.querySelectorAll('#sim-ia-modos button[data-sim-ia-modo]').forEach((b) => {
+      const on = b.dataset.simIaModo === modoIaAtual;
+      b.classList.toggle('ativo', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.disabled = true;
+    });
+    btnSimIa.disabled = true;
+    btnSimIa.textContent = c.explicandoIa;
+    const area = $('area-sim-ia');
+    try {
+      const qSim = `Explique esta simulação de ${fmtMoeda(s.base, id)} em ${s.ano} (${rotRegime[s.regime] || s.regime})`;
+      const resp = await fetch('/reforma-tributaria/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ v: 1, tipo: 'simulacao', q: qSim, simulacao: params, idioma: id, modo: modoIaAtual, perfil: perfilAtual }),
+      });
+      const d = await resp.json().catch(() => null);
+      if (seq !== simIaReq) return;
+      if (resp.ok && d?.ok && d.answer) {
+        simIaGerada = true;
+        const mapa = new Map([['calculo-simulador-oficial', { id: 'calculo-simulador-oficial', titulo: c.sim.resTitulo, textoPt: `${s.notaAno} ${s.notaRegime}` }]]);
+        const rotModo = c.iaModos?.[d.modo || modoIaAtual] || '';
+        area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">${esc(d.model || 'SaibaTudo IA')}${rotModo ? ` · ${esc(rotModo)}` : ''}</div><div class="ia-box-corpo">${renderTextoIa(d.answer, mapa)}</div><small>${esc(c.iaAviso)}</small></div>`;
+      } else {
+        area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
+      }
+    } catch {
+      if (seq === simIaReq) area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
+    } finally {
+      if (seq === simIaReq) {
+        btnSimIa.disabled = false;
+        btnSimIa.textContent = c.sim.explicarSimIa;
+        document.querySelectorAll('#sim-ia-modos button[data-sim-ia-modo]').forEach((b) => { b.disabled = false; });
+      }
+    }
+  };
+  btnSimIa?.addEventListener('click', () => rodarSimIa(modoIaAtual));
+  document.querySelectorAll('#sim-ia-modos button[data-sim-ia-modo]').forEach((b) => {
+    b.addEventListener('click', () => {
+      modoIaAtual = b.dataset.simIaModo;
+      document.querySelectorAll('#sim-ia-modos button[data-sim-ia-modo]').forEach((x) => {
+        const on = x.dataset.simIaModo === modoIaAtual;
+        x.classList.toggle('ativo', on);
+        x.setAttribute('aria-pressed', String(on));
+      });
+      if (simIaGerada) rodarSimIa(modoIaAtual);
+    });
+  });
 }
 
 function renderConversorECashback() {

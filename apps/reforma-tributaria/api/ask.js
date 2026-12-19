@@ -5,9 +5,11 @@ import { readFile } from 'node:fs/promises';
 import { responderLocal } from '../web/src/reforma-tributaria/js/answers.js';
 import { ehConsultaDeCodigo, motivoSemIa } from '../web/src/reforma-tributaria/js/nlu.js';
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
+import { compararRegimes, memoriaCalculo, simularOperacao } from '../web/src/reforma-tributaria/js/simulador.js';
 import { verificarFidelidade } from './_lib/fidelidade.js';
 
 const PACOTE_URL = new URL('../data/reforma-tributaria/', import.meta.url);
+const TEXTOS_INDEX_PATH = new URL('textos/index.json', PACOTE_URL);
 const TEXTOS_OFICIAIS_PATH = new URL('textos/oficial/lote-001.json', PACOTE_URL);
 let cacheTextosOficiais = null;
 let cachePacote = null;
@@ -30,13 +32,98 @@ async function carregarPacote() {
 
 async function carregarMapaTrechosOficiais() {
   if (cacheTextosOficiais) return cacheTextosOficiais;
+  const mapa = new Map();
+  const adicionarLote = async (url) => {
+    try {
+      const arr = JSON.parse(await readFile(url, 'utf8'));
+      for (const t of Array.isArray(arr) ? arr : []) {
+        if (t?.id) mapa.set(String(t.id), `${t.titulo || t.id} (${t.referenciaLegal || ''}): ${t.textoPt || t.texto || ''}`);
+      }
+    } catch { /* lote ausente */ }
+  };
   try {
-    const arr = JSON.parse(await readFile(TEXTOS_OFICIAIS_PATH, 'utf8'));
-    cacheTextosOficiais = new Map(arr.map((t) => [String(t.id), `${t.titulo} (${t.referenciaLegal || ''}): ${t.textoPt}`]));
+    const idx = JSON.parse(await readFile(TEXTOS_INDEX_PATH, 'utf8'));
+    const caminhos = [...new Set((idx?.lotes || []).map((l) => String(l?.caminho || '')).filter((c) => /^textos\/[A-Za-z0-9._/-]+\.json$/.test(c)))];
+    if (caminhos.length) {
+      for (const rel of caminhos) await adicionarLote(new URL(rel, PACOTE_URL));
+    } else {
+      await adicionarLote(TEXTOS_OFICIAIS_PATH);
+    }
   } catch {
-    cacheTextosOficiais = new Map();
+    await adicionarLote(TEXTOS_OFICIAIS_PATH);
   }
+  cacheTextosOficiais = mapa;
   return cacheTextosOficiais;
+}
+
+const fmtBr = (n) => `R$ ${Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const REGIMES_SIMULACAO = new Set(['regular', 'simples', 'simples_hibrido']);
+
+function sintetizarTrechoSimulacao(params) {
+  const bruto = params && typeof params === 'object' ? params : {};
+  const limpo = {
+    ...bruto,
+    regime: REGIMES_SIMULACAO.has(String(bruto.regime || '').toLowerCase()) ? String(bruto.regime).toLowerCase() : 'regular',
+  };
+  const s = simularOperacao(limpo);
+  const passos = memoriaCalculo(s);
+  const regs = compararRegimes(limpo);
+  const linhas = [
+    `Simulação determinística oficial (${s.ano}, regime ${s.regime}, redução legal ${s.reducaoPct}%):`,
+    `Base de cálculo: ${fmtBr(s.base)} | Base IBS/CBS: ${fmtBr(s.baseIbsCbs)}`,
+    `CBS (${s.cbsAliqEfetiva}%): ${fmtBr(s.valorCBS)} | IBS (${s.ibsAliqEfetiva}% — UF ${s.ibsUfAliqEfetiva}% + Mun ${s.ibsMunAliqEfetiva}%): ${fmtBr(s.valorIBS)}`,
+    s.valorIS > 0 ? `Imposto Seletivo (${s.isAliq}%): ${fmtBr(s.valorIS)} (integra base IBS/CBS — LC 214/2025, art. 12)` : null,
+    s.valorLegadoRemanescente > 0 ? `Tributos legados remanescentes: ${fmtBr(s.valorLegadoRemanescente)}` : null,
+    s.creditoInsumosB2B > 0 ? `Crédito pleno B2B sobre insumos: ${fmtBr(s.creditoInsumosB2B)}` : null,
+    `Total de tributos bruto (${s.aliquotaTotalEfetiva}%): ${fmtBr(s.totalTributos)} | Carga líquida: ${fmtBr(s.totalTributosLiquido)} | Total da operação: ${fmtBr(s.totalComTributos)}`,
+    `Crédito transferido ao comprador B2B: ${fmtBr(s.creditoTransferidoComprador)}`,
+    s.cashbackTotal > 0 ? `Cashback CadÚnico (LC 214/2025, arts. 112–123): CBS ${fmtBr(s.cashbackCBS)} + IBS ${fmtBr(s.cashbackIBS)} = ${fmtBr(s.cashbackTotal)}` : null,
+    `Comparativo de regimes no mesmo ano: ${regs.map((x) => `${x.regime}: líquido ${fmtBr(x.totalTributosLiquido)}, crédito comprador B2B ${fmtBr(x.creditoTransferidoComprador)}`).join(' | ')}`,
+    `Memória legal: ${passos.map((p) => `${p.baseLegal}: ${p.formula}`).join('; ')}`,
+    s.notaAno,
+    s.notaRegime,
+  ].filter(Boolean);
+  return { id: 'calculo-simulador-oficial', texto: linhas.join('\n').slice(0, 1200) };
+}
+
+async function sintetizarTrechoCodigo(codigo) {
+  const kind = String(codigo?.kind || '').toLowerCase();
+  const val = String(codigo?.valor || '').trim().slice(0, 40);
+  if (!val) return null;
+  const pac = await carregarPacote();
+  const limpo = val.replace(/[^0-9A-Za-z]/g, '').toLowerCase();
+  if (kind === 'ncm') {
+    const b = (pac.ncmBeneficios || []).find((x) => String(x.ncm).replace(/\D/g, '') === limpo)
+      || (limpo.length >= 4 ? (pac.ncmBeneficios || []).find((x) => String(x.ncm).replace(/\D/g, '').startsWith(limpo)) : null);
+    if (!b) return null;
+    const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k} ${v}%`).join(', ');
+    const exc = b.excecoes?.length ? ` Exceções RFB: ${b.excecoes.slice(0, 6).join(', ')}.` : '';
+    return { id: `rfb-ncm-${limpo}`, texto: `NCM ${b.ncm} (cClassTrib ${b.cClassTrib}${b.anexo ? `, Anexo ${b.anexo} da LC 214/2025` : ''}): ${b.descricao || ''}. Tratamento oficial: ${b.tratamento}${reds ? ` (${reds})` : ''}.${exc}`.slice(0, 1200) };
+  }
+  if (kind === 'cclasstrib') {
+    const x = (pac.cClassTrib || []).find((c) => String(c.codigo) === val);
+    if (!x) return null;
+    const reds = Object.entries(x.reducao || {}).map(([k, v]) => `${k} ${v}%`).join(', ');
+    return { id: `rfb-cclasstrib-${limpo}`, texto: `cClassTrib ${x.codigo} (CST ${x.cst}): ${x.descricao}. ${reds ? `Reduções: ${reds}. ` : ''}${x.memoriaCalculo || ''}`.slice(0, 1200) };
+  }
+  if (kind === 'cst') {
+    const x = (pac.csts || []).find((c) => String(c.codigo) === val);
+    if (!x) return null;
+    return { id: `rfb-cst-${limpo}`, texto: `CST ${x.codigo} (Receita Federal — IBS/CBS): ${x.descricao}.`.slice(0, 1200) };
+  }
+  if (kind === 'nbs') {
+    const x = (pac.nbsServicos || []).find((n) => String(n.nbs).replace(/\D/g, '') === limpo);
+    if (!x) return null;
+    return { id: `rfb-nbs-${limpo}`, texto: `NBS ${x.nbs}${x.lc116 ? ` (LC 116: ${x.lc116})` : ''}: ${x.descricao}.`.slice(0, 1200) };
+  }
+  if (kind === 'anexo') {
+    const a = (pac.anexos || []).find((x) => String(x.numero).toLowerCase() === val.toLowerCase());
+    if (!a) return null;
+    const amostra = (a.itens || []).slice(0, 8).map((i) => `${i.item}. ${i.texto}`).join('; ');
+    return { id: `rfb-anexo-${limpo}`, texto: `Anexo ${a.numero} da LC 214/2025: ${a.descricao}. Exemplos oficiais: ${amostra}`.slice(0, 1200) };
+  }
+  return null;
 }
 
 function lerSseGradio(sseText) {
@@ -115,9 +202,10 @@ const PERFIS_IA = {
   contador: 'Contador / profissional tributário',
 };
 
-function montarContextoEstruturado({ modo, perfil, trechos }) {
+function montarContextoEstruturado({ modo, perfil, trechos, anteriorQ = '' }) {
   const linhas = [MODOS_IA[modo] || MODOS_IA.detalhado];
   if (PERFIS_IA[perfil]) linhas.push(`Perfil do consulente: ${PERFIS_IA[perfil]}.`);
+  if (anteriorQ) linhas.push(`Consulta imediatamente anterior (continuidade): ${anteriorQ}`);
   linhas.push(`Trechos oficiais anexados (${trechos.length}): ${trechos.map((t) => `[${t.id}]`).join(', ')}.`);
   return linhas.join('\n');
 }
@@ -144,38 +232,56 @@ export default async function handler(req, res) {
   const idioma = ['pt-BR', 'en', 'es', 'de', 'fr'].includes(body.idioma) ? body.idioma : 'pt-BR';
   const modo = Object.hasOwn(MODOS_IA, body.modo) ? body.modo : 'detalhado';
   const perfil = Object.hasOwn(PERFIS_IA, body.perfil) ? body.perfil : 'geral';
+  const tipo = body.tipo === 'simulacao' || body.tipo === 'codigo' ? body.tipo : 'conceito';
+  const anteriorQ = typeof body.anterior?.q === 'string' ? body.anterior.q.trim().slice(0, 200) : '';
   if (q.length < 3 || body.v !== 1) { res.status(400).json({ ok: false, error: 'bad_request' }); return; }
-  if (avaliarSegurancaFiscal(q).recusar) { res.status(422).json({ ok: false, error: 'seguranca_fiscal' }); return; }
-  // Consulta de código (NCM, NBS, CST, cClassTrib): o registro consultado está nas tabelas do pacote, não nos textos
-  // oficiais que formam o contexto. O modelo responderia sem ver o registro e o verificador não teria como conferir os
-  // números contra ele: a API recusa sem chamar provedor nenhum (a resposta local do app já traz o registro completo).
-  if (ehConsultaDeCodigo(q)) { res.status(422).json({ ok: false, error: 'consulta_codigo' }); return; }
-  // Resposta exata (simulação, pergunta com valor em reais, anexo da LC 214/2025, busca de produto pelo nome): a conta
-  // do simulador e o registro da tabela já estão na resposta local do app; o modelo só poderia refazer a conta ou a
-  // classificação. Mesma regra do app (motivoSemIa em nlu.js), decidida aqui só com a pergunta: nenhum campo enviado
-  // pelo cliente entra na decisão. A busca de produto depende das tabelas, então o servidor monta a resposta local.
-  let semIa = motivoSemIa(q);
-  if (!semIa) {
-    try {
-      semIa = motivoSemIa(q, responderLocal(q, await carregarPacote(), { idioma }).intent);
-    } catch {
-      res.status(503).json({ ok: false, error: 'evidence_unavailable' });
+  if (avaliarSegurancaFiscal(q).recusar || (anteriorQ && avaliarSegurancaFiscal(`${anteriorQ} ${q}`).recusar)) {
+    res.status(422).json({ ok: false, error: 'seguranca_fiscal' });
+    return;
+  }
+
+  const trechos = [];
+  if (tipo === 'simulacao') {
+    if (!body.simulacao || typeof body.simulacao !== 'object' || Array.isArray(body.simulacao)) {
+      res.status(400).json({ ok: false, error: 'bad_request' });
       return;
     }
+    trechos.push(sintetizarTrechoSimulacao(body.simulacao));
+  } else if (tipo === 'codigo') {
+    const trCod = await sintetizarTrechoCodigo(body.codigo).catch(() => null);
+    if (!trCod) { res.status(404).json({ ok: false, error: 'code_not_found' }); return; }
+    trechos.push(trCod);
+  } else {
+    // Consulta de código (NCM, NBS, CST, cClassTrib) em texto livre: bloqueada sem registro estruturado.
+    if (ehConsultaDeCodigo(q)) { res.status(422).json({ ok: false, error: 'consulta_codigo' }); return; }
+    let semIa = motivoSemIa(q);
+    if (!semIa) {
+      try {
+        semIa = motivoSemIa(q, responderLocal(q, await carregarPacote(), { idioma }).intent);
+      } catch {
+        res.status(503).json({ ok: false, error: 'evidence_unavailable' });
+        return;
+      }
+    }
+    if (semIa) { res.status(422).json({ ok: false, error: semIa }); return; }
   }
-  if (semIa) { res.status(422).json({ ok: false, error: semIa }); return; }
 
   // Resolve trechos EXCLUSIVAMENTE a partir do pacote oficial assinado no servidor (impede injeção de evidência forjada pelo cliente!)
   const mapaOficial = await carregarMapaTrechosOficiais();
-  const idsSolicitados = Array.isArray(body.trechoIds)
-    ? body.trechoIds.map((x) => String(x || '').trim()).filter(Boolean)
-    : Array.isArray(body.trechos)
-      ? body.trechos.map((t) => String(t?.id || '').trim()).filter(Boolean)
-      : [];
+  const idsSolicitados = [
+    ...(Array.isArray(body.trechoIds)
+      ? body.trechoIds.map((x) => String(x || '').trim()).filter(Boolean)
+      : Array.isArray(body.trechos)
+        ? body.trechos.map((t) => String(t?.id || '').trim()).filter(Boolean)
+        : []),
+    ...(Array.isArray(body.anterior?.trechoIds) ? body.anterior.trechoIds.map((x) => String(x || '').trim()).filter(Boolean).slice(0, 3) : []),
+  ];
 
-  const trechos = [];
-  for (const id of idsSolicitados.slice(0, 6)) {
-    if (mapaOficial.has(id)) {
+  const vistosIds = new Set(trechos.map((t) => t.id));
+  for (const id of idsSolicitados) {
+    if (trechos.length >= 6) break;
+    if (mapaOficial.has(id) && !vistosIds.has(id)) {
+      vistosIds.add(id);
       trechos.push({ id, texto: mapaOficial.get(id) });
     }
   }
@@ -195,7 +301,10 @@ export default async function handler(req, res) {
     res.status(503).json({ ok: false, error: 'evidence_unavailable' });
     return;
   }
-  const context = montarContextoEstruturado({ modo, perfil, trechos }).slice(0, 3600);
+  // Contexto enviado ao modelo inclui continuidade (`anteriorQ`); contexto do verificador de fidelidade
+  // NUNCA inclui texto livre do cliente, impedindo forja de números/artigos/valores via `anterior.q`.
+  const context = montarContextoEstruturado({ modo, perfil, trechos, anteriorQ }).slice(0, 3600);
+  const contextoFidelidade = montarContextoEstruturado({ modo, perfil, trechos }).slice(0, 3600);
 
   const spaceUrl = process.env.HF_ASK_SPACE_URL || '';
   const token = process.env.HF_TOKEN || '';
@@ -230,7 +339,7 @@ export default async function handler(req, res) {
     try {
       const out = await t.fn();
       if (!out || out.ok !== true || typeof out.answer !== 'string') continue;
-      const ver = verificarFidelidade({ pergunta: q, contexto: context, trechos, resposta: out.answer, idioma });
+      const ver = verificarFidelidade({ pergunta: q, contexto: contextoFidelidade, trechos, resposta: out.answer, idioma });
       if (ver.ok) {
         res.status(200).json({
           ok: true,

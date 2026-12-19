@@ -6,6 +6,7 @@ import { avaliarSegurancaFiscal } from '../../web/src/reforma-tributaria/js/segu
 import { conferirIdioma } from './idioma.js';
 
 const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por\s+cento|percent\b)/gi;
+const RE_MOEDA = /(?:R\$|BRL)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!(?:[.,]\d|\d))/gi;
 const RE_ANO = /\b(20\d{2})\b/g;
 // Código NCM do capítulo 20 (posições 2001 a 2009: preparações de hortícolas e frutas, sucos) tem a forma de um ano.
 // Sai do texto antes de procurar anos, na fonte e na resposta: "NCM 2009.11.00" não é o ano 2009 (a resposta fiel era
@@ -39,6 +40,26 @@ function extrairPct(texto) {
     if (Number.isFinite(v)) set.add(Math.round(v * 1000) / 1000);
   }
   return set;
+}
+
+function parseNumeroMonetario(bruto) {
+  const s = String(bruto || '').replace(/\s+/g, '');
+  if (!s) return NaN;
+  if (/^\d{1,3}(?:\.\d{3})+,\d{1,2}$/.test(s)) return parseFloat(s.replace(/\./g, '').replace(',', '.'));
+  if (/^\d{1,3}(?:,\d{3})+\.\d{1,2}$/.test(s)) return parseFloat(s.replace(/,/g, ''));
+  if (/^\d+,\d{1,2}$/.test(s)) return parseFloat(s.replace(',', '.'));
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) return parseFloat(s.replace(/\./g, ''));
+  if (/^\d{1,3}(?:,\d{3})+$/.test(s)) return parseFloat(s.replace(/,/g, ''));
+  return parseFloat(s.replace(',', '.'));
+}
+
+function extrairMoedas(texto) {
+  const vals = [];
+  for (const m of String(texto || '').matchAll(RE_MOEDA)) {
+    const v = parseNumeroMonetario(m[1]);
+    if (Number.isFinite(v)) vals.push(Math.round(v * 100) / 100);
+  }
+  return vals;
 }
 
 function extrairAnos(texto) {
@@ -84,6 +105,16 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
   const artsFonte = extrairArtigos(corpusFonte);
   for (const art of extrairArtigos(r)) {
     if (!artsFonte.has(art)) return { ok: false, motivo: 'artigo_sem_fonte', detalhe: `art. ${art}` };
+  }
+
+  const moedasResp = extrairMoedas(r);
+  if (moedasResp.length) {
+    const moedasFonte = extrairMoedas(corpusFonte);
+    for (const v of moedasResp) {
+      if (!moedasFonte.some((f) => Math.abs(f - v) <= 0.02)) {
+        return { ok: false, motivo: 'valor_sem_fonte', detalhe: `R$ ${v.toFixed(2)}` };
+      }
+    }
   }
 
   // Valida TODO conteúdo entre colchetes (lista de ids, prefixos): cada token com formato de id

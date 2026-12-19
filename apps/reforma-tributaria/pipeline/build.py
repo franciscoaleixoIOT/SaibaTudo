@@ -250,16 +250,59 @@ def construir(args):
         }, indent=2))
 
         textos = R.montar_textos_oficiais(hoje)
+        textos_anexos = [
+            {
+                "id": f"oficial-anexo-{str(a.get('numero', '')).lower().replace(' ', '-')}",
+                "titulo": f"Anexo {a.get('numero')} da LC 214/2025",
+                "referenciaLegal": f"LC 214/2025, Anexo {a.get('numero')}",
+                "palavrasChave": [f"anexo {str(a.get('numero', '')).lower()}", "lc 214", "reducao"],
+                "textoPt": (
+                    f"Anexo {a.get('numero')} da LC 214/2025: {a.get('descricao', '')} "
+                    f"({len(a.get('itens') or [])} itens oficiais). "
+                    + "Exemplos: "
+                    + "; ".join(f"{it.get('item')}. {it.get('texto')}" for it in (a.get("itens") or [])[:6])
+                )[:1150],
+                "atualizadoEm": hoje,
+            }
+            for a in (tabelas.get("anexos") or [])
+            if a.get("numero")
+        ]
+        textos_atos = [
+            {
+                "id": f"oficial-ato-{idx:03d}",
+                "titulo": str(at.get("titulo") or f"Ato oficial {idx}")[:160],
+                "referenciaLegal": f"{at.get('orgao') or 'Órgão oficial'} ({at.get('data') or hoje})",
+                "palavrasChave": [str(at.get("orgao") or "").lower(), "ato", "nota tecnica"],
+                "textoPt": f"{at.get('titulo', '')} — {at.get('resumo') or at.get('descricao') or ''} ({at.get('url', '')})"[:1150],
+                "atualizadoEm": str(at.get("data") or hoje)[:10],
+            }
+            for idx, at in enumerate((atos.get("atos") or [])[:25], 1)
+            if at.get("titulo")
+        ]
         rels.append(escrever_json(novo, "textos/oficial/lote-001.json", textos))
-        rels.append(escrever_json(novo, "textos/index.json", {
-            "versao": 1,
-            "lotes": [{
-                "caminho": "textos/oficial/lote-001.json",
-                "fonte": "oficial",
+        lotes_idx = [{
+            "caminho": "textos/oficial/lote-001.json",
+            "fonte": "oficial",
+            "idioma": "pt-BR",
+            "trechos": [{"id": t["id"], "titulo": t["titulo"], "chave": t["id"], "palavrasChave": t["palavrasChave"]} for t in textos],
+        }]
+        if textos_anexos:
+            rels.append(escrever_json(novo, "textos/oficial/lote-002-anexos.json", textos_anexos))
+            lotes_idx.append({
+                "caminho": "textos/oficial/lote-002-anexos.json",
+                "fonte": "oficial-anexos",
                 "idioma": "pt-BR",
-                "trechos": [{"id": t["id"], "titulo": t["titulo"], "chave": t["id"], "palavrasChave": t["palavrasChave"]} for t in textos],
-            }],
-        }))
+                "trechos": [{"id": t["id"], "titulo": t["titulo"], "chave": t["id"], "palavrasChave": t["palavrasChave"]} for t in textos_anexos],
+            })
+        if textos_atos:
+            rels.append(escrever_json(novo, "textos/oficial/lote-003-atos.json", textos_atos))
+            lotes_idx.append({
+                "caminho": "textos/oficial/lote-003-atos.json",
+                "fonte": "oficial-atos",
+                "idioma": "pt-BR",
+                "trechos": [{"id": t["id"], "titulo": t["titulo"], "chave": t["id"], "palavrasChave": t["palavrasChave"]} for t in textos_atos],
+            })
+        rels.append(escrever_json(novo, "textos/index.json", {"versao": 1, "lotes": lotes_idx}))
 
         arquivos = {}
         for rel in sorted(set(rels)):
@@ -281,7 +324,7 @@ def construir(args):
             "atosOficiais": len(atos["atos"]),
             "cnaeSecoes": len(normas["cnae"]),
             "estadosIbge": len(normas["estados"]),
-            "textos": len(textos),
+            "textos": len(textos) + len(textos_anexos) + len(textos_atos),
         }
 
         # Gera diff.json ("O que mudou nesta versão") comparando com o manifest.json anterior
