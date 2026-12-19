@@ -52,7 +52,13 @@ class Prompt(unittest.TestCase):
     def test_sem_contexto_nem_trechos(self):
         msgs = core.build_messages("o que é um embedding?", "pt-BR", "", [])
         self.assertIn("o que é um embedding?", msgs[1]["content"])
-        self.assertEqual(core.MAX_NEW_TOKENS, 350)
+        self.assertEqual(core.MAX_NEW_TOKENS, 480)
+
+    def test_extrai_modo_da_diretriz_sem_sujar_contexto(self):
+        msgs = core.build_messages("o que é cosseno?", "pt-BR", "DIRETRIZ_LLMS modo=matematico (notação).\npalavras: king, queen", [])
+        self.assertIn("notação matemática simples", msgs[0]["content"])
+        self.assertNotIn("DIRETRIZ_LLMS", msgs[1]["content"])
+        self.assertIn("palavras: king, queen", msgs[1]["content"])
 
 
 if __name__ == "__main__":
