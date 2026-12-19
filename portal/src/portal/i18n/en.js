@@ -170,6 +170,7 @@ export default {
     abrirQuimica: 'Open the Chemistry app',
     abrirLLMs: 'Open the LLMs app',
     abrirAcordes: 'Open the Chords app',
+    abrirAchavaga: 'Open AchaVagaAI',
     portal: 'Install the SaibaTudo portal'
   },
   projeto: {
@@ -184,6 +185,8 @@ export default {
       eleicoes: 'Elections: the <a href="https://dadosabertos.tse.jus.br/" target="_blank" rel="noopener noreferrer">TSE Open Data Portal</a>, CC BY 4.0 license; in case of discrepancy, the official TSE website always prevails.',
       quimica: 'Chemistry: PubChem (public domain), Wikidata (CC0), CODATA/NIST, ChEBI (CC BY 4.0), Wikipedia and Wikibooks (CC BY-SA 4.0); the app’s “About the data” page lists the version and license of each source.',
       llms: 'LLMs: GloVe 6B word vectors (Stanford University, PDDL 1.0 licence); lesson texts written by the project, with academic references.',
+      acordes: 'Chords: fingerings, intervals and string tension computed deterministically on device; 25 public-domain songs.',
+      achavaga: 'AchaVagaAI: official job feed (Adzuna Brazil) and direct links to official job boards, with local resume analysis.',
       link: 'About the data: version, sources and limitations (in Portuguese)'
     },
     neutralidade: {

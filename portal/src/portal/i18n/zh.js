@@ -171,6 +171,7 @@ export default {
     abrirQuimica: '打开 Química 应用',
     abrirLLMs: '打开 LLMs 应用',
     abrirAcordes: '打开 Acordes 应用',
+    abrirAchavaga: '打开 AchaVagaAI',
     portal: '安装 SaibaTudo 门户'
   },
   projeto: {
@@ -185,6 +186,8 @@ export default {
       eleicoes: '选举：<a href="https://dadosabertos.tse.jus.br/" target="_blank" rel="noopener noreferrer">TSE 开放数据门户</a>，CC BY 4.0 许可；如有差异，以 TSE 官方网站为准。',
       quimica: '化学：PubChem（公有领域）、Wikidata（CC0）、CODATA/NIST、ChEBI（CC BY 4.0）、维基百科和维基教科书（CC BY-SA 4.0）；应用中的“关于数据”页面列出每个来源的版本和许可。',
       llms: 'LLMs：GloVe 6B 词向量（斯坦福大学，PDDL 1.0 许可）；章节文本由项目撰写，附学术参考文献。',
+      acordes: 'Acordes：指法、音程与弦张力完全在本地确定性计算；内置 25 首公有领域曲目。',
+      achavaga: 'AchaVagaAI：官方职位源（Adzuna 巴西）与主流招聘平台直链，简历完全本地分析。',
       link: '关于数据：版本、来源和局限'
     },
     neutralidade: {

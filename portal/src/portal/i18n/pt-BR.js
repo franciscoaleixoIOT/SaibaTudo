@@ -173,6 +173,7 @@ export default {
     abrirQuimica: 'Abrir app Química',
     abrirLLMs: 'Abrir app LLMs',
     abrirAcordes: 'Abrir app Acordes',
+    abrirAchavaga: 'Abrir AchaVagaAI',
     portal: 'Instalar o portal SaibaTudo'
   },
   projeto: {
@@ -187,6 +188,8 @@ export default {
       eleicoes: 'Eleições: <a href="https://dadosabertos.tse.jus.br/" target="_blank" rel="noopener noreferrer">Portal de Dados Abertos do TSE</a>, licença CC BY 4.0; em caso de divergência, vale sempre o site oficial do TSE.',
       quimica: 'Química: PubChem (domínio público), Wikidata (CC0), CODATA/NIST, ChEBI (CC BY 4.0), Wikipédia e Wikilivros (CC BY-SA 4.0); a página “Sobre os dados” do app lista versão e licença de cada fonte.',
       llms: 'LLMs: vetores GloVe 6B (Universidade Stanford, licença PDDL 1.0); textos das lições de autoria do projeto, com referências acadêmicas.',
+      acordes: 'Acordes: digitações, intervalos e tensão calculados determinísticamente no aparelho; acervo de 25 músicas em domínio público.',
+      achavaga: 'AchaVagaAI: feed oficial de vagas (Adzuna Brasil) e links diretos para portais oficiais de emprego, com análise local do currículo.',
       link: 'Sobre os dados: versão, fontes e limitações'
     },
     neutralidade: {

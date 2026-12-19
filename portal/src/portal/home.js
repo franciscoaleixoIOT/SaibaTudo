@@ -89,7 +89,7 @@ if (IDIOMA === 'pt-BR' && seletor) {
   try { dispensado = localStorage.getItem(CHAVE_AVISO) === '1'; } catch { /* sem armazenamento */ }
   const linguas = (navigator.languages?.length ? navigator.languages : [navigator.language || '']).map((l) => String(l).toLowerCase());
   let veioDaHome = false;
-  try { const ref = new URL(document.referrer); veioDaHome = ref.origin === location.origin && /^\/(en|es|de|fr)\/?$/.test(ref.pathname); } catch { /* sem referrer */ }
+  try { const ref = new URL(document.referrer); veioDaHome = ref.origin === location.origin && /^\/(en|es|de|fr|zh)\/?$/.test(ref.pathname); } catch { /* sem referrer */ }
   if (!dispensado && !veioDaHome && linguas.length && !linguas.some((l) => l === 'pt' || l.startsWith('pt-'))) {
     const oferecido = linguas.map((l) => l.split('-')[0]).find((l) => l in AVISO) || 'en';
     const aviso = el('div', 'aviso-idioma');

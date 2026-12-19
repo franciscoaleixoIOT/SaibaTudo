@@ -171,7 +171,7 @@ test('uma página por idioma: lang, título, canônica, hreflang (cinco + x-defa
     else assert.deepEqual(selos, [c.eleicoes.apenasPortugues], `${idioma}: selo "só em português" apenas em eleições`);
     // AchaVagaAI já publicado e multilíngue (pt-BR/en/es), sem selo de "em construção"
     const achavaga = [...html.matchAll(/href="(\/achavagaia\/[^"]*)"/g)].map((m) => m[1]);
-    assert.equal(achavaga.length, 2, `${idioma}: links do AchaVagaAI (botão do topo e do cartão)`);
+    assert.equal(achavaga.length, 3, `${idioma}: links do AchaVagaAI (botão do topo, cartão e seção Instalar)`);
     for (const u of achavaga) assert.equal(u, '/achavagaia/', `${idioma}: link do AchaVagaAI`);
     assert.ok(!html.includes('tag tag-ouro selo-idioma'), `${idioma}: sem selo de em construção`);
     assert.ok(!/github\.com\/[^"]*achavaga/i.test(html), `${idioma}: a home não linka o repositório do AchaVagaAI`);
