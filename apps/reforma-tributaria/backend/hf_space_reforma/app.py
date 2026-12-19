@@ -37,7 +37,7 @@ SYSTEM_PROMPT = (
 )
 
 IDIOMAS_VALIDOS = {"pt-BR", "en", "es", "de", "fr"}
-MAX_NEW_TOKENS = 420
+MAX_NEW_TOKENS = 750
 
 
 def montar_mensagens(item: dict) -> tuple:

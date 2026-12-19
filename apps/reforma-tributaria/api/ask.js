@@ -101,6 +101,27 @@ export async function chamarModal({ modalUrl, modalKey, modalSecret, modalBearer
   }, timeoutMs, false, deadline);
 }
 
+const MODOS_IA = {
+  simples: 'Modo simples: explique em linguagem direta e acessível para leigos, em tópicos curtos, usando apenas os trechos oficiais.',
+  detalhado: 'Modo passo a passo: explique de forma detalhada e estruturada, cobrindo o que muda, quem é afetado, prazos e base legal dos trechos oficiais.',
+  tecnico: 'Modo técnico/contador: apresente visão técnico-contábil aprofundada com enquadramento legal, artigos, prazos, exceções e impactos operacionais dos trechos oficiais.',
+};
+const PERFIS_IA = {
+  geral: null,
+  consumidor: 'Consumidor pessoa física',
+  mei: 'MEI (Microempreendedor Individual)',
+  simples: 'Empresa do Simples Nacional',
+  empresa: 'Empresa do Regime Regular (Lucro Presumido / Real)',
+  contador: 'Contador / profissional tributário',
+};
+
+function montarContextoEstruturado({ modo, perfil, trechos }) {
+  const linhas = [MODOS_IA[modo] || MODOS_IA.detalhado];
+  if (PERFIS_IA[perfil]) linhas.push(`Perfil do consulente: ${PERFIS_IA[perfil]}.`);
+  linhas.push(`Trechos oficiais anexados (${trechos.length}): ${trechos.map((t) => `[${t.id}]`).join(', ')}.`);
+  return linhas.join('\n');
+}
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -121,6 +142,8 @@ export default async function handler(req, res) {
 
   const q = String(body.q || '').trim().slice(0, 300);
   const idioma = ['pt-BR', 'en', 'es', 'de', 'fr'].includes(body.idioma) ? body.idioma : 'pt-BR';
+  const modo = Object.hasOwn(MODOS_IA, body.modo) ? body.modo : 'detalhado';
+  const perfil = Object.hasOwn(PERFIS_IA, body.perfil) ? body.perfil : 'geral';
   if (q.length < 3 || body.v !== 1) { res.status(400).json({ ok: false, error: 'bad_request' }); return; }
   if (avaliarSegurancaFiscal(q).recusar) { res.status(422).json({ ok: false, error: 'seguranca_fiscal' }); return; }
   // Consulta de código (NCM, NBS, CST, cClassTrib): o registro consultado está nas tabelas do pacote, não nos textos
@@ -172,7 +195,7 @@ export default async function handler(req, res) {
     res.status(503).json({ ok: false, error: 'evidence_unavailable' });
     return;
   }
-  const context = trechos.map((t) => `[${t.id}] ${t.texto}`).join('\n').slice(0, 3600);
+  const context = montarContextoEstruturado({ modo, perfil, trechos }).slice(0, 3600);
 
   const spaceUrl = process.env.HF_ASK_SPACE_URL || '';
   const token = process.env.HF_TOKEN || '';
@@ -214,6 +237,7 @@ export default async function handler(req, res) {
           answer: out.answer.trim(),
           model: out.model || process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
           provider: t.nome,
+          modo,
           fontes: ver.fontes,
         });
         return;

@@ -240,6 +240,33 @@
 .busca-historico-acoes { display: flex; gap: 6px; align-items: center; }
 .btn-hist, .btn-hist-txt { min-height: 30px; padding: 2px 10px; border-radius: 8px; border: 1px solid var(--outline-v); background: var(--surface); color: var(--txt); cursor: pointer; }
 .resp-acoes-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ia-modos-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.ia-modos-rot { font-size: .8rem; font-weight: 600; color: var(--txt2); }
+.ia-box-corpo { margin: 8px 0; line-height: 1.55; }
+.ia-box-corpo p { margin: 0 0 8px; }
+.ia-box-corpo ul, .ia-box-corpo ol { margin: 6px 0 8px 20px; }
+.ia-box-corpo li { margin-bottom: 4px; }
+.ia-citacao-chip {
+  display: inline-flex; align-items: center; padding: 1px 7px; margin: 0 2px; border-radius: 999px;
+  border: 1px solid var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--primary); font-size: .78rem; font-weight: 600; cursor: pointer; vertical-align: baseline;
+}
+.ia-citacao-chip[aria-expanded="true"] { background: var(--primary); color: #fff; }
+.ia-trecho-expandido {
+  margin: 8px 0; padding: 10px 12px; border-radius: 10px;
+  background: var(--surface); border: 1px solid var(--outline-v); font-size: .84rem;
+}
+.ia-trecho-expandido strong { display: block; margin-bottom: 4px; }
+.sim-item-ctx {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  margin-bottom: 12px; padding: 10px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--ouro) 14%, var(--surface)); border: 1px solid var(--ouro); font-size: .86rem;
+}
+.sim-memoria { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--outline-v); }
+.sim-memoria summary { cursor: pointer; font-weight: 600; font-size: .9rem; }
+.sim-memoria ol { margin: 8px 0 0 20px; font-size: .86rem; line-height: 1.5; }
+.sim-memoria li { margin-bottom: 4px; }
+.comparativo-tabela tr.linha-ativa { background: color-mix(in srgb, var(--primary) 10%, transparent); font-weight: 600; }
 .ia-consent { font-size: .78rem; color: var(--txt2); margin-top: 6px; }
 .paginacao-box { margin-top: 14px; text-align: center; }
 

@@ -166,7 +166,7 @@ class Mascara(unittest.TestCase):
 
     def test_argumentos_padrao_da_receita_de_8_gb(self):
         a = T.montar_argumentos([])
-        self.assertEqual((a.base_model, a.optim, a.save_steps, a.max_resposta, a.logits), ("Qwen/Qwen3-4B-Instruct-2507", "adamw_bnb_8bit", 25, 420, "resposta"))
+        self.assertEqual((a.base_model, a.optim, a.save_steps, a.max_resposta, a.logits), ("Qwen/Qwen3-4B-Instruct-2507", "adamw_bnb_8bit", 25, 750, "resposta"))
         self.assertFalse(a.sem_gc)
         a = T.montar_argumentos(["--gpu_mem", "5.5", "--cpu_offload", "on", "--resume", "ultimo", "--max_length", "2816"])
         self.assertEqual((a.gpu_mem, a.cpu_offload, a.resume, a.max_length), (5.5, "on", "ultimo", 2816))

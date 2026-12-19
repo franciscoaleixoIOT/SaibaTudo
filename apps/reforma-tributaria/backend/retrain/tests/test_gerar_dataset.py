@@ -283,7 +283,8 @@ class Corpus(unittest.TestCase):
         self.assertTrue(respostas)
         for m in respostas:  # a resposta do professor é pedida com as mensagens de produção daquela pergunta
             self.assertEqual(m[0]["content"], P.SYSTEM_PROMPT)
-            self.assertIn("\n\nCONTEXTO LOCAL ESTRUTURADO:\n[oficial-", m[1]["content"])
+            self.assertIn("\n\nCONTEXTO LOCAL ESTRUTURADO:\n", m[1]["content"])
+            self.assertIn("\n\nTRECHOS OFICIAIS:\n[oficial-", m[1]["content"])
 
 
 class ArquivoDestilado(unittest.TestCase):

@@ -459,3 +459,21 @@ test('i18n: a frase "sem IA nesta resposta" existe nos cinco idiomas, cada uma n
   for (const f of frases) assert.ok(typeof f === 'string' && f.length > 40, String(f));
   assert.equal(new Set(frases).size, IDIOMAS.length);
 });
+
+test('simulador: compararRegimes e memoriaCalculo geram os 3 regimes e passos ancorados em lei', async () => {
+  const { compararRegimes, memoriaCalculo } = await import('../src/reforma-tributaria/js/simulador.js');
+  const regs = compararRegimes({ valor: 10000, ano: 2027, percentualInsumosB2B: 30, isPct: 5, cadUnico: false });
+  assert.deepEqual(regs.map((x) => x.regime), ['simples', 'simples_hibrido', 'regular']);
+  assert.ok(regs[1].creditoTransferidoComprador > regs[0].creditoTransferidoComprador, 'Simples Híbrido transfere mais crédito B2B que DAS integrado');
+  for (const s of regs) {
+    const passos = memoriaCalculo(s);
+    assert.ok(passos.length >= 2, s.regime);
+    for (const p of passos) assert.ok(p.formula && p.baseLegal, `${s.regime}: ${p.id}`);
+  }
+  for (const idioma of IDIOMAS) {
+    const c = catalogo(idioma);
+    assert.ok(c.iaModos?.simples && c.iaModos?.detalhado && c.iaModos?.tecnico, `${idioma}: iaModos`);
+    assert.ok(c.perfis?.contador && c.perfis?.consumidor, `${idioma}: perfis`);
+    assert.ok(c.sim?.memoriaTitulo && c.sim?.compRegimesTitulo && c.sim?.colCreditoComprador, `${idioma}: sim comparador`);
+  }
+});

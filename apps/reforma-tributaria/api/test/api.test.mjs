@@ -620,3 +620,30 @@ test('ask: ordem dos provedores — padrão Modal -> Space; ASK_PRIMARY=hf_space
     Object.assign(process.env, envAntes);
   }
 });
+
+test('ask: envia modo e perfil no contexto enxuto sem duplicar o texto integral dos trechos oficiais', async () => {
+  const fetchOriginal = globalThis.fetch;
+  const envAntes = { ...process.env };
+  let enviado = null;
+  globalThis.fetch = async (_url, init) => {
+    enviado = JSON.parse(init.body);
+    return { ok: true, json: async () => ({ ok: true, answer: RESPOSTAS_IDIOMA['pt-BR'][0], model: 'modal-teste' }) };
+  };
+  Object.assign(process.env, { ASK_ENABLED: '1', MODAL_ASK_URL: 'https://modal.invalid/ask', MODAL_ASK_BEARER: 'teste' });
+  delete process.env.HF_ASK_SPACE_URL;
+  delete process.env.ASK_PRIMARY;
+  try {
+    const res = fakeRes();
+    await askHandler({ method: 'POST', body: { q: 'Como funciona o cashback?', v: 1, idioma: 'pt-BR', modo: 'tecnico', perfil: 'contador', trechoIds: [ID_TRANSICAO] } }, res);
+    assert.equal(res.statusCode, 200, JSON.stringify(res.body));
+    assert.equal(res.body.modo, 'tecnico');
+    assert.ok(enviado && enviado.trechos.length === 1);
+    assert.match(enviado.context, /Modo técnico/i);
+    assert.match(enviado.context, /Contador/i);
+    assert.ok(!enviado.context.includes(enviado.trechos[0].texto.slice(0, 60)), 'não deve duplicar o corpo completo do trecho em context');
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
+    Object.assign(process.env, envAntes);
+  }
+});

@@ -6,7 +6,7 @@ import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from 
 import { motivoSemIa } from './nlu.js';
 import { PERFIS } from './perfis.js';
 import { contemDadoPessoal, normalizar } from './seguranca.js';
-import { compararTransicao, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
+import { compararRegimes, compararTransicao, memoriaCalculo, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
 
 const BASE = '/reforma-tributaria/data';
 const CHAVE_PREFS = 'strt:prefs';
@@ -23,6 +23,8 @@ let limiteTabela = 40;
 let ultimaResposta = null;
 let estadoCarga = 'carregando';
 let erroCarga = null;
+let modoIaAtual = 'detalhado';
+let itemSimuladoCtx = null;
 
 const ROTULO_INTENT = {
   CONSULTA_ANEXO: 'Anexo / Benefício Legal',
@@ -321,7 +323,7 @@ function aplicarIdioma() {
 
   const pBar = $('perfil-bar');
   if (pBar) {
-    pBar.innerHTML = PERFIS.map((p) => `<button type="button" data-perfil="${p.id}" aria-pressed="${p.id === perfilAtual}" class="chip perfil-chip ${p.id === perfilAtual ? 'ativo' : ''}">${esc(p.rotulo)}</button>`).join('');
+    pBar.innerHTML = PERFIS.map((p) => `<button type="button" data-perfil="${p.id}" aria-pressed="${p.id === perfilAtual}" class="chip perfil-chip ${p.id === perfilAtual ? 'ativo' : ''}">${esc(c.perfis?.[p.id] || p.rotulo)}</button>`).join('');
   }
   const perfilObj = PERFIS.find((p) => p.id === perfilAtual);
   const sugs = (id === 'pt-BR' && perfilObj?.sugestoes) ? perfilObj.sugestoes : c.sugestoes;
@@ -378,7 +380,48 @@ function renderResposta(r) {
   // Consulta de código (NCM, NBS, CST, cClassTrib), simulação, anexo e busca de produto: a resposta é o registro da
   // tabela oficial ou a conta do simulador, que a IA da nuvem não recebe — sem "Explicar com IA" (a API recusa do mesmo
   // jeito) e com uma frase que diz por quê. Copiar e relatar continuam.
+function formatarInlineIa(linha, trechosMapa) {
+  let html = esc(linha).replace(/\*\*([^*\n]{1,160})\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\[([A-Za-z0-9._-]{3,80})\]/g, (m, id) => (
+    trechosMapa.has(id)
+      ? `<button type="button" class="ia-citacao-chip" data-trecho-id="${esc(id)}" aria-expanded="false">[${esc(id)}]</button>`
+      : m
+  ));
+  return html;
+}
+
+function renderTextoIa(texto, trechosMapa) {
+  const linhas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  let listaTipo = null;
+  const fecharLista = () => { if (listaTipo) { out.push(`</${listaTipo}>`); listaTipo = null; } };
+  for (const bruta of linhas) {
+    const l = bruta.trim();
+    if (!l) { fecharLista(); continue; }
+    const mUl = l.match(/^(?:[-•*])\s+(.+)$/);
+    const mOl = l.match(/^\d+[.)]\s+(.+)$/);
+    if (mUl) {
+      if (listaTipo !== 'ul') { fecharLista(); out.push('<ul>'); listaTipo = 'ul'; }
+      out.push(`<li>${formatarInlineIa(mUl[1], trechosMapa)}</li>`);
+    } else if (mOl) {
+      if (listaTipo !== 'ol') { fecharLista(); out.push('<ol>'); listaTipo = 'ol'; }
+      out.push(`<li>${formatarInlineIa(mOl[1], trechosMapa)}</li>`);
+    } else {
+      fecharLista();
+      out.push(`<p>${formatarInlineIa(l, trechosMapa)}</p>`);
+    }
+  }
+  fecharLista();
+  return out.join('');
+}
+
   const comIa = !motivoSemIa(r.pergunta, r.intent);
+  const modosBar = comIa
+    ? `<div class="ia-modos-bar" role="group" aria-label="${esc(c.iaModos.titulo)}">
+         <span class="ia-modos-rot">${esc(c.iaModos.titulo)}</span>
+         ${(['simples', 'detalhado', 'tecnico']).map((m) => `<button type="button" class="chip ${m === modoIaAtual ? 'ativo' : ''}" data-ia-modo="${m}" aria-pressed="${m === modoIaAtual}">${esc(c.iaModos[m])}</button>`).join('')}
+       </div>`
+    : '';
   const acoesIa = !isRecusa
     ? `<div class="resp-ia">
          <div class="resp-acoes-bar">
@@ -386,6 +429,7 @@ function renderResposta(r) {
            <button type="button" id="btn-copiar" class="btn btn-contorno peq">${esc(c.copiar)}</button>
            <a class="btn btn-contorno peq" href="${issueUrl}" target="_blank" rel="noopener noreferrer">${esc(c.relatar)}</a>
          </div>
+         ${modosBar}
          ${comIa ? `<p class="ia-consent">${esc(c.iaConsent)}</p>
          <div id="area-ia"></div>` : `<p class="ia-consent" id="ia-sem-motivo">${esc(c.iaSemExata)}</p>`}
        </div>`
@@ -419,31 +463,78 @@ function renderResposta(r) {
   });
 
   const btnIa = $('btn-explicar-ia');
-  if (btnIa) {
-    btnIa.addEventListener('click', async () => {
-      btnIa.disabled = true;
-      btnIa.textContent = c.explicandoIa;
-      const area = $('area-ia');
-      try {
-        const trechos = selecionarTrechosAsk(dados, r.pergunta, r);
-        const trechoIds = trechos.map((t) => t.id);
-        const resp = await fetch('/reforma-tributaria/api/ask', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ q: r.pergunta, trechoIds, idioma: idiomaAtual(), v: 1 }),
+  let iaJaGerada = false;
+  let iaReqSeq = 0;
+  const setControlesIaDisabled = (dis) => {
+    if (btnIa) btnIa.disabled = dis;
+    document.querySelectorAll('.ia-modos-bar button[data-ia-modo]').forEach((x) => { x.disabled = dis; });
+  };
+  const executarExplicacaoIa = async (modoEscolhido = modoIaAtual) => {
+    if (!btnIa) return;
+    const seq = ++iaReqSeq;
+    modoIaAtual = modoEscolhido;
+    document.querySelectorAll('.ia-modos-bar button[data-ia-modo]').forEach((b) => {
+      const on = b.dataset.iaModo === modoIaAtual;
+      b.classList.toggle('ativo', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    setControlesIaDisabled(true);
+    btnIa.textContent = c.explicandoIa;
+    const area = $('area-ia');
+    try {
+      const trechos = selecionarTrechosAsk(dados, r.pergunta, r);
+      const trechoIds = trechos.map((t) => t.id);
+      const trechosMapa = new Map((dados.textos || []).map((t) => [String(t.id), t]));
+      for (const t of trechos) if (!trechosMapa.has(String(t.id))) trechosMapa.set(String(t.id), { id: t.id, titulo: t.id, textoPt: t.texto });
+      const resp = await fetch('/reforma-tributaria/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ q: r.pergunta, trechoIds, idioma: idiomaAtual(), modo: modoIaAtual, perfil: perfilAtual, v: 1 }),
+      });
+      const d = await resp.json().catch(() => null);
+      if (seq !== iaReqSeq) return;
+      if (resp.ok && d?.ok && d.answer) {
+        iaJaGerada = true;
+        const rotModo = c.iaModos?.[d.modo || modoIaAtual] || '';
+        area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">${esc(d.model || 'SaibaTudo IA')}${rotModo ? ` · ${esc(rotModo)}` : ''}</div><div class="ia-box-corpo">${renderTextoIa(d.answer, trechosMapa)}</div><div id="ia-trecho-detalhe"></div><small>${esc(c.iaAviso)}</small></div>`;
+        area.querySelector('.ia-box-corpo')?.addEventListener('click', (ev) => {
+          const chip = ev.target.closest('button[data-trecho-id]');
+          if (!chip) return;
+          const tid = chip.dataset.trechoId;
+          const tObj = trechosMapa.get(tid);
+          const det = area.querySelector('#ia-trecho-detalhe');
+          if (!tObj || !det) return;
+          const aberto = chip.getAttribute('aria-expanded') === 'true';
+          area.querySelectorAll('button[data-trecho-id]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+          if (aberto) { det.innerHTML = ''; return; }
+          chip.setAttribute('aria-expanded', 'true');
+          det.innerHTML = `<div class="ia-trecho-expandido"><strong>${esc(tObj.titulo || tid)}${tObj.referenciaLegal ? ` (${esc(tObj.referenciaLegal)})` : ''}</strong><p>${esc(tObj.textoPt || tObj.texto || '')}</p></div>`;
         });
-        const d = await resp.json().catch(() => null);
-        if (resp.ok && d?.ok && d.answer) {
-          area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">${esc(d.model || 'SaibaTudo IA')}</div><p>${esc(d.answer)}</p><small>${esc(c.iaAviso)}</small></div>`;
-        } else {
-          area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
-        }
-      } catch {
+      } else {
         area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
-      } finally {
-        btnIa.disabled = false;
+      }
+    } catch {
+      if (seq === iaReqSeq) area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
+    } finally {
+      if (seq === iaReqSeq) {
+        setControlesIaDisabled(false);
         btnIa.textContent = c.explicarIa;
       }
+    }
+  };
+  if (btnIa) {
+    btnIa.addEventListener('click', () => executarExplicacaoIa(modoIaAtual));
+    document.querySelectorAll('.ia-modos-bar button[data-ia-modo]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const novoModo = b.dataset.iaModo;
+        modoIaAtual = novoModo;
+        document.querySelectorAll('.ia-modos-bar button[data-ia-modo]').forEach((x) => {
+          const on = x.dataset.iaModo === modoIaAtual;
+          x.classList.toggle('ativo', on);
+          x.setAttribute('aria-pressed', String(on));
+        });
+        if (iaJaGerada) executarExplicacaoIa(novoModo);
+      });
     });
   }
 }
@@ -502,8 +593,9 @@ function toggleFavorito(chave, titulo, redPct) {
   renderTabelas();
 }
 
-function simularComCodigo(redPct) {
+function simularComCodigo(redPct, chave = '', titulo = '') {
   $('sim-reducao').value = String(redPct);
+  itemSimuladoCtx = chave ? { chave, titulo, redPct: Number(redPct) || 0 } : null;
   ativarAba('simulador');
   renderSimulador();
   $('painel-simulador').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -522,7 +614,7 @@ function renderTabelas() {
   const btnAcoes = (chave, titulo, redPct) => {
     const on = favSet.has(chave);
     return `<div class="card-acoes">
-      <button type="button" class="btn btn-contorno peq" data-sim-red="${redPct}">Simular (${redPct}% red.)</button>
+      <button type="button" class="btn btn-contorno peq" data-sim-red="${redPct}" data-sim-key="${esc(chave)}" data-sim-title="${esc(titulo)}">Simular (${redPct}% red.)</button>
       <button type="button" class="btn btn-contorno peq ${on ? 'ativo-fav' : ''}" data-fav-key="${esc(chave)}" data-fav-title="${esc(titulo)}" data-fav-red="${redPct}" aria-pressed="${on}">${on ? 'Salvo' : 'Favoritar'}</button>
     </div>`;
   };
@@ -604,10 +696,20 @@ function renderSimulador() {
   };
   const s = simularOperacao(params);
   const serie = compararTransicao(params);
+  const regimes = compararRegimes(params);
+  const passos = memoriaCalculo(s);
   const equivDentro = porForaParaPorDentro(s.aliquotaIbsCbsEfetiva);
+  const rotRegime = { simples: c.sim.simples, simples_hibrido: c.sim.simplesHibrido, regular: c.sim.regular };
+  const ctxBanner = itemSimuladoCtx
+    ? `<div class="sim-item-ctx"><span><strong>${esc(c.sim.itemSelecionado)}:</strong> ${esc(itemSimuladoCtx.chave)} — ${esc(itemSimuladoCtx.titulo)} (${itemSimuladoCtx.redPct}% red.)</span><button type="button" id="btn-limpar-sim-item" class="btn btn-contorno peq">${esc(c.sim.limparItem)}</button></div>`
+    : '';
+  const memoriaHtml = passos.length
+    ? `<details class="sim-memoria"><summary>${esc(c.sim.memoriaTitulo)}</summary><ol>${passos.map((p) => `<li><strong>${esc(p.baseLegal)}:</strong> ${esc(p.formula)}</li>`).join('')}</ol></details>`
+    : '';
 
   $('resultado-simulador').innerHTML = `
     <article class="res-calc">
+      ${ctxBanner}
       <h3>${esc(c.sim.resTitulo)} (${s.ano})</h3>
       <div class="kv-bloco">
         <div class="kv"><span class="rot">${esc(c.sim.base)}</span><span class="val">${fmtMoeda(s.base, id)}</span></div>
@@ -622,8 +724,18 @@ function renderSimulador() {
         <div class="kv"><span class="rot">${esc(c.sim.equivDentro)}</span><span class="val">${fmtPct(equivDentro, id)}</span></div>
         ${s.cashbackTotal > 0 ? `<div class="kv destaque"><span class="rot">${esc(c.sim.cashback)} (CBS ${fmtMoeda(s.cashbackCBS, id)} + IBS ${fmtMoeda(s.cashbackIBS, id)})</span><span class="val">-${fmtMoeda(s.cashbackTotal, id)}</span></div>` : ''}
       </div>
+      ${memoriaHtml}
       <p class="sim-nota">${esc(s.notaAno)}</p>
       <p class="sim-nota">${esc(s.notaRegime)}</p>
+      <div class="tabela-rolagem">
+        <table class="comparativo-tabela">
+          <caption>${esc(c.sim.compRegimesTitulo)}</caption>
+          <thead><tr><th>${esc(c.sim.colRegime)}</th><th>${esc(c.sim.colBruto)}</th><th>${esc(c.sim.colCreditoB2B)}</th><th>${esc(c.sim.colLiquido)}</th><th>${esc(c.sim.colCreditoComprador)}</th></tr></thead>
+          <tbody>
+            ${regimes.map((x) => `<tr class="${x.regime === s.regime ? 'linha-ativa' : ''}"><td>${esc(rotRegime[x.regime] || x.regime)}</td><td>${fmtMoeda(x.totalTributos, id)}</td><td>${fmtMoeda(x.creditoInsumosB2B, id)}</td><td><strong>${fmtMoeda(x.totalTributosLiquido, id)}</strong></td><td>${fmtMoeda(x.creditoTransferidoComprador, id)}</td></tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
       <div class="tabela-rolagem">
         <table class="comparativo-tabela">
           <caption>${esc(c.sim.compTitulo)}</caption>
@@ -634,6 +746,7 @@ function renderSimulador() {
         </table>
       </div>
     </article>`;
+  $('btn-limpar-sim-item')?.addEventListener('click', () => { itemSimuladoCtx = null; renderSimulador(); });
 }
 
 function renderConversorECashback() {
@@ -812,13 +925,14 @@ function ligarEventos() {
     if (p) {
       $('sim-regime').value = p.regime;
       $('sim-cadunico').checked = Boolean(p.cadUnico);
+      if (p.modoPadrao) modoIaAtual = p.modoPadrao;
     }
     aplicarIdioma();
   });
 
   $('lista-tabelas')?.addEventListener('click', (e) => {
     const btnSim = e.target.closest('button[data-sim-red]');
-    if (btnSim) { simularComCodigo(btnSim.dataset.simRed); return; }
+    if (btnSim) { simularComCodigo(btnSim.dataset.simRed, btnSim.dataset.simKey || '', btnSim.dataset.simTitle || ''); return; }
     const btnFav = e.target.closest('button[data-fav-key]');
     if (btnFav) { toggleFavorito(btnFav.dataset.favKey, btnFav.dataset.favTitle, btnFav.dataset.favRed); }
   });

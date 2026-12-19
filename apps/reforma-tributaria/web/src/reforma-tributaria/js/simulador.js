@@ -212,3 +212,70 @@ export function simularOperacao({
 export function compararTransicao(params = {}) {
   return ANOS_VALIDOS.map((ano) => simularOperacao({ ...params, ano }));
 }
+
+/** Compara os 3 regimes (Simples DAS × Simples Híbrido × Regime Regular) para os mesmos parâmetros. */
+export function compararRegimes(params = {}) {
+  return ['simples', 'simples_hibrido', 'regular'].map((regime) => simularOperacao({ ...params, regime }));
+}
+
+/** Gera memória de cálculo determinística passo a passo a partir de um resultado de simularOperacao(). */
+export function memoriaCalculo(s) {
+  if (!s || typeof s !== 'object') return [];
+  const passos = [];
+  if (s.valorIS > 0) {
+    passos.push({
+      id: 'is',
+      formula: `${s.base.toFixed(2)} × ${s.isAliq}% = ${s.valorIS.toFixed(2)} → base IBS/CBS = ${s.baseIbsCbs.toFixed(2)}`,
+      baseLegal: 'LC 214/2025, art. 12',
+    });
+  } else {
+    passos.push({
+      id: 'base',
+      formula: `Base IBS/CBS = ${s.baseIbsCbs.toFixed(2)}${s.reducaoPct > 0 ? ` (redução legal de ${s.reducaoPct}%)` : ''}`,
+      baseLegal: 'LC 214/2025, arts. 12 e 126–146',
+    });
+  }
+  if (s.regime === 'simples') {
+    passos.push({
+      id: 'simples',
+      formula: `DAS estimado = ${s.dasIntegradoEstimado.toFixed(2)} · CBS/IBS no DAS ≈ ${(s.valorCBS + s.valorIBS).toFixed(2)} · crédito B2B transferível = ${s.creditoTransferidoComprador.toFixed(2)}`,
+      baseLegal: s.ano === 2026 ? 'LC 214/2025, art. 348' : 'LC 214/2025, art. 41',
+    });
+  } else {
+    passos.push({
+      id: 'cbs_ibs',
+      formula: `CBS ${s.cbsAliqEfetiva}% = ${s.valorCBS.toFixed(2)} · IBS ${s.ibsAliqEfetiva}% (UF ${s.ibsUfAliqEfetiva}% + Mun ${s.ibsMunAliqEfetiva}%) = ${s.valorIBS.toFixed(2)}`,
+      baseLegal: s.ano === 2027 || s.ano === 2028 ? 'LC 214/2025, art. 346 (-0,1 p.p. CBS)' : s.ano === 2026 ? 'LC 214/2025, arts. 343–348' : 'EC 132/2023 e LC 214/2025',
+    });
+    if (s.regime === 'simples_hibrido') {
+      passos.push({
+        id: 'hibrido',
+        formula: `Crédito integral transferido ao comprador B2B = ${s.creditoTransferidoComprador.toFixed(2)}`,
+        baseLegal: 'LC 214/2025, art. 41',
+      });
+    }
+  }
+  if (s.valorLegadoRemanescente > 0) {
+    const rotLeg = s.ano === 2026 ? 'Tributos legados remanescentes (ICMS/ISS/PIS/COFINS — 100%)' : `ICMS/ISS remanescente (${Math.round((FATOR_LEGADO_ICMS_ISS_ANO[s.ano] ?? 0) * 100)}%)`;
+    passos.push({
+      id: 'legado',
+      formula: `${rotLeg} = ${s.valorLegadoRemanescente.toFixed(2)}`,
+      baseLegal: 'EC 132/2023 (ADCT, arts. 128–130)',
+    });
+  }
+  if (s.creditoInsumosB2B > 0) {
+    passos.push({
+      id: 'credito',
+      formula: `Crédito B2B insumos = -${s.creditoInsumosB2B.toFixed(2)} → carga líquida = ${s.totalTributosLiquido.toFixed(2)}`,
+      baseLegal: 'LC 214/2025, arts. 47–57',
+    });
+  }
+  if (s.cashbackTotal > 0) {
+    passos.push({
+      id: 'cashback',
+      formula: `Devolução CadÚnico: CBS ${s.cashbackCBS.toFixed(2)} + IBS ${s.cashbackIBS.toFixed(2)} = -${s.cashbackTotal.toFixed(2)}`,
+      baseLegal: 'LC 214/2025, arts. 112–123',
+    });
+  }
+  return passos;
+}
