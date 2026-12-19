@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-14T18:21:18Z",
+  "geradoEm": "2026-12-18T23:59:01Z",
   "modo": "completo",
   "idiomas": [
     "pt-BR",
@@ -17,7 +17,7 @@
   "familias": {
     "elementos": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 5.9,
       "pubchemLinhas": 118,
       "wikidata": "ok",
       "nomesDivergentesWikidata": [
@@ -281,14 +281,14 @@
     },
     "constantes": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 0.2,
       "constantes": 59,
       "linhasCodata": 355,
       "ausentesNoCodata": []
     },
     "clp": {
       "status": "ok",
-      "segundos": 0.9,
+      "segundos": 38.1,
       "celex": "02008R1272-20260701",
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:02008R1272-20260701",
       "idiomas": [
@@ -323,18 +323,24 @@
     },
     "selecaoCompostos": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 1220.1,
       "listaFixaEntradas": 501,
-      "listaFixaResolvidas": 501,
-      "listaFixaDescartadas": [],
-      "wikidataItens": 2956,
+      "listaFixaResolvidas": 500,
+      "listaFixaDescartadas": [
+        {
+          "nome": "Cloreto de ferro(III)",
+          "termo": "iron(III) chloride",
+          "motivo": "sem CID"
+        }
+      ],
+      "wikidataItens": 2924,
       "wikidataAdicionados": 19,
       "lotesWikidataFalhos": [],
-      "mantidosDoPacoteAnterior": 1480
+      "mantidosDoPacoteAnterior": 1481
     },
     "compostos": {
       "status": "ok",
-      "segundos": 2.3,
+      "segundos": 4813.5,
       "compostos": 1993,
       "descartados": [],
       "duplicados": [
@@ -544,7 +550,7 @@
     },
     "propriedadesFisicas": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 20.3,
       "itensConsultados": 1972,
       "itensComDeclaracao": 1052,
       "falhas": [],
@@ -606,7 +612,7 @@
     },
     "termoquimicaWikipedia": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 38.7,
       "compostos": 1981,
       "comTituloEn": 1942,
       "paginasLidas": 1942,
@@ -892,13 +898,13 @@
     },
     "wikipedia": {
       "status": "ok",
-      "segundos": 0.4,
+      "segundos": 340.5,
       "elementos": 118,
       "compostos": 745,
-      "conceitos": 619,
-      "trechos": 2102,
+      "conceitos": 620,
+      "trechos": 2107,
       "trechosPorTema": {
-        "acidez-basicidade-organica": 5,
+        "acidez-basicidade-organica": 6,
         "acidos-bases": 7,
         "acidos-bases-avancado": 5,
         "actinideos-lantanideos-superpesados": 7,
@@ -933,7 +939,7 @@
         "espectroscopia-organica": 5,
         "estado-solido-avancado": 7,
         "estados-fisicos": 9,
-        "estequiometria": 6,
+        "estequiometria": 8,
         "estereoquimica": 8,
         "forcas-intermoleculares": 9,
         "forense": 8,
@@ -1009,23 +1015,23 @@
         "série de decaimento"
       ],
       "descartados": [],
-      "trechosCurtos": 511,
+      "trechosCurtos": 509,
       "compostosMantidos": 745,
-      "artigos": 1482
+      "artigos": 1483
     },
     "sitelinksConceitos": {
       "status": "ok",
-      "segundos": 0.0
+      "segundos": 12.6
     },
     "wikipedia-en": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 78.7,
       "idioma": "en",
       "elementos": 118,
       "compostos": 747,
-      "conceitos": 581,
-      "trechos": 2308,
-      "artigos": 1447,
+      "conceitos": 582,
+      "trechos": 2309,
+      "artigos": 1448,
       "semArtigoNoIdioma": 28,
       "descartados": [
         {
@@ -1034,18 +1040,18 @@
           "titulo": "Qualitative analysis"
         }
       ],
-      "trechosCurtos": 360,
+      "trechosCurtos": 357,
       "compostosMantidos": 748
     },
     "wikipedia-es": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 78.0,
       "idioma": "es",
       "elementos": 118,
       "compostos": 704,
-      "conceitos": 573,
-      "trechos": 2100,
-      "artigos": 1396,
+      "conceitos": 574,
+      "trechos": 2103,
+      "artigos": 1397,
       "semArtigoNoIdioma": 41,
       "descartados": [
         {
@@ -1054,18 +1060,18 @@
           "titulo": "Modelo atómico"
         }
       ],
-      "trechosCurtos": 417,
+      "trechosCurtos": 415,
       "compostosMantidos": 704
     },
     "wikipedia-de": {
       "status": "ok",
-      "segundos": 0.2,
+      "segundos": 70.5,
       "idioma": "de",
       "elementos": 118,
       "compostos": 738,
-      "conceitos": 548,
+      "conceitos": 549,
       "trechos": 1755,
-      "artigos": 1404,
+      "artigos": 1405,
       "semArtigoNoIdioma": 64,
       "descartados": [
         {
@@ -1079,14 +1085,14 @@
     },
     "wikipedia-fr": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 74.3,
       "idioma": "fr",
       "elementos": 118,
       "compostos": 735,
-      "conceitos": 563,
-      "trechos": 1897,
-      "artigos": 1416,
-      "semArtigoNoIdioma": 50,
+      "conceitos": 565,
+      "trechos": 1902,
+      "artigos": 1418,
+      "semArtigoNoIdioma": 49,
       "descartados": [
         {
           "tipo": "conceito",
@@ -1094,12 +1100,12 @@
           "titulo": "Analyse qualitative"
         }
       ],
-      "trechosCurtos": 478,
+      "trechosCurtos": 479,
       "compostosMantidos": 735
     },
     "wikilivros": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 227.2,
       "livros": {
         "Introdução à Química": 72,
         "Química Orgânica": 11,
@@ -1161,11 +1167,11 @@
     },
     "scielo": {
       "status": "ok",
-      "segundos": 0.1
+      "segundos": 3.0
     },
     "livrosAbertos": {
       "status": "ok",
-      "segundos": 780.0,
+      "segundos": 788.5,
       "obras": {
         "unila-73": {
           "trechos": 0,
@@ -1384,7 +1390,7 @@
     },
     "faraday": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 0.6,
       "secoes": 8,
       "trechos": 235,
       "trechosCurtos": 15,
@@ -1392,20 +1398,20 @@
     },
     "goldBook": {
       "status": "bloqueado",
-      "segundos": 0.6,
+      "segundos": 0.5,
       "motivo": "HTTP 403 em https://goldbook.iupac.org/"
     }
   },
   "contagens": {
     "textosPorFonte": {
-      "wikipedia-pt": 2102,
-      "wikipedia-en": 2308,
-      "wikipedia-es": 2100,
+      "wikipedia-pt": 2107,
+      "wikipedia-en": 2309,
+      "wikipedia-es": 2103,
       "wikipedia-de": 1755,
-      "wikipedia-fr": 1897,
+      "wikipedia-fr": 1902,
       "wikibooks-pt": 744,
-      "scielo-qn": 3,
-      "scielo-polimeros": 56,
+      "scielo-qn": 4,
+      "scielo-polimeros": 58,
       "bipm-si-en": 62,
       "bipm-si-fr": 77,
       "livro-devoe-termodinamica": 80,
@@ -1421,13 +1427,13 @@
     "elementos": 118,
     "compostos": 1981,
     "constantes": 59,
-    "textos": 12999,
+    "textos": 13016,
     "textosPorIdioma": {
-      "pt-BR": 3042,
-      "en": 4128,
-      "es": 2100,
+      "pt-BR": 3050,
+      "en": 4129,
+      "es": 2103,
       "de": 1755,
-      "fr": 1974
+      "fr": 1979
     },
     "lotesDeTextos": 76,
     "compostosComGhsHarmonizado": 483,
@@ -1480,9 +1486,9 @@
   "avisos": [],
   "traducoes": {
     "chebi": {
-      "aplicadas": 1287,
+      "aplicadas": 1285,
       "hashDivergente": 0,
-      "semTraducao": 19
+      "semTraducao": 21
     },
     "gutenberg-14474": {
       "aplicadas": 234,
@@ -1525,25 +1531,39 @@
     "icsc-oit"
   ],
   "http": {
-    "requisicoes": 16,
-    "doCache": 1041,
-    "revalidadas304": 5,
+    "requisicoes": 1042,
+    "doCache": 16,
+    "revalidadas304": 13,
     "tentativasExtras": 6,
     "erros": 7,
     "cacheVencido": 0,
     "porHost": {
-      "www.livrosabertos.abcd.usp.br": 1,
-      "livrosabertos.abcd.usp.br": 1,
+      "pubchem.ncbi.nlm.nih.gov": 1,
+      "query.wikidata.org": 83,
+      "www.wikidata.org": 56,
+      "physics.nist.gov": 1,
+      "publications.europa.eu": 2,
+      "www.ebi.ac.uk": 30,
+      "en.wikipedia.org": 112,
+      "pt.wikipedia.org": 285,
+      "es.wikipedia.org": 71,
+      "de.wikipedia.org": 71,
+      "fr.wikipedia.org": 72,
+      "pt.wikibooks.org": 228,
+      "api.openalex.org": 3,
+      "www.livrosabertos.abcd.usp.br": 3,
+      "livrosabertos.abcd.usp.br": 2,
       "educapes.capes.gov.br": 7,
-      "upload.wikimedia.org": 1,
-      "www.bipm.org": 1,
-      "books.open.tudelft.nl": 1,
-      "paadopt.org": 1,
-      "www.cpsc.gov": 1,
+      "upload.wikimedia.org": 2,
+      "www.bipm.org": 3,
+      "books.open.tudelft.nl": 2,
+      "paadopt.org": 3,
+      "www.cpsc.gov": 2,
+      "www.gutenberg.org": 1,
       "goldbook.iupac.org": 2
     }
   },
-  "duracaoSegundos": 786.9,
-  "versao": "20261214T182118Z-082c89a20ca0",
+  "duracaoSegundos": 7811.7,
+  "versao": "20261218T235901Z-d7dceb3dbd10",
   "erros": []
 }
