@@ -243,10 +243,10 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   const trechoIds = [];
 
   const fonteRfb = { nome: 'Receita Federal (Base Oficial MIT — Portaria COTEC 342/2026)', url: 'https://github.com/ReceitaFederal/calculadora-rtc-regime-regular', licenca: 'MIT' };
-  const fonteLc214 = { nome: 'LC nº 214/2025 (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm', licenca: 'domínio público' };
-  const fonteLc227 = { nome: 'LC nº 227/2026 (Planalto)', url: 'https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp227.htm', licenca: 'domínio público' };
+  const fonteLc214 = { nome: 'LC nº 214/2025 (Senado Federal)', url: 'https://legis.senado.leg.br/norma/40180341', licenca: 'domínio público' };
+  const fonteLc227 = { nome: 'LC nº 227/2026 (Senado Federal)', url: 'https://legis.senado.leg.br/norma/42042119', licenca: 'domínio público' };
   const fonteCamara = { nome: 'Câmara dos Deputados — Dados Abertos', url: 'https://dadosabertos.camara.leg.br/', licenca: 'domínio público' };
-  const fonteSenado = { nome: 'Senado Federal — Dados Abertos', url: 'https://legis.senado.leg.br/dadosabertos/', licenca: 'domínio público' };
+  const fonteSenado = { nome: 'Senado Federal — Legislação', url: 'https://www12.senado.leg.br/hpsenado', licenca: 'domínio público' };
   const fonteMarco = (m) => ({ nome: m.titulo, url: m.url, licenca: 'domínio público' });
 
   const texto = (id) => {

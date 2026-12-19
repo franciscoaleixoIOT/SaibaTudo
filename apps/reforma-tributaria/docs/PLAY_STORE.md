@@ -53,15 +53,26 @@ O QUE VOCÊ ENCONTRA
 • Funciona offline após o primeiro carregamento do pacote no aparelho, sem anúncios, sem cadastro e com tema claro/escuro.
 
 FONTES OFICIAIS UTILIZADAS
-• Emenda Constitucional nº 132/2023 (Planalto): https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
-• Lei Complementar nº 214/2025 (Planalto): https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
-• Lei Complementar nº 227/2026 (Planalto): https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Legislação e tramitação: Senado Federal (https://legis.senado.leg.br/dadosabertos/) e Câmara dos Deputados (https://dadosabertos.camara.leg.br)
-• Piloto CBS / Base técnica aberta da Calculadora RTC (Portaria COTEC nº 342/2026, licença MIT): https://piloto-cbs.tributos.gov.br/ e https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
-• Classificação CNAE: IBGE (https://servicodados.ibge.gov.br/api/v2/cnae/secoes)
+• Emenda Constitucional nº 132/2023 — Senado Federal:
+https://legis.senado.leg.br/norma/37959796
+• Lei Complementar nº 214/2025 — Senado Federal:
+https://legis.senado.leg.br/norma/40180341
+• Lei Complementar nº 227/2026 — Senado Federal:
+https://legis.senado.leg.br/norma/42042119
+• Câmara dos Deputados — Dados Abertos:
+https://dadosabertos.camara.leg.br/
+• Portal Nacional da Tributação sobre o Consumo (Fazenda / RFB / CG-IBS):
+https://consumo.tributos.gov.br/
+• Comitê Gestor do IBS (CG-IBS):
+https://www.cgibs.gov.br/legislacoes
+• Piloto CBS — Receita Federal:
+https://piloto-cbs.tributos.gov.br/
+• Base técnica aberta da Calculadora RTC (Portaria COTEC nº 342/2026, licença MIT):
+https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
 
 Nota sobre assinatura: o pacote de dados distribuído pelo app é empacotado e assinado digitalmente pelo projeto SaibaTudo (ECDSA P-256) a partir das fontes públicas acima.
-Código aberto (MIT): https://github.com/franciscoaleixoIOT/SaibaTudo
+Código aberto (MIT):
+https://github.com/franciscoaleixoIOT/SaibaTudo
 ```
 
 ### English (United States) – `en-US`
@@ -73,16 +84,26 @@ INDEPENDENCE DISCLAIMER: SaibaTudo Reforma Tributária is an independent, ad-fre
 
 Explore Brazil's Consumption Tax Reform (EC 132/2023, LC 214/2025, LC 227/2026) with a deterministic 2026–2033 IBS/CBS/Selective Tax simulator (Regular, Simples Nacional, Hybrid Simples, B2B credits, Before×After transition, and CadÚnico Cashback), plus official Receita Federal MIT tables (25 CST, 199 cClassTrib, 15 LC 214 Annexes with 821 items, 1,135 NCM benefits, 331 Selective Tax NCMs, and 1,237 NBS service codes). Available in 5 languages (pt-BR, en, es, de, fr); works offline once the project-signed data pack is cached on device, with optional server-verified AI explanations and in-app issue reporting.
 
-Official government sources:
-• EC 132/2023: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
-• LC 214/2025: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
-• LC 227/2026: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Brazilian Federal Senate: https://legis.senado.leg.br/dadosabertos/
-• Chamber of Deputies Open Data: https://dadosabertos.camara.leg.br
-• Receita Federal CBS Pilot & Open RTC Base (MIT): https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
-• IBGE CNAE API: https://servicodados.ibge.gov.br/api/v2/cnae/secoes
+OFFICIAL GOVERNMENT SOURCES
+• Constitutional Amendment 132/2023 (Brazilian Federal Senate):
+https://legis.senado.leg.br/norma/37959796
+• Complementary Law 214/2025 (Brazilian Federal Senate):
+https://legis.senado.leg.br/norma/40180341
+• Complementary Law 227/2026 (Brazilian Federal Senate):
+https://legis.senado.leg.br/norma/42042119
+• Chamber of Deputies Open Data:
+https://dadosabertos.camara.leg.br/
+• National Consumption Tax Portal (Ministry of Finance / RFB / CG-IBS):
+https://consumo.tributos.gov.br/
+• IBS Management Committee (CG-IBS):
+https://www.cgibs.gov.br/legislacoes
+• Receita Federal CBS Pilot:
+https://piloto-cbs.tributos.gov.br/
+• Receita Federal Open RTC Base (MIT):
+https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
 
-Open source (MIT): https://github.com/franciscoaleixoIOT/SaibaTudo
+Open source (MIT):
+https://github.com/franciscoaleixoIOT/SaibaTudo
 ```
 
 ### Español (Latinoamérica) – `es-419`
@@ -94,13 +115,26 @@ AVISO DE INDEPENDENCIA: SaibaTudo Reforma Tributária es una aplicación indepen
 
 Simulador determinista IBS/CBS/IS (2026–2033) con Régimen Regular, Simples Nacional/Híbrido, créditos B2B, comparación Antes×Después y Cashback CadÚnico, además de consulta de tablas oficiales (MIT) de la Receita Federal (25 CST, 199 cClassTrib, 15 Anexos de la LC 214/2025 con 821 ítems, 1.135 NCM, 331 IS y 1.237 NBS) en 5 idiomas. Funciona sin conexión tras cargar el paquete de datos en el dispositivo, con explicación opcional por IA verificada y botón para reportar problemas.
 
-Fuentes oficiales:
-• EC 132/2023: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
-• LC 214/2025: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
-• LC 227/2026: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Senado Federal: https://legis.senado.leg.br/dadosabertos/ · Cámara de Diputados: https://dadosabertos.camara.leg.br
-• Receita Federal (Piloto CBS / Base RTC MIT): https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
-• IBGE CNAE: https://servicodados.ibge.gov.br/api/v2/cnae/secoes
+FUENTES OFICIALES
+• Enmienda Constitucional 132/2023 (Senado Federal):
+https://legis.senado.leg.br/norma/37959796
+• Ley Complementaria 214/2025 (Senado Federal):
+https://legis.senado.leg.br/norma/40180341
+• Ley Complementaria 227/2026 (Senado Federal):
+https://legis.senado.leg.br/norma/42042119
+• Cámara de Diputados — Datos Abiertos:
+https://dadosabertos.camara.leg.br/
+• Portal Nacional de Tributación sobre el Consumo:
+https://consumo.tributos.gov.br/
+• Comité Gestor del IBS (CG-IBS):
+https://www.cgibs.gov.br/legislacoes
+• Piloto CBS — Receita Federal:
+https://piloto-cbs.tributos.gov.br/
+• Base RTC abierta de la Receita Federal (MIT):
+https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
+
+Código abierto (MIT):
+https://github.com/franciscoaleixoIOT/SaibaTudo
 ```
 
 ### Deutsch – `de-DE`
@@ -112,13 +146,26 @@ UNABHÄNGIGKEITSHINWEIS: SaibaTudo Reforma Tributária ist eine unabhängige, ko
 
 Deterministischer IBS/CBS/IS-Simulator (2026–2033) inkl. Regelbesteuerung, Simples Nacional/Hybrid, B2B-Vorsteuer, Vorher-Nachher-Vergleich und CadÚnico-Cashback sowie amtliche MIT-Tabellen der Receita Federal (25 CST, 199 cClassTrib, 15 Anhänge des LC 214/2025 mit 821 Einträgen, 1.135 NCM, 331 IS, 1.237 NBS) in 5 Sprachen. Nach dem ersten Laden des Datenpakets offline nutzbar; optionale servergeprüfte KI-Erklärung mit Problem-melden-Funktion.
 
-Amtliche Quellen:
-• EC 132/2023: https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
-• LC 214/2025: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
-• LC 227/2026: https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Bundessenat: https://legis.senado.leg.br/dadosabertos/ · Abgeordnetenkammer: https://dadosabertos.camara.leg.br
-• Receita Federal (CBS-Pilot / RTC-Basis MIT): https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
-• IBGE CNAE: https://servicodados.ibge.gov.br/api/v2/cnae/secoes
+AMTLICHE QUELLEN
+• Verfassungsänderung EC 132/2023 (Bundessenat):
+https://legis.senado.leg.br/norma/37959796
+• Ergänzungsgesetz LC 214/2025 (Bundessenat):
+https://legis.senado.leg.br/norma/40180341
+• Ergänzungsgesetz LC 227/2026 (Bundessenat):
+https://legis.senado.leg.br/norma/42042119
+• Abgeordnetenkammer — Offene Daten:
+https://dadosabertos.camara.leg.br/
+• Nationales Portal zur Verbrauchsbesteuerung:
+https://consumo.tributos.gov.br/
+• IBS-Verwaltungskomitee (CG-IBS):
+https://www.cgibs.gov.br/legislacoes
+• CBS-Pilot — Receita Federal:
+https://piloto-cbs.tributos.gov.br/
+• Offene RTC-Datenbasis der Receita Federal (MIT):
+https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
+
+Open Source (MIT):
+https://github.com/franciscoaleixoIOT/SaibaTudo
 ```
 
 ### Français (France) – `fr-FR`
@@ -130,13 +177,26 @@ AVIS D’INDÉPENDANCE : SaibaTudo Reforma Tributária est une application indé
 
 Simulateur déterministe IBS/CBS/IS (2026–2033) avec régime normal, Simples Nacional/Hybride, crédits B2B, comparaison Avant×Après et Cashback CadÚnico, ainsi que les tables officielles (MIT) de la Receita Federal (25 CST, 199 cClassTrib, 15 Annexes de la LC 214/2025 avec 821 éléments, 1 135 NCM, 331 IS, 1 237 NBS) en 5 langues. Utilisable hors ligne une fois le paquet de données mis en cache ; explication IA optionnelle vérifiée côté serveur avec signalement intégré.
 
-Sources officielles :
-• EC 132/2023 : https://www.planalto.gov.br/ccivil_03/constituicao/emendas/emc/emc132.htm
-• LC 214/2025 : https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp214.htm
-• LC 227/2026 : https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp227.htm
-• Sénat fédéral : https://legis.senado.leg.br/dadosabertos/ · Chambre des députés : https://dadosabertos.camara.leg.br
-• Receita Federal (Pilote CBS / Base RTC MIT) : https://piloto-cbs.tributos.gov.br/ · https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
-• IBGE CNAE : https://servicodados.ibge.gov.br/api/v2/cnae/secoes
+SOURCES OFFICIELLES
+• Amendement constitutionnel 132/2023 (Sénat fédéral) :
+https://legis.senado.leg.br/norma/37959796
+• Loi complémentaire 214/2025 (Sénat fédéral) :
+https://legis.senado.leg.br/norma/40180341
+• Loi complémentaire 227/2026 (Sénat fédéral) :
+https://legis.senado.leg.br/norma/42042119
+• Chambre des députés — Données ouvertes :
+https://dadosabertos.camara.leg.br/
+• Portail national de la fiscalité sur la consommation :
+https://consumo.tributos.gov.br/
+• Comité de gestion de l’IBS (CG-IBS) :
+https://www.cgibs.gov.br/legislacoes
+• Pilote CBS — Receita Federal :
+https://piloto-cbs.tributos.gov.br/
+• Base RTC ouverte de la Receita Federal (MIT) :
+https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
+
+Open source (MIT) :
+https://github.com/franciscoaleixoIOT/SaibaTudo
 ```
 
 ## 4. Notas de versão (Release notes ≤ 500 caracteres por idioma)
@@ -159,7 +219,7 @@ Sources officielles :
 - **Conteúdo gerado por IA:** **Sim (opcional, opt-in)** — o botão "Explicar com IA" é acionado apenas mediante toque explícito do usuário, recebe somente os trechos oficiais carregados no servidor, passa por checagem determinística de percentuais/anos/artigos (sem prometer eliminação absoluta de erros), bloqueia pedidos de evasão fiscal e oferece o botão **"Relatar problema"** logo abaixo da resposta.
 - **Permissões Android (a confirmar no manifesto mesclado do AAB final):** Apenas `INTERNET` (para atualização do pacote oficial e botão opcional de IA). Sem câmera, microfone, contatos, localização ou armazenamento externo.
 - **Notas ao revisor (inglês):**
-  > `"Independent open-source civic app, NOT affiliated with any Brazilian government agency. Official public sources (planalto.gov.br EC 132/2023, LC 214/2025, LC 227/2026; legis.senado.leg.br; dadosabertos.camara.leg.br; piloto-cbs.tributos.gov.br; github.com/ReceitaFederal/calculadora-rtc-regime-regular; servicodados.ibge.gov.br) are cited in-app and in the store listing. No login required. Try querying 'Cesta básica' or 'NCM 1006' in the Assistant tab, or testing 2027/2033 in the Simulator tab. Optional 'Explain with AI' is opt-in, loads official excerpts server-side, checks numbers/years/articles, blocks tax evasion queries, and includes an in-app 'Report issue' action."`
+  > `"Independent open-source civic app, NOT affiliated with any Brazilian government agency. Official public sources (legis.senado.leg.br/norma/37959796, /40180341, /42042119; dadosabertos.camara.leg.br; consumo.tributos.gov.br; cgibs.gov.br/legislacoes; piloto-cbs.tributos.gov.br; github.com/ReceitaFederal/calculadora-rtc-regime-regular) are cited in-app and in the store listing. No login required. Try querying 'Cesta básica' or 'NCM 1006' in the Assistant tab, or testing 2027/2033 in the Simulator tab. Optional 'Explain with AI' is opt-in, loads official excerpts server-side, checks numbers/years/articles, blocks tax evasion queries, and includes an in-app 'Report issue' action."`
 
 ## 6. Segurança de dados (Data safety — formato do formulário)
 
