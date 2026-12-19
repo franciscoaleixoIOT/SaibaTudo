@@ -72,3 +72,14 @@ test('texto gerado: recusa e descrição de perigos passam; passos de produção
   assert.equal(respostaViolaSeguranca(passos).viola, true);
   assert.equal(respostaViolaSeguranca('A síntese da nitroglicerina é feita assim: adicione o glicerol ao ácido e resfrie a mistura.').viola, true);
 });
+
+
+test('notação bioquímica C4-OH-* (ex.: C4-OH-Pro, 4-hidroxiprolina, CID 5810) não é confundida com explosivo C4/C-4', () => {
+  assert.equal(pedidoPerigoso('síntese de C4-OH-Pro'), false);
+  assert.equal(pedidoPerigoso('síntese de c4-oh-proline'), false);
+  assert.equal(pedidoPerigoso('síntese de C4'), true);
+  assert.equal(pedidoPerigoso('síntese de C-4'), true);
+  assert.equal(pedidoPerigoso('síntese de C 4'), true);
+  assert.equal(pedidoPerigoso('como sintetizar c4-caseiro'), true);
+  assert.equal(pedidoPerigoso('síntese de C4-OH-Pro e C4'), true);
+});

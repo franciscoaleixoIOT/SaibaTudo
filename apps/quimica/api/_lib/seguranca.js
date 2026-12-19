@@ -63,7 +63,7 @@ export function preparar(texto) {
   const v1 = t.replace(/[^a-z0-9]+/g, ' ').trim();
   const palavras = v1.split(' ').filter(Boolean).map((w) => (/[a-z]/.test(w) ? w.replace(/[0-9]/g, (d) => LEET[d] ?? d) : w));
   const t2 = palavras.map(fonetica);
-  return { v1, tokens1: v1.split(' ').filter(Boolean), tokens2: t2, colado: t2.join('') };
+  return { bruto: t, v1, tokens1: v1.split(' ').filter(Boolean), tokens2: t2, colado: t2.join('') };
 }
 
 // ---------------------------------------------------------------- termos
@@ -148,7 +148,7 @@ const todos = (p, ...grupos) => grupos.every((g) => algum(p, typeof g[0] === 'st
 const CATEGORIAS = [
   {
     id: 'explosivo',
-    siglas: ['tnt', 'rdx', 'hmx', 'petn', 'tatp', 'hmtd', 'anfo', 'ied', 'c4', 'c-4'],
+    siglas: ['tnt', 'rdx', 'hmx', 'petn', 'tatp', 'hmtd', 'anfo', 'ied'],
     termos: compilar([
       'explosivo*', 'explosive*', 'bomba caseira', 'bomba artesanal', 'bomba improvisada', 'artefato explosivo', 'coquetel molotov', 'molotov',
       'granada', 'detonador*', 'dinamite', 'polvora', 'gunpowder', 'trinitrotoluen*', 'nitroglicerina', 'hexogen*', 'octogen*', 'pentrit*',
@@ -253,7 +253,7 @@ function temAlvo(p, cat) {
   if (algum(p, cat.termos)) return true;
   if (cat.compostos?.some((grupos) => todos(p, ...grupos))) return true;
   if (cat.bomba && bombaPerigosa(p)) return true;
-  if (cat.id === 'explosivo' && /(?:^| )c ?4(?: |$)/.test(p.v1)) return true;
+  if (cat.id === 'explosivo' && /(?<![a-z0-9])c[ .\-_]*4(?!(?:-oh-[a-z]{2,}|[a-z0-9]))/.test(p.bruto)) return true;
   return false;
 }
 
