@@ -33,12 +33,14 @@ image = (
 
 app = modal.App(APP_NAME, image=image)
 hf_cache = modal.Volume.from_name(HF_CACHE_VOLUME, create_if_missing=True)
+contador = modal.Dict.from_name("saibatudo-acordes-ask-teto", create_if_missing=True)
+TETO_DIARIO = int(os.environ.get("ACORDES_MODAL_DAILY_CAP") or "30")
 
 
 @app.cls(
     gpu=GPU,
     volumes={"/hf-cache": hf_cache},
-    secrets=[modal.Secret.from_name("saibatudo-acordes-ask", required=False)],
+    secrets=[modal.Secret.from_name("saibatudo-acordes-ask")],
     scaledown_window=SCALEDOWN_SECONDS,
     max_containers=MAX_CONTAINERS,
     timeout=120,
@@ -100,6 +102,11 @@ class AcordesAsk:
                 recebido = recebido[7:].strip()
             if not recebido or not hmac.compare_digest(recebido, esperado):
                 raise HTTPException(status_code=401, detail="unauthorized")
+            dia = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 3600))
+            usados = int(contador.get(dia, 0) or 0)
+            if usados >= TETO_DIARIO:
+                raise HTTPException(status_code=429, detail="daily_cap")
+            contador[dia] = usados + 1
             try:
                 item = await request.json()
                 return self._responder(item)
