@@ -507,3 +507,467 @@ export function otimizarProgressao(afinacao, listaAcordes, opcoes = {}) {
     capoSugerido,
   };
 }
+
+/**
+ * Otimiza conjuntamente os diagramas dos acordes únicos de uma música inteira (letra cifrada, acervo ou áudio),
+ * ponderando o conforto de cada acorde pela sua frequência na música e o custo biomecânico das trocas
+ * pela quantidade real de vezes em que cada par (A -> B) ocorre ao longo da música.
+ *
+ * Combina sementes multi-região + propagação BFS a partir do acorde-pivô + descida coordenada de 1 nó e de pares (2-opt)
+ * + certificação exata por Branch-and-Bound com poda por limites inferiores.
+ *
+ * @param {object} afinacao
+ * @param {Array<object|null>} acordesUnicos  lista de acordes únicos transpostos (ou null para cifra inválida)
+ * @param {Array<number>} [sequenciaIndices]  índices em `acordesUnicos` na ordem temporal em que aparecem na música
+ * @param {{
+ *   modo?: 'equilibrado'|'conforto'|'transicao',
+ *   casas?: number,
+ *   capo?: number,
+ *   candidatosPorAcorde?: number,
+ *   ciclico?: boolean,
+ *   escolhasFixas?: Record<number, number>
+ * }} [opcoes]
+ */
+export function otimizarAcordesDaMusica(afinacao, acordesUnicos, sequenciaIndices = [], opcoes = {}) {
+  const modo = MODOS_OTIMIZACAO.includes(opcoes.modo) ? opcoes.modo : 'equilibrado';
+  const pesos = PESOS_MODO[modo];
+  const casas = opcoes.casas ?? 15;
+  const capo = Math.max(0, Math.min(opcoes.capo ?? 0, casas));
+  const K = Math.max(1, Math.min(16, opcoes.candidatosPorAcorde ?? 12));
+  const ciclico = opcoes.ciclico !== false;
+  const escolhasFixas = opcoes.escolhasFixas ?? {};
+
+  const M = Array.isArray(acordesUnicos) ? acordesUnicos.length : 0;
+  if (!M) {
+    return {
+      modo,
+      itens: [],
+      transicoesPrincipais: [],
+      resumo: { custoConfortoMedio: 0, custoTransicaoMedio: 0, totalPestanas: 0, totalAncoras: 0, saltoMaximoCasas: 0, totalTrocas: 0 },
+    };
+  }
+
+  const candidatos = acordesUnicos.map((acorde, idx) => {
+    if (!acorde) return { acorde: null, geracao: null, lista: [], fixo: null };
+    const r = gerarPosicoes(afinacao, acorde, { casas, capo, max: K, porRegiao: 5, guardar: Math.max(20, K + 4) });
+    const lista = r.posicoes.slice(0, K);
+    const fixo = escolhasFixas[idx];
+    return {
+      acorde,
+      geracao: r,
+      lista,
+      fixo: Number.isInteger(fixo) && fixo >= 0 && fixo < lista.length ? fixo : null,
+    };
+  });
+
+  const seqBase = Array.isArray(sequenciaIndices) && sequenciaIndices.length
+    ? sequenciaIndices
+    : acordesUnicos.map((_, i) => i);
+  const ehValido = (idx) => Number.isInteger(idx) && idx >= 0 && idx < M && candidatos[idx].lista.length > 0;
+
+  const freq = new Float64Array(M);
+  // Compacta apenas repetições imediatas do mesmo acorde válido (Am -> Am -> F vira Am -> F),
+  // mantendo acordes inválidos/fora da faixa como barreiras (-1) para não fabricar transições inexistentes.
+  const seqCompacta = [];
+  for (const idx of seqBase) {
+    if (ehValido(idx)) {
+      freq[idx] += 1;
+      if (seqCompacta[seqCompacta.length - 1] !== idx) seqCompacta.push(idx);
+    } else if (seqCompacta[seqCompacta.length - 1] !== -1) {
+      seqCompacta.push(-1);
+    }
+  }
+  for (let u = 0; u < M; u++) {
+    if (candidatos[u].lista.length > 0 && freq[u] === 0) freq[u] = 1;
+  }
+
+  // Contagens reais (inteiras) de trocas A -> B na música e pesos dirigidos (incluindo retorno cíclico suave 0.5x)
+  const contagemReal = new Map();
+  const pesoDir = new Map();
+  let totalTrocas = 0;
+  for (let t = 0; t + 1 < seqCompacta.length; t++) {
+    const u = seqCompacta[t];
+    const v = seqCompacta[t + 1];
+    if (u < 0 || v < 0 || u === v) continue;
+    const ch = `${u}->${v}`;
+    contagemReal.set(ch, (contagemReal.get(ch) ?? 0) + 1);
+    pesoDir.set(ch, (pesoDir.get(ch) ?? 0) + 1);
+    totalTrocas++;
+  }
+  if (ciclico && seqCompacta.length >= 2) {
+    const uFim = seqCompacta[seqCompacta.length - 1];
+    const uIni = seqCompacta[0];
+    if (uFim >= 0 && uIni >= 0 && uFim !== uIni) {
+      const chLoop = `${uFim}->${uIni}`;
+      pesoDir.set(chLoop, (pesoDir.get(chLoop) ?? 0) + 0.5);
+    }
+  }
+
+  // Pré-computa matrizes dirigidas apenas para pares que de fato transitam na música
+  const matDir = new Map();
+  const paresNaoDir = new Map();
+  for (const [ch, w] of pesoDir.entries()) {
+    const [uStr, vStr] = ch.split('->');
+    const u = Number(uStr);
+    const v = Number(vStr);
+    const A = candidatos[u].lista;
+    const B = candidatos[v].lista;
+    matDir.set(ch, A.map((pA) => B.map((pB) => custoTransicao(pA, pB, { escalaMm: afinacao.escalaMm, capo }).custo)));
+    const a = Math.min(u, v);
+    const b = Math.max(u, v);
+    const chPar = `${a}:${b}`;
+    const par = paresNaoDir.get(chPar) ?? { u: a, v: b, pesoTotal: 0 };
+    par.pesoTotal += w;
+    paresNaoDir.set(chPar, par);
+  }
+
+  // Custo ponderado de nó e matrizes combinadas por aresta não-dirigida {u < v}
+  const custoNo = candidatos.map((c, u) => c.lista.map((p) => pesos.conforto * freq[u] * p.custo));
+  const adj = Array.from({ length: M }, () => []);
+  const arestas = [];
+  for (const par of paresNaoDir.values()) {
+    const { u, v, pesoTotal } = par;
+    const Ku = candidatos[u].lista.length;
+    const Kv = candidatos[v].lista.length;
+    const wUV = pesoDir.get(`${u}->${v}`) ?? 0;
+    const wVU = pesoDir.get(`${v}->${u}`) ?? 0;
+    const mUV = matDir.get(`${u}->${v}`) ?? null;
+    const mVU = matDir.get(`${v}->${u}`) ?? null;
+    const mat = Array.from({ length: Ku }, (_, ku) => {
+      const linha = new Float64Array(Kv);
+      for (let kv = 0; kv < Kv; kv++) {
+        const c1 = mUV ? wUV * mUV[ku][kv] : 0;
+        const c2 = mVU ? wVU * mVU[kv][ku] : 0;
+        linha[kv] = pesos.transicao * (c1 + c2);
+      }
+      return linha;
+    });
+    const minDadoU = new Float64Array(Ku);
+    const minDadoV = new Float64Array(Kv).fill(Infinity);
+    let minGlobal = Infinity;
+    for (let ku = 0; ku < Ku; ku++) {
+      let mu = Infinity;
+      for (let kv = 0; kv < Kv; kv++) {
+        const val = mat[ku][kv];
+        if (val < mu) mu = val;
+        if (val < minDadoV[kv]) minDadoV[kv] = val;
+        if (val < minGlobal) minGlobal = val;
+      }
+      minDadoU[ku] = mu;
+    }
+    const aresta = { u, v, pesoTotal, mat, minDadoU, minDadoV, minGlobal };
+    arestas.push(aresta);
+    adj[u].push({ viz: v, aresta, orient: 0 });
+    adj[v].push({ viz: u, aresta, orient: 1 });
+  }
+  arestas.sort((a, b) => b.pesoTotal - a.pesoTotal);
+
+  const grauPonderado = new Float64Array(M);
+  for (const e of arestas) {
+    grauPonderado[e.u] += e.pesoTotal;
+    grauPonderado[e.v] += e.pesoTotal;
+  }
+
+  const indicesEscolhidos = candidatos.map((c) => (c.lista.length ? (c.fixo ?? 0) : -1));
+  const validos = [];
+  for (let u = 0; u < M; u++) if (candidatos[u].lista.length > 0) validos.push(u);
+
+  if (validos.length >= 2 && arestas.length > 0) {
+    const custoAresta = (itemAdj, kSelf, kViz) => (itemAdj.orient === 0 ? itemAdj.aresta.mat[kSelf][kViz] : itemAdj.aresta.mat[kViz][kSelf]);
+    const energiaTotal = (esc) => {
+      let s = 0;
+      for (const u of validos) s += custoNo[u][esc[u]];
+      for (const e of arestas) s += e.mat[esc[e.u]][esc[e.v]];
+      return s;
+    };
+
+    const ordemNos = validos.slice().sort((a, b) => grauPonderado[b] - grauPonderado[a] || freq[b] - freq[a] || a - b);
+
+    // Refinamento determinístico: descida coordenada de 1 nó + descida conjunta em blocos de aresta (2-opt)
+    const refinar = (inicial) => {
+      const esc = inicial.slice();
+      for (let iter = 0; iter < 12; iter++) {
+        let melhorou = false;
+        for (const u of ordemNos) {
+          if (candidatos[u].fixo !== null || candidatos[u].lista.length <= 1) continue;
+          const Ku = candidatos[u].lista.length;
+          let melhorK = esc[u];
+          let melhorVal = Infinity;
+          for (let ku = 0; ku < Ku; ku++) {
+            let v = custoNo[u][ku];
+            for (const lig of adj[u]) v += custoAresta(lig, ku, esc[lig.viz]);
+            if (v + 1e-9 < melhorVal) {
+              melhorVal = v;
+              melhorK = ku;
+            }
+          }
+          if (melhorK !== esc[u]) {
+            esc[u] = melhorK;
+            melhorou = true;
+          }
+        }
+        for (const e of arestas) {
+          const { u, v, mat } = e;
+          const fixU = candidatos[u].fixo;
+          const fixV = candidatos[v].fixo;
+          if (fixU !== null && fixV !== null) continue;
+          const ksU = fixU !== null ? [fixU] : candidatos[u].lista.map((_, k) => k);
+          const ksV = fixV !== null ? [fixV] : candidatos[v].lista.map((_, k) => k);
+          if (ksU.length <= 1 && ksV.length <= 1) continue;
+
+          const extU = new Float64Array(candidatos[u].lista.length);
+          for (const ku of ksU) {
+            let s = custoNo[u][ku];
+            for (const lig of adj[u]) if (lig.viz !== v) s += custoAresta(lig, ku, esc[lig.viz]);
+            extU[ku] = s;
+          }
+          const extV = new Float64Array(candidatos[v].lista.length);
+          for (const kv of ksV) {
+            let s = custoNo[v][kv];
+            for (const lig of adj[v]) if (lig.viz !== u) s += custoAresta(lig, kv, esc[lig.viz]);
+            extV[kv] = s;
+          }
+
+          let atualVal = extU[esc[u]] + extV[esc[v]] + mat[esc[u]][esc[v]];
+          let bU = esc[u];
+          let bV = esc[v];
+          for (const ku of ksU) {
+            const baseU = extU[ku];
+            const linha = mat[ku];
+            for (const kv of ksV) {
+              const tot = baseU + extV[kv] + linha[kv];
+              if (tot + 1e-9 < atualVal) {
+                atualVal = tot;
+                bU = ku;
+                bV = kv;
+              }
+            }
+          }
+          if (bU !== esc[u] || bV !== esc[v]) {
+            esc[u] = bU;
+            esc[v] = bV;
+            melhorou = true;
+          }
+        }
+        if (!melhorou) break;
+      }
+      return esc;
+    };
+
+    const centros = candidatos.map((c) => c.lista.map((p) => centroDaMao(p).centro));
+    const sementes = [indicesEscolhidos.slice()];
+
+    // Sementes por região do braço (mantêm a mão agrupada nas casas 1, 3, 5, 7, 9)
+    for (const alvo of [1, 3, 5, 7, 9]) {
+      const sem = indicesEscolhidos.slice();
+      for (const u of validos) {
+        if (candidatos[u].fixo !== null) continue;
+        let melhorK = 0;
+        let melhorScore = Infinity;
+        candidatos[u].lista.forEach((p, k) => {
+          const sc = 0.35 * p.custo + Math.abs(centros[u][k] - alvo);
+          if (sc < melhorScore) { melhorScore = sc; melhorK = k; }
+        });
+        sem[u] = melhorK;
+      }
+      sementes.push(sem);
+    }
+
+    // Sementes propagadas por BFS a partir de cada candidato do acorde-pivô mais conectado
+    const uHub = ordemNos.find((u) => candidatos[u].fixo === null && adj[u].length > 0) ?? ordemNos[0];
+    if (uHub !== undefined) {
+      const kHubs = candidatos[uHub].fixo !== null ? [candidatos[uHub].fixo] : candidatos[uHub].lista.map((_, k) => k);
+      for (const kh of kHubs) {
+        const sem = indicesEscolhidos.slice();
+        const visitado = new Uint8Array(M);
+        for (const u of validos) if (candidatos[u].fixo !== null) visitado[u] = 1;
+        sem[uHub] = kh;
+        visitado[uHub] = 1;
+        const fila = [uHub];
+        while (fila.length) {
+          const atual = fila.shift();
+          const vizs = adj[atual].slice().sort((a, b) => b.aresta.pesoTotal - a.aresta.pesoTotal);
+          for (const lig of vizs) {
+            const w = lig.viz;
+            if (visitado[w]) continue;
+            let melhorK = 0;
+            let melhorC = Infinity;
+            for (let kw = 0; kw < candidatos[w].lista.length; kw++) {
+              let c = custoNo[w][kw];
+              for (const l2 of adj[w]) if (visitado[l2.viz]) c += custoAresta(l2, kw, sem[l2.viz]);
+              if (c < melhorC) { melhorC = c; melhorK = kw; }
+            }
+            sem[w] = melhorK;
+            visitado[w] = 1;
+            fila.push(w);
+          }
+        }
+        sementes.push(sem);
+      }
+    }
+
+    let melhorEscolha = indicesEscolhidos.slice();
+    let melhorEnergia = Infinity;
+    for (const sem of sementes) {
+      const ref = refinar(sem);
+      const en = energiaTotal(ref);
+      if (en + 1e-9 < melhorEnergia) {
+        melhorEnergia = en;
+        melhorEscolha = ref;
+      }
+    }
+
+    // Certificação exata por Branch-and-Bound nos acordes conectados livres (até orçamento seguro de nós)
+    const livresConectados = ordemNos.filter((u) => candidatos[u].fixo === null && adj[u].length > 0 && candidatos[u].lista.length > 1);
+    const fixosOuIsolados = validos.filter((u) => !livresConectados.includes(u));
+    for (const u of fixosOuIsolados) {
+      if (candidatos[u].fixo !== null) melhorEscolha[u] = candidatos[u].fixo;
+      else if (adj[u].length === 0) melhorEscolha[u] = 0;
+    }
+
+    if (livresConectados.length >= 1 && livresConectados.length <= 14) {
+      const posNaOrdem = new Int16Array(M).fill(-1);
+      livresConectados.forEach((u, idx) => { posNaOrdem[u] = idx; });
+
+      let custoFixoBase = 0;
+      for (const u of fixosOuIsolados) custoFixoBase += custoNo[u][melhorEscolha[u]];
+      for (const e of arestas) {
+        if (posNaOrdem[e.u] < 0 && posNaOrdem[e.v] < 0) {
+          custoFixoBase += e.mat[melhorEscolha[e.u]][melhorEscolha[e.v]];
+        }
+      }
+
+      const minNo = new Float64Array(M);
+      for (const u of livresConectados) {
+        let m = Infinity;
+        for (const v of custoNo[u]) if (v < m) m = v;
+        minNo[u] = m;
+      }
+
+      const trabalho = melhorEscolha.slice();
+      const atribuido = new Uint8Array(M);
+      for (const u of fixosOuIsolados) atribuido[u] = 1;
+
+      const ordemCand = livresConectados.map((u) =>
+        candidatos[u].lista.map((_, k) => k).sort((a, b) => (a === melhorEscolha[u] ? -1 : b === melhorEscolha[u] ? 1 : custoNo[u][a] - custoNo[u][b])),
+      );
+
+      let nosVisitados = 0;
+      const MAX_NOS_BB = 25000;
+
+      const cotaInferiorRestante = (prof) => {
+        let lb = 0;
+        for (let r = prof; r < livresConectados.length; r++) lb += minNo[livresConectados[r]];
+        for (const e of arestas) {
+          const aU = atribuido[e.u] === 1;
+          const aV = atribuido[e.v] === 1;
+          if (aU && aV) continue;
+          if (aU) lb += e.minDadoU[trabalho[e.u]];
+          else if (aV) lb += e.minDadoV[trabalho[e.v]];
+          else lb += e.minGlobal;
+        }
+        return lb;
+      };
+
+      const dfs = (prof, acumulado) => {
+        if (++nosVisitados > MAX_NOS_BB) return;
+        if (prof === livresConectados.length) {
+          if (acumulado + 1e-9 < melhorEnergia) {
+            melhorEnergia = acumulado;
+            melhorEscolha = trabalho.slice();
+          }
+          return;
+        }
+        if (acumulado + cotaInferiorRestante(prof) >= melhorEnergia - 1e-9) return;
+
+        const u = livresConectados[prof];
+        atribuido[u] = 1;
+        for (const ku of ordemCand[prof]) {
+          trabalho[u] = ku;
+          let delta = custoNo[u][ku];
+          for (const lig of adj[u]) {
+            if (atribuido[lig.viz] === 1) delta += custoAresta(lig, ku, trabalho[lig.viz]);
+          }
+          const novoAcum = acumulado + delta;
+          if (novoAcum < melhorEnergia - 1e-9) dfs(prof + 1, novoAcum);
+          if (nosVisitados > MAX_NOS_BB) break;
+        }
+        atribuido[u] = 0;
+      };
+
+      dfs(0, custoFixoBase);
+    }
+
+    for (const u of validos) indicesEscolhidos[u] = melhorEscolha[u];
+  }
+
+  // Monta transições reais ordenadas por frequência e a saída mais frequente de cada acorde
+  const transicoesReais = [];
+  const saidasPorOrigem = Array.from({ length: M }, () => []);
+  for (const [ch, vezes] of contagemReal.entries()) {
+    const [uStr, vStr] = ch.split('->');
+    const u = Number(uStr);
+    const v = Number(vStr);
+    const pA = candidatos[u].lista[indicesEscolhidos[u]];
+    const pB = candidatos[v].lista[indicesEscolhidos[v]];
+    if (!pA || !pB) continue;
+    const transicao = custoTransicao(pA, pB, { escalaMm: afinacao.escalaMm, capo });
+    const reg = { deIndice: u, paraIndice: v, vezes, transicao };
+    transicoesReais.push(reg);
+    saidasPorOrigem[u].push(reg);
+  }
+  for (const listaS of saidasPorOrigem) {
+    listaS.sort((a, b) => b.vezes - a.vezes || b.transicao.custo - a.transicao.custo || a.paraIndice - b.paraIndice);
+  }
+  transicoesReais.sort((a, b) => b.vezes - a.vezes || b.transicao.custo - a.transicao.custo);
+
+  const itens = candidatos.map((c, idx) => {
+    const kEsc = c.lista.length ? indicesEscolhidos[idx] : -1;
+    const posicao = kEsc >= 0 ? c.lista[kEsc] : null;
+    const s0 = saidasPorOrigem[idx][0] ?? null;
+    return {
+      indice: idx,
+      acorde: c.acorde,
+      posicao,
+      indiceCandidato: kEsc,
+      candidatos: c.lista,
+      fixado: c.fixo !== null,
+      saidaPrincipal: s0 ? { destinoIndice: s0.paraIndice, vezes: s0.vezes, transicao: s0.transicao } : null,
+    };
+  });
+
+  let somaConf = 0;
+  let pesoConf = 0;
+  let totalPestanas = 0;
+  for (const it of itens) {
+    if (!it.posicao) continue;
+    const f = freq[it.indice] || 1;
+    somaConf += f * it.posicao.custo;
+    pesoConf += f;
+    if ((it.posicao.pestanas?.length ?? 0) > 0) totalPestanas++;
+  }
+  let somaTrans = 0;
+  let pesoTrans = 0;
+  let totalAncoras = 0;
+  let saltoMaximoCasas = 0;
+  for (const tr of transicoesReais) {
+    somaTrans += tr.vezes * tr.transicao.custo;
+    pesoTrans += tr.vezes;
+    totalAncoras += new Set(tr.transicao.ancoras.map((a) => a.dedo)).size;
+    if (tr.transicao.saltoCasas > saltoMaximoCasas) saltoMaximoCasas = tr.transicao.saltoCasas;
+  }
+
+  return {
+    modo,
+    itens,
+    transicoesPrincipais: transicoesReais,
+    resumo: {
+      custoConfortoMedio: pesoConf ? Math.round((somaConf / pesoConf) * 100) / 100 : 0,
+      custoTransicaoMedio: pesoTrans ? Math.round((somaTrans / pesoTrans) * 100) / 100 : 0,
+      totalPestanas,
+      totalAncoras,
+      saltoMaximoCasas: Math.round(saltoMaximoCasas * 10) / 10,
+      totalTrocas,
+    },
+  };
+}

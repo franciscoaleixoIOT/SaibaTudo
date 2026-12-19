@@ -24,11 +24,12 @@ import { estimarTom, grafiaDoTom } from '../nucleo/audio/tom.js';
 import { interpretarCifra, nomeDoAcorde, transporAcorde } from '../nucleo/cifra.js';
 import { analisarHarmonia, sugerirCapotraste } from '../nucleo/harmonia.js';
 import { LIMITE_TEXTO, analisarMusica, analiseDeTrechos, formatarTempo, normalizarTom, reescreverPartes, transporMusica } from '../nucleo/musica.js';
-import { gerarPosicoes } from '../nucleo/posicoes.js';
+import { MODOS_OTIMIZACAO, MAX_ACORDES_PROGRESSAO, otimizarAcordesDaMusica } from '../nucleo/progressao.js';
 import { codigoDoFavorito, destinoDoFavorito, escolherCompartilhado, lerFragmento, pegarCompartilhado } from '../receber.js';
 import { atualizar, carregar } from '../prefs.js';
 import { mensagemDeErroDeCifra } from './acordes.js';
 import { afinacaoEmUso, afinacaoPorExtenso, anunciar, avisoEl, cartaoDiagrama, contexto, seletorDeAfinacao, toast } from './componentes.js';
+import { dicaDeTransicao } from './progressao.js';
 
 /** Quantos acordes diferentes ganham diagrama (uma música tem bem menos; o limite protege de um texto que não é música). */
 export const MAX_DIAGRAMAS = 60;
@@ -58,7 +59,7 @@ export function viewMusica({ query = null } = {}) {
   const guardada = lerMusica();
   // `audio`: resultado do reconhecimento em exibição ({ resultado, nome, url, player }); fica só na memória desta tela
   // `obra`: id da música do acervo que está desenhada ('' = texto de quem usa)
-  const estado = { analise: null, analisado: null, tom: guardada.tom, audio: null, inversoes: false, obra: '', verGraus: false, capoAplicado: 0 };
+  const estado = { analise: null, analisado: null, tom: guardada.tom, audio: null, inversoes: false, obra: '', verGraus: false, capoAplicado: 0, modoDiagramas: 'equilibrado', fixas: {}, chavePrefs: '' };
   const cacheCapo = { chave: '', valor: null };
   let tomDoTexto = guardada.tom;
   let obraDoTexto = guardada.acervo; // a música do acervo que está no campo (sai quando o texto é editado)
@@ -155,6 +156,9 @@ export function viewMusica({ query = null } = {}) {
     const prefs = carregar();
     const ctx = contexto(prefs);
     const afinacao = afinacaoEmUso(prefs);
+    const chavePrefs = `${textoDaAfinacao(afinacao)}|${prefs.escalaMm}|${prefs.casas}|${prefs.capo}`;
+    if (estado.chavePrefs && estado.chavePrefs !== chavePrefs) estado.fixas = {};
+    estado.chavePrefs = chavePrefs;
     const tr = transporMusica(a, estado.tom);
     // na letra, a cifra fica como foi colada; transposta, sai na escrita e na notação em uso, em sinais de teclado (colunas certas)
     const cifraDe = (acorde) => nomeDoAcorde(acorde, { escrita: ctx.escrita, alema: ctx.alema, ascii: true });
@@ -189,6 +193,7 @@ export function viewMusica({ query = null } = {}) {
       const nt = estimarTom(lista);
       const ns = grafiaDoTom(nt);
       au.resultado.tom = nt ? { ...nt, nome: ns[nt.tonica] + (nt.modo === 'menor' ? 'm' : '') } : null;
+      estado.fixas = {};
       montarAudio(); gravar(); desenhar();
       const msg = t('musica.audio.trocado', { cifra: cifraTr(alt.nome) });
       toast(msg); anunciar(msg);
@@ -235,6 +240,17 @@ export function viewMusica({ query = null } = {}) {
       }));
     });
 
+    const sequenciaIndices = a.linhas
+      .filter((l) => l.tipo === 'acordes')
+      .flatMap((l) => l.partes.filter((p) => p.tipo === 'acorde').map((p) => p.indice));
+    const fatiaAcordes = tr.acordes.slice(0, MAX_DIAGRAMAS);
+    const otMusica = otimizarAcordesDaMusica(afinacao, fatiaAcordes, sequenciaIndices, {
+      modo: estado.modoDiagramas,
+      casas: prefs.casas,
+      capo: prefs.capo,
+      escolhasFixas: estado.fixas,
+    });
+
     const comPosicao = [];
     const cartoes = a.acordes.slice(0, MAX_DIAGRAMAS).map((item, i) => {
       const acorde = tr.acordes[i];
@@ -242,10 +258,34 @@ export function viewMusica({ query = null } = {}) {
         h('h3', { class: 'cartao-diagrama-titulo' }, nome), h('p', null, h('span', { class: 'tag tag-no' }, etiqueta)), texto ? h('p', { class: 'mini' }, texto) : null);
       if (!acorde) return semDiagrama(item.escrito, t('musica.naoReconhecido'), mensagemDeErroDeCifra(item.erro));
       const nome = ctx.acorde(acorde);
-      const posicao = gerarPosicoes(afinacao, acorde, { casas: prefs.casas, capo: prefs.capo }).posicoes[0];
+      const passoOt = otMusica.itens[i];
+      const posicao = passoOt?.posicao ?? null;
       if (!posicao) return semDiagrama(nome, t('musica.semPosicao'), null);
       const dados = { posicao, acorde, nome };
       comPosicao.push(dados);
+      const btnAlternarForma = passoOt.candidatos.length > 1
+        ? h('button', {
+            type: 'button',
+            class: passoOt.fixado ? 'btn btn-contorno peq' : 'btn btn-texto peq',
+            onClick: () => {
+              const prox = (passoOt.indiceCandidato + 1) % passoOt.candidatos.length;
+              estado.fixas = { ...estado.fixas, [i]: prox };
+              desenhar();
+            },
+          }, t('progressao.trocarForma', { atual: passoOt.indiceCandidato + 1, total: passoOt.candidatos.length }))
+        : null;
+      const btnSoltarForma = passoOt.fixado
+        ? h('button', {
+            type: 'button',
+            class: 'btn btn-texto peq',
+            onClick: () => {
+              const copia = { ...estado.fixas };
+              delete copia[i];
+              estado.fixas = copia;
+              desenhar();
+            },
+          }, t('progressao.otimizarAuto'))
+        : null;
       const salvar = h('button', { type: 'button', class: 'btn btn-texto peq', onClick: () => {
         try {
           const r = guardarNoBanco(dados, afinacao, prefs.capo);
@@ -254,15 +294,63 @@ export function viewMusica({ query = null } = {}) {
       } }, icon('bookmark', 16), t('acordes.salvar'));
       const mais = h('a', { class: 'btn btn-texto peq', href: `/acordes/?c=${encodeURIComponent(cifraDe(acorde))}`, 'aria-label': t('musica.maisPosicoesAria', { cifra: nome }) }, t('musica.maisPosicoes'));
       const gInfo = grauDe(i);
+      const saida = passoOt.saidaPrincipal;
+      const acDestino = saida ? tr.acordes[saida.destinoIndice] : null;
+      const dicaTrocaCard = saida && acDestino
+        ? h('div', { class: `prog-transicao mu-troca-dica nivel-${saida.transicao.nivel}` },
+            h('div', { class: 'prog-transicao-cab' },
+              h('span', { class: 'prog-seta' }, `→ ${ctx.acorde(acDestino)}${saida.vezes > 1 ? ` (${saida.vezes}×)` : ''}`),
+              h('span', { class: `prog-nivel-tag nivel-${saida.transicao.nivel}` }, t(`progressao.nivel.${saida.transicao.nivel}`))),
+            h('p', { class: 'prog-transicao-dica' }, dicaDeTransicao(saida.transicao)))
+        : null;
       const extraCard = [
         gInfo ? h('p', { class: 'mini' }, h('span', { class: gInfo.foraDoCampo ? 'tag tag-ouro' : 'tag' }, gInfo.grau, ' · ', gInfo.motivo ? t(`harmonia.motivo.${gInfo.motivo}`) : t(`harmonia.funcao.${gInfo.funcao}`))) : null,
-        posicao.faltam.length ? h('p', { class: 'mini mudo' }, t('acordes.semGraus', { graus: posicao.faltam.join(', ') })) : null
+        posicao.faltam.length ? h('p', { class: 'mini mudo' }, t('acordes.semGraus', { graus: posicao.faltam.join(', ') })) : null,
+        dicaTrocaCard,
       ];
-      const cartao = cartaoDiagrama({ posicao, afinacao, nome, acorde, capo: prefs.capo, titulo: nome, extra: extraCard, acoes: [salvar, mais] });
+      const cartao = cartaoDiagrama({ posicao, afinacao, nome, acorde, capo: prefs.capo, titulo: nome, extra: extraCard, acoes: [btnAlternarForma, btnSoltarForma, salvar, mais].filter(Boolean) });
       cartao.id = idDe(i);
       cartao.tabIndex = -1;
       return cartao;
     });
+
+    const seletorModoMusica = comPosicao.length >= 2
+      ? h('div', { class: 'prog-modos', role: 'group', 'aria-label': t('progressao.focoRotulo') },
+          h('span', { class: 'campo-rotulo' }, t('progressao.focoRotulo')),
+          h('div', { class: 'chips' }, MODOS_OTIMIZACAO.map((m) =>
+            h('button', {
+              type: 'button',
+              class: m === estado.modoDiagramas ? 'chip on' : 'chip',
+              'aria-pressed': m === estado.modoDiagramas ? 'true' : 'false',
+              onClick: () => {
+                estado.modoDiagramas = m;
+                estado.fixas = {};
+                desenhar();
+              },
+            }, t(`progressao.modos.${m}`)))))
+      : null;
+
+    const badgesResumoMusica = comPosicao.length >= 2
+      ? h('div', { class: 'prog-resumo-tags' },
+          h('span', { class: 'tag' }, t('progressao.resumoPestanas', { n: otMusica.resumo.totalPestanas })),
+          otMusica.resumo.totalTrocas > 0 ? h('span', { class: 'tag tag-verde' }, t('progressao.resumoPivos', { n: otMusica.resumo.totalAncoras })) : null,
+          otMusica.resumo.totalTrocas > 0 ? h('span', { class: 'tag' }, t('progressao.resumoSaltoMax', { casas: otMusica.resumo.saltoMaximoCasas })) : null)
+      : null;
+
+    const seqParaProgressao = [];
+    for (const idx of sequenciaIndices) {
+      const ac = tr.acordes[idx];
+      if (!ac) continue;
+      const cif = cifraDe(ac);
+      if (seqParaProgressao[seqParaProgressao.length - 1] !== cif) seqParaProgressao.push(cif);
+      if (seqParaProgressao.length >= MAX_ACORDES_PROGRESSAO) break;
+    }
+    const linkProgressao = seqParaProgressao.length >= 2
+      ? h('a', {
+          class: 'btn btn-contorno peq',
+          href: `/acordes/progressao?p=${encodeURIComponent(seqParaProgressao.join(' - '))}${estado.modoDiagramas !== 'equilibrado' ? `&m=${estado.modoDiagramas}` : ''}`,
+        }, icon('forward', 16), t('progressao.tituloAba'))
+      : null;
 
     const salvarTodos = () => {
       let novos = 0;
@@ -278,6 +366,7 @@ export function viewMusica({ query = null } = {}) {
     const mudarTom = (para, foco) => {
       estado.tom = normalizarTom(para);
       if (estado.tom === 0) estado.capoAplicado = 0;
+      estado.fixas = {};
       gravar();
       desenhar();
       (document.getElementById(foco) ?? document.getElementById('mu-subir'))?.focus({ preventScroll: true });
@@ -287,6 +376,7 @@ export function viewMusica({ query = null } = {}) {
       if (carregar().capo !== 0) atualizar({ capo: 0 });
       estado.tom = normalizarTom(estado.tom - k);
       estado.capoAplicado = k;
+      estado.fixas = {};
       gravar(); desenhar();
       const msg = t('harmonia.capoAplicado', { n: k });
       toast(msg); anunciar(msg);
@@ -342,6 +432,7 @@ export function viewMusica({ query = null } = {}) {
       const hz = (Math.round(r.afinacao.hz * 10) / 10).toLocaleString(document.documentElement.lang || undefined);
       const mudarInversoes = (e) => {
         estado.inversoes = e.target.checked === true;
+        estado.fixas = {};
         montarAudio();
         gravar();
         desenhar();
@@ -390,7 +481,11 @@ export function viewMusica({ query = null } = {}) {
         h('p', { class: 'ajuda-campo' }, t('musica.acordesAjuda')),
         prefs.capo > 0 ? avisoEl(t('acordes.avisoCapo', { n: prefs.capo })) : null,
         a.acordes.length > MAX_DIAGRAMAS ? avisoEl(t('musica.muitos', { n: MAX_DIAGRAMAS })) : null,
-        comPosicao.length ? h('div', { class: 'musica-acoes' }, h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: salvarTodos }, icon('bookmark', 16), t('musica.salvarTodos'))) : null,
+        seletorModoMusica,
+        badgesResumoMusica,
+        comPosicao.length ? h('div', { class: 'musica-acoes' },
+          h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: salvarTodos }, icon('bookmark', 16), t('musica.salvarTodos')),
+          linkProgressao) : null,
         h('div', { class: 'grade-diagramas musica-grade' }, cartoes)
       ] : null);
     marcarAtual();
@@ -400,6 +495,7 @@ export function viewMusica({ query = null } = {}) {
   function analisar(aviso) {
     const bruto = campo.value;
     if (estado.audio) { soltarAudio(); estado.tom = bruto === estado.analisado ? tomDoTexto : 0; } // o texto colado toma o lugar do resultado do áudio
+    if (bruto !== estado.analisado) estado.fixas = {};
     if (bruto !== estado.analisado && aviso) { estado.tom = 0; estado.capoAplicado = 0; } // outra música: volta ao tom original
     estado.analisado = bruto;
     estado.obra = bruto.trim() ? obraDoTexto : '';
@@ -428,6 +524,7 @@ export function viewMusica({ query = null } = {}) {
     estado.analisado = null;
     estado.tom = 0;
     estado.capoAplicado = 0;
+    estado.fixas = {};
     apagarMusica();
     desenhar();
     toast(t('musica.limpo'));
@@ -462,6 +559,7 @@ export function viewMusica({ query = null } = {}) {
     estado.audio = { resultado: r, nome: String(arquivo.name ?? '').slice(0, MAX_NOME), url, player };
     estado.tom = 0;
     estado.inversoes = false;
+    estado.fixas = {};
     montarAudio();
     gravar();
     desenhar();
@@ -572,7 +670,7 @@ export function viewMusica({ query = null } = {}) {
     if (r.texto) receber(r.texto, r.nome); else avisar(r.soUrl ? 'soUrl' : 'nada');
   }
 
-  const afinacaoUi = seletorDeAfinacao({ aoMudar: desenhar, idBase: 'mu' });
+  const afinacaoUi = seletorDeAfinacao({ aoMudar: () => { estado.fixas = {}; desenhar(); }, idBase: 'mu' });
   const no = h('div', null,
     h('div', { class: 'hero' }, h('h1', { id: 'titulo-pagina', tabindex: '-1' }, t('musica.titulo')), h('p', null, t('musica.sub'))),
     recado,

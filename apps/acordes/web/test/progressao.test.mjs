@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { definirIdioma, IDIOMAS, t } from '../src/acordes/js/i18n/index.js';
 import { predefinicao } from '../src/acordes/js/nucleo/afinacao.js';
 import { interpretarCifra } from '../src/acordes/js/nucleo/cifra.js';
+import { analisarMusica, transporMusica } from '../src/acordes/js/nucleo/musica.js';
 import { gerarPosicoes, textoDasCasas } from '../src/acordes/js/nucleo/posicoes.js';
 import {
   FORMULAS_PROGRESSAO,
@@ -11,9 +12,11 @@ import {
   cifrasDaFormula,
   custoTransicao,
   lerProgressao,
+  otimizarAcordesDaMusica,
   otimizarProgressao,
 } from '../src/acordes/js/nucleo/progressao.js';
 import { dicaDeTransicao } from '../src/acordes/js/ui/progressao.js';
+import { lerFonte } from './apoio.mjs';
 
 const violao = predefinicao('violao');
 
@@ -149,4 +152,61 @@ test('dicas de transição e catálogos nos 5 idiomas', () => {
   } finally {
     definirIdioma('pt-BR');
   }
+});
+
+test('otimizarAcordesDaMusica e seção Música: otimiza grafo ponderado de trocas, lida com cifra inválida e reotimiza vizinhos', () => {
+  // Em sequência sem repetição, coincide com o objetivo de otimizarProgressao
+  const quatro = ['C', 'G', 'Am', 'F'].map((c) => interpretarCifra(c));
+  const otSeq = otimizarProgressao(violao, quatro, { candidatosPorAcorde: 12 });
+  const otGrafo4 = otimizarAcordesDaMusica(violao, quatro, [0, 1, 2, 3], { candidatosPorAcorde: 12 });
+  assert.deepEqual(
+    otGrafo4.itens.map((x) => textoDasCasas(x.posicao.casas)),
+    otSeq.passos.map((x) => textoDasCasas(x.posicao.casas)),
+  );
+
+  // Música com refrão repetido 3x + ponte + cifra ambígua recusada (C7+) no meio
+  const cifraColada = [
+    'Am   F   C   G',
+    'Um verso inventado para testar',
+    'Am   F   C   G',
+    'Segundo verso inventado aqui',
+    'Dm7  G7  C   C7+',
+    'Ponte inventada com cifra recusada',
+    'Am   F   C   G',
+    'Refrão final inventado',
+  ].join('\n');
+
+  const analise = analisarMusica(cifraColada);
+  const tr = transporMusica(analise, 0);
+  const seqIndices = analise.linhas
+    .filter((l) => l.tipo === 'acordes')
+    .flatMap((l) => l.partes.filter((p) => p.tipo === 'acorde').map((p) => p.indice));
+
+  const otMus = otimizarAcordesDaMusica(violao, tr.acordes, seqIndices, { modo: 'equilibrado' });
+  assert.equal(otMus.itens.length, tr.acordes.length);
+
+  // O acorde inválido (C7+) fica com posicao === null sem quebrar os demais
+  const idxInvalido = analise.acordes.findIndex((x) => x.escrito === 'C7+');
+  assert.ok(idxInvalido >= 0);
+  assert.equal(otMus.itens[idxInvalido].posicao, null);
+  assert.equal(otMus.itens.filter((x) => x.posicao !== null).length, tr.acordes.length - 1);
+
+  // Am -> F aparece 3 vezes na música e é a saída principal de Am (índice 0 -> índice 1)
+  assert.equal(otMus.itens[0].saidaPrincipal?.destinoIndice, 1);
+  assert.equal(otMus.itens[0].saidaPrincipal?.vezes, 3);
+  assert.ok(otMus.resumo.totalTrocas >= 10);
+
+  // Fixar o 1º acorde (Am) numa forma aguda faz o modo 'transicao' aproximar os vizinhos (F, C, G)
+  const idxAgudoAm = otMus.itens[0].candidatos.findIndex((p) => p.casas.some((f) => f >= 5));
+  assert.ok(idxAgudoAm >= 0);
+  const otMusConf = otimizarAcordesDaMusica(violao, tr.acordes, seqIndices, { modo: 'conforto', escolhasFixas: { 0: idxAgudoAm } });
+  const otMusTrans = otimizarAcordesDaMusica(violao, tr.acordes, seqIndices, { modo: 'transicao', escolhasFixas: { 0: idxAgudoAm } });
+  assert.equal(otMusTrans.itens[0].indiceCandidato, idxAgudoAm);
+  assert.equal(otMusTrans.itens[0].fixado, true);
+  assert.ok(otMusTrans.resumo.custoTransicaoMedio <= otMusConf.resumo.custoTransicaoMedio);
+
+  // Garante que a seção Música (ui/musica.js) está conectada ao otimizador de trocas
+  const fonteMusica = lerFonte('js/ui/musica.js');
+  assert.ok(fonteMusica.includes('otimizarAcordesDaMusica('), 'ui/musica.js usa otimizarAcordesDaMusica');
+  assert.ok(fonteMusica.includes('dicaDeTransicao('), 'ui/musica.js exibe dica biomecânica de transição');
 });

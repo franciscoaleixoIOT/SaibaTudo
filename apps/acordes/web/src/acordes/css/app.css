@@ -407,7 +407,7 @@ textarea.auto-altura { resize: none; overflow-y: hidden; line-height: 1.4; overf
 .tela-corpo .btn.perigo { margin-top: 12px; border-color: var(--err); }
 
 @media print {
-  .topo-fixo, .rodape, .caixa, .sugestoes, .montador, .inst-barra, .af-variacoes, .capo-barra, .cartao-diagrama-acoes, .opcoes, .identificar, .banco-acoes, .musica-acoes, .musica-tom, .musica-player, .musica-andamento, .toast { display: none !important; }
+  .topo-fixo, .rodape, .caixa, .sugestoes, .montador, .inst-barra, .af-variacoes, .capo-barra, .cartao-diagrama-acoes, .opcoes, .identificar, .banco-acoes, .musica-acoes, .musica-tom, .musica-player, .musica-andamento, .prog-modos, .prog-resumo-tags, .mu-troca-dica, .toast { display: none !important; }
   .cartao-diagrama, .painel { box-shadow: none; break-inside: avoid; }
 }
 
@@ -449,3 +449,4 @@ textarea.auto-altura { resize: none; overflow-y: hidden; line-height: 1.4; overf
 .prog-transicao-dica { margin: 0; color: var(--txt2); line-height: 1.35; }
 .prog-loop { margin-top: 10px; }
 .prog-capo-sug { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.mu-troca-dica { margin-top: 6px; width: 100%; text-align: left; }
