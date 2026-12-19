@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-09T05:02:51Z",
-  "duracaoSegundos": 4.45,
+  "geradoEm": "2026-12-19T09:07:33Z",
+  "duracaoSegundos": 56.38,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -33,6 +33,72 @@
       }
     ]
   },
+  "atosFontes": [
+    {
+      "id": "cgibs-resolucoes",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "url": "https://www.cgibs.gov.br/legislacoes",
+      "itens": 12,
+      "situacao": "rede"
+    },
+    {
+      "id": "cgibs-atos-conjuntos",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Conjunto RFB/CGIBS",
+      "url": "https://www.cgibs.gov.br/legislacoes",
+      "itens": 12,
+      "situacao": "rede"
+    },
+    {
+      "id": "cgibs-atos-tecnicos",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
+      "url": "https://www.cgibs.gov.br/legislacoes",
+      "itens": 12,
+      "situacao": "rede"
+    },
+    {
+      "id": "cgibs-portarias-conjuntas",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Portaria Conjunta",
+      "url": "https://www.cgibs.gov.br/legislacoes",
+      "itens": 4,
+      "situacao": "cache-antigo"
+    },
+    {
+      "id": "cgibs-noticias",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Notícia",
+      "url": "https://www.cgibs.gov.br/noticias-menu",
+      "itens": 10,
+      "situacao": "rede"
+    },
+    {
+      "id": "rfb-reforma",
+      "orgao": "Receita Federal",
+      "tipo": "Publicação",
+      "url": "https://www.gov.br/receitafederal/pt-br",
+      "itens": 7,
+      "situacao": "rede"
+    },
+    {
+      "id": "nfe-notas-tecnicas",
+      "orgao": "Portal Nacional da NF-e",
+      "tipo": "Nota Técnica",
+      "url": "https://www.nfe.fazenda.gov.br/portal/",
+      "itens": 0,
+      "situacao": "robots"
+    },
+    {
+      "id": "nfe-informes-tecnicos",
+      "orgao": "Portal Nacional da NF-e",
+      "tipo": "Informe Técnico",
+      "url": "https://www.nfe.fazenda.gov.br/portal/",
+      "itens": 0,
+      "situacao": "robots"
+    }
+  ],
   "contagens": {
     "csts": 25,
     "cClassTrib": 199,
@@ -43,9 +109,10 @@
     "impostoSeletivoNcm": 331,
     "nbsServicos": 1237,
     "tiposDfe": 18,
-    "novidades": 8,
+    "novidades": 18,
+    "atosOficiais": 40,
     "cnaeSecoes": 21,
     "estadosIbge": 27,
-    "textos": 11
+    "textos": 51
   }
 }

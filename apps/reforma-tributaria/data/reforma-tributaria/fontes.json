@@ -7,7 +7,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "rfb-simples-mit",
@@ -16,7 +16,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "rfb-danfse-mit",
@@ -25,7 +25,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
       "licenca": "MIT",
       "uso": "link",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "tcu-aliquota-ref",
@@ -34,25 +34,25 @@
       "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
       "licenca": "domínio público",
       "uso": "referencia",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "planalto-legislacao",
       "nome": "Legislação Oficial (EC 132/2023, LC 214/2025 e LC 227/2026)",
       "mantenedor": "Presidência da República / Congresso Nacional",
-      "url": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm",
+      "url": "https://legis.senado.leg.br/norma/40180341",
       "licenca": "domínio público",
       "uso": "textos",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "senado-dados-abertos",
       "nome": "Senado Federal — Dados Abertos Legislativos",
       "mantenedor": "Senado Federal",
-      "url": "https://legis.senado.leg.br/dadosabertos/",
+      "url": "https://www12.senado.leg.br/hpsenado",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "camara-dados-abertos",
@@ -61,7 +61,7 @@
       "url": "https://dadosabertos.camara.leg.br/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "ibge-cnae",
@@ -70,7 +70,34 @@
       "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
+    },
+    {
+      "id": "cgibs-site",
+      "nome": "Comitê Gestor do IBS — legislação (resoluções, atos conjuntos, atos técnicos, portarias) e notícias",
+      "mantenedor": "Comitê Gestor do IBS (CG-IBS)",
+      "url": "https://www.cgibs.gov.br/legislacoes",
+      "licenca": "atos oficiais (domínio público); notícias: título, data e link",
+      "uso": "dados",
+      "acessadoEm": "2026-12-19"
+    },
+    {
+      "id": "rfb-portal",
+      "nome": "Receita Federal — publicações sobre a Reforma Tributária do Consumo (busca oficial em RSS)",
+      "mantenedor": "Receita Federal do Brasil",
+      "url": "https://www.gov.br/receitafederal/pt-br",
+      "licenca": "CC BY-ND 3.0 (gov.br): título, data, descrição sem alteração e link",
+      "uso": "dados",
+      "acessadoEm": "2026-12-19"
+    },
+    {
+      "id": "portal-nfe",
+      "nome": "Portal Nacional da NF-e — notas técnicas e informes técnicos",
+      "mantenedor": "ENCAT / Receita Federal do Brasil",
+      "url": "https://www.nfe.fazenda.gov.br/portal/",
+      "licenca": "documentos técnicos oficiais: título, data, descrição e link",
+      "uso": "dados",
+      "acessadoEm": "2026-12-19"
     },
     {
       "id": "portal-tributos-cgibs",
@@ -79,7 +106,7 @@
       "url": "https://consumo.tributos.gov.br/",
       "licenca": "link oficial",
       "uso": "link",
-      "acessadoEm": "2026-12-09"
+      "acessadoEm": "2026-12-19"
     }
   ]
 }
