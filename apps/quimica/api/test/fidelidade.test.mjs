@@ -131,7 +131,8 @@ test('resposta vazia, só espaços ou muito longa', () => {
   assert.equal(verificarFidelidade('', D()).motivo, 'vazia');
   assert.equal(verificarFidelidade('   \n', D()).motivo, 'vazia');
   assert.equal(verificarFidelidade(null, D()).motivo, 'vazia');
-  assert.equal(verificarFidelidade('a'.repeat(3001), D()).motivo, 'longa');
+  assert.equal(verificarFidelidade('a'.repeat(3500), D()).ok, true, 'modo aprofundar/passo_a_passo suporta respostas até 4500 caracteres');
+  assert.equal(verificarFidelidade('a'.repeat(4501), D()).motivo, 'longa');
 });
 
 test('sem trechos nem contexto, só vale o que está na pergunta', () => {

@@ -40,7 +40,8 @@ export default {
     },
     prefs: {
       tema: { SISTEMA: 'Seguir el sistema', CLARO: 'Claro', ESCURO: 'Oscuro' },
-      fonte: { PEQUENA: 'Pequeño', NORMAL: 'Normal', GRANDE: 'Grande', MUITO_GRANDE: 'Muy grande' }
+      fonte: { PEQUENA: 'Pequeño', NORMAL: 'Normal', GRANDE: 'Grande', MUITO_GRANDE: 'Muy grande' },
+      nivel: { fundamental: 'Educación básica', medio: 'Bachillerato', superior: 'Universidad' }
     },
     install: {
       ios: { titulo: 'Instalar en iPhone o iPad', passos: ['Abre esta página en Safari.', 'Toca Compartir (el cuadrado con la flecha hacia arriba).', 'Elige “Añadir a pantalla de inicio” y confirma con “Añadir”.'] },
@@ -120,7 +121,15 @@ export default {
       tituloExplicacao: 'Explicación generada por IA ({modelo})',
       avisoIa: 'Texto generado por IA a partir de los datos y fragmentos licenciados de la app; puede contener errores y no sustituye la ficha oficial.',
       erroExplicar: 'No se pudo generar la explicación ahora. La respuesta local de arriba sigue siendo válida.',
-      rejeitadaExplicar: 'La explicación de la IA fue descartada por el verificador de fidelidad (número, fórmula o fuente fuera de los fragmentos disponibles).'
+      rejeitadaExplicar: 'La explicación de la IA fue descartada por el verificador de fidelidad (número, fórmula o fuente fuera de los fragmentos disponibles).',
+      recusaIndevidaExplicar: 'El modelo de IA rechazó esta explicación por precaución excesiva, aunque la consulta está permitida. Prueba otro modo de explicación arriba o consulta la respuesta local.',
+      modoAria: 'Modo de explicación',
+      modos: { resumo: 'Resumen', passo_a_passo: 'Paso a paso', aprofundar: 'Profundizar' },
+      fontesUsadas: 'Fragmentos citados:',
+      verTrechoAria: 'Ver fragmento oficial {id}',
+      fecharTrecho: 'Cerrar fragmento',
+      trechoIndisponivel: 'El texto completo de este fragmento no está cargado en esta sesión.',
+      trechoOficial: 'Fragmento oficial'
     },
     melhoria: {
       titulo: 'Ayudar a mejorar la aplicación',
@@ -481,6 +490,8 @@ export default {
       iaAviso: 'Opcional y desactivada por defecto. Solo interpreta la pregunta: la respuesta sigue viniendo de los datos y de los cálculos de este dispositivo, y ningún número viene del modelo. Cuando tocas “Preguntar a la IA en la nube”, solo se envían a nuestro servidor el texto de esa pregunta y un código aleatorio de esta instalación. En una continuación («¿y el del potasio?»), también se envía la interpretación de la pregunta anterior, sin su texto.',
       nuvemAutomatica: 'IA en la nube automática',
       nuvemAutomaticaAjuda: 'Cuando la app no entiende una pregunta, la envía a la IA en la nube sin pedirte confirmación. Solo se envía el texto de la pregunta; las respuestas siguen viniendo de los datos. En una continuación («¿y el del potasio?»), también se envía la interpretación de la pregunta anterior, sin su texto.',
+      nivel: 'Nivel de las explicaciones',
+      nivelAjuda: 'Adapta el vocabulario y la profundidad de las explicaciones generadas por la IA.',
       dados: 'Datos', versaoPacote: 'Versión del paquete', assinatura: 'Firma',
       assinaturaValor: { verificada: 'verificada', invalida: 'NO verificada', indisponivel: 'no disponible en este navegador' },
       privacidade: 'Privacidad', privacidadeTexto: 'Guardamos en este dispositivo solo el tema, el tamaño del texto y el idioma, además de la caché para el uso sin conexión. ', politica: 'Política de privacidad',

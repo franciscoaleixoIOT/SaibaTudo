@@ -162,5 +162,70 @@ class TestUtilitarios(unittest.TestCase):
         self.assertEqual(core.eh_holdout("qa-0", 50), core.eh_holdout("qa-0", 50))
 
 
+class TestModosNiveisIdiomas(unittest.TestCase):
+    def test_max_tokens_para_modo(self):
+        self.assertEqual(core.max_tokens_para_modo("resumo"), 400)
+        self.assertEqual(core.max_tokens_para_modo("passo_a_passo"), 750)
+        self.assertEqual(core.max_tokens_para_modo("aprofundar"), 850)
+        self.assertEqual(core.max_tokens_para_modo(None), 400)
+        self.assertEqual(core.max_tokens_para_modo(""), 400)
+        with self.assertRaises(ValueError):
+            core.max_tokens_para_modo("invalido")
+
+    def test_validacao_idioma_nivel_modo(self):
+        for i in ("pt-BR", "en", "es", "de", "fr"):
+            self.assertEqual(core.validate_idioma(i), i)
+        self.assertEqual(core.validate_idioma(None), "pt-BR")
+        with self.assertRaises(ValueError):
+            core.validate_idioma("ja")
+
+        for n in ("fundamental", "medio", "superior"):
+            self.assertEqual(core.validate_nivel(n), n)
+        self.assertIsNone(core.validate_nivel(None))
+        self.assertIsNone(core.validate_nivel(""))
+        with self.assertRaises(ValueError):
+            core.validate_nivel("médio")
+
+        for m in ("resumo", "passo_a_passo", "aprofundar"):
+            self.assertEqual(core.validate_modo(m), m)
+        self.assertEqual(core.validate_modo(None), "resumo")
+        with self.assertRaises(ValueError):
+            core.validate_modo("curto")
+
+    def test_build_system_prompt_retrocompativel_e_preserva_todas_as_5_regras(self):
+        self.assertEqual(core.build_system_prompt(), core.ASK_SYSTEM_PROMPT)
+        self.assertEqual(core.build_system_prompt("pt-BR", None, "resumo"), core.ASK_SYSTEM_PROMPT)
+        for idioma in ("pt-BR", "en", "es", "de", "fr"):
+            for nivel in (None, "fundamental", "medio", "superior"):
+                for modo in ("resumo", "passo_a_passo", "aprofundar"):
+                    s = core.build_system_prompt(idioma=idioma, nivel=nivel, modo=modo)
+                    for obrigatorio in ("SOMENTE", "NÃO escreva número", "fórmulas químicas", "entre colchetes", "explosivos", "primeiros socorros", "gerada por IA"):
+                        self.assertIn(obrigatorio, s, f"{idioma}/{nivel}/{modo} sem {obrigatorio}")
+        self.assertIn("inglês", core.build_system_prompt(idioma="en"))
+        self.assertIn("espanhol", core.build_system_prompt(idioma="es"))
+        self.assertIn("alemão", core.build_system_prompt(idioma="de"))
+        self.assertIn("francês", core.build_system_prompt(idioma="fr"))
+        self.assertIn("passo a passo numerado", core.build_system_prompt(modo="passo_a_passo"))
+        self.assertIn("tópicos claros", core.build_system_prompt(modo="aprofundar"))
+        self.assertIn("ensino fundamental", core.build_system_prompt(nivel="fundamental"))
+        self.assertIn("ensino médio", core.build_system_prompt(nivel="medio"))
+        self.assertIn("ensino superior", core.build_system_prompt(nivel="superior"))
+
+    def test_extract_ask_directive(self):
+        self.assertEqual(core.extract_ask_directive(""), {"idioma": "pt-BR", "nivel": None, "modo": "resumo", "context": ""})
+        self.assertEqual(core.extract_ask_directive("Dados locais."), {"idioma": "pt-BR", "nivel": None, "modo": "resumo", "context": "Dados locais."})
+        d = core.extract_ask_directive("DIRETRIZ_ASK idioma=fr nivel=superior modo=aprofundar (responder em francês).\nMassa molar: 18,015 g/mol.")
+        self.assertEqual(d, {"idioma": "fr", "nivel": "superior", "modo": "aprofundar", "context": "Massa molar: 18,015 g/mol."})
+        d2 = core.extract_ask_directive("DIRETRIZ_ASK idioma=en modo=passo_a_passo (responder em inglês).")
+        self.assertEqual(d2, {"idioma": "en", "nivel": None, "modo": "passo_a_passo", "context": ""})
+
+    def test_build_ask_prompt_com_parametros(self):
+        p = core.build_ask_prompt("what is molar mass?", "ctx", [T1], idioma="en", nivel="medio", modo="passo_a_passo")
+        self.assertIn("inglês", p)
+        self.assertIn("passo a passo numerado", p)
+        self.assertIn("ensino médio", p)
+        self.assertIn("PERGUNTA: what is molar mass?", p)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

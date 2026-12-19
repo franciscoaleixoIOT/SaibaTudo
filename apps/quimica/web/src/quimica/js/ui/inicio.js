@@ -5,11 +5,12 @@
 // explicação e o botão "Enviar esta pergunta" (consentimento daquela pergunta); com a chave ligada em Configurações, a pergunta já entra na fila.
 import { dataDoPacote, sugestoesPadrao } from '../answers.js';
 import { h, icon, anunciar, trocar } from '../dom.js';
-import { t } from '../i18n/index.js';
+import { idiomaAtual, t } from '../i18n/index.js';
 import { filaMelhoria, respostaCandidata, textoEnfileiravel } from '../melhoria.js';
-import { chaveFalhaNuvem, ofereceNuvem, pedirANuvem, pedirExplicacaoIa } from '../nuvem.js';
+import { MODOS_ASK, chaveFalhaNuvem, ofereceNuvem, pedirANuvem, pedirExplicacaoIa } from '../nuvem.js';
 import { carregar, registrarPergunta } from '../prefs.js';
 import { ajustarAltura, blocoEl, campoAutoAltura, cartaoEl, chip, linkExterno, linkRota, toast } from './componentes.js';
+import { explicacaoEl } from './explicacao.js';
 
 const URL_ISSUES = 'https://github.com/franciscoaleixoIOT/SaibaTudo/issues/new';
 
@@ -37,16 +38,93 @@ function acaoEl(a) {
   return linkRota(a.rota, a.rotulo, { class: 'btn btn-contorno peq' });
 }
 
-/** Bloco da IA na nuvem numa resposta: botões "Explicar com IA" (/api/ask) e "Perguntar à IA na nuvem" (/api/nlu). */
+/** Chave do catalogo (ui.nuvem.*) para o aviso quando /api/ask falha ou e descartado. */
+export function chaveFalhaExplicacao(res) {
+  if (res?.motivo === 'rejeitada') {
+    return res.reason === 'recusa_indevida' ? 'ui.nuvem.recusaIndevidaExplicar' : 'ui.nuvem.rejeitadaExplicar';
+  }
+  return 'ui.nuvem.erroExplicar';
+}
+
+/** Bloco da IA na nuvem numa resposta: seletor de modo + "Explicar com IA" (/api/ask) e "Perguntar à IA na nuvem" (/api/nlu). */
 function nuvemEl(r, pedirNuvem, pedirExplicacao) {
   const podeNlu = Boolean(pedirNuvem && ofereceNuvem(r, carregar().nuvemAutomatica === true));
   const podeAsk = Boolean(pedirExplicacao && r && r.intent !== 'RECUSA_PERIGO' && r.erro !== true);
   if (!podeNlu && !podeAsk) return null;
   const slot = h('div', { class: 'resp-nuvem' });
+  const saidaAsk = h('div', { class: 'ia-saida' });
+  const saidaNlu = h('div', { class: 'nlu-saida' });
+  const filhos = [];
+
+  let modoAtual = 'resumo';
+  let tentouExplicar = false;
+  const cacheModos = new Map();
+  const botoesModo = [];
+
+  const atualizarPills = () => {
+    for (const b of botoesModo) {
+      const ativo = b.dataset.modo === modoAtual;
+      b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+      if (ativo) b.classList.add('on');
+      else b.classList.remove('on');
+    }
+  };
+
+  let explicando = false;
+  const setBotoesModoDisabled = (dis) => {
+    for (const b of botoesModo) b.disabled = dis;
+  };
+  const executarExplicacao = async (modo) => {
+    if (explicando) return;
+    modoAtual = modo;
+    tentouExplicar = true;
+    atualizarPills();
+    const nivel = carregar().nivel;
+    const idioma = idiomaAtual();
+    const chave = `${modo}|${nivel}|${idioma}`;
+    if (cacheModos.has(chave)) {
+      saidaAsk.replaceChildren(explicacaoEl(cacheModos.get(chave)));
+      return;
+    }
+    explicando = true;
+    setBotoesModoDisabled(true);
+    try {
+      await pedirExplicacao(r, saidaAsk, {
+        modo,
+        nivel,
+        idioma,
+        aoSucesso: (res) => { cacheModos.set(chave, res); },
+      });
+    } finally {
+      explicando = false;
+      setBotoesModoDisabled(false);
+    }
+  };
+
+  if (podeAsk) {
+    for (const m of MODOS_ASK) {
+      const btn = h('button', {
+        type: 'button',
+        class: `pilula-modo${m === modoAtual ? ' on' : ''}`,
+        'aria-pressed': m === modoAtual ? 'true' : 'false',
+        onClick: () => {
+          if (tentouExplicar) executarExplicacao(m);
+          else { modoAtual = m; atualizarPills(); }
+        },
+      }, t(`ui.nuvem.modos.${m}`));
+      btn.dataset.modo = m;
+      botoesModo.push(btn);
+    }
+    filhos.push(h('div', { class: 'ia-modos', role: 'group', 'aria-label': t('ui.nuvem.modoAria') }, botoesModo));
+  }
+
   const acoes = [];
-  if (podeAsk) acoes.push(h('button', { type: 'button', class: 'btn btn-primario peq', onClick: () => pedirExplicacao(r, slot) }, icon('cloud', 16), t('ui.nuvem.botaoExplicar')));
-  if (podeNlu) acoes.push(h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: () => pedirNuvem(r, slot) }, icon('cloud', 16), t('ui.nuvem.botao')));
-  slot.replaceChildren(h('div', { class: 'chips' }, acoes), h('p', { class: 'mini mudo' }, t(r.resolvida ? 'ui.nuvem.notaConferir' : 'ui.nuvem.nota')));
+  if (podeAsk) acoes.push(h('button', { type: 'button', class: 'btn btn-primario peq', onClick: () => executarExplicacao(modoAtual) }, icon('cloud', 16), t('ui.nuvem.botaoExplicar')));
+  if (podeNlu) acoes.push(h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: () => pedirNuvem(r, saidaNlu) }, icon('cloud', 16), t('ui.nuvem.botao')));
+  filhos.push(h('div', { class: 'ia-acoes' }, acoes));
+  filhos.push(h('p', { class: 'mini mudo' }, t(r.resolvida ? 'ui.nuvem.notaConferir' : 'ui.nuvem.nota')));
+  filhos.push(saidaAsk, saidaNlu);
+  slot.replaceChildren(...filhos);
   return slot;
 }
 
@@ -214,26 +292,21 @@ export function viewInicio({ engine, query }) {
       slot.replaceChildren(aviso, sug);
     } finally { ocupado = false; atualizarEstado(); }
   }
-  async function pedirExplicacao(r, slot) {
+  async function pedirExplicacao(r, saida, { modo = 'resumo', nivel = carregar().nivel, idioma = idiomaAtual(), aoSucesso = null } = {}) {
     if (ocupado) return;
     const pergunta = ultima?.pergunta ?? r.pergunta;
     ocupado = true;
     atualizarEstado();
-    slot.replaceChildren(h('div', { class: 'carregando', role: 'status' }, h('span', { class: 'spinner mini', 'aria-hidden': 'true' }), h('span', { class: 'mudo' }, t('ui.nuvem.consultandoExplicar'))));
+    saida.replaceChildren(h('div', { class: 'carregando ia-carregando', role: 'status' }, h('span', { class: 'spinner mini', 'aria-hidden': 'true' }), h('span', { class: 'mudo' }, t('ui.nuvem.consultandoExplicar'))));
     anunciar(t('ui.nuvem.consultandoExplicar'));
     try {
-      const res = await pedirExplicacaoIa({ engine, atual: r, pergunta });
+      const res = await pedirExplicacaoIa({ engine, atual: r, pergunta, modo, nivel, idioma });
       if (res.ok) {
-        const paragrafos = res.answer.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean).map((p) => h('p', null, p));
-        slot.replaceChildren(
-          h('div', { class: 'aviso-caixa', role: 'status' },
-            h('strong', null, t('ui.nuvem.tituloExplicacao', { modelo: res.model })),
-            ...paragrafos,
-            h('p', { class: 'mini mudo' }, t('ui.nuvem.avisoIa'))));
+        aoSucesso?.(res);
+        saida.replaceChildren(explicacaoEl(res));
         return;
       }
-      const chave = res.motivo === 'rejeitada' ? 'ui.nuvem.rejeitadaExplicar' : 'ui.nuvem.erroExplicar';
-      slot.replaceChildren(h('p', { class: 'aviso-caixa discreto', role: 'status' }, icon('info', 16), t(chave)));
+      saida.replaceChildren(h('p', { class: 'aviso-caixa discreto', role: 'status' }, icon('info', 16), t(chaveFalhaExplicacao(res))));
     } finally { ocupado = false; atualizarEstado(); }
   }
   function mostrar(r, foco) {

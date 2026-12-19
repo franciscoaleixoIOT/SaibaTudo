@@ -10,7 +10,7 @@ import { avaliarPedido, respostaRecusaOPedido, respostaViolaSeguranca } from './
 import { NOMES_ELEMENTOS, SIMBOLO_SET } from './vocab.js';
 import { fold, numerosComPosicao, simbolosDaFormula, simplificar } from './ground.js';
 
-export const MAX_RESPOSTA = 3000;
+export const MAX_RESPOSTA = 4500;
 
 // ---------------------------------------------------------------- números
 

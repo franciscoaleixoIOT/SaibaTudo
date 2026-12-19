@@ -42,7 +42,8 @@ export default {
     },
     prefs: {
       tema: { SISTEMA: 'Suivre le système', CLARO: 'Clair', ESCURO: 'Sombre' },
-      fonte: { PEQUENA: 'Petite', NORMAL: 'Normale', GRANDE: 'Grande', MUITO_GRANDE: 'Très grande' }
+      fonte: { PEQUENA: 'Petite', NORMAL: 'Normale', GRANDE: 'Grande', MUITO_GRANDE: 'Très grande' },
+      nivel: { fundamental: 'Collège', medio: 'Lycée', superior: 'Université' }
     },
     install: {
       ios: { titulo: 'Installer sur iPhone ou iPad', passos: ['Ouvrez cette page dans Safari.', 'Touchez Partager (le carré avec la flèche vers le haut).', 'Choisissez « Sur l’écran d’accueil », puis confirmez avec « Ajouter ».'] },
@@ -122,7 +123,15 @@ export default {
       tituloExplicacao: 'Explication générée par IA ({modelo})',
       avisoIa: 'Texte généré par IA à partir des données et extraits sous licence de l’app ; peut contenir des erreurs et ne remplace pas la fiche officielle.',
       erroExplicar: 'Impossible de générer l’explication pour le moment. La réponse locale ci-dessus reste valable.',
-      rejeitadaExplicar: 'L’explication de l’IA a été écartée par le vérificateur de fidélité (nombre, formule ou source hors des extraits disponibles).'
+      rejeitadaExplicar: 'L’explication de l’IA a été écartée par le vérificateur de fidélité (nombre, formule ou source hors des extraits disponibles).',
+      recusaIndevidaExplicar: 'Le modèle d’IA a refusé cette explication par prudence excessive, même si la demande est autorisée. Essayez un autre mode d’explication ci-dessus ou consultez la réponse locale.',
+      modoAria: 'Mode d’explication',
+      modos: { resumo: 'Résumé', passo_a_passo: 'Pas à pas', aprofundar: 'Approfondir' },
+      fontesUsadas: 'Extraits cités :',
+      verTrechoAria: 'Voir l’extrait officiel {id}',
+      fecharTrecho: 'Fermer l’extrait',
+      trechoIndisponivel: 'Le texte complet de cet extrait n’est pas chargé dans cette session.',
+      trechoOficial: 'Extrait officiel'
     },
     melhoria: {
       titulo: 'Aider à améliorer l’application',
@@ -483,6 +492,8 @@ export default {
       iaAviso: 'Facultative et désactivée par défaut. Elle interprète seulement la question : la réponse provient toujours des données et des calculs de cet appareil, et aucun nombre ne provient du modèle. Lorsque vous touchez « Demander à l’IA dans le cloud », seuls le texte de cette question et un identifiant aléatoire propre à cette installation sont envoyés à notre serveur. Pour une question de suite (« et pour le potassium ? »), l’interprétation de la question précédente est aussi envoyée, sans son texte.',
       nuvemAutomatica: 'IA dans le cloud automatique',
       nuvemAutomaticaAjuda: 'Lorsque l’application ne comprend pas une question, elle l’envoie à l’IA dans le cloud sans demander votre accord. Seul le texte de la question est envoyé ; les réponses proviennent toujours des données. Pour une question de suite (« et pour le potassium ? »), l’interprétation de la question précédente est aussi envoyée, sans son texte.',
+      nivel: 'Niveau des explications',
+      nivelAjuda: 'Adapte le vocabulaire et la profondeur des explications générées par l’IA.',
       dados: 'Données', versaoPacote: 'Version du jeu de données', assinatura: 'Signature',
       assinaturaValor: { verificada: 'vérifiée', invalida: 'NON vérifiée', indisponivel: 'indisponible dans ce navigateur' },
       privacidade: 'Confidentialité', privacidadeTexto: 'Nous ne conservons sur cet appareil que le thème, la taille du texte et la langue, ainsi que le cache pour l’usage hors ligne. ', politica: 'Politique de confidentialité',

@@ -1,6 +1,6 @@
 // Validação de entrada de /api/nlu e /api/ask. Todas as funções são puras e devolvem { ok:true, value } ou { ok:false, status, error, field? }.
 
-import { CLIENTS } from './vocab.js';
+import { CLIENTS, NIVEIS, NIVEL_SET } from './vocab.js';
 import { validarContexto } from './contexto.js';
 
 export const MAX_Q = 300;
@@ -11,6 +11,12 @@ export const MAX_TRECHO_TEXTO = 1200;
 export const MAX_TRECHOS_TOTAL = 6000;
 /** Tamanho máximo do corpo de /api/ask (pergunta + contexto + até 6 trechos). */
 export const MAX_ASK_BODY_BYTES = 24_576;
+
+export const ASK_IDIOMAS = Object.freeze(['pt-BR', 'en', 'es', 'de', 'fr']);
+export const ASK_IDIOMA_SET = new Set(ASK_IDIOMAS);
+export const ASK_NIVEIS = NIVEIS;
+export const ASK_MODOS = Object.freeze(['resumo', 'passo_a_passo', 'aprofundar']);
+export const ASK_MODO_SET = new Set(ASK_MODOS);
 
 /** UUID v4 ou v7 (versão 4/7, variante RFC 4122: 8, 9, a ou b). */
 export const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[47][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -69,16 +75,34 @@ export function validateNluBody(body) {
   return { ok: true, value: { ...base.value, contexto: c.value } };
 }
 
-/** Valida o corpo de POST /api/ask: { q, context?, trechos?: [{id, texto}], v:1, client, iid }. */
+/** Valida o corpo de POST /api/ask: { q, context?, trechos?: [{id, texto}], idioma?, nivel?, modo?, v:1, client, iid }. */
 export function validateAskBody(body) {
   const base = validarBase(body);
   if (!base.ok) return base;
-  const { context, trechos } = body;
+  const { context, trechos, idioma: brutoIdioma, nivel: brutoNivel, modo: brutoModo } = body;
+
+  let idioma = 'pt-BR';
+  if (brutoIdioma !== undefined && brutoIdioma !== null && brutoIdioma !== '') {
+    if (typeof brutoIdioma !== 'string' || !ASK_IDIOMA_SET.has(brutoIdioma)) return fail(400, 'bad_request', 'idioma');
+    idioma = brutoIdioma;
+  }
+
+  let nivel = null;
+  if (brutoNivel !== undefined && brutoNivel !== null && brutoNivel !== '') {
+    if (typeof brutoNivel !== 'string' || !NIVEL_SET.has(brutoNivel)) return fail(400, 'bad_request', 'nivel');
+    nivel = brutoNivel;
+  }
+
+  let modo = 'resumo';
+  if (brutoModo !== undefined && brutoModo !== null && brutoModo !== '') {
+    if (typeof brutoModo !== 'string' || !ASK_MODO_SET.has(brutoModo)) return fail(400, 'bad_request', 'modo');
+    modo = brutoModo;
+  }
 
   let limpoContexto = '';
   if (context !== undefined && context !== null && context !== '') {
     if (typeof context !== 'string' || context.length > MAX_ASK_CONTEXT) return fail(400, 'bad_request', 'context');
-    limpoContexto = cleanText(context);
+    limpoContexto = cleanText(context).replace(/^(?:DIRETRIZ_ASK\b[^\n]*\n?)+/i, '').trim();
   }
 
   const limpos = [];
@@ -97,5 +121,5 @@ export function validateAskBody(body) {
       limpos.push({ id: t.id, texto });
     }
   }
-  return { ok: true, value: { ...base.value, context: limpoContexto, trechos: limpos } };
+  return { ok: true, value: { ...base.value, context: limpoContexto, trechos: limpos, idioma, nivel, modo } };
 }

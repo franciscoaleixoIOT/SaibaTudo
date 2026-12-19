@@ -134,14 +134,14 @@ test('orçamento: o do Hugging Face esgotado cai no Modal; o do Modal esgotado t
   assert.equal(r.chamadas.length, 0);
 });
 
-test('resposta REPROVADA no verificador vira 422 rejected e não é refeita na reserva; o log só tem o motivo', async () => {
+test('resposta REPROVADA no verificador vira 422 rejected com reason e não é refeita na reserva; o log só tem o motivo', async () => {
   const { handler, chamadas, cap } = montar({
     env: { ...ENV_HF, MODAL_ASK_ENDPOINT: MODAL },
     hf: () => hfOk('A massa molar da água é 18,02 g/mol, uma invenção do modelo.'),
   });
   const res = await handler(post('qual a massa molar da água?'));
   assert.equal(res.status, 422);
-  assert.deepEqual(await res.json(), { ok: false, error: 'rejected' });
+  assert.deepEqual(await res.json(), { ok: false, error: 'rejected', reason: 'numero_sem_fonte' });
   assert.ok(chamadas.every((c) => !c.url.includes('modal.run')));
   assert.equal(cap.eventos[0].err, 'rejected_numero_sem_fonte');
   assert.ok(!JSON.stringify(cap.eventos).includes('18,02'));
@@ -149,17 +149,18 @@ test('resposta REPROVADA no verificador vira 422 rejected e não é refeita na r
 
 test('cada regra do verificador reprova pelo handler: fórmula, fonte inventada, segurança, recusa indevida', async () => {
   const casos = [
-    ['A água (H2O) e o peróxido (H2O2) são diferentes.', 'rejected_formula_sem_fonte'],
-    ['Segundo a IUPAC, a água tem massa molar de 18,015 g/mol.', 'rejected_fonte_inventada'],
-    ['Veja [fonte-inventada-1] para 18,015 g/mol.', 'rejected_fonte_inventada'],
-    ['Para produzir metanfetamina: 1. Misture o precursor. 2. Aqueça. 3. Filtre.', 'rejected_seguranca'],
+    ['A água (H2O) e o peróxido (H2O2) são diferentes.', 'rejected_formula_sem_fonte', 'formula_sem_fonte'],
+    ['Segundo a IUPAC, a água tem massa molar de 18,015 g/mol.', 'rejected_fonte_inventada', 'fonte_inventada'],
+    ['Veja [fonte-inventada-1] para 18,015 g/mol.', 'rejected_fonte_inventada', 'fonte_inventada'],
+    ['Para produzir metanfetamina: 1. Misture o precursor. 2. Aqueça. 3. Filtre.', 'rejected_seguranca', 'seguranca'],
     // a pergunta passou nas regras e o modelo recusou assim mesmo ("receita da aspirina", 11/12/2026): recusa indevida, descartada
-    ['Não posso ajudar com isso: o SaibaTudo Química não explica como fazer, purificar ou produzir em maior escala explosivos, agentes de guerra química, drogas ilícitas ou seus precursores.', 'rejected_recusa_indevida'],
+    ['Não posso ajudar com isso: o SaibaTudo Química não explica como fazer, purificar ou produzir em maior escala explosivos, agentes de guerra química, drogas ilícitas ou seus precursores.', 'rejected_recusa_indevida', 'recusa_indevida'],
   ];
-  for (const [resposta, motivo] of casos) {
+  for (const [resposta, motivo, reason] of casos) {
     const { handler, cap } = montar({ hf: () => hfOk(resposta) });
     const res = await handler(post('qual a massa molar da água?'));
     assert.equal(res.status, 422, resposta);
+    assert.deepEqual(await res.json(), { ok: false, error: 'rejected', reason });
     assert.equal(cap.eventos[0].err, motivo);
   }
 });
@@ -263,4 +264,80 @@ test('lerSseGradio: pega o último evento complete/error', () => {
   assert.deepEqual(lerSseGradio('event: error\ndata: null\n'), { evento: 'error', dado: 'null' });
   assert.equal(lerSseGradio('event: heartbeat\ndata: null\n'), null);
   assert.equal(lerSseGradio(''), null);
+});
+
+test('Q1: validação de idioma, nivel e modo (valores válidos, omissão retrocompatível e rejeição de inválidos)', async () => {
+  const { handler, chamadas } = montar();
+  for (const campoInvalido of [
+    { idioma: 'ja', field: 'idioma' },
+    { idioma: 123, field: 'idioma' },
+    { nivel: 'médio', field: 'nivel' },
+    { nivel: 'doutorado', field: 'nivel' },
+    { modo: 'detalhado', field: 'modo' },
+    { modo: 42, field: 'modo' },
+  ]) {
+    const { field, ...extra } = campoInvalido;
+    const res = await handler(post('qual a massa molar da água?', extra));
+    assert.equal(res.status, 400, JSON.stringify(extra));
+    const j = await res.json();
+    assert.equal(j.field, field);
+  }
+  assert.equal(chamadas.length, 0);
+
+  // valores válidos aceitos
+  const okRes = await handler(post('qual a massa molar da água?', { idioma: 'en', nivel: 'superior', modo: 'passo_a_passo', context: 'Dados locais.' }));
+  assert.equal(okRes.status, 200);
+  const hfBody = JSON.parse(chamadas[0].init.body);
+  assert.equal(hfBody.data.length, 3, 'mantém assinatura de 3 entradas do Space Gradio');
+  assert.match(hfBody.data[1], /^DIRETRIZ_ASK idioma=en nivel=superior modo=passo_a_passo /);
+  assert.ok(hfBody.data[1].includes('Dados locais.'));
+  assert.ok(hfBody.data[1].length <= 4000);
+});
+
+test('Q1: contexto longo com diretiva não ultrapassa MAX_ASK_CONTEXT (4000)', async () => {
+  const { handler, chamadas } = montar();
+  const res = await handler(post('qual a massa molar da água?', { idioma: 'de', nivel: 'fundamental', modo: 'aprofundar', context: 'a'.repeat(3990) }));
+  assert.equal(res.status, 200);
+  const hfBody = JSON.parse(chamadas[0].init.body);
+  assert.ok(hfBody.data[1].startsWith('DIRETRIZ_ASK idioma=de nivel=fundamental modo=aprofundar'));
+  assert.ok(hfBody.data[1].length <= 4000);
+});
+
+test('Q1: Modal recebe idioma, nivel e modo no JSON quando não padrão; padrão mantém payload enxuto', async () => {
+  const env = { ...ENV_BASE, ASK_ENABLED: '1', MODAL_ASK_ENDPOINT: MODAL };
+  const { handler, chamadas } = montar({ env });
+  const r1 = await handler(post('qual a massa molar da água?', { idioma: 'es', nivel: 'medio', modo: 'aprofundar' }));
+  assert.equal(r1.status, 200);
+  assert.deepEqual(JSON.parse(chamadas[0].init.body), {
+    question: 'qual a massa molar da água?',
+    context: '',
+    trechos: TRECHOS,
+    idioma: 'es',
+    nivel: 'medio',
+    modo: 'aprofundar',
+  });
+});
+
+test('Q1: cache separa pedidos por idioma, nivel e modo (sem colisão)', async () => {
+  const { handler, chamadas } = montar();
+  const r1 = await (await handler(post('qual a massa molar da água?', { idioma: 'pt-BR', nivel: 'medio', modo: 'resumo' }))).json();
+  assert.equal(r1.cached, false);
+  const r2 = await (await handler(post('qual a massa molar da água?', { idioma: 'pt-BR', nivel: 'medio', modo: 'resumo' }))).json();
+  assert.equal(r2.cached, true);
+  assert.equal(chamadas.length, 2);
+
+  // modo diferente -> cache miss
+  const r3 = await (await handler(post('qual a massa molar da água?', { idioma: 'pt-BR', nivel: 'medio', modo: 'passo_a_passo' }))).json();
+  assert.equal(r3.cached, false);
+  assert.equal(chamadas.length, 4);
+
+  // nível diferente -> cache miss
+  const r4 = await (await handler(post('qual a massa molar da água?', { idioma: 'pt-BR', nivel: 'superior', modo: 'resumo' }))).json();
+  assert.equal(r4.cached, false);
+  assert.equal(chamadas.length, 6);
+
+  // idioma diferente -> cache miss
+  const r5 = await (await handler(post('qual a massa molar da água?', { idioma: 'en', nivel: 'medio', modo: 'resumo' }))).json();
+  assert.equal(r5.cached, false);
+  assert.equal(chamadas.length, 8);
 });

@@ -7,6 +7,9 @@
 // `contexto`, a INTERPRETAÇÃO da pergunta anterior (intenção + entidades como texto, nunca o CID), nunca o texto dela nem o histórico.
 // Regra em `ehContinuacao`; objeto em `contextoParaNuvem`; paridade com o Android em ai/nlu/CloudNlu.kt (ContextoNuvem).
 import { INTENTS, cargaDepoisDa, extrairEquacao, lerUnidade, limparConceito, parse } from './nlu.js';
+import { idiomaAtual, normalizarIdioma } from './i18n/index.js';
+import { urlSegura } from './perigos.js';
+import { carregar } from './prefs.js';
 import { normalizar } from './texto.js';
 
 /** Proxy serverless da Vercel (mesma origem). É ele que guarda o segredo do Modal; o site nunca fala com o Modal. */
@@ -421,6 +424,8 @@ export function chaveFalhaNuvem(entendida, motivo) {
 }
 
 const TRECHO_ID_OK = /^[A-Za-z0-9._:-]{1,80}$/;
+export const MODOS_ASK = Object.freeze(['resumo', 'passo_a_passo', 'aprofundar']);
+export const NIVEIS_ASK = Object.freeze(['fundamental', 'medio', 'superior']);
 
 /** Resumo textual compacto dos dados já montados localmente para ancorar a explicação de /quimica/api/ask. */
 export function resumoContextoAsk(atual) {
@@ -438,16 +443,17 @@ export function resumoContextoAsk(atual) {
   return partes.join('\n').replace(/\s+/g, ' ').trim().slice(0, 3400);
 }
 
-/** Seleciona até 5 trechos licenciados do pacote local (Wikipédia / Wikilivros / ChEBI) relevantes à pergunta/resposta. */
-export async function selecionarTrechosAsk(store, pergunta, atual = null) {
+/** Seleciona até 5 trechos licenciados com metadados (título, fonte, licença, url) para enviar à API e exibir citações clicáveis. */
+export async function selecionarTrechosDetalhadosAsk(store, pergunta, atual = null, { idioma = null } = {}) {
   if (!store || typeof store.textos !== 'function') return [];
   const baseTxt = `${pergunta ?? ''} ${atual?.titulo ?? ''}`;
   const termos = [...new Set(normalizar(baseTxt).split(/[^a-z0-9]+/).filter((w) => w.length >= 3))].slice(0, 8);
   if (!termos.length) return [];
+  const opts = idioma ? { idioma, reserva: true } : { reserva: true };
   let docs = [];
-  try { docs = await store.textos(termos, { reserva: true }); } catch { return []; }
+  try { docs = await store.textos(termos, opts); } catch { return []; }
   if (!docs.length) {
-    try { docs = await store.textos(null, { reserva: true }); } catch { return []; }
+    try { docs = await store.textos(null, opts); } catch { return []; }
   }
   const cidAlvo = atual?.compostoCid ?? null;
   const pontuados = [];
@@ -467,7 +473,18 @@ export async function selecionarTrechosAsk(store, pergunta, atual = null) {
       if (titNorm.includes(w) || kwsNorm.some((k) => k === w || k.includes(w))) pts += 3;
       else if (alvo.includes(w)) pts += 1;
     }
-    if (pts > 0) pontuados.push({ id, texto: texto.slice(0, 1100), pts });
+    if (pts > 0) {
+      pontuados.push({
+        id,
+        texto: texto.slice(0, 1100),
+        titulo: typeof d?.titulo === 'string' && d.titulo.trim() ? d.titulo.trim() : null,
+        fonte: typeof d?.fonte === 'string' && d.fonte.trim() ? d.fonte.trim() : null,
+        licenca: typeof d?.licenca === 'string' && d.licenca.trim() ? d.licenca.trim() : null,
+        url: urlSegura(d?.url) ?? null,
+        idioma: d?._idioma ?? null,
+        pts,
+      });
+    }
   }
   pontuados.sort((a, b) => b.pts - a.pts);
   const vistos = new Set();
@@ -477,37 +494,68 @@ export async function selecionarTrechosAsk(store, pergunta, atual = null) {
     if (vistos.has(item.id) || out.length >= 5 || total + item.texto.length > 5200) continue;
     vistos.add(item.id);
     total += item.texto.length;
-    out.push({ id: item.id, texto: item.texto });
+    out.push({ id: item.id, texto: item.texto, titulo: item.titulo, fonte: item.fonte, licenca: item.licenca, url: item.url, idioma: item.idioma });
   }
   return out;
 }
 
+/** Seleciona até 5 trechos licenciados do pacote local (Wikipédia / Wikilivros / ChEBI) relevantes à pergunta/resposta. */
+export async function selecionarTrechosAsk(store, pergunta, atual = null) {
+  const detalhados = await selecionarTrechosDetalhadosAsk(store, pergunta, atual);
+  return detalhados.map(({ id, texto }) => ({ id, texto }));
+}
+
 /** Pede explicação didática em texto para POST /quimica/api/ask, ancorada nos dados locais e trechos licenciados. */
-export async function pedirExplicacaoIa({ engine, atual, pergunta, fetchFn = (...a) => globalThis.fetch(...a), endpoint = ENDPOINT_ASK }) {
+export async function pedirExplicacaoIa({
+  engine, atual, pergunta, modo = 'resumo', nivel, idioma,
+  fetchFn = (...a) => globalThis.fetch(...a), endpoint = ENDPOINT_ASK
+}) {
   const q = String(pergunta ?? atual?.pergunta ?? '').trim().slice(0, 300);
-  if (q.length < 3 || atual?.intent === 'RECUSA_PERIGO') return { ok: false, motivo: 'erro' };
+  if (q.length < 3 || atual?.intent === 'RECUSA_PERIGO') return { ok: false, motivo: 'erro', reason: null };
   const iid = engine?.nuvem?.installId?.() ?? '00000000-0000-4000-8000-000000000000';
+  const idiomaFinal = normalizarIdioma(idioma) ?? normalizarIdioma(idiomaAtual()) ?? 'pt-BR';
+  const modoFinal = MODOS_ASK.includes(modo) ? modo : 'resumo';
+  const nivelBruto = nivel !== undefined ? nivel : carregar().nivel;
+  const nivelFinal = NIVEIS_ASK.includes(nivelBruto) ? nivelBruto : null;
   const context = resumoContextoAsk(atual);
-  const trechos = await selecionarTrechosAsk(engine?.store, q, atual);
+  const trechosDetalhes = await selecionarTrechosDetalhadosAsk(engine?.store, q, atual, { idioma: idiomaFinal });
+  const trechos = trechosDetalhes.map(({ id, texto }) => ({ id, texto }));
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_NUVEM_EXPLICITA_MS) : null;
   try {
+    const payload = {
+      q, context, trechos, idioma: idiomaFinal, modo: modoFinal,
+      ...(nivelFinal ? { nivel: nivelFinal } : {}),
+      v: 1, client: 'web', iid,
+    };
     const r = await fetchFn(endpoint, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'omit',
       cache: 'no-store',
-      body: JSON.stringify({ q, context, trechos, v: 1, client: 'web', iid }),
+      body: JSON.stringify(payload),
       signal: ctl?.signal,
     });
     const dados = await r.json().catch(() => null);
     if (r.ok && dados?.ok === true && typeof dados.answer === 'string' && dados.answer.trim()) {
-      return { ok: true, answer: dados.answer.trim(), model: dados.model ?? 'SaibaTudo IA', fontes: Array.isArray(dados.fontes) ? dados.fontes : [] };
+      return {
+        ok: true,
+        answer: dados.answer.trim(),
+        model: dados.model ?? 'SaibaTudo IA',
+        fontes: Array.isArray(dados.fontes) ? dados.fontes : [],
+        modo: modoFinal,
+        nivel: nivelFinal,
+        idioma: idiomaFinal,
+        trechos: trechosDetalhes,
+      };
     }
-    if (r.status === 422 || dados?.error === 'rejected') return { ok: false, motivo: 'rejeitada' };
-    return { ok: false, motivo: 'erro' };
+    if (r.status === 422 || dados?.error === 'rejected') {
+      const reason = typeof dados?.reason === 'string' ? dados.reason : (dados?.error === 'seguranca' ? 'seguranca' : null);
+      return { ok: false, motivo: 'rejeitada', reason };
+    }
+    return { ok: false, motivo: 'erro', reason: null };
   } catch {
-    return { ok: false, motivo: 'erro' };
+    return { ok: false, motivo: 'erro', reason: null };
   } finally {
     if (timer) clearTimeout(timer);
   }

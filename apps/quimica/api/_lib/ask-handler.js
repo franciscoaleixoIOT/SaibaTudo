@@ -9,7 +9,44 @@ import { avaliarPedido } from './seguranca.js';
 import { avaliarCors, clientIp, json, readJsonBody } from './http.js';
 import { createCache, normalizeQuestion } from './cache.js';
 import { createDailyBudget, createSlidingWindow, JANELAS } from './ratelimit.js';
-import { MAX_ASK_BODY_BYTES, validateAskBody } from './validate.js';
+import { MAX_ASK_BODY_BYTES, MAX_ASK_CONTEXT, validateAskBody } from './validate.js';
+
+const IDIOMA_ROTULO = {
+  'pt-BR': 'português do Brasil',
+  en: 'inglês (English)',
+  es: 'espanhol (español)',
+  de: 'alemão (Deutsch)',
+  fr: 'francês (français)',
+};
+const NIVEL_ROTULO = {
+  fundamental: 'ensino fundamental (linguagem simples)',
+  medio: 'ensino médio',
+  superior: 'ensino superior (rigor conceitual)',
+};
+const MODO_ROTULO = {
+  resumo: 'resumo objetivo',
+  passo_a_passo: 'passo a passo numerado sem inventar contas',
+  aprofundar: 'explicação detalhada em tópicos claros',
+};
+
+/**
+ * Monta o contexto enviado ao Space do Hugging Face (compatível com a assinatura de 3 entradas [q, context, trechos]):
+ * quando idioma/nivel/modo diferem do padrão, injeta no topo uma diretiva padronizada curta (lida nativamente pelo novo
+ * ask_core.py e compreendida pelo Space já publicado), preservando o limite MAX_ASK_CONTEXT.
+ */
+export function contextoComDiretivaAsk(context, { idioma = 'pt-BR', nivel = null, modo = 'resumo' } = {}) {
+  const base = context || '';
+  if (idioma === 'pt-BR' && !nivel && modo === 'resumo') return base;
+  const chaves = [`idioma=${idioma}`, ...(nivel ? [`nivel=${nivel}`] : []), `modo=${modo}`].join(' ');
+  const instrucoes = [];
+  if (idioma !== 'pt-BR') instrucoes.push(`responder em ${IDIOMA_ROTULO[idioma] ?? idioma}`);
+  if (nivel) instrucoes.push(`nível ${NIVEL_ROTULO[nivel] ?? nivel}`);
+  if (modo !== 'resumo') instrucoes.push(`formato ${MODO_ROTULO[modo] ?? modo}`);
+  const cab = `DIRETRIZ_ASK ${chaves} (${instrucoes.join('; ')}).`;
+  if (!base) return cab.slice(0, MAX_ASK_CONTEXT);
+  const limiteBase = Math.max(0, MAX_ASK_CONTEXT - cab.length - 1);
+  return limiteBase > 0 ? `${cab}\n${base.slice(0, limiteBase)}` : cab.slice(0, MAX_ASK_CONTEXT);
+}
 
 export function defaultLog(evento) {
   // Whitelist de campos: status, latência, cache, client, motivo — nunca pergunta, resposta, IP ou iid.
@@ -54,10 +91,18 @@ export async function chamarModalAsk(cfg, dados, { doFetch, now, budget }) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), Math.max(1, restante));
     try {
+      const corpoModal = {
+        question: dados.q,
+        context: dados.context || '',
+        trechos: dados.trechos,
+        ...(dados.idioma && dados.idioma !== 'pt-BR' ? { idioma: dados.idioma } : {}),
+        ...(dados.nivel ? { nivel: dados.nivel } : {}),
+        ...(dados.modo && dados.modo !== 'resumo' ? { modo: dados.modo } : {}),
+      };
       const resp = await doFetch(cfg.modalAskEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Modal-Key': cfg.modalKey, 'Modal-Secret': cfg.modalSecret },
-        body: JSON.stringify({ question: dados.q, context: dados.context || '', trechos: dados.trechos }),
+        body: JSON.stringify(corpoModal),
         signal: ctl.signal,
       });
       if (resp.status >= 500) continue; // retry em 5xx
@@ -109,7 +154,8 @@ export async function chamarHfAsk(cfg, dados, { doFetch, budget }) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), Math.max(1, cfg.askHfTimeoutMs));
   try {
-    const corpo = JSON.stringify({ data: [dados.q, dados.context || '', JSON.stringify(dados.trechos)] });
+    const ctxHf = contextoComDiretivaAsk(dados.context, dados);
+    const corpo = JSON.stringify({ data: [dados.q, ctxHf, JSON.stringify(dados.trechos)] });
     const r1 = await doFetch(base, { method: 'POST', headers: cab, body: corpo, signal: ctl.signal });
     if (r1.status === 401 || r1.status === 403) return { ok: false, kind: 'auth' };
     if (!r1.ok) return { ok: false, kind: 'upstream' };
@@ -229,9 +275,9 @@ export function createAskHandler(deps = {}) {
       return responder(422, { ok: false, error: 'seguranca' });
     }
 
-    // --- cache (a chave inclui a versão do modelo, o contexto e os trechos enviados)
+    // --- cache (a chave inclui a versão do modelo, idioma, nível, modo, o contexto e os trechos enviados)
     const ids = trechos.map((t) => t.id).join(',');
-    const chave = `ask|${cfg.askModelVersion}|${normalizeQuestion(q)}|${normalizeQuestion(context)}|${ids}|${normalizeQuestion(trechos.map((t) => t.texto).join(' '))}`;
+    const chave = `ask|${cfg.askModelVersion}|${dados.idioma}|${dados.nivel ?? ''}|${dados.modo}|${normalizeQuestion(q)}|${normalizeQuestion(context)}|${ids}|${normalizeQuestion(trechos.map((t) => t.texto).join(' '))}`;
     const emCache = state.cache.get(chave);
     if (emCache) {
       meta.cache = 'hit';
@@ -253,7 +299,7 @@ export function createAskHandler(deps = {}) {
       if (r.kind === 'timeout') return responder(504, { ok: false, error: 'timeout' });
       if (r.kind === 'rejected') {
         meta.err = `rejected_${r.motivo}`; // só o motivo; nunca o texto gerado
-        return responder(422, { ok: false, error: 'rejected' });
+        return responder(422, { ok: false, error: 'rejected', reason: r.motivo });
       }
       return responder(502, { ok: false, error: 'upstream' });
     }

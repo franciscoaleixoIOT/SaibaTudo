@@ -41,7 +41,8 @@ export default {
     },
     prefs: {
       tema: { SISTEMA: 'System folgen', CLARO: 'Hell', ESCURO: 'Dunkel' },
-      fonte: { PEQUENA: 'Klein', NORMAL: 'Normal', GRANDE: 'Groß', MUITO_GRANDE: 'Sehr groß' }
+      fonte: { PEQUENA: 'Klein', NORMAL: 'Normal', GRANDE: 'Groß', MUITO_GRANDE: 'Sehr groß' },
+      nivel: { fundamental: 'Sekundarstufe I', medio: 'Sekundarstufe II', superior: 'Hochschule' }
     },
     install: {
       ios: { titulo: 'Auf iPhone oder iPad installieren', passos: ['Öffnen Sie diese Seite in Safari.', 'Tippen Sie auf „Teilen“ (das Quadrat mit dem Pfeil nach oben).', 'Wählen Sie „Zum Home-Bildschirm“ und bestätigen Sie mit „Hinzufügen“.'] },
@@ -121,7 +122,15 @@ export default {
       tituloExplicacao: 'KI-generierte Erklärung ({modelo})',
       avisoIa: 'KI-generierter Text auf Basis der App-Daten und lizenzierten Auszüge; kann Fehler enthalten und ersetzt kein offizielles Datenblatt.',
       erroExplicar: 'Die Erklärung konnte gerade nicht erstellt werden. Die lokale Antwort oben gilt weiterhin.',
-      rejeitadaExplicar: 'Die KI-Erklärung wurde von der Treueprüfung verworfen (Zahl, Formel oder Quelle außerhalb der verfügbaren Auszüge).'
+      rejeitadaExplicar: 'Die KI-Erklärung wurde von der Treueprüfung verworfen (Zahl, Formel oder Quelle außerhalb der verfügbaren Auszüge).',
+      recusaIndevidaExplicar: 'Das KI-Modell hat diese Erklärung aus übermäßiger Vorsicht abgelehnt, obwohl die Anfrage zulässig ist. Probieren Sie oben einen anderen Erklärungsmodus oder nutzen Sie die lokale Antwort.',
+      modoAria: 'Erklärungsmodus',
+      modos: { resumo: 'Kurzfassung', passo_a_passo: 'Schritt für Schritt', aprofundar: 'Vertiefen' },
+      fontesUsadas: 'Zitierte Auszüge:',
+      verTrechoAria: 'Offiziellen Auszug {id} anzeigen',
+      fecharTrecho: 'Auszug schließen',
+      trechoIndisponivel: 'Der vollständige Text dieses Auszugs ist in dieser Sitzung nicht geladen.',
+      trechoOficial: 'Offizieller Auszug'
     },
     melhoria: {
       titulo: 'Helfen, die App zu verbessern',
@@ -482,6 +491,8 @@ export default {
       iaAviso: 'Optional und standardmäßig ausgeschaltet. Die KI interpretiert nur die Frage: Die Antwort stammt weiterhin aus den Daten und Berechnungen auf diesem Gerät, und keine Zahl kommt vom Modell. Wenn Sie auf „KI in der Cloud fragen“ tippen, werden nur der Text dieser Frage und eine zufällige Kennung dieser Installation an unseren Server gesendet. Bei einer Anschlussfrage („und für Kalium?“) wird auch die Interpretation der vorherigen Frage gesendet, ohne ihren Text.',
       nuvemAutomatica: 'KI in der Cloud automatisch',
       nuvemAutomaticaAjuda: 'Wenn die App eine Frage nicht versteht, wird sie ohne Nachfrage an die KI in der Cloud gesendet. Nur der Text der Frage wird gesendet; die Antworten stammen weiterhin aus den Daten. Bei einer Anschlussfrage („und für Kalium?“) wird auch die Interpretation der vorherigen Frage gesendet, ohne ihren Text.',
+      nivel: 'Niveau der Erklärungen',
+      nivelAjuda: 'Passt Wortschatz und Tiefe der KI-generierten Erklärungen an.',
       dados: 'Daten', versaoPacote: 'Version des Pakets', assinatura: 'Signatur',
       assinaturaValor: { verificada: 'bestätigt', invalida: 'NICHT bestätigt', indisponivel: 'in diesem Browser nicht verfügbar' },
       privacidade: 'Datenschutz', privacidadeTexto: 'Wir speichern auf diesem Gerät nur das Design, die Textgröße und die Sprache sowie den Cache für die Offline-Nutzung. ', politica: 'Datenschutzerklärung',

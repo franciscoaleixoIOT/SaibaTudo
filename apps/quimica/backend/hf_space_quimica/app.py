@@ -58,15 +58,21 @@ def _gerar(prompt: str, max_new_tokens: int, temperature: float):
 
 
 def ask(question: str, context: str = "", trechos: str = ""):
-    """Explicação ancorada nos trechos. Devolve também o tempo de GPU (o que conta para a cota)."""
+    """Explicação ancorada nos trechos. Lê diretiva opcional de idioma/nível/modo no topo do contexto. Devolve também o tempo de GPU."""
     t0 = time.time()
     try:
         pergunta = core.validate_question(question)
-        contexto = core.validate_context(context)
+        contexto_bruto = core.validate_context(context)
+        diretiva = core.extract_ask_directive(contexto_bruto)
+        contexto = diretiva["context"]
+        idioma = core.validate_idioma(diretiva["idioma"])
+        nivel = core.validate_nivel(diretiva["nivel"])
+        modo = core.validate_modo(diretiva["modo"])
         lista = core.parse_trechos(trechos)
     except ValueError as e:
         return {"ok": False, "error": str(e)}
-    texto, gpu_s, n = _gerar(core.build_ask_prompt(pergunta, contexto, lista), core.MAX_NEW_TOKENS, 0.2)
+    prompt = core.build_ask_prompt(pergunta, contexto, lista, idioma=idioma, nivel=nivel, modo=modo)
+    texto, gpu_s, n = _gerar(prompt, core.max_tokens_para_modo(modo), 0.2)
     if not texto:
         return {"ok": False, "error": "empty_output"}
     return {"ok": True, "answer": texto, "model": ROTULO, "gpu_s": gpu_s, "total_s": round(time.time() - t0, 3), "tokens": n}

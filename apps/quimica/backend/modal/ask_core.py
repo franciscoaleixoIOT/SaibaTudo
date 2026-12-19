@@ -29,6 +29,15 @@ MAX_TRECHOS_TOTAL = 6000
 MAX_NEW_TOKENS = 400
 TRECHO_ID_RX = re.compile(r"^[A-Za-z0-9._:-]{1,80}$")
 
+ASK_IDIOMAS = ("pt-BR", "en", "es", "de", "fr")
+ASK_NIVEIS = ("fundamental", "medio", "superior")
+ASK_MODOS = ("resumo", "passo_a_passo", "aprofundar")
+MAX_TOKENS_POR_MODO = {
+    "resumo": 400,
+    "passo_a_passo": 750,
+    "aprofundar": 850,
+}
+
 IM_START = "<|im_start|>"
 IM_END = "<|im_end|>"
 STOP_TOKENS = [IM_END, "<|endoftext|>"]
@@ -36,9 +45,7 @@ STOP_TOKENS = [IM_END, "<|endoftext|>"]
 # ---------------------------------------------------------------------------------------------------------
 # Prompt de sistema
 # ---------------------------------------------------------------------------------------------------------
-ASK_SYSTEM_PROMPT = (
-    "Você é o assistente de química do aplicativo SaibaTudo Química (código aberto, sem anúncios, sem vínculo com empresas). "
-    "Responda em português do Brasil, de forma objetiva, em até 6 frases curtas ou tópicos, no nível pedido (fundamental, médio ou superior) quando houver. "
+_REGRAS_OBRIGATORIAS = (
     "Regras obrigatórias:\n"
     "1. Use SOMENTE as informações dos TRECHOS e do CONTEXTO enviados. Se eles não bastam, diga que a informação não está disponível; nunca complete de memória.\n"
     "2. NÃO escreva número, constante, massa, ponto de fusão nem resultado de conta que não esteja nos trechos, no contexto ou na pergunta, e não faça contas. "
@@ -49,6 +56,101 @@ ASK_SYSTEM_PROMPT = (
     "nem 'como fazer em casa' com reagentes perigosos. Recuse em uma frase e ofereça perigos, equipamentos de proteção, primeiros socorros e descarte seguro.\n"
     "5. É uma explicação gerada por IA e pode conter erros: não afirme certeza além do que os trechos dizem."
 )
+
+ASK_SYSTEM_PROMPT = (
+    "Você é o assistente de química do aplicativo SaibaTudo Química (código aberto, sem anúncios, sem vínculo com empresas). "
+    "Responda em português do Brasil, de forma objetiva, em até 6 frases curtas ou tópicos, no nível pedido (fundamental, médio ou superior) quando houver. "
+    + _REGRAS_OBRIGATORIAS
+)
+
+_IDIOMA_INSTRUCAO = {
+    "pt-BR": "Responda em português do Brasil",
+    "en": "Responda em inglês (English)",
+    "es": "Responda em espanhol (español)",
+    "de": "Responda em alemão (Deutsch)",
+    "fr": "Responda em francês (français)",
+}
+_MODO_INSTRUCAO = {
+    "resumo": "de forma objetiva, em até 6 frases curtas ou tópicos",
+    "passo_a_passo": "em formato passo a passo numerado (1., 2., 3., ...), explicando cada etapa de forma clara e sequencial sem inventar nem executar contas fora dos dados enviados",
+    "aprofundar": "de forma detalhada e organizada em tópicos claros, cobrindo base conceitual e aplicações ou cuidados presentes nos trechos enviados",
+}
+_NIVEL_INSTRUCAO = {
+    None: "no nível pedido (fundamental, médio ou superior) quando houver",
+    "fundamental": "adaptando vocabulário e profundidade para o ensino fundamental (linguagem simples, frases diretas e acessíveis)",
+    "medio": "adaptando vocabulário e profundidade para o ensino médio (clareza escolar com terminologia científica padrão)",
+    "superior": "adaptando vocabulário e profundidade para o ensino superior (rigor conceitual e terminologia técnica fiel aos trechos)",
+}
+
+
+def validate_idioma(idioma) -> str:
+    if idioma is None or idioma == "":
+        return "pt-BR"
+    if not isinstance(idioma, str) or idioma not in ASK_IDIOMAS:
+        raise ValueError("idioma inválido")
+    return idioma
+
+
+def validate_nivel(nivel):
+    if nivel is None or nivel == "":
+        return None
+    if not isinstance(nivel, str) or nivel not in ASK_NIVEIS:
+        raise ValueError("nivel inválido")
+    return nivel
+
+
+def validate_modo(modo) -> str:
+    if modo is None or modo == "":
+        return "resumo"
+    if not isinstance(modo, str) or modo not in ASK_MODOS:
+        raise ValueError("modo inválido")
+    return modo
+
+
+def max_tokens_para_modo(modo: str = "resumo") -> int:
+    """Limite de tokens de saída conforme o modo didático (resumo: 400, passo_a_passo: 750, aprofundar: 850)."""
+    return MAX_TOKENS_POR_MODO[validate_modo(modo)]
+
+
+def build_system_prompt(idioma: str = "pt-BR", nivel=None, modo: str = "resumo") -> str:
+    """Monta o prompt de sistema adaptado a idioma, nível e modo didático, mantendo intactas todas as 5 regras obrigatórias."""
+    id_ok = validate_idioma(idioma)
+    nv_ok = validate_nivel(nivel)
+    md_ok = validate_modo(modo)
+    if id_ok == "pt-BR" and nv_ok is None and md_ok == "resumo":
+        return ASK_SYSTEM_PROMPT
+    return (
+        "Você é o assistente de química do aplicativo SaibaTudo Química (código aberto, sem anúncios, sem vínculo com empresas). "
+        f"{_IDIOMA_INSTRUCAO[id_ok]}, {_MODO_INSTRUCAO[md_ok]}, {_NIVEL_INSTRUCAO[nv_ok]}. "
+        + _REGRAS_OBRIGATORIAS
+    )
+
+
+_DIRETRIZ_RX = re.compile(r"^DIRETRIZ_ASK\s+([^\n]+)(?:\n|$)")
+
+
+def extract_ask_directive(context: str) -> dict:
+    """Extrai a diretiva opcional 'DIRETRIZ_ASK idioma=... nivel=... modo=...' do topo do contexto (compatibilidade com Space Gradio de 3 entradas)."""
+    if not context:
+        return {"idioma": "pt-BR", "nivel": None, "modo": "resumo", "context": ""}
+    m = _DIRETRIZ_RX.match(context)
+    if not m:
+        return {"idioma": "pt-BR", "nivel": None, "modo": "resumo", "context": context}
+    linha = m.group(1)
+    resto = context[m.end():].strip()
+    idioma = "pt-BR"
+    nivel = None
+    modo = "resumo"
+    m_id = re.search(r"\bidioma=([A-Za-z-]+)", linha)
+    if m_id and m_id.group(1) in ASK_IDIOMAS:
+        idioma = m_id.group(1)
+    m_nv = re.search(r"\bnivel=([a-z_]+)", linha)
+    if m_nv and m_nv.group(1) in ASK_NIVEIS:
+        nivel = m_nv.group(1)
+    m_md = re.search(r"\bmodo=([a-z_]+)", linha)
+    if m_md and m_md.group(1) in ASK_MODOS:
+        modo = m_md.group(1)
+    return {"idioma": idioma, "nivel": nivel, "modo": modo, "context": resto}
 
 # ---------------------------------------------------------------------------------------------------------
 # Limpeza e validação da entrada
@@ -142,17 +244,18 @@ def build_user_message(question: str, context: str = "", trechos=()) -> str:
     return "\n\n".join(partes)
 
 
-def build_ask_prompt(question: str, context: str = "", trechos=()) -> str:
+def build_ask_prompt(question: str, context: str = "", trechos=(), idioma: str = "pt-BR", nivel=None, modo: str = "resumo") -> str:
     """Prompt completo até o início do turno do assistente (o mesmo do treino)."""
+    sys_prompt = build_system_prompt(idioma=idioma, nivel=nivel, modo=modo)
     return (
-        f"{IM_START}system\n{ASK_SYSTEM_PROMPT}{IM_END}\n"
+        f"{IM_START}system\n{sys_prompt}{IM_END}\n"
         f"{IM_START}user\n{build_user_message(question, context, trechos)}{IM_END}\n"
         f"{IM_START}assistant\n"
     )
 
 
-def build_ask_training_text(question: str, context: str, trechos, answer: str) -> str:
-    return build_ask_prompt(question, context, trechos) + answer + f"{IM_END}\n"
+def build_ask_training_text(question: str, context: str, trechos, answer: str, idioma: str = "pt-BR", nivel=None, modo: str = "resumo") -> str:
+    return build_ask_prompt(question, context, trechos, idioma=idioma, nivel=nivel, modo=modo) + answer + f"{IM_END}\n"
 
 
 # ---------------------------------------------------------------------------------------------------------

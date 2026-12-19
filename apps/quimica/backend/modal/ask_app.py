@@ -77,19 +77,25 @@ class Ask:
         cfg = json.loads(ponteiro.read_text(encoding="utf-8"))
         self.version = cfg["version"]
         self.lock = threading.Lock()
-        self.llm = Llama(model_path=str(Path(MODELS_DIR) / self.version / cfg["file"]), n_ctx=4096, n_gpu_layers=-1, verbose=False)
+        self.llm = Llama(model_path=str(Path(MODELS_DIR) / self.version / cfg["file"]), n_ctx=6144, n_gpu_layers=-1, verbose=False)
         print(json.dumps({"evt": "model_loaded", "version": self.version, "seconds": round(time.time() - t0, 2)}))
 
     def _responder(self, item) -> dict:
         if not isinstance(item, dict):
             raise ValueError("corpo inválido")
         pergunta = core.validate_question(item.get("question"))
-        contexto = core.validate_context(item.get("context"))
+        contexto_bruto = core.validate_context(item.get("context"))
+        diretiva = core.extract_ask_directive(contexto_bruto)
+        contexto = diretiva["context"]
+        idioma = core.validate_idioma(item.get("idioma") if item.get("idioma") is not None else diretiva["idioma"])
+        nivel = core.validate_nivel(item.get("nivel") if item.get("nivel") is not None else diretiva["nivel"])
+        modo = core.validate_modo(item.get("modo") if item.get("modo") is not None else diretiva["modo"])
         trechos = core.validate_trechos(item.get("trechos"))
         t0 = time.time()
         with self.lock:
             out = self.llm.create_completion(
-                prompt=core.build_ask_prompt(pergunta, contexto, trechos), max_tokens=core.MAX_NEW_TOKENS, temperature=0.2, top_p=0.9,
+                prompt=core.build_ask_prompt(pergunta, contexto, trechos, idioma=idioma, nivel=nivel, modo=modo),
+                max_tokens=core.max_tokens_para_modo(modo), temperature=0.2, top_p=0.9,
                 repeat_penalty=1.05, stop=core.STOP_TOKENS,
             )
         escolha = out["choices"][0]

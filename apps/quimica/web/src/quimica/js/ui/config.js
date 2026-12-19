@@ -4,7 +4,7 @@ import { h, icon } from '../dom.js';
 import { IDIOMAS, NOMES_IDIOMAS, caminhoPrivacidade, idiomaAtual, t } from '../i18n/index.js';
 import { instalar, instrucoes, jaInstalado, podeInstalarAgora } from '../install.js';
 import { filaMelhoria } from '../melhoria.js';
-import { FONTES, TEMAS, apagar, aplicarAparencia, carregar, salvar } from '../prefs.js';
+import { FONTES, NIVEIS, TEMAS, apagar, aplicarAparencia, carregar, salvar } from '../prefs.js';
 import { botaoAtualizacao } from './sobre.js';
 import { kvEl, toast } from './componentes.js';
 
@@ -68,6 +68,8 @@ export function viewConfig({ store, mudarIdioma }) {
     h('div', { class: 'grupo', id: 'instalar', tabindex: '-1' }, t('ui.config.instalar')), blocoInstalar,
     h('div', { class: 'grupo' }, t('ui.config.ia')),
     h('p', { class: 'aviso-caixa discreto' }, icon('info', 16), t('ui.config.iaAviso')),
+    radios('nivel', t('ui.config.nivel'), Object.keys(NIVEIS).map((k) => [k, t(`ui.prefs.nivel.${k}`)]), prefs.nivel, (v) => mudar('nivel', v)),
+    h('p', { class: 'ajuda-campo' }, t('ui.config.nivelAjuda')),
     h('label', { class: 'chave' }, h('input', { type: 'checkbox', id: 'nuvem-automatica', checked: prefs.nuvemAutomatica === true, onChange: (e) => mudar('nuvemAutomatica', e.target.checked === true) }),
       h('span', null, h('strong', null, t('ui.config.nuvemAutomatica')), h('span', { class: 'ajuda-campo' }, t('ui.config.nuvemAutomaticaAjuda')))),
     h('div', { class: 'grupo', id: 'melhoria' }, t('ui.melhoria.titulo')),

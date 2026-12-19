@@ -40,7 +40,8 @@ export default {
     },
     prefs: {
       tema: { SISTEMA: 'Follow the system', CLARO: 'Light', ESCURO: 'Dark' },
-      fonte: { PEQUENA: 'Small', NORMAL: 'Normal', GRANDE: 'Large', MUITO_GRANDE: 'Very large' }
+      fonte: { PEQUENA: 'Small', NORMAL: 'Normal', GRANDE: 'Large', MUITO_GRANDE: 'Very large' },
+      nivel: { fundamental: 'Middle school', medio: 'High school', superior: 'University' }
     },
     install: {
       ios: { titulo: 'Install on iPhone or iPad', passos: ['Open this page in Safari.', 'Tap Share (the square with the arrow pointing up).', 'Choose "Add to Home Screen" and confirm with "Add".'] },
@@ -120,7 +121,15 @@ export default {
       tituloExplicacao: 'AI-generated explanation ({modelo})',
       avisoIa: 'AI-generated text grounded in the app data and licensed excerpts; may contain errors and does not replace the official sheet.',
       erroExplicar: 'Could not generate an AI explanation right now. The local answer above still stands.',
-      rejeitadaExplicar: 'The AI explanation was discarded by the fidelity check (number, formula, or source outside the available excerpts).'
+      rejeitadaExplicar: 'The AI explanation was discarded by the fidelity check (number, formula, or source outside the available excerpts).',
+      recusaIndevidaExplicar: 'The AI model refused this explanation out of excess caution, even though the request is allowed. Try another explanation mode above or use the local answer.',
+      modoAria: 'Explanation mode',
+      modos: { resumo: 'Summary', passo_a_passo: 'Step by step', aprofundar: 'In depth' },
+      fontesUsadas: 'Cited excerpts:',
+      verTrechoAria: 'View official excerpt {id}',
+      fecharTrecho: 'Close excerpt',
+      trechoIndisponivel: 'The full text of this excerpt is not loaded in this session.',
+      trechoOficial: 'Official excerpt'
     },
     melhoria: {
       titulo: 'Help improve the app',
@@ -481,6 +490,8 @@ export default {
       iaAviso: 'Optional and off by default. It only interprets the question: the answer still comes from the data and the calculations on this device, and no number comes from the model. When you tap "Ask the cloud AI", only the text of that question and a random code for this installation are sent to our server. In a follow-up (“and for potassium?”), the interpretation of the previous question is sent too, without its text.',
       nuvemAutomatica: 'Automatic cloud AI',
       nuvemAutomaticaAjuda: 'When the app does not understand a question, it sends the question to the cloud AI without asking you first. Only the text of the question is sent; answers still come from the data. In a follow-up (“and for potassium?”), the interpretation of the previous question is sent too, without its text.',
+      nivel: 'Explanation level',
+      nivelAjuda: 'Adapts the vocabulary and depth of AI-generated explanations.',
       dados: 'Data', versaoPacote: 'Package version', assinatura: 'Signature',
       assinaturaValor: { verificada: 'verified', invalida: 'NOT verified', indisponivel: 'unavailable in this browser' },
       privacidade: 'Privacy', privacidadeTexto: 'We keep on this device only the theme, the text size and the language, plus the cache for offline use. ', politica: 'Privacy policy',

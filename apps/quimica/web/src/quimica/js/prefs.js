@@ -12,14 +12,15 @@ function lerSite() {
   try { return JSON.parse(localStorage.getItem(CHAVE_SITE) ?? 'null') ?? {}; } catch { return {}; }
 }
 
-/** Chaves das opções (os rótulos exibidos vêm do catálogo: ui.prefs.tema / ui.prefs.fonte). Os valores em português são os rótulos de referência. */
+/** Chaves das opções (os rótulos exibidos vêm do catálogo: ui.prefs.tema / ui.prefs.fonte / ui.prefs.nivel). Os valores em português são os rótulos de referência. */
 export const TEMAS = { SISTEMA: 'Seguir o sistema', CLARO: 'Claro', ESCURO: 'Escuro' };
 export const FONTES = {
   PEQUENA: { rotulo: 'Pequena', fator: 0.9 }, NORMAL: { rotulo: 'Normal', fator: 1 },
   GRANDE: { rotulo: 'Grande', fator: 1.15 }, MUITO_GRANDE: { rotulo: 'Muito grande', fator: 1.3 }
 };
-/** `idioma` null = ainda não escolhido (vale a detecção: ?lang=, navegador, pt-BR). */
-export const PADRAO = Object.freeze({ tema: 'SISTEMA', tamanhoFonte: 'NORMAL', idioma: null, historicoPerguntas: Object.freeze([]), nuvemAutomatica: false,
+export const NIVEIS = { fundamental: 'Ensino fundamental', medio: 'Ensino médio', superior: 'Ensino superior' };
+/** `idioma` null = ainda não escolhido (vale a detecção: ?lang=, navegador, pt-BR). `nivel` padrão: 'medio' (espelha Android UserPreferences.kt). */
+export const PADRAO = Object.freeze({ tema: 'SISTEMA', tamanhoFonte: 'NORMAL', idioma: null, nivel: 'medio', historicoPerguntas: Object.freeze([]), nuvemAutomatica: false,
   melhoriaConsentida: false, melhoriaFila: Object.freeze([]), iid: null });
 const RX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-7][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const MAX_HISTORICO = 50;
@@ -60,7 +61,7 @@ export function sanear(b) {
   const o = b && typeof b === 'object' ? b : {};
   return {
     historicoPerguntas: sanearHistorico(o.historicoPerguntas), tema: o.tema in TEMAS ? o.tema : PADRAO.tema, tamanhoFonte: o.tamanhoFonte in FONTES ? o.tamanhoFonte : PADRAO.tamanhoFonte,
-    idioma: normalizarIdioma(o.idioma), nuvemAutomatica: o.nuvemAutomatica === true,
+    idioma: normalizarIdioma(o.idioma), nivel: typeof o.nivel === 'string' && o.nivel in NIVEIS ? o.nivel : PADRAO.nivel, nuvemAutomatica: o.nuvemAutomatica === true,
     melhoriaConsentida: o.melhoriaConsentida === true, melhoriaFila: sanearFilaPrefs(o.melhoriaFila), iid: typeof o.iid === 'string' && RX_UUID.test(o.iid) ? o.iid.toLowerCase() : null
   };
 }
