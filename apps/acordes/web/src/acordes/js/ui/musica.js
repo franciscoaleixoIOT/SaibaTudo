@@ -69,10 +69,11 @@ export function viewMusica({ query = null } = {}) {
   const campo = h('textarea', { id: 'campo-musica', class: 'campo musica-campo', rows: '10', value: guardada.texto, autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
     wrap: 'off', placeholder: t('musica.campoExemplo'), 'aria-describedby': 'ajuda-musica' });
 
-  // a transposição guardada é a do texto colado; a do resultado de um áudio não é guardada
+  // a transposição do texto colado e o resultado estimado do áudio (só os acordes, nunca o arquivo) ficam guardados em sta:musica
   const gravar = () => {
     if (!estado.audio) tomDoTexto = estado.tom;
-    return gravarMusica({ nome: campoNome.value, texto: campo.value, tom: tomDoTexto, acervo: obraDoTexto });
+    const audio = estado.audio ? { nome: estado.audio.nome, tom: estado.tom, inversoes: estado.inversoes, resultado: estado.audio.resultado } : null;
+    return gravarMusica({ nome: campoNome.value, texto: campo.value, tom: tomDoTexto, acervo: obraDoTexto, audio });
   };
   const gravarDepois = debounce(gravar, 500);
   // busca no acervo do app: a lista aparece embaixo do campo; ↓ entra nela, ↑/↓ andam, Esc volta ao campo, Enter abre a primeira
@@ -120,7 +121,7 @@ export function viewMusica({ query = null } = {}) {
 
   const marcarAtual = () => {
     const au = estado.audio;
-    if (!au) return;
+    if (!au?.player) return;
     const agora = au.player.currentTime;
     const tocou = agora > 0 || !au.player.paused;
     for (const b of resultado.querySelectorAll('.mu-cifra[data-inicio]')) {
@@ -137,8 +138,8 @@ export function viewMusica({ query = null } = {}) {
     const au = estado.audio;
     if (!au) return;
     estado.audio = null;
-    try { au.player.pause(); au.player.removeAttribute('src'); au.player.load(); } catch { /* sem player */ }
-    try { URL.revokeObjectURL(au.url); } catch { /* já solto */ }
+    if (au.player) try { au.player.pause(); au.player.removeAttribute('src'); au.player.load(); } catch { /* sem player */ }
+    if (au.url) try { URL.revokeObjectURL(au.url); } catch { /* já solto */ }
   };
 
   function desenhar() {
@@ -227,6 +228,7 @@ export function viewMusica({ query = null } = {}) {
       const mudarInversoes = (e) => {
         estado.inversoes = e.target.checked === true;
         montarAudio();
+        gravar();
         desenhar();
         document.getElementById('mu-inversoes')?.focus({ preventScroll: true });
       };
@@ -235,7 +237,7 @@ export function viewMusica({ query = null } = {}) {
         h('dl', { class: 'musica-dados' },
           h('div', null, h('dt', null, t('musica.audio.tom')), h('dd', null, tom)),
           h('div', null, h('dt', null, t('musica.audio.afinacao')), h('dd', null, t('musica.audio.afinacaoValor', { hz, cents: `${cents > 0 ? '+' : cents < 0 ? '−' : '±'}${Math.abs(cents)}` })))),
-        h('p', { class: 'ajuda-campo', id: 'ajuda-player' }, t('musica.audio.playerAjuda')),
+        au.player ? h('p', { class: 'ajuda-campo', id: 'ajuda-player' }, t('musica.audio.playerAjuda')) : null,
         au.player,
         h('label', { class: 'chave' }, h('input', { type: 'checkbox', id: 'mu-inversoes', checked: estado.inversoes, onChange: mudarInversoes }),
           h('span', null, h('strong', null, t('musica.audio.inversoes')), h('span', { class: 'ajuda-campo' }, t('musica.audio.inversoesAjuda')))),
@@ -342,7 +344,9 @@ export function viewMusica({ query = null } = {}) {
     for (const ev of ['timeupdate', 'seeked', 'play', 'ended']) player.addEventListener(ev, marcarAtual);
     estado.audio = { resultado: r, nome: String(arquivo.name ?? '').slice(0, MAX_NOME), url, player };
     estado.tom = 0;
+    estado.inversoes = false;
     montarAudio();
+    gravar();
     desenhar();
     document.getElementById('musica-titulo')?.focus({ preventScroll: true });
     document.getElementById('musica-titulo')?.scrollIntoView({ block: 'start' });
@@ -489,6 +493,12 @@ export function viewMusica({ query = null } = {}) {
       avisoEl(t('musica.audio.aviso'))),
     resultado);
 
-  if (guardada.texto.trim()) analisar(false);
+  if (guardada.audio) {
+    estado.audio = { resultado: guardada.audio.resultado, nome: guardada.audio.nome, url: null, player: null };
+    estado.tom = guardada.audio.tom;
+    estado.inversoes = guardada.audio.inversoes;
+    montarAudio();
+    desenhar();
+  } else if (guardada.texto.trim()) analisar(false);
   return { titulo: t('musica.tituloAba'), node: no, depois: () => { aoAbrir(); } };
 }

@@ -17,23 +17,23 @@ test('música guardada no aparelho: grava, lê, saneia e apaga; nada além de st
   globalThis.localStorage = armazenamento(dados);
   try {
     const m = await import('../src/acordes/js/musica-local.js');
-    assert.deepEqual(m.lerMusica(), { nome: '', texto: '', tom: 0, acervo: '' });
+    assert.deepEqual(m.lerMusica(), { nome: '', texto: '', tom: 0, acervo: '', audio: null });
     assert.equal(m.gravarMusica({ nome: 'Canção de teste', texto: 'C  G\nUm verso inventado', tom: 2, acervo: '' }), true);
     assert.deepEqual([...dados.keys()], ['sta:musica']);
-    assert.deepEqual(m.lerMusica(), { nome: 'Canção de teste', texto: 'C  G\nUm verso inventado', tom: 2, acervo: '' });
+    assert.deepEqual(m.lerMusica(), { nome: 'Canção de teste', texto: 'C  G\nUm verso inventado', tom: 2, acervo: '', audio: null });
     // valores inválidos e texto grande demais
-    assert.deepEqual(m.sanearMusica({ nome: 7, texto: ['x'], tom: 'alto' }), { nome: '', texto: '', tom: 0, acervo: '' });
+    assert.deepEqual(m.sanearMusica({ nome: 7, texto: ['x'], tom: 'alto' }), { nome: '', texto: '', tom: 0, acervo: '', audio: null });
     const s = m.sanearMusica({ nome: 'n'.repeat(500), texto: 'x'.repeat(LIMITE_TEXTO + 50), tom: 14 });
     assert.deepEqual([s.nome.length, s.texto.length, s.tom], [m.MAX_NOME, LIMITE_TEXTO, 2]);
     dados.set('sta:musica', '{estragado');
-    assert.deepEqual(m.lerMusica(), { nome: 'Canção de teste', texto: 'C  G\nUm verso inventado', tom: 2, acervo: '' }, 'JSON estragado: fica o que estava na memória');
+    assert.deepEqual(m.lerMusica(), { nome: 'Canção de teste', texto: 'C  G\nUm verso inventado', tom: 2, acervo: '', audio: null }, 'JSON estragado: fica o que estava na memória');
     // sem nome nem texto, a chave sai
     m.gravarMusica({ nome: ' ', texto: '', tom: 3 });
     assert.equal(dados.has('sta:musica'), false);
     m.gravarMusica({ nome: '', texto: 'Am', tom: 0, acervo: '' });
     m.apagarMusica();
     assert.equal(dados.has('sta:musica'), false);
-    assert.deepEqual(m.lerMusica(), { nome: '', texto: '', tom: 0, acervo: '' });
+    assert.deepEqual(m.lerMusica(), { nome: '', texto: '', tom: 0, acervo: '', audio: null });
     // armazenamento bloqueado não derruba
     const bloqueado = () => { throw new Error('bloqueado'); };
     globalThis.localStorage = { getItem: bloqueado, setItem: bloqueado, removeItem: bloqueado };

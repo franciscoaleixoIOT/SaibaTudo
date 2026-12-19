@@ -185,8 +185,8 @@ test('o arquivo de áudio não sai do aparelho nem é guardado; a tela usa worke
   assert.doesNotMatch(ponte, /localStorage|sessionStorage|document\.|\bt\(/, 'a ponte não guarda nada, não mexe na página e não tem texto');
   assert.match(ponte, /new Worker\(new URL\('\.\/nucleo\/audio\/trabalhador\.js', import\.meta\.url\), \{ type: 'module' \}\)/);
   assert.match(ponte, /\[amostras\.buffer\]/);
-  // o que a tela grava em sta:musica continua sendo só nome, texto, transposição e a música do acervo aberta
-  assert.match(tela, /gravarMusica\(\{ nome: campoNome\.value, texto: campo\.value, tom: tomDoTexto, acervo: obraDoTexto \}\)/);
+  // o que a tela grava em sta:musica são só nome, texto, transposição, obra do acervo e o resultado estimado do áudio (nunca o arquivo nem url blob:)
+  assert.match(tela, /gravarMusica\(\{ nome: campoNome\.value, texto: campo\.value, tom: tomDoTexto, acervo: obraDoTexto, audio \}\)/);
   assert.equal(tela.match(/gravarMusica\(/g).length, 1);
   // o endereço blob: do player é revogado ao limpar, ao trocar de música e ao sair da tela
   assert.equal(tela.match(/createObjectURL\(/g).length, 1);
@@ -219,4 +219,28 @@ test('textos do áudio nos cinco idiomas: etapas, erros de cada código, aviso c
   }
   assert.match(CATALOGOS['pt-BR'].config.privacidadeTexto, /arquivo de áudio.*não é guardado nem enviado/);
   assert.match(CATALOGOS['pt-BR'].sobre.privacidade.texto, /arquivo de áudio.*não é guardado nem enviado/);
+});
+
+test('persistência do resultado do áudio em sta:musica: guarda só os acordes estimados, limpa e saneia entradas inválidas', async () => {
+  const dados = new Map();
+  globalThis.localStorage = { getItem: (k) => dados.get(k) ?? null, setItem: (k, v) => dados.set(k, String(v)), removeItem: (k) => dados.delete(k) };
+  try {
+    const ml = await import('../src/acordes/js/musica-local.js');
+    const resultado = {
+      tom: { tonica: 0, modo: 'maior', nome: 'C' },
+      afinacao: { hz: 441.2, cents: 4.7 },
+      acordes: [{ inicio: 0, fim: 2.5, tonica: 0, tipo: '', baixo: 4 }, { inicio: 2.5, fim: 5, tonica: 9, tipo: 'm', baixo: null }]
+    };
+    assert.equal(ml.gravarMusica({ nome: '', texto: '', tom: 0, acervo: '', audio: { nome: 'ensaio.mp3', tom: 2, inversoes: true, resultado, url: 'blob:ignorado' } }), true);
+    const lida = ml.lerMusica();
+    assert.equal(lida.audio.nome, 'ensaio.mp3');
+    assert.equal(lida.audio.tom, 2);
+    assert.equal(lida.audio.inversoes, true);
+    assert.equal('url' in lida.audio, false, 'endereço blob: nunca é persistido');
+    assert.equal(lida.audio.resultado.acordes.length, 2);
+    assert.equal(ml.sanearMusica({ audio: { nome: 'x', resultado: { acordes: [{ inicio: 'ruim' }] } } }).audio, null);
+    ml.apagarMusica();
+    assert.equal(ml.lerMusica().audio, null);
+    assert.equal(dados.has('sta:musica'), false);
+  } finally { delete globalThis.localStorage; }
 });
