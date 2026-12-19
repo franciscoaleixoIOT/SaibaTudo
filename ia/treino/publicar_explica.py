@@ -35,11 +35,15 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parents[2]
 ELE = RAIZ / "apps" / "eleicoes2026"
 QUI = RAIZ / "apps" / "quimica"
+LLMS = RAIZ / "apps" / "llms"
+ACO = RAIZ / "apps" / "acordes"
 
 SPACES = {
-    # nome → (pasta do Space, módulo core copiado de backend/modal/, título curto)
+    # nome → (pasta do Space, módulo core opcional copiado de backend/modal/ ou None quando já está na pasta)
     "eleicoes": (ELE / "backend" / "hf_space_explica", ELE / "backend" / "modal" / "nlu_core.py"),
     "quimica": (QUI / "backend" / "hf_space_quimica", QUI / "backend" / "modal" / "ask_core.py"),
+    "llms": (LLMS / "backend" / "hf_space_llms", None),
+    "acordes": (ACO / "backend" / "hf_space_acordes", None),
 }
 
 CONTEXTO_TESTE = {
@@ -49,6 +53,10 @@ CONTEXTO_TESTE = {
     "quimica": ("O que é a água?",
                 "Água (CID 962): H2O, massa molar 18,015 g/mol, líquido incolor à temperatura ambiente, ponto de ebulição 100 °C a 1 atm. "
                 "Fonte: PubChem (CC0)."),
+    "llms": ("O que é um embedding?",
+             "idioma: pt-BR\npalavras (4): king, queen, man, woman"),
+    "acordes": ("Explique a formação do acorde Cmaj7 no violão.",
+                "Acorde: Cmaj7 | Notas: C, E, G, B | Afinação: E2 A2 D3 G3 B3 E4"),
 }
 
 
@@ -84,9 +92,10 @@ def montar_space(nome: str, destino: Path) -> Path:
         shutil.rmtree(d)
     d.mkdir(parents=True)
     for f in sorted(pasta.iterdir()):
-        if (f.suffix == ".py" and not f.name.startswith("test_")) or f.name in ("requirements.txt", "README.md"):
+        if (f.suffix == ".py" and not f.name.startswith("test_") and f.name != "publicar.py") or f.name in ("requirements.txt", "README.md"):
             shutil.copy(f, d / f.name)
-    shutil.copy(core, d / core.name)
+    if core is not None:
+        shutil.copy(core, d / core.name)
     return d
 
 
@@ -157,7 +166,10 @@ def main(argv=None):
     ap.add_argument("--rotulo", default="SaibaTudo IA", help="ASK_MODEL_LABEL mostrado pelos apps")
     ap.add_argument("--space-eleicoes", default="franciscoaleixo/SaibaTudoIA-Explica-Eleicoes")
     ap.add_argument("--space-quimica", default="franciscoaleixo/saibatudo-quimica")
-    ap.add_argument("--so", choices=["eleicoes", "quimica"], action="append", default=[], help="publicar só este Space (padrão: os dois)")
+    ap.add_argument("--space-llms", default="franciscoaleixo/saibatudo-llms")
+    ap.add_argument("--space-acordes", default="franciscoaleixo/saibatudo-acordes-ia")
+    ap.add_argument("--so", choices=["eleicoes", "quimica", "llms", "acordes"], action="append", default=[],
+                    help="publicar só este(s) Space(s) (padrão: eleicoes e quimica)")
     ap.add_argument("--so-spaces", action="store_true", help="não envia o modelo; usa a revisão atual do repositório")
     ap.add_argument("--hardware", default="zero-a10g")
     ap.add_argument("--teste", action="store_true", help="espera RUNNING e faz uma chamada de teste em cada Space (gasta ZeroGPU)")
@@ -200,7 +212,12 @@ def main(argv=None):
 
     # 2-3. Spaces
     alvos = a.so or ["eleicoes", "quimica"]
-    ids = {"eleicoes": a.space_eleicoes, "quimica": a.space_quimica}
+    ids = {
+        "eleicoes": a.space_eleicoes,
+        "quimica": a.space_quimica,
+        "llms": a.space_llms,
+        "acordes": a.space_acordes,
+    }
     with tempfile.TemporaryDirectory() as tmp:
         for nome in alvos:
             rid = ids[nome]
@@ -209,8 +226,10 @@ def main(argv=None):
                 api.create_repo(rid, repo_type="space", space_sdk="gradio", space_hardware=a.hardware, private=True)
                 print("Space criado:", rid, a.hardware)
             pasta = montar_space(nome, Path(tmp))
+            core_ref = SPACES[nome][1]
+            sufixo = f" + {core_ref.name}" if core_ref is not None else ""
             api.upload_folder(repo_id=rid, repo_type="space", folder_path=str(pasta),
-                              commit_message=f"Explica {a.versao or ''}: codigo do Space + {SPACES[nome][1].name}".strip())
+                              commit_message=f"Explica {a.versao or ''}: codigo do Space{sufixo}".strip())
             for k, v in variaveis_space(a.modelo, sha, a.rotulo, base_adaptador).items():
                 if v:
                     api.add_space_variable(rid, k, v)
@@ -243,7 +262,14 @@ def main(argv=None):
             if estado != "RUNNING":
                 continue
             q, ctx = CONTEXTO_TESTE[nome]
-            dados = [q, ctx] if nome == "eleicoes" else [q, ctx, "[]"]
+            if nome == "eleicoes":
+                dados = [q, ctx]
+            elif nome == "llms":
+                dados = [q, "pt-BR", ctx, "[]"]
+            elif nome == "acordes":
+                dados = ["Você é um professor de harmonia.", f"{q}\n{ctx}", 200]
+            else:
+                dados = [q, ctx, "[]"]
             t0 = time.time()
             try:
                 r = chamar_space(relatorio["spaces"][nome]["url"], token, dados)

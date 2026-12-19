@@ -1,0 +1,45 @@
+name: Química — Avaliação periódica NLU, segurança e fidelidade
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: quimica-nightly-eval
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/quimica
+
+jobs:
+  avaliar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Avaliação NLU golden, fidelidade e segurança multilíngue (Node)
+        run: |
+          node --test api/test/golden.test.mjs api/test/fidelidade.test.mjs api/test/seguranca.test.mjs api/test/seguranca_idiomas.test.mjs api/test/ask-handler.test.mjs
+          node --test web/test/explicacao-ia.test.mjs web/test/seguranca.test.mjs
+      - name: Avaliação dos módulos de treino e modal (Python)
+        run: |
+          python -m unittest discover -s backend/modal -p "test_*.py"
+          python -m unittest discover -s backend/retrain -p "test_*.py"
+      - name: Resumo da avaliação
+        run: |
+          {
+            echo "## Química — Avaliação periódica"
+            echo "- Golden NLU, fidelidade, segurança (5 idiomas) e modos didáticos aprovados."
+            echo "- Testes Python de backend/modal e backend/retrain aprovados."
+          } >> "$GITHUB_STEP_SUMMARY"

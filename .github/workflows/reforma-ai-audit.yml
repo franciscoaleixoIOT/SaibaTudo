@@ -1,0 +1,51 @@
+name: Reforma Tributária — Auditoria de IA, fidelidade e base oficial
+
+on:
+  schedule:
+    - cron: "15 8 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: reforma-ai-audit
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/reforma-tributaria
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Testes de API, fidelidade, simulador e site (Node)
+        run: npm test
+      - name: Testes do pipeline e retrain (Python)
+        run: |
+          pip install ecdsa
+          python -m unittest discover -s pipeline/tests -p "test_*.py"
+          python -m unittest discover -s backend/retrain -p "test_*.py"
+      - name: Resumo de cobertura dos lotes oficiais e idiomas
+        run: |
+          node -e "
+            const fs = require('fs');
+            const idx = JSON.parse(fs.readFileSync('data/reforma-tributaria/textos/index.json', 'utf8'));
+            const lotes = idx.lotes || [];
+            console.log('## Reforma Tributária — Auditoria de IA');
+            console.log('- Lotes oficiais indexados:', lotes.length);
+            for (const l of lotes) {
+              const p = 'data/reforma-tributaria/textos/' + l.arquivo;
+              const arr = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : [];
+              console.log('  -', l.id, '→', arr.length, 'trechos');
+            }
+          " >> "$GITHUB_STEP_SUMMARY"

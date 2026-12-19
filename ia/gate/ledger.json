@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-19",
+  "entries": [
+    {
+      "id": "quimica-explica-v1",
+      "app": "quimica",
+      "role": "explicador",
+      "status": "active",
+      "baseModel": "Qwen/Qwen3-4B-Instruct-2507",
+      "artifact": "franciscoaleixo/SaibaTudoIA-Explica",
+      "primaryProvider": "hf_space_zerogpu",
+      "backupProvider": "modal",
+      "languages": ["pt-BR", "en", "es", "de", "fr"],
+      "modes": ["resumo", "passo_a_passo", "aprofundar"],
+      "levels": ["fundamental", "medio", "superior"],
+      "verifier": "apps/quimica/api/_lib/fidelidade.js",
+      "notes": "Modos didáticos, nível escolar e continuação com segurança combinada ativados na Onda 1/2."
+    },
+    {
+      "id": "reforma-explica-v1",
+      "app": "reforma-tributaria",
+      "role": "explicador",
+      "status": "active",
+      "baseModel": "Qwen/Qwen3-4B-Instruct-2507",
+      "artifact": "franciscoaleixo/saibatudo-reforma-lora",
+      "primaryProvider": "hf_space_zerogpu",
+      "backupProvider": "modal",
+      "languages": ["pt-BR", "en", "es", "de", "fr"],
+      "modes": ["simples", "detalhado", "tecnico"],
+      "verifier": "apps/reforma-tributaria/api/_lib/fidelidade.js",
+      "notes": "Contexto deduplicado, MAX_NEW_TOKENS=750, validação R$ e explicação ancorada de simulação e códigos RFB."
+    },
+    {
+      "id": "llms-explica-v1",
+      "app": "llms",
+      "role": "explicador",
+      "status": "active",
+      "baseModel": "Qwen/Qwen3-4B-Instruct-2507",
+      "artifact": "franciscoaleixo/saibatudo-llms-lora",
+      "primaryProvider": "hf_space_zerogpu",
+      "backupProvider": "modal",
+      "languages": ["pt-BR", "en", "es", "de", "fr", "zh"],
+      "modes": ["intuitivo", "passo_a_passo", "matematico"],
+      "verifier": "apps/llms/api/_lib/fidelidade.js",
+      "notes": "Timeouts alinhados (18s HF + 22s Modal), chave Redis dedicada ask-hf-llms, modos didáticos e max_length=1792 no QLoRA."
+    },
+    {
+      "id": "acordes-professor-v1",
+      "app": "acordes",
+      "role": "professor-harmonia",
+      "status": "active",
+      "baseModel": "Qwen/Qwen3-4B-Instruct-2507",
+      "artifact": "franciscoaleixo/saibatudo-acordes-ia",
+      "primaryProvider": "hf_space_zerogpu",
+      "backupProvider": "modal",
+      "languages": ["pt-BR", "en", "es", "de", "fr"],
+      "modes": ["simples", "tecnico", "pratico"],
+      "verifier": "apps/acordes/api/_lib/explicar-handler.js",
+      "notes": "Whitelist estrutural estrita (zero letra/áudio), HF Space ZeroGPU principal + Modal L4 backup com teto diário."
+    }
+  ]
+}

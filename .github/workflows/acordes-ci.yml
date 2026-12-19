@@ -30,8 +30,11 @@ jobs:
           node-version: '22'
       - name: Testes do site (notas, afinações, cifras, posições com gabarito, tensão, banco, idiomas, tema, diagrama, build)
         run: node --test "web/test/*.test.mjs" "api/test/*.test.mjs"
-      - name: Manifestos em dia com os catálogos
-        run: node web/tools/gerar_manifestos.mjs --check
+      - name: Manifestos e acervo em dia com os catálogos e fontes
+        run: |
+          node web/tools/gerar_manifestos.mjs --check
+          node web/tools/gerar_acervo.mjs --check
+          node web/tools/auditar_acervo.mjs
       - name: Build do site
         run: node web/build.mjs
       - name: Velocidade do gerador de posições (informativo)

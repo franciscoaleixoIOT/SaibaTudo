@@ -1,0 +1,111 @@
+name: Ecossistema — Saúde diária dos apps ativos
+
+# Monitora diariamente às 06:30 BRT (09:30 UTC) todos os apps ativos publicados em saibatudo.net
+# (Portal, Química, Reforma Tributária, LLMs e Acordes; Eleições 2026 excluído por estar pausado).
+# Em caso de falha, abre ou atualiza uma única issue; quando tudo recupera, fecha a issue automaticamente.
+on:
+  schedule:
+    - cron: "30 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: saude-ecossistema
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Verificar endpoints públicos de produção
+        id: checar
+        run: |
+          set +e
+          FALHAS=""
+          checar_json() {
+            nome="$1"
+            url="$2"
+            resp=$(curl -sS -m 20 -w "\n%{http_code}" "$url" 2>/dev/null)
+            code=$(printf '%s' "$resp" | tail -n1)
+            body=$(printf '%s' "$resp" | sed '$d')
+            ok=$(printf '%s' "$body" | node -e "const fs=require('fs');try{const j=JSON.parse(fs.readFileSync(0,'utf8'));console.log(j.ok===true?'1':'0')}catch{console.log('0')}")
+            if [ "$code" = "200" ] && [ "$ok" = "1" ]; then
+              echo "✔ $nome ($url): HTTP 200 ok=true"
+            else
+              echo "✖ $nome ($url): HTTP ${code:-erro} ok=${ok:-0}"
+              FALHAS="${FALHAS}- **${nome}** (\`${url}\`): HTTP ${code:-erro}, ok=${ok:-0}\n"
+            fi
+          }
+          checar_texto() {
+            nome="$1"
+            url="$2"
+            padrao="$3"
+            resp=$(curl -sS -m 20 -w "\n%{http_code}" "$url" 2>/dev/null)
+            code=$(printf '%s' "$resp" | tail -n1)
+            body=$(printf '%s' "$resp" | sed '$d')
+            if [ "$code" = "200" ] && printf '%s' "$body" | grep -q "$padrao"; then
+              echo "✔ $nome ($url): HTTP 200"
+            else
+              echo "✖ $nome ($url): HTTP ${code:-erro}"
+              FALHAS="${FALHAS}- **${nome}** (\`${url}\`): HTTP ${code:-erro}\n"
+            fi
+          }
+
+          checar_texto "Portal" "https://saibatudo.net/" "SaibaTudo"
+          checar_json "Química" "https://saibatudo.net/quimica/api/health"
+          checar_json "Reforma Tributária" "https://saibatudo.net/reforma-tributaria/api/health"
+          checar_json "LLMs" "https://saibatudo.net/llms/api/health"
+          checar_texto "Acordes" "https://saibatudo.net/acordes/js/build-info.js" "BUILD"
+
+          if [ -n "$FALHAS" ]; then
+            echo "status=falha" >> "$GITHUB_OUTPUT"
+            {
+              echo "detalhes<<EOF"
+              printf '%b' "$FALHAS"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "status=ok" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Abrir, atualizar ou fechar issue de saúde
+        uses: actions/github-script@v7
+        env:
+          STATUS_SAUDE: ${{ steps.checar.outputs.status }}
+          DETALHES_SAUDE: ${{ steps.checar.outputs.detalhes }}
+        with:
+          script: |
+            const label = 'saude-ecossistema';
+            const titulo = 'Alerta de saúde: app indisponível em saibatudo.net';
+            const { owner, repo } = context.repo;
+            const abertas = await github.rest.issues.listForRepo({ owner, repo, state: 'open', labels: label });
+            const existente = abertas.data[0];
+
+            if (process.env.STATUS_SAUDE === 'falha') {
+              const corpo = [
+                'A verificação automática diária detectou falha em um ou mais aplicativos ativos do SaibaTudo:',
+                '',
+                process.env.DETALHES_SAUDE || '- Falha sem detalhes.',
+                '',
+                `Execução: ${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+              ].join('\n');
+              if (existente) {
+                await github.rest.issues.createComment({ owner, repo, issue_number: existente.number, body: corpo });
+              } else {
+                try {
+                  await github.rest.issues.createLabel({ owner, repo, name: label, color: 'd93f0b', description: 'Monitoramento diário de disponibilidade' });
+                } catch {}
+                await github.rest.issues.create({ owner, repo, title: titulo, body: corpo, labels: [label] });
+              }
+              core.setFailed('Um ou mais apps falharam na verificação diária de saúde.');
+            } else if (existente) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: existente.number,
+                body: `Todos os 5 endpoints ativos voltaram a responder normalmente.\n\nExecução: ${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`,
+              });
+              await github.rest.issues.update({ owner, repo, issue_number: existente.number, state: 'closed' });
+            }

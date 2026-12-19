@@ -29,11 +29,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Testes do pipeline, do dataset e das ferramentas (Python)
+      - name: Testes do pipeline, dataset, ferramentas e backend IA (Python)
         run: |
           pip install -r pipeline/requirements.txt pyyaml==6.0.2
           python -m unittest discover -s pipeline/tests
           python -m unittest discover -s dataset -p "test_*.py"
           python -m unittest discover -s tools -p "test_*.py"
+          python -m unittest discover -s backend/modal -p "test_*.py"
+          python -m unittest discover -s backend/retrain -p "test_*.py"
       - name: Pacote de dados assinado e íntegro
         run: python pipeline/sign.py verify data/quimica/manifest.json --public pipeline/data_signing_public.pem

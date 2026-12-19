@@ -54,6 +54,17 @@ class MontarSpaceTest(unittest.TestCase):
         req = (pub.SPACES["eleicoes"][0] / "requirements.txt").read_text(encoding="utf-8")
         self.assertIn("peft", req)
 
+    def test_llms_e_acordes_montam_sem_testes_nem_publicar(self):
+        for nome in ("llms", "acordes"):
+            with tempfile.TemporaryDirectory() as d:
+                pasta = pub.montar_space(nome, Path(d))
+                nomes = sorted(p.name for p in pasta.iterdir())
+                self.assertIn("app.py", nomes, nome)
+                self.assertIn("requirements.txt", nomes, nome)
+                self.assertIn("README.md", nomes, nome)
+                self.assertNotIn("publicar.py", nomes, nome)
+                self.assertFalse([n for n in nomes if n.startswith("test_")], nomes)
+
 
 if __name__ == "__main__":
     unittest.main()

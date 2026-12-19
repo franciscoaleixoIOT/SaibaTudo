@@ -44,7 +44,7 @@ APPS = RAIZ / "apps"
 ELEICOES = APPS / "eleicoes2026"
 QUIMICA = APPS / "quimica"
 OUT = AQUI / "out"
-V23 = Path(r"C:\Users\franc\AndroidStudioProjects\SaibaTudo\apps\eleicoes2026\backend\retrain\out-v23")
+V23 = ELEICOES / "backend" / "retrain" / "out-v23"
 
 TESTES_ELEICOES = [ELEICOES / "contracts" / n for n in ("nlu_golden_cases.json", "nlu_real_cases.json", "nlu_nome_cases.json", "opiniao_cases.json")]
 TESTES_QUIMICA = [QUIMICA / "contracts" / n for n in ("nlu_golden_cases.json", "seguranca_cases.json")]
