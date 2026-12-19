@@ -11,20 +11,22 @@ import { viewBanco } from './ui/banco.js';
 import { roteador, toast } from './ui/componentes.js';
 import { seletorIdioma, viewConfig } from './ui/config.js';
 import { viewMusica } from './ui/musica.js';
+import { viewProgressao } from './ui/progressao.js';
 import { viewSobre } from './ui/sobre.js';
 
 export { toast };
 
 const BASE = '/acordes/';
-const S = { shell: null, primeira: true };
+const S = { shell: null, primeira: true, aoSair: null };
 
 /** Abas: rota, chave do rótulo no catálogo e ícone. */
 const ABAS = [
-  ['/acordes/', 'acordes', 'acorde'], ['/acordes/musica', 'musica', 'musica'], ['/acordes/afinacoes', 'afinacoes', 'afinar'], ['/acordes/banco', 'banco', 'bookmark'], ['/acordes/sobre', 'sobre', 'info']
+  ['/acordes/', 'acordes', 'acorde'], ['/acordes/progressao', 'progressao', 'forward'], ['/acordes/musica', 'musica', 'musica'], ['/acordes/afinacoes', 'afinacoes', 'afinar'], ['/acordes/banco', 'banco', 'bookmark'], ['/acordes/sobre', 'sobre', 'info']
 ];
 
 const ROTAS = [
   [/^\/acordes\/?$/, viewAcordes],
+  [/^\/acordes\/progressao\/?$/, viewProgressao],
   [/^\/acordes\/musica\/?$/, viewMusica],
   [/^\/acordes\/afinacoes\/?$/, viewAfinacoes],
   [/^\/acordes\/banco\/?$/, viewBanco],
@@ -156,7 +158,12 @@ export async function renderizar() {
     url.pathname = '/acordes/musica';
     url.searchParams.set('compartilhado', 'semapp');
     try { history.replaceState(history.state, '', url.pathname + url.search); } catch { /* sem history */ }
+  } else if ((url.pathname === '/acordes' || url.pathname === BASE) && url.searchParams.has('p')) {
+    url.pathname = '/acordes/progressao';
+    try { history.replaceState(history.state, '', url.pathname + url.search + url.hash); } catch { /* sem history */ }
   }
+  S.aoSair?.();
+  S.aoSair = null;
   const rota = resolverRota(url.pathname) ?? { view: viewNaoEncontrada };
   marcarAba(url.pathname);
   let r;
@@ -165,6 +172,7 @@ export async function renderizar() {
   } catch (e) {
     r = { titulo: t('app.erro.titulo'), node: h('div', { class: 'tela-corpo' }, h('h1', { class: 'titulo-pagina', id: 'titulo-pagina', tabindex: '-1' }, t('app.erro.titulo')), h('p', { class: 'mudo' }, t('app.erro.texto', { msg: e instanceof Error ? e.message : String(e) })), h('a', { class: 'btn btn-primario', href: '/acordes/' }, t('app.naoEncontrada.inicio'))) };
   }
+  S.aoSair = typeof r.aoSair === 'function' ? r.aoSair : null;
   S.shell.conteudo.replaceChildren(r.node);
   document.title = t('app.tituloJanela', { titulo: r.titulo });
   r.depois?.();

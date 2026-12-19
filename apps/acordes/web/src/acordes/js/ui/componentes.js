@@ -124,7 +124,7 @@ function ouvirRedimensionamento() {
  * `aoEnviar(texto)` devolve false quando o texto não foi aceito (aí o campo não é limpo nem entra no histórico).
  * @param {{ id: string, rotulo: string, exemplo: string, chaveHistorico: string, aoEnviar: (texto: string) => boolean|void, rotuloEnviar: string, icone?: string }} o
  */
-export function caixaComHistorico({ id, rotulo, exemplo, chaveHistorico, aoEnviar, rotuloEnviar, icone = 'search' }) {
+export function caixaComHistorico({ id, rotulo, exemplo, chaveHistorico, aoEnviar, rotuloEnviar, icone = 'search', maxLength = 80 }) {
   const hist = criarHistorico(carregar()[chaveHistorico] ?? []);
   const limpar = h('button', { type: 'button', class: 'btn-icone mini-btn', 'aria-label': t('caixa.limpar'), title: t('caixa.limpar'), hidden: true }, icon('x', 20));
   const enviar = h('button', { type: 'submit', class: 'btn-icone mini-btn envia', 'aria-label': rotuloEnviar, title: rotuloEnviar, disabled: true }, icon(icone, 22));
@@ -156,7 +156,7 @@ export function caixaComHistorico({ id, rotulo, exemplo, chaveHistorico, aoEnvia
   const avancar = () => { const v = hist.proximo(); if (v != null) por(v); };
   const campo = campoAutoAltura({
     id, classe: 'caixa-campo', placeholder: exemplo, 'aria-label': rotulo, autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
-    enterkeyhint: 'search', maxlength: '80', onEnter: mandar
+    enterkeyhint: 'search', maxlength: String(maxLength), onEnter: mandar
   });
   campo.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.isComposing) return;

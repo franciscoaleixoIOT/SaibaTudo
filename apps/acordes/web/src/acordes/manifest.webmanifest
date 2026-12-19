@@ -49,6 +49,18 @@
   ],
   "shortcuts": [
     {
+      "name": "Progressão",
+      "short_name": "Progressão",
+      "url": "/acordes/progressao?source=shortcut",
+      "icons": [
+        {
+          "src": "/acordes/brand/pwa-acordes-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Música",
       "short_name": "Música",
       "url": "/acordes/musica?source=shortcut",

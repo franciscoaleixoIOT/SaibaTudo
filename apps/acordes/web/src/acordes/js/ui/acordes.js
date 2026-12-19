@@ -282,7 +282,11 @@ export function viewAcordes({ query }) {
     h('button', { type: 'submit', class: 'btn btn-contorno' }, t('identificar.botao')));
 
   const no = h('div', null,
-    h('div', { class: 'hero' }, h('h1', { id: 'titulo-pagina', tabindex: '-1' }, t('acordes.titulo')), h('p', null, t('acordes.sub'))),
+    h('div', { class: 'hero' },
+      h('h1', { id: 'titulo-pagina', tabindex: '-1' }, t('acordes.titulo')),
+      h('p', null, t('acordes.sub')),
+      h('div', { class: 'modo-atalho' },
+        h('a', { class: 'btn btn-contorno peq', href: '/acordes/progressao' }, icon('forward', 16), t('progressao.atalhoInicio')))),
     h('section', { class: 'painel painel-inst', 'aria-label': t('afinacao.secao') }, afinacaoUi.el, capoBarra,
       h('details', { class: 'opcoes' }, h('summary', null, t('acordes.opcoes')), opcoes)),
     h('section', { class: 'painel painel-montador', 'aria-label': t('acordes.campo') },

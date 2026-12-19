@@ -28,15 +28,15 @@ const VAZIO = Object.freeze([]);
 export const PADRAO = Object.freeze({
   tema: 'SISTEMA', tamanhoFonte: 'NORMAL', idioma: null, notacao: 'auto', escrita: 'auto', rotulos: 'notas', canhoto: false, som: true,
   afinacao: 'E2 A2 D3 G3 B3 E4', afinacaoId: 'violao', escalaMm: 650, capo: 0, casas: 15, subirMax: 0, descerMax: 4,
-  historicoCifras: VAZIO, historicoAfinacoes: VAZIO, historicoAbertas: VAZIO
+  historicoCifras: VAZIO, historicoAfinacoes: VAZIO, historicoAbertas: VAZIO, historicoProgressoes: VAZIO
 });
 
 let memoria = null; // fallback quando o armazenamento está bloqueado (modo privado etc.)
 
-/** Histórico de um campo: só textos não vazios, sem espaços nas pontas, no máximo 80 caracteres e os últimos MAX_HISTORICO. */
-export function sanearHistorico(lista) {
+/** Histórico de um campo: só textos não vazios, sem espaços nas pontas, no máximo `maxChars` caracteres e os últimos MAX_HISTORICO. */
+export function sanearHistorico(lista, maxChars = 80) {
   if (!Array.isArray(lista)) return [];
-  return lista.filter((x) => typeof x === 'string' && x.trim().length > 0).map((x) => x.trim().slice(0, 80)).slice(-MAX_HISTORICO);
+  return lista.filter((x) => typeof x === 'string' && x.trim().length > 0).map((x) => x.trim().slice(0, maxChars)).slice(-MAX_HISTORICO);
 }
 
 const inteiro = (v, min, max, padrao) => (Number.isInteger(v) && v >= min && v <= max ? v : padrao);
@@ -52,7 +52,8 @@ export function sanear(b) {
     afinacao, afinacaoId: afinacao === PADRAO.afinacao ? 'violao' : typeof o.afinacaoId === 'string' && /^[a-z0-9-]{1,40}$/.test(o.afinacaoId) ? o.afinacaoId : null,
     escalaMm: inteiro(o.escalaMm, 200, 1200, PADRAO.escalaMm), capo: inteiro(o.capo, 0, 12, 0), casas: inteiro(o.casas, 5, 24, PADRAO.casas),
     subirMax: inteiro(o.subirMax, 0, 2, 0), descerMax: inteiro(o.descerMax, 0, 7, PADRAO.descerMax),
-    historicoCifras: sanearHistorico(o.historicoCifras), historicoAfinacoes: sanearHistorico(o.historicoAfinacoes), historicoAbertas: sanearHistorico(o.historicoAbertas)
+    historicoCifras: sanearHistorico(o.historicoCifras), historicoAfinacoes: sanearHistorico(o.historicoAfinacoes),
+    historicoAbertas: sanearHistorico(o.historicoAbertas), historicoProgressoes: sanearHistorico(o.historicoProgressoes, 140)
   };
 }
 
