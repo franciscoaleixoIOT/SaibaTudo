@@ -50,7 +50,7 @@ if (process.env.NO_MINIFY !== '1') {
   let depois = 0;
   for (const f of arquivos(OUT)) {
     const r = posix(relative(OUT, f));
-    if (!/^(js|css)\/.*\.(js|css)$/.test(r) || r === 'js/build-info.js' || r === 'js/theme-init.js') continue;
+    if (!/^(js|css)\/.*\.(js|css)$/.test(r) || r === 'js/build-info.js') continue;
     const bruto = readFileSync(f, 'utf8');
     const min = r.endsWith('.css') ? minifyCss(bruto) : minifyJs(bruto);
     antes += Buffer.byteLength(bruto);
@@ -148,8 +148,11 @@ const shell = [...lista.filter((r) => !/^brand\/og-/.test(r) && !r.endsWith('.ma
   s = s.replace(/\/\*__BUILD__\*\/\s*'dev'/, JSON.stringify(BUILD));
   const rx = /\/\*__PRECACHE__\*\/\s*\[\]/;
   if (!rx.test(s)) falhar('marcador PRECACHE ausente em sw.js');
-  s = s.replace(rx, JSON.stringify(shell, null, 2));
+  s = s.replace(rx, JSON.stringify(shell));
   if (s.includes('/*__BUILD__*/')) falhar('marcador BUILD não substituído em sw.js');
+  if (process.env.NO_MINIFY !== '1') {
+    s = minifyJs(s).replace(/^const VERSAO=/m, 'const VERSAO = ').replace(/const PRECACHE=/, 'const PRECACHE = ');
+  }
   writeFileSync(f, s);
 }
 

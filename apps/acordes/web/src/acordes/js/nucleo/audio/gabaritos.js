@@ -161,3 +161,21 @@ export function confiancaDoTrecho(cosseno, nEstados, trecho) {
   const folga = Math.min(1, Math.max(0, (meu - outro) / 0.08));
   return Math.round(100 * semelhanca * (0.5 + 0.5 * folga)) / 100;
 }
+
+/**
+ * 2ª melhor hipótese distinta (diferente tônica ou diferente tipo) no cosseno médio do trecho, ou null se nenhuma tiver
+ * semelhança mínima (> 0,4). Devolve { tonica, tipo, confianca }.
+ */
+export function alternativaDoTrecho(cosseno, nEstados, trecho) {
+  const { estado, de, ate } = trecho;
+  let melhor = -1;
+  let melhorCos = 0.4;
+  for (let e = 0; e < N_ACORDES; e++) {
+    if (e === estado) continue;
+    const m = media(cosseno, nEstados, e, de, ate);
+    if (m > melhorCos) { melhorCos = m; melhor = e; }
+  }
+  if (melhor < 0) return null;
+  const confianca = Math.round(100 * Math.min(1, Math.max(0, (melhorCos - 0.4) / 0.5))) / 100;
+  return { tonica: tonicaDoEstado(melhor), tipo: TIPOS[tipoDoEstado(melhor)].sufixo, confianca };
+}

@@ -4,7 +4,16 @@
   "buildCommand": "node web/build.mjs",
   "outputDirectory": "web/dist",
   "cleanUrls": true,
+  "functions": {
+    "api/explicar.js": {
+      "maxDuration": 30
+    }
+  },
   "rewrites": [
+    {
+      "source": "/acordes/api/:path*",
+      "destination": "/api/:path*"
+    },
     {
       "source": "/acordes/:path((?!api/)(?!.*\\.).*)",
       "destination": "/acordes/"

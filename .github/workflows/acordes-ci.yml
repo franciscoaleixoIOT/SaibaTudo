@@ -29,7 +29,7 @@ jobs:
         with:
           node-version: '22'
       - name: Testes do site (notas, afinações, cifras, posições com gabarito, tensão, banco, idiomas, tema, diagrama, build)
-        run: node --test "web/test/*.test.mjs"
+        run: node --test "web/test/*.test.mjs" "api/test/*.test.mjs"
       - name: Manifestos em dia com os catálogos
         run: node web/tools/gerar_manifestos.mjs --check
       - name: Build do site

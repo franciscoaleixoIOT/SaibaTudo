@@ -268,8 +268,15 @@ textarea.auto-altura { resize: none; overflow-y: hidden; line-height: 1.4; overf
 
 /* ---- resultado ---- */
 .resultado { margin-top: 18px; }
+.resultado-cab, .harmonia-cab, .harmonia-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.resultado-cab, .harmonia-cab { justify-content: space-between; }
 .resultado-titulo { font-family: var(--fonte-marca); font-weight: 600; font-size: 1.75rem; line-height: 1.2; overflow-wrap: anywhere; }
 .resultado-notas, .etiquetas, .identificado-nomes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: .875rem; }
+.didatica-bloco { margin: 8px 0 12px; padding: 4px 12px 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--outline-v); }
+.didatica-corpo { padding-top: 6px; border-top: 1px solid var(--outline-v); font-size: .8125rem; }
+.didatica-lista { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 8px; }
+.didatica-fatos { padding-left: 16px; list-style: disc; color: var(--txt2); display: flex; flex-direction: column; gap: 3px; }
+.cartao-diagrama-conforto { font-size: .75rem; color: var(--txt2); text-align: center; padding: 0 4px; line-height: 1.3; }
 .grau { font-size: .6875rem; opacity: .8; font-variant-numeric: tabular-nums; }
 .grade-diagramas { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 12px 0; }
 @media (max-width: 480px) { .grade-diagramas { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; } .cartao-diagrama { padding: 8px 2px 4px; } .cartao-diagrama.largo { grid-column: 1 / -1; } }
@@ -349,6 +356,20 @@ textarea.auto-altura { resize: none; overflow-y: hidden; line-height: 1.4; overf
 .musica-grade .cartao-diagrama-titulo { align-self: center; padding: 0; font-size: 1.125rem; font-weight: 700; color: var(--txt); overflow-wrap: anywhere; text-align: center; }
 .musica-grade .cartao-diagrama:focus { outline: 3px solid var(--foco); outline-offset: 2px; }
 .mu-cifra.mu-atual { background: var(--primary); color: var(--surface); text-decoration: none; outline: 2px solid var(--primary); outline-offset: 1px; }
+.mu-cifra-grupo { display: inline-flex; align-items: baseline; gap: 3px; }
+.mu-grau, .mu-conf { font-family: var(--fonte); font-weight: 700; padding: 0 4px; border-radius: 5px; }
+.mu-grau { font-size: .6875rem; background: var(--primary-c); color: var(--on-primary-c); }
+.mu-grau-fora, .mu-conf-media { background: var(--sec-c); color: var(--on-sec-c); }
+.mu-tempo { display: inline; margin: 0; padding: 0 2px; border: 0; border-radius: 4px; background: none; font: inherit; cursor: pointer; text-decoration: underline dotted; }
+.mu-tempo:hover { color: var(--primary); }
+.mu-conf { font-size: .625rem; text-transform: uppercase; }
+.mu-conf-alta { background: var(--primary-c); color: var(--on-primary-c); }
+.mu-conf-baixa { background: var(--err-c); color: var(--txt); }
+.mu-alt-btn { font-family: var(--fonte); font-size: .6875rem; font-weight: 600; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--outline); background: var(--surface-v); color: var(--txt); cursor: pointer; }
+.mu-alt-btn:hover { border-color: var(--primary); color: var(--primary); }
+.harmonia-card { margin: 10px 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.harmonia-campo, .harmonia-capo { display: flex; flex-direction: column; gap: 5px; }
+.harmonia-capo { align-items: flex-start; padding-top: 8px; border-top: 1px solid var(--outline-v); }
 .musica-arquivo { display: block; margin-top: 6px; max-width: 100%; height: auto; padding: 8px; }
 .musica-andamento { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
 .musica-andamento[hidden] { display: none; }
@@ -389,3 +410,10 @@ textarea.auto-altura { resize: none; overflow-y: hidden; line-height: 1.4; overf
   .topo-fixo, .rodape, .caixa, .sugestoes, .montador, .inst-barra, .af-variacoes, .capo-barra, .cartao-diagrama-acoes, .opcoes, .identificar, .banco-acoes, .musica-acoes, .musica-tom, .musica-player, .musica-andamento, .toast { display: none !important; }
   .cartao-diagrama, .painel { box-shadow: none; break-inside: avoid; }
 }
+
+.ia-prof { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--borda); }
+.ia-prof-barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ia-prof-modos { display: flex; flex-wrap: wrap; gap: 6px; }
+.ia-prof-caixa { margin-top: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--superficie); }
+.ia-prof-cab { margin: 0 0 6px; font-size: .88rem; }
+.ia-prof-corpo p { margin: 0 0 8px; line-height: 1.5; }

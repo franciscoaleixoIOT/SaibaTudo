@@ -90,16 +90,33 @@ export function analisarAmostras(amostras, taxa, { opcoes = {}, aoProgresso = nu
 }
 
 /**
- * Trechos para a tela, a partir do resultado do reconhecimento: [{ inicio, fim, acorde }], com a cifra em letras (ASCII) na grafia do
- * tom. `inversoes`: escreve o baixo (C/E) quando a nota grave do trecho é outra nota do acorde. Vizinhos com o mesmo nome são unidos.
+ * Trechos para a tela, a partir do resultado do reconhecimento: [{ inicio, fim, acorde, confianca?, alternativa?, origem? }],
+ * com a cifra em letras (ASCII) na grafia do tom. `inversoes`: escreve o baixo (C/E) quando a nota grave do trecho é outra nota
+ * do acorde. Vizinhos com o mesmo nome são unidos.
  */
-export function trechosDoResultado(resultado, { inversoes = false } = {}) {
+export function trechosDoResultado(resultado, { inversoes = false, detalhado = false } = {}) {
   const nomes = grafiaDoTom(resultado?.tom ?? null);
   const saida = [];
-  for (const a of resultado?.acordes ?? []) {
+  const lista = resultado?.acordes ?? [];
+  for (let i = 0; i < lista.length; i++) {
+    const a = lista[i];
     const acorde = nomes[a.tonica] + a.tipo + (inversoes && a.baixo != null && a.baixo !== a.tonica ? `/${nomes[a.baixo]}` : '');
     const ultimo = saida[saida.length - 1];
-    if (ultimo && ultimo.acorde === acorde && Math.abs(ultimo.fim - a.inicio) < 0.05) ultimo.fim = a.fim; else saida.push({ inicio: a.inicio, fim: a.fim, acorde });
+    if (ultimo && ultimo.acorde === acorde && Math.abs(ultimo.fim - a.inicio) < 0.05) {
+      if (ultimo.confianca != null && a.confianca != null) {
+        const d1 = Math.max(0.01, ultimo.fim - ultimo.inicio);
+        const d2 = Math.max(0.01, a.fim - a.inicio);
+        ultimo.confianca = Math.round(100 * ((ultimo.confianca * d1 + a.confianca * d2) / (d1 + d2))) / 100;
+      }
+      ultimo.fim = a.fim;
+      if (detalhado) ultimo.origem.push(i);
+    } else {
+      const item = { inicio: a.inicio, fim: a.fim, acorde };
+      if (a.confianca != null) item.confianca = a.confianca;
+      if (a.alternativa != null) item.alternativa = { ...a.alternativa, nome: nomes[a.alternativa.tonica] + a.alternativa.tipo };
+      if (detalhado) item.origem = [i];
+      saida.push(item);
+    }
   }
   return saida;
 }

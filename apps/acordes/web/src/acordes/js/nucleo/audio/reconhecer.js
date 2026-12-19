@@ -12,7 +12,7 @@
 // com base definida) e fraca com muita percussão, distorção, afinação que muda no meio, ou acordes fora dos sete tipos abaixo.
 import { cromagrama, estimarAfinacao, extrairPicos, gravesDosQuadros, percentil, suavizarCroma } from './croma.js';
 import { decimar } from './fft.js';
-import { N_ACORDES, N_ESTADOS, SEM_ACORDE, TIPOS, aplicarDuracaoMinima, confiancaDoTrecho, pontuar, tipoDoEstado, tonicaDoEstado, viterbi } from './gabaritos.js';
+import { N_ACORDES, N_ESTADOS, SEM_ACORDE, TIPOS, alternativaDoTrecho, aplicarDuracaoMinima, confiancaDoTrecho, pontuar, tipoDoEstado, tonicaDoEstado, viterbi } from './gabaritos.js';
 import { estimarTom, grafiaDoTom } from './tom.js';
 
 export class ErroAudio extends Error {
@@ -123,14 +123,19 @@ export function* etapasDoReconhecimento(amostras, taxa, opcoes = {}) {
     const tipo = TIPOS[tipoDoEstado(t.estado)];
     const grave = graveDoTrecho(graves, t.de, t.ate);
     const noAcorde = grave >= 0 && tipo.st.some((st) => (tonica + st) % 12 === grave);
+    const alt = alternativaDoTrecho(cosseno, N_ESTADOS, t);
     lista.push({
       inicio: arred(Math.max(0, (t.de - 0.5) * picos.salto)), fim: arred(Math.min(duracao, (t.ate - 0.5) * picos.salto)),
-      acorde: '', confianca: confiancaDoTrecho(cosseno, N_ESTADOS, t), tonica, tipo: tipo.sufixo, baixo: noAcorde ? grave : null
+      acorde: '', confianca: confiancaDoTrecho(cosseno, N_ESTADOS, t), tonica, tipo: tipo.sufixo, baixo: noAcorde ? grave : null,
+      alternativa: alt
     });
   }
   const tomBruto = estimarTom(lista);
   const nomes = grafiaDoTom(tomBruto);
-  for (const a of lista) a.acorde = nomes[a.tonica] + a.tipo + (o.inversoes && a.baixo != null && a.baixo !== a.tonica ? `/${nomes[a.baixo]}` : '');
+  for (const a of lista) {
+    a.acorde = nomes[a.tonica] + a.tipo + (o.inversoes && a.baixo != null && a.baixo !== a.tonica ? `/${nomes[a.baixo]}` : '');
+    if (a.alternativa) a.alternativa = { ...a.alternativa, nome: nomes[a.alternativa.tonica] + a.alternativa.tipo };
+  }
   const tom = tomBruto ? { ...tomBruto, nome: nomes[tomBruto.tonica] + (tomBruto.modo === 'menor' ? 'm' : '') } : null;
   yield passo('acordes', 1);
   return { acordes: lista, tom, afinacao, ...base };
@@ -172,7 +177,7 @@ export async function reconhecerAcordesAsync(amostras, taxa, opcoes = {}) {
   for (;;) {
     const r = ger.next();
     if (r.done) return r.value;
-    if (agora() - marca >= fatiaMs) {
+    if (agora() - marca >= fatiaMs || r.value.progresso === 1) {
       aoProgresso?.(r.value);
       await cederAVez();
       if (sinal?.aborted) throw new ErroAudio('cancelado');

@@ -1,15 +1,18 @@
 // Tela Acordes (início): instrumento e afinação, cifra, posições ordenadas por conforto e "que acorde é este?".
 // O estado da busca fica na URL (?c=cifra&a=afinação&capo=n): dá para voltar, recarregar e compartilhar o link.
 import { salvarNoBanco } from '../banco-local.js';
+import { contextoIaAcorde, copiarTexto, dadosProfessorAcorde } from '../contexto-ia.js';
+import { blocoProfessorIa } from '../ia-professor.js';
 import { posicaoDeCasas } from '../diagrama.js';
 import { h, icon, trocar } from '../dom.js';
 import { t } from '../i18n/index.js';
 import { interpretarAfinacao, textoDaAfinacao } from '../nucleo/afinacao.js';
 import { ErroCifra, interpretarCifra, nomeDoAcorde } from '../nucleo/cifra.js';
+import { compararCandidatos, explicarAcorde } from '../nucleo/didatica.js';
 import { identificar } from '../nucleo/identificar.js';
 import { gerarPosicoes, lerCasas, textoDasCasas } from '../nucleo/posicoes.js';
 import { atualizar, carregar } from '../prefs.js';
-import { afinacaoEmUso, anunciar, avisoEl, caixaComHistorico, cartaoDiagrama, chip, cifraDeExemplo, contexto, seletorDeAcorde, seletorDeAfinacao, toast } from './componentes.js';
+import { afinacaoEmUso, afinacaoPorExtenso, anunciar, avisoEl, caixaComHistorico, cartaoDiagrama, chip, cifraDeExemplo, contexto, seletorDeAcorde, seletorDeAfinacao, toast } from './componentes.js';
 
 const POR_PAGINA = 12;
 const EXEMPLOS = ['C', 'Am', 'G7', 'F#m7(b5)', 'Bb7M', 'Dsus4', 'E7(#9)', 'C/E'];
@@ -75,6 +78,34 @@ export function viewAcordes({ query }) {
     const r = gerarPosicoes(afinacao, acorde, { casas: prefs.casas, capo: prefs.capo });
     const nome = ctx.acorde(acorde);
     const doAcorde = acorde.tons.filter((tom) => tom.papel !== 'baixo');
+    const did = explicarAcorde(acorde);
+    const blocoDid = did ? h('details', { class: 'opcoes didatica-bloco' },
+      h('summary', null, t('didatica.titulo')),
+      h('div', { class: 'didatica-corpo' },
+        h('p', { class: 'campo-rotulo' }, t('didatica.intervalos')),
+        h('ul', { class: 'didatica-lista' }, did.intervalos.map((x) => h('li', null,
+          h('strong', null, ctx.nota(x.nota)), ' · ', h('span', { class: 'grau' }, x.rotulo),
+          ` (${t(`didatica.qual.${x.qual}`)}, ${t('didatica.st', { n: x.st })})`))),
+        h('ul', { class: 'didatica-fatos' },
+          h('li', null, t(`didatica.terca.${did.terca}`)),
+          did.temTritono ? h('li', null, t('didatica.tritono', { a: ctx.nota(did.tritono[0].nota), b: ctx.nota(did.tritono[1].nota) })) : null,
+          did.quintaOmitivel ? h('li', null, t('didatica.quintaOmitivel')) : null,
+          did.baixoInvertido ? h('li', null, did.baixoInvertido.noAcorde
+            ? t('didatica.baixoInvertido', { nota: ctx.nota(did.baixoInvertido.nota), grau: did.baixoInvertido.grau })
+            : t('didatica.baixoFora', { nota: ctx.nota(did.baixoInvertido.nota) })) : null))) : null;
+    const copiarIa = async () => {
+      const inst = afinacao.id ? t(`predefinicoes.${afinacao.id}`) : t('banco.afinacaoPropria');
+      const ok = await copiarTexto(contextoIaAcorde({ instrumento: inst, afinacaoTexto: afinacaoPorExtenso(afinacao, ctx), capo: prefs.capo, nomeAcorde: nome, acorde, didatica: did, posicoes: r.posicoes, ctx }));
+      const msg = t(ok ? 'ia.copiado' : 'ia.naoCopiou');
+      toast(msg); anunciar(msg);
+    };
+    const profAcorde = blocoProfessorIa({
+      tipo: 'acorde',
+      montarDados: () => {
+        const inst = afinacao.id ? t(`predefinicoes.${afinacao.id}`) : t('banco.afinacaoPropria');
+        return dadosProfessorAcorde({ instrumento: inst, afinacaoTexto: afinacaoPorExtenso(afinacao, ctx), capo: prefs.capo, nomeAcorde: nome, acorde, didatica: did, posicoes: r.posicoes, ctx });
+      },
+    });
     const avisos = [];
     if (prefs.capo > 0) avisos.push(avisoEl(t('acordes.avisoCapo', { n: prefs.capo })));
     if (r.omitidos.length) avisos.push(avisoEl(t('acordes.avisoOmitidos', { graus: r.omitidos.join(', '), n: afinacao.ordens.length })));
@@ -89,10 +120,14 @@ export function viewAcordes({ query }) {
     const mais = r.posicoes.length > estado.mostradas
       ? h('button', { type: 'button', class: 'btn btn-contorno', onClick: () => { estado.mostradas += POR_PAGINA; mostrar(); } }, t('acordes.mostrarMais'))
       : null;
-    trocar(resultado, 
-      h('h2', { class: 'resultado-titulo', id: 'resultado-titulo', tabindex: '-1' }, nome),
+    trocar(resultado,
+      h('div', { class: 'resultado-cab' },
+        h('h2', { class: 'resultado-titulo', id: 'resultado-titulo', tabindex: '-1' }, nome),
+        h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: copiarIa }, icon('copy', 16), t('ia.copiar'))),
       h('p', { class: 'resultado-notas' }, t('acordes.notasDoAcorde'), doAcorde.map((tom) => h('span', { class: tom.papel === 'tonica' ? 'tag tag-ouro' : 'tag' }, `${ctx.nota(tom.nota)} `, h('span', { class: 'grau' }, tom.rotulo))),
         acorde.baixo ? h('span', { class: 'tag tag-verde' }, t('acordes.baixo', { nota: ctx.nota(acorde.baixo) })) : null),
+      blocoDid,
+      profAcorde,
       avisos,
       r.posicoes.length ? h('p', { class: 'mudo pequeno' }, t('acordes.total', { n: r.posicoes.length })) : avisoEl(t('acordes.semPosicao'), { erro: true }),
       grade, mais);
@@ -232,8 +267,13 @@ export function viewAcordes({ query }) {
     const principal = achados[0];
     const nome = ctx.acorde(principal.acorde);
     const posicao = posicaoDeCasas(afinacao, casas, { capo: prefs.capo, acorde: principal.acorde });
-    trocar(identificado, 
+    const comp = compararCandidatos(achados);
+    const notaComp = !comp.multiplos ? null : h('p', { class: 'ajuda-campo' }, comp.tipo === 'inversao'
+      ? t('didatica.compInversao', { principal: nome, outro: ctx.acorde((comp.outros.find((o) => o.relacao === 'inversao') ?? comp.outros[0]).acorde) })
+      : t(comp.tipo === 'enarmonia' ? 'didatica.compEnarmonia' : 'didatica.compIncompleto'));
+    trocar(identificado,
       h('p', { class: 'identificado-nomes' }, t('identificar.resultado'), achados.map((a) => h('span', { class: a === principal ? 'tag tag-verde' : 'tag' }, ctx.acorde(a.acorde), a.exato ? null : ` ${t('identificar.incompleto')}`))),
+      notaComp,
       cartaoDiagrama({ posicao, afinacao, nome, acorde: principal.acorde, capo: prefs.capo, titulo: nome, acoes: [botaoSalvar(posicao, afinacao, principal.acorde, nome, prefs.capo)] }));
     anunciar(t('identificar.anuncio', { nome }));
   }

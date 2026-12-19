@@ -14,17 +14,21 @@
 import { buscarNoAcervo, carregarAcervo } from '../acervo.js';
 import { ErroDeAnalise, MAX_ARQUIVO_MB, MAX_MINUTOS, analisarAmostras, decodificarArquivo, trechosDoResultado } from '../audio-analise.js';
 import { salvarNoBanco } from '../banco-local.js';
+import { contextoIaMusica, copiarTexto, dadosProfessorMusica } from '../contexto-ia.js';
+import { blocoProfessorIa } from '../ia-professor.js';
 import { debounce, h, icon, trocar } from '../dom.js';
 import { t, tl } from '../i18n/index.js';
 import { MAX_NOME, apagarMusica, gravarMusica, lerMusica } from '../musica-local.js';
 import { textoDaAfinacao } from '../nucleo/afinacao.js';
+import { estimarTom, grafiaDoTom } from '../nucleo/audio/tom.js';
 import { interpretarCifra, nomeDoAcorde, transporAcorde } from '../nucleo/cifra.js';
-import { LIMITE_TEXTO, analisarMusica, analiseDeTrechos, normalizarTom, reescreverPartes, transporMusica } from '../nucleo/musica.js';
+import { analisarHarmonia, sugerirCapotraste } from '../nucleo/harmonia.js';
+import { LIMITE_TEXTO, analisarMusica, analiseDeTrechos, formatarTempo, normalizarTom, reescreverPartes, transporMusica } from '../nucleo/musica.js';
 import { gerarPosicoes } from '../nucleo/posicoes.js';
 import { codigoDoFavorito, destinoDoFavorito, escolherCompartilhado, lerFragmento, pegarCompartilhado } from '../receber.js';
-import { carregar } from '../prefs.js';
+import { atualizar, carregar } from '../prefs.js';
 import { mensagemDeErroDeCifra } from './acordes.js';
-import { afinacaoEmUso, anunciar, avisoEl, cartaoDiagrama, contexto, seletorDeAfinacao, toast } from './componentes.js';
+import { afinacaoEmUso, afinacaoPorExtenso, anunciar, avisoEl, cartaoDiagrama, contexto, seletorDeAfinacao, toast } from './componentes.js';
 
 /** Quantos acordes diferentes ganham diagrama (uma música tem bem menos; o limite protege de um texto que não é música). */
 export const MAX_DIAGRAMAS = 60;
@@ -54,7 +58,8 @@ export function viewMusica({ query = null } = {}) {
   const guardada = lerMusica();
   // `audio`: resultado do reconhecimento em exibição ({ resultado, nome, url, player }); fica só na memória desta tela
   // `obra`: id da música do acervo que está desenhada ('' = texto de quem usa)
-  const estado = { analise: null, analisado: null, tom: guardada.tom, audio: null, inversoes: false, obra: '' };
+  const estado = { analise: null, analisado: null, tom: guardada.tom, audio: null, inversoes: false, obra: '', verGraus: false, capoAplicado: 0 };
+  const cacheCapo = { chave: '', valor: null };
   let tomDoTexto = guardada.tom;
   let obraDoTexto = guardada.acervo; // a música do acervo que está no campo (sai quando o texto é editado)
   let acervo = null; // a lista, depois de carregada
@@ -132,7 +137,7 @@ export function viewMusica({ query = null } = {}) {
   };
   const montarAudio = () => {
     const estreita = globalThis.matchMedia?.('(max-width: 600px)').matches === true;
-    estado.analise = analiseDeTrechos(trechosDoResultado(estado.audio.resultado, { inversoes: estado.inversoes }), { porLinha: estreita ? 2 : 4, largura: estreita ? 9 : 10 });
+    estado.analise = analiseDeTrechos(trechosDoResultado(estado.audio.resultado, { inversoes: estado.inversoes, detalhado: true }), { porLinha: estreita ? 2 : 4, largura: estreita ? 9 : 10 });
   };
   const soltarAudio = () => {
     const au = estado.audio;
@@ -162,14 +167,71 @@ export function viewMusica({ query = null } = {}) {
       el.scrollIntoView({ block: 'center' });
       el.focus({ preventScroll: true });
     };
+    const irAoTempo = (seg) => {
+      if (!au?.player) return;
+      try { au.player.currentTime = seg; au.player.play?.()?.catch?.(() => {}); } catch { /* sem player */ }
+      marcarAtual();
+    };
+    const cifraTr = (nome) => {
+      try { return ctx.acorde(transporAcorde(interpretarCifra(nome, { silabas: false }), tr.tom, tr.grafia)); } catch { return nome; }
+    };
+    const trocarAlt = (p) => {
+      if (!au || !p.alternativa || !Array.isArray(p.origem)) return;
+      const alt = p.alternativa;
+      const lista = au.resultado.acordes;
+      const gn = grafiaDoTom(au.resultado.tom);
+      for (const idx of p.origem) {
+        const s = lista[idx];
+        if (!s) continue;
+        const ant = { tonica: s.tonica, tipo: s.tipo, nome: gn[s.tonica] + s.tipo, confianca: s.confianca ?? 0.5 };
+        s.tonica = alt.tonica; s.tipo = alt.tipo; s.baixo = null; s.confianca = 1; s.alternativa = ant;
+      }
+      const nt = estimarTom(lista);
+      const ns = grafiaDoTom(nt);
+      au.resultado.tom = nt ? { ...nt, nome: ns[nt.tonica] + (nt.modo === 'menor' ? 'm' : '') } : null;
+      montarAudio(); gravar(); desenhar();
+      const msg = t('musica.audio.trocado', { cifra: cifraTr(alt.nome) });
+      toast(msg); anunciar(msg);
+    };
+
+    const itensH = tr.acordes.map((ac, i) => (ac ? { acorde: ac, vezes: a.acordes[i].vezes } : null)).filter(Boolean);
+    const harmonia = itensH.length ? analisarHarmonia(itensH) : null;
+    const grauDe = (i) => (tr.acordes[i] && harmonia ? harmonia.porChave.get(nomeDoAcorde(tr.acordes[i], { ascii: true })) ?? null : null);
+
+    let capoSug = null;
+    const validos = tr.acordes.filter(Boolean);
+    if (validos.length) {
+      const ch = `${validos.map((x) => nomeDoAcorde(x, { ascii: true })).join(',')}|${textoDaAfinacao(afinacao)}|${prefs.escalaMm}|${prefs.casas}`;
+      if (cacheCapo.chave !== ch) { cacheCapo.chave = ch; cacheCapo.valor = sugerirCapotraste(validos, afinacao, { maxCapo: 7, casas: prefs.casas }); }
+      capoSug = cacheCapo.valor;
+    }
 
     const linhas = a.linhas.map((l) => {
       if (l.tipo !== 'acordes') return h('div', { class: `mu-linha mu-${l.tipo}` }, l.texto);
       return h('div', { class: 'mu-linha mu-cifras' }, reescreverPartes(l.partes, (p) => naLetra(p.indice)).map((p) => {
-        if (p.tipo === 'rotulo') return h('span', { class: 'mu-rotulo' }, p.texto);
+        if (p.tipo === 'rotulo') {
+          return au?.player && p.inicio != null
+            ? h('button', { type: 'button', class: 'mu-rotulo mu-tempo', 'data-inicio': String(p.inicio), title: t('musica.audio.pularPara', { tempo: formatarTempo(p.inicio) }), onClick: () => irAoTempo(p.inicio) }, p.texto)
+            : h('span', { class: 'mu-rotulo' }, p.texto);
+        }
         if (p.tipo !== 'acorde') return p.texto;
-        return h('button', { type: 'button', class: lida(p.indice) ? 'mu-cifra' : 'mu-cifra mu-recusada', title: t('musica.irPara', { cifra: p.texto }), 'data-inicio': p.inicio == null ? null : String(p.inicio),
+        const g = estado.verGraus ? grauDe(p.indice) : null;
+        const btn = h('button', { type: 'button', class: lida(p.indice) ? 'mu-cifra' : 'mu-cifra mu-recusada', title: t('musica.irPara', { cifra: p.texto }), 'data-inicio': p.inicio == null ? null : String(p.inicio),
           'data-fim': p.fim == null ? null : String(p.fim), onClick: () => irAoDiagrama(p.indice) }, p.texto);
+        const ex = [];
+        if (g) ex.push(h('span', { class: g.foraDoCampo ? 'mu-grau mu-grau-fora' : 'mu-grau' }, g.grau));
+        if (au && p.confianca != null) {
+          const niv = p.confianca >= 0.75 ? 'alta' : p.confianca >= 0.45 ? 'media' : 'baixa';
+          const rotN = t(`musica.audio.conf.${niv}`);
+          const ariaC = t('musica.audio.confAria', { nivel: rotN, pct: Math.round(p.confianca * 100) });
+          ex.push(h('span', { class: `mu-conf mu-conf-${niv}`, title: ariaC, 'aria-label': ariaC }, rotN));
+          if (p.confianca < 0.75 && p.alternativa?.nome) {
+            const rAlt = cifraTr(p.alternativa.nome);
+            const ariaA = t('musica.audio.trocarPara', { cifra: rAlt });
+            ex.push(h('button', { type: 'button', class: 'mu-alt-btn', title: ariaA, 'aria-label': ariaA, onClick: () => trocarAlt(p) }, `⇄ ${rAlt}`));
+          }
+        }
+        return ex.length ? h('span', { class: 'mu-cifra-grupo' }, btn, ...ex) : btn;
       }));
     });
 
@@ -191,8 +253,12 @@ export function viewMusica({ query = null } = {}) {
         } catch (e) { avisarErroDoBanco(e); }
       } }, icon('bookmark', 16), t('acordes.salvar'));
       const mais = h('a', { class: 'btn btn-texto peq', href: `/acordes/?c=${encodeURIComponent(cifraDe(acorde))}`, 'aria-label': t('musica.maisPosicoesAria', { cifra: nome }) }, t('musica.maisPosicoes'));
-      const cartao = cartaoDiagrama({ posicao, afinacao, nome, acorde, capo: prefs.capo, titulo: nome,
-        extra: posicao.faltam.length ? h('p', { class: 'mini mudo' }, t('acordes.semGraus', { graus: posicao.faltam.join(', ') })) : null, acoes: [salvar, mais] });
+      const gInfo = grauDe(i);
+      const extraCard = [
+        gInfo ? h('p', { class: 'mini' }, h('span', { class: gInfo.foraDoCampo ? 'tag tag-ouro' : 'tag' }, gInfo.grau, ' · ', gInfo.motivo ? t(`harmonia.motivo.${gInfo.motivo}`) : t(`harmonia.funcao.${gInfo.funcao}`))) : null,
+        posicao.faltam.length ? h('p', { class: 'mini mudo' }, t('acordes.semGraus', { graus: posicao.faltam.join(', ') })) : null
+      ];
+      const cartao = cartaoDiagrama({ posicao, afinacao, nome, acorde, capo: prefs.capo, titulo: nome, extra: extraCard, acoes: [salvar, mais] });
       cartao.id = idDe(i);
       cartao.tabIndex = -1;
       return cartao;
@@ -211,12 +277,61 @@ export function viewMusica({ query = null } = {}) {
     };
     const mudarTom = (para, foco) => {
       estado.tom = normalizarTom(para);
+      if (estado.tom === 0) estado.capoAplicado = 0;
       gravar();
       desenhar();
       (document.getElementById(foco) ?? document.getElementById('mu-subir'))?.focus({ preventScroll: true });
       anunciar(t('musica.tomAtual', { n: estado.tom }));
     };
+    const aplicarCapo = (k) => {
+      if (carregar().capo !== 0) atualizar({ capo: 0 });
+      estado.tom = normalizarTom(estado.tom - k);
+      estado.capoAplicado = k;
+      gravar(); desenhar();
+      const msg = t('harmonia.capoAplicado', { n: k });
+      toast(msg); anunciar(msg);
+    };
+    const copiarIa = async () => {
+      const inst = afinacao.id ? t(`predefinicoes.${afinacao.id}`) : t('banco.afinacaoPropria');
+      const sequencia = a.linhas.filter((l) => l.tipo === 'acordes').flatMap((l) => l.partes.filter((p) => p.tipo === 'acorde')).map((p) => ({ nome: naLetra(p.indice), grau: grauDe(p.indice)?.grau ?? null }));
+      const acordesUnicos = a.acordes.map((it, i) => ({ nome: tr.acordes[i] ? ctx.acorde(tr.acordes[i]) : it.escrito, grau: grauDe(i)?.grau ?? null }));
+      const ok = await copiarTexto(contextoIaMusica({ instrumento: inst, afinacaoTexto: afinacaoPorExtenso(afinacao, ctx), capo: estado.capoAplicado || prefs.capo, transposicao: tr.tom, harmonia, sequencia, acordesUnicos, capoSugerido: capoSug }));
+      const msg = t(ok ? 'ia.copiado' : 'ia.naoCopiou');
+      toast(msg); anunciar(msg);
+    };
     const botaoTom = (id, sinal, rotulo, para) => h('button', { type: 'button', id, class: 'btn btn-contorno peq musica-tom-btn', 'aria-label': rotulo, title: rotulo, onClick: () => mudarTom(para, id) }, sinal);
+
+    let cardHarmonia = null;
+    if (a.acordes.length && (harmonia?.tom || capoSug)) {
+      const tomTxt = harmonia?.tom ? `${cifraTr(harmonia.tom.nome)} (${t(`harmonia.modo.${harmonia.tom.modo}`)})` : t('musica.audio.tomIncerto');
+      const bCampo = harmonia?.campo?.length ? h('div', { class: 'harmonia-campo' },
+        h('span', { class: 'campo-rotulo' }, t('harmonia.campo')),
+        h('div', { class: 'etiquetas' }, harmonia.campo.map((g) => h('span', { class: g.funcao === 'tonica' ? 'tag tag-verde' : g.funcao === 'dominante' ? 'tag tag-ouro' : 'tag', title: t(`harmonia.funcao.${g.funcao}`) }, h('strong', null, g.grau), ' ', cifraTr(g.cifra))))) : null;
+      const m = capoSug?.melhor;
+      const bCapo = estado.capoAplicado > 0 ? avisoEl(t('harmonia.capoAplicado', { n: estado.capoAplicado }))
+        : m ? h('div', { class: 'harmonia-capo' },
+          h('p', { class: 'pequeno' }, h('strong', null, t('harmonia.capoSugestao', { capo: m.capo, pestanas: m.pestanas, antes: capoSug.base.pestanas }))),
+          h('p', { class: 'ajuda-campo' }, t('harmonia.capoFormas', { formas: m.formas.slice(0, 6).map((f) => ctx.acorde(f.forma)).join(', ') })),
+          h('button', { type: 'button', id: 'mu-aplicar-capo', class: 'btn btn-contorno peq', onClick: () => aplicarCapo(m.capo) }, t('harmonia.capoAplicar')))
+          : capoSug?.base ? h('p', { class: 'ajuda-campo' }, t('harmonia.capoOtimo')) : null;
+      const profMusica = blocoProfessorIa({
+        tipo: 'musica',
+        montarDados: () => {
+          const inst = afinacao.id ? t(`predefinicoes.${afinacao.id}`) : t('banco.afinacaoPropria');
+          const sequencia = a.linhas.filter((l) => l.tipo === 'acordes').flatMap((l) => l.partes.filter((p) => p.tipo === 'acorde')).map((p) => ({ nome: naLetra(p.indice), grau: grauDe(p.indice)?.grau ?? null }));
+          const acordesUnicos = a.acordes.map((it, i) => ({ nome: tr.acordes[i] ? ctx.acorde(tr.acordes[i]) : it.escrito, grau: grauDe(i)?.grau ?? null }));
+          return dadosProfessorMusica({ instrumento: inst, afinacaoTexto: afinacaoPorExtenso(afinacao, ctx), capo: estado.capoAplicado || prefs.capo, harmonia, sequencia, acordesUnicos, capoSugerido: capoSug });
+        },
+      });
+      cardHarmonia = h('section', { class: 'painel harmonia-card', 'aria-labelledby': 'mu-harmonia-titulo' },
+        h('div', { class: 'harmonia-cab' },
+          h('h3', { class: 'painel-titulo', id: 'mu-harmonia-titulo' }, t('harmonia.titulo')),
+          h('div', { class: 'harmonia-acoes' },
+            harmonia?.tom ? h('button', { type: 'button', id: 'mu-ver-graus', class: estado.verGraus ? 'chip on' : 'chip', 'aria-pressed': estado.verGraus ? 'true' : 'false', onClick: () => { estado.verGraus = !estado.verGraus; desenhar(); } }, t('harmonia.verGraus')) : null,
+            h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: copiarIa }, icon('copy', 16), t('ia.copiar')))),
+        harmonia?.tom ? h('p', { class: 'pequeno' }, `${t('musica.audio.tom')}: `, h('strong', null, tomTxt)) : null,
+        bCampo, bCapo, profMusica);
+    }
 
     let dadosDoAudio = null;
     if (au) {
@@ -268,6 +383,7 @@ export function viewMusica({ query = null } = {}) {
         botaoTom('mu-subir', '+', t('musica.subir'), tr.tom + 1),
         tr.tom ? h('button', { type: 'button', id: 'mu-original', class: 'btn btn-texto peq', onClick: () => mudarTom(0, 'mu-subir') }, t('musica.original')) : null)
         : avisoEl(t('musica.semAcordes'), { erro: true }),
+      cardHarmonia,
       h('div', { class: 'musica-folha', role: 'region', 'aria-label': au ? t('musica.audio.resultado') : t('musica.folha'), tabindex: '0' }, linhas),
       a.acordes.length ? [
         h('h2', { class: 'musica-titulo' }, t('musica.acordes', { n: a.acordes.length })),
@@ -284,7 +400,7 @@ export function viewMusica({ query = null } = {}) {
   function analisar(aviso) {
     const bruto = campo.value;
     if (estado.audio) { soltarAudio(); estado.tom = bruto === estado.analisado ? tomDoTexto : 0; } // o texto colado toma o lugar do resultado do áudio
-    if (bruto !== estado.analisado && aviso) estado.tom = 0; // outra música: volta ao tom original
+    if (bruto !== estado.analisado && aviso) { estado.tom = 0; estado.capoAplicado = 0; } // outra música: volta ao tom original
     estado.analisado = bruto;
     estado.obra = bruto.trim() ? obraDoTexto : '';
     estado.analise = bruto.trim() ? analisarMusica(bruto, { alema: contexto().alema }) : null;
@@ -311,6 +427,7 @@ export function viewMusica({ query = null } = {}) {
     estado.analise = null;
     estado.analisado = null;
     estado.tom = 0;
+    estado.capoAplicado = 0;
     apagarMusica();
     desenhar();
     toast(t('musica.limpo'));

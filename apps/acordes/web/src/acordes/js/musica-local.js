@@ -8,6 +8,17 @@ export const MAX_NOME = 120;
 export const MAX_TRECHOS_AUDIO = 2000;
 let memoria = null;
 
+function sanearAlternativa(alt) {
+  if (!alt || typeof alt !== 'object') return null;
+  const tonica = Number(alt.tonica);
+  if (!Number.isInteger(tonica) || tonica < 0 || tonica > 11) return null;
+  const tipo = typeof alt.tipo === 'string' && alt.tipo.length <= 20 ? alt.tipo : '';
+  const nome = typeof alt.nome === 'string' ? alt.nome.slice(0, 24) : '';
+  const c = Number(alt.confianca);
+  const confianca = Number.isFinite(c) && c >= 0 && c <= 1 ? Math.round(c * 100) / 100 : 0;
+  return { tonica, tipo, nome, confianca };
+}
+
 function sanearResultadoAudio(r) {
   if (!r || typeof r !== 'object' || !Array.isArray(r.acordes) || !r.acordes.length) return null;
   const acordes = [];
@@ -19,7 +30,12 @@ function sanearResultadoAudio(r) {
     if (!Number.isFinite(inicio) || !Number.isFinite(fim) || !Number.isInteger(tonica) || tonica < 0 || tonica > 11) continue;
     const tipo = typeof a.tipo === 'string' && a.tipo.length <= 20 ? a.tipo : '';
     const baixo = Number.isInteger(a.baixo) && a.baixo >= 0 && a.baixo <= 11 ? a.baixo : null;
-    acordes.push({ inicio: Math.max(0, inicio), fim: Math.max(0, fim), tonica, tipo, baixo });
+    const item = { inicio: Math.max(0, inicio), fim: Math.max(0, fim), tonica, tipo, baixo };
+    const conf = Number(a.confianca);
+    if (a.confianca != null && Number.isFinite(conf) && conf >= 0 && conf <= 1) item.confianca = Math.round(conf * 100) / 100;
+    const alt = sanearAlternativa(a.alternativa);
+    if (alt) item.alternativa = alt;
+    acordes.push(item);
   }
   if (!acordes.length) return null;
   const tom = r.tom && typeof r.tom === 'object' && Number.isInteger(r.tom.tonica) && r.tom.tonica >= 0 && r.tom.tonica <= 11 && (r.tom.modo === 'maior' || r.tom.modo === 'menor')

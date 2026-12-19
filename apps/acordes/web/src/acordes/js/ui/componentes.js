@@ -8,6 +8,7 @@ import { criarHistorico } from '../historico.js';
 import { escritaDeCifras, estiloDeNotas, t } from '../i18n/index.js';
 import { ErroAfinacao, INSTRUMENTOS, PREDEFINICOES, interpretarAfinacao, predefinicao, textoDaAfinacao } from '../nucleo/afinacao.js';
 import { interpretarCifra, nomeDoAcorde } from '../nucleo/cifra.js';
+import { explicarPosicao } from '../nucleo/didatica.js';
 import { nomeNota, notaDeMidi, notaDePc } from '../nucleo/notas.js';
 import { textoDasCasas } from '../nucleo/posicoes.js';
 import { atualizar, carregar, registrarNoHistorico } from '../prefs.js';
@@ -471,6 +472,18 @@ export function botaoOuvir(midis, rotulo) {
   return h('button', { type: 'button', class: 'btn-icone', 'aria-label': rotulo, title: rotulo, onClick: () => { tocar(midis); } }, icon('play', 20));
 }
 
+/** Resumo objetivo de conforto de uma posição (dedos, pestana, abertura em mm, cordas soltas/abafadas). */
+export function resumoDeConforto(posicao, acorde = null) {
+  const exp = explicarPosicao(posicao, acorde);
+  if (!exp) return null;
+  const itens = [t('didatica.dedos', { n: exp.nDedos })];
+  if (exp.pestana) itens.push(t(exp.pestana.tipo === 'cheia' ? 'didatica.pestanaCheia' : 'didatica.pestanaMeia', { casa: exp.pestana.casa }));
+  if (exp.aberturaMm > 0) itens.push(t('didatica.abertura', { mm: Math.round(exp.aberturaMm), faixa: t(`didatica.faixa.${exp.faixaAbertura}`) }));
+  if (exp.cordasSoltas > 0) itens.push(t('didatica.soltas', { n: exp.cordasSoltas }));
+  if (exp.cordasAbafadas > 0) itens.push(t('didatica.abafadas', { n: exp.cordasAbafadas }));
+  return itens.join(' · ');
+}
+
 /**
  * Cartão com o diagrama de uma posição: desenho, casas em texto e ações (`acoes`: nós à direita).
  * `nome` é o nome do acorde para o título e a descrição; `capo` entra na descrição.
@@ -483,11 +496,13 @@ export function cartaoDiagrama({ posicao, afinacao, nome, capo = 0, titulo = nul
   const alt = textoAlternativo(posicao, { nome, t, nomeNota: (n) => ctx.nota(n), capo, baixo });
   const desc = descreverDiagrama(posicao, afinacao, { rotulos: prefs.rotulos, nomeNota: (n) => ctx.nota(n), rotuloCasa: (n) => t('diagrama.casaInicial', { n }), canhoto: prefs.canhoto, capo });
   const casas = textoDasCasas(posicao.casas);
+  const conforto = posicao.aberturaMm != null ? resumoDeConforto(posicao, acorde) : null;
   return h('article', { class: desc.largura > 200 ? 'cartao-diagrama largo' : 'cartao-diagrama' },
     titulo ? h('h3', { class: 'cartao-diagrama-titulo' }, titulo) : null,
     h('div', { class: 'cartao-diagrama-desenho' }, svgDoDiagrama(desc, alt)),
     h('p', { class: 'cartao-diagrama-casas' }, h('span', { class: 'sr-only' }, t('diagrama.casasRotulo')), h('code', null, casas)),
     baixo ? h('p', { class: 'cartao-diagrama-baixo' }, t('diagrama.baixoEm', { nota: ctx.nota(baixo), cifra: ctx.acorde({ ...acorde, baixo }) })) : null,
+    conforto ? h('p', { class: 'cartao-diagrama-conforto' }, conforto) : null,
     extra,
     h('div', { class: 'cartao-diagrama-acoes' }, botaoOuvir(midisDaPosicao(posicao), t('diagrama.ouvir', { nome })), acoes));
 }

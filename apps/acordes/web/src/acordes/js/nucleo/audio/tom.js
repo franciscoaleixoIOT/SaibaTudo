@@ -2,15 +2,15 @@
 // (sustenidos ou bemóis) conforme o tom. Núcleo puro; os pesos são deste projeto.
 
 // papel de cada grau: [semitons acima da tônica do tom, sufixos aceitos, peso]
-const GRAUS_MAIOR = [
+export const GRAUS_MAIOR = [
   [0, ['', 'maj7', 'sus4'], 1], [0, ['7'], 0.5], [2, ['m', 'm7'], 0.6], [4, ['m', 'm7'], 0.5], [5, ['', 'maj7'], 0.8],
   [7, ['', '7', 'sus4'], 0.8], [9, ['m', 'm7'], 0.6], [11, ['dim'], 0.4]
 ];
-const GRAUS_MENOR = [
+export const GRAUS_MENOR = [
   [0, ['m', 'm7'], 1], [2, ['dim'], 0.4], [3, ['', 'maj7'], 0.6], [5, ['m', 'm7'], 0.8], [7, ['m', 'm7'], 0.5],
   [7, ['', '7', 'sus4'], 0.75], [8, ['', 'maj7'], 0.6], [10, ['', '7'], 0.6]
 ];
-const FORA_DO_TOM = -0.3;
+export const FORA_DO_TOM = -0.3;
 
 const pesoNoTom = (graus, tonicaDoTom, acorde) => {
   const st = (acorde.tonica - tonicaDoTom + 12) % 12;

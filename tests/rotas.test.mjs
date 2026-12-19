@@ -95,7 +95,10 @@ test('Acordes: as três formas do endereço vão ao projeto saibatudo-acordes, a
   // o app publica de apps/acordes com a pasta /acordes/ na origem (web/dist/acordes): o destino mantém o prefixo
   const app = JSON.parse(readFileSync(join(RAIZ, 'apps/acordes/vercel.json'), 'utf8'));
   assert.equal(app.outputDirectory, 'web/dist');
-  assert.ok(app.rewrites.every((r) => r.source.startsWith('/acordes/') && r.destination.startsWith('/acordes/')), 'rotas do app sob /acordes/');
+  assert.ok(
+    app.rewrites.every((r) => r.source.startsWith('/acordes/') && (r.destination.startsWith('/acordes/') || r.destination === '/api/:path*')),
+    'rotas do app sob /acordes/ (ou proxy de /acordes/api/ -> /api/)'
+  );
 });
 
 test('o service worker da home (escopo /) não intercepta nenhum app servido por proxy, mas atende as páginas da própria home', () => {

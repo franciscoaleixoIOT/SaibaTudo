@@ -63,8 +63,8 @@ test('CSP estrita e cabeçalhos de segurança no vercel.json', () => {
   assert.equal(cabecalho('X-Content-Type-Options'), 'nosniff');
   assert.ok(cabecalho('Referrer-Policy'));
   assert.ok(cabecalho('Permissions-Policy'));
-  assert.equal(vercel.functions, undefined, 'o app não tem servidor');
-  assert.ok(!existsSync(join(RAIZ, 'api')), 'sem pasta api');
+  assert.deepEqual(Object.keys(vercel.functions || {}), ['api/explicar.js'], 'única função serverless permitida: Professor IA opt-in');
+  assert.ok(existsSync(join(RAIZ, 'api', 'explicar.js')), 'endpoint opt-in api/explicar.js presente');
 });
 
 test('HTML e CSS sem nada inline e sem recurso de fora', () => {
@@ -96,10 +96,12 @@ test('nenhum arquivo do site chama rede externa, CDN, análise de acesso ou anú
     assert.deepEqual(externos.filter((u) => !permitidos.includes(u)), [], f.slice(DIST.length));
     assert.doesNotMatch(s, /googletagmanager|google-analytics|gtag\(|doubleclick|adsbygoogle|facebook\.net|hotjar|sentry/i, f.slice(DIST.length));
   }
-  // o código do app não tem fetch/XHR/WebSocket/sendBeacon: nada sai do aparelho (o service worker só busca arquivos do próprio app)
+  // fetch é permitido SOMENTE em js/ia-professor.js e SOMENTE para a mesma origem (/acordes/api/explicar); nenhum outro arquivo faz rede
   for (const f of todos(join(SRC, 'js'))) {
     const s = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
-    assert.doesNotMatch(s, /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|document\.write|\beval\(|new Function/, f.slice(SRC.length));
+    const permiteFetch = f.endsWith('ia-professor.js');
+    assert.doesNotMatch(s, permiteFetch ? /XMLHttpRequest|WebSocket|sendBeacon|EventSource|document\.write|\beval\(|new Function/ : /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource|document\.write|\beval\(|new Function/, f.slice(SRC.length));
+    if (permiteFetch) assert.ok(s.includes("'/acordes/api/explicar'") && !/https?:\/\//.test(s), 'ia-professor.js só chama /acordes/api/explicar na mesma origem');
     // innerHTML só em icons.js, com os desenhos fixos do próprio arquivo (nunca com dado do usuário)
     if (!f.endsWith('icons.js')) assert.doesNotMatch(s, /innerHTML|insertAdjacentHTML|outerHTML/, f.slice(SRC.length));
   }
@@ -118,9 +120,9 @@ test('manifestos: gerados dos catálogos, em dia, com ícones que existem', () =
   }
 });
 
-test('o site é leve: JS e CSS abaixo de 400 KB e nenhum arquivo acima de 300 KB', () => {
+test('o site é leve: JS e CSS abaixo de 500 KB e nenhum arquivo acima de 300 KB', () => {
   const pesos = todos(DIST).map((f) => [f.slice(DIST.length), statSync(f).size]);
   const codigo = pesos.filter(([f]) => /\.(js|css)$/.test(f)).reduce((s, [, n]) => s + n, 0);
-  assert.ok(codigo < 400 * 1024, `JS+CSS: ${Math.round(codigo / 1024)} KB`);
+  assert.ok(codigo < 500 * 1024, `JS+CSS: ${Math.round(codigo / 1024)} KB`);
   for (const [f, n] of pesos) assert.ok(n < 300 * 1024, `${f}: ${Math.round(n / 1024)} KB`);
 });

@@ -129,7 +129,7 @@ export function minifyCss(src) {
       continue;
     }
     if (/\s/.test(c)) { espaco = true; i++; continue; }
-    if (espaco && out && !soltos.includes(out[out.length - 1]) && !soltos.includes(c)) out += ' ';
+    if (espaco && out && !soltos.includes(out[out.length - 1]) && out[out.length - 1] !== ':' && !soltos.includes(c)) out += ' ';
     espaco = false;
     if (c === '}' && out.endsWith(';')) out = out.slice(0, -1);
     out += c;

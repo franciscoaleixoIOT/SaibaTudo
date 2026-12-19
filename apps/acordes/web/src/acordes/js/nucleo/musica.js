@@ -268,7 +268,13 @@ export function analiseDeTrechos(trechos, { porLinha = 4, largura = 10 } = {}) {
     if (!indices.has(chave)) { indices.set(chave, acordes.length); acordes.push({ chave, escrito, acorde, erro, vezes: 0 }); }
     const indice = indices.get(chave);
     acordes[indice].vezes++;
-    partes.push({ tipo: 'rotulo', texto: `${formatarTempo(trecho.inicio)} ` }, { tipo: 'acorde', texto: escrito, indice, inicio: Number(trecho.inicio) || 0, fim: Number(trecho.fim) || 0 },
+    const inicio = Number(trecho.inicio) || 0;
+    const fim = Number(trecho.fim) || 0;
+    const parteAcorde = { tipo: 'acorde', texto: escrito, indice, inicio, fim };
+    if (trecho.confianca != null) parteAcorde.confianca = trecho.confianca;
+    if (trecho.alternativa != null) parteAcorde.alternativa = trecho.alternativa;
+    if (Array.isArray(trecho.origem)) parteAcorde.origem = trecho.origem;
+    partes.push({ tipo: 'rotulo', texto: `${formatarTempo(trecho.inicio)} `, inicio }, parteAcorde,
       { tipo: 'texto', texto: ' '.repeat(Math.max(2, largura - escrito.length)) });
     if (++naLinha === n) { fechar(); naLinha = 0; }
   }
