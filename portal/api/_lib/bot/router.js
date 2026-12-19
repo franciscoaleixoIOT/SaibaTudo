@@ -1,16 +1,28 @@
 // Hub e Roteador Inteligente do @SaibaTudoNetBot (Opção 1).
 // Autocontido em portal/ (regra 1 do monorepo: zero imports de apps/*).
-// Classifica perguntas nos 4 domínios (Química, LLMs, Eleições 2026, AchaVagaAI), aplica guarda LGPD antes de qualquer
-// encaminhamento e consulta o endpoint interno do app especialista via X-SaibaTudo-Consulta: 1 (autenticado por segredo).
-import { timingSafeEqual } from 'node:crypto';
+// Classifica perguntas nos 6 domínios (Reforma Tributária, Química, LLMs, Acordes, Eleições 2026, AchaVagaAI), aplica guarda LGPD
+// antes de qualquer encaminhamento, suporta dedup/rate-limit em Upstash Redis (com fallback local) e consulta o especialista.
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { detectarCifraOuProgressao } from '../../../src/portal/roteador.js';
 
 export const API_TELEGRAM = 'https://api.telegram.org';
 export const CABECALHO_SEGREDO = 'x-telegram-bot-api-secret-token';
 export const CABECALHO_CONSULTA = 'x-saibatudo-consulta';
 const ESPERA_RETENTATIVA_MS = 500;
 const CONSULTA_TIMEOUT_MS = 18_000;
+const REDIS_TIMEOUT_MS = 1_500;
 
 export const APPS_BOT = Object.freeze({
+  reforma: {
+    id: 'reforma',
+    nome: 'SaibaTudo Reforma Tributária',
+    bot: null,
+    botUrl: null,
+    appUrl: 'https://saibatudo.net/reforma-tributaria/',
+    endpointPadrao: null,
+    envUrl: 'BOT_URL_REFORMA',
+    envSecret: 'BOT_SECRET_REFORMA',
+  },
   quimica: {
     id: 'quimica',
     nome: 'SaibaTudo Química',
@@ -30,6 +42,16 @@ export const APPS_BOT = Object.freeze({
     endpointPadrao: 'https://saibatudo.net/llms/api/bot/telegram',
     envUrl: 'BOT_URL_LLMS',
     envSecret: 'BOT_SECRET_LLMS',
+  },
+  acordes: {
+    id: 'acordes',
+    nome: 'SaibaTudo Acordes',
+    bot: null,
+    botUrl: null,
+    appUrl: 'https://saibatudo.net/acordes/',
+    endpointPadrao: null,
+    envUrl: 'BOT_URL_ACORDES',
+    envSecret: 'BOT_SECRET_ACORDES',
   },
   eleicoes: {
     id: 'eleicoes',
@@ -56,6 +78,7 @@ export const APPS_BOT = Object.freeze({
 const RX_PII = [
   /[\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+/u,
   /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/,
+  /(?<!\d)\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}(?!\d)/,
   /(?:\+55\s?)?(?<!\d)\(?\d{2}\)?\s?9?\d{4}-?\d{4}(?!\d)/,
   /(?<!\d)\d{5}-\d{3}(?!\d)/,
 ];
@@ -66,17 +89,29 @@ const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0
 
 const REGRAS_DOMINIO = [
   {
+    dominio: 'reforma',
+    padroes: [
+      /\b(reforma tributaria|ibs|cbs|imposto seletivo|cesta basica|cashback|split payment|simples nacional|simples hibrido|regime regular|lucro presumido|lucro real|cclasstrib|ncm|nbs|cst|itcmd|ec\s*132|lc\s*214|lc\s*227|cg-?ibs|aliquota|tributo|tributos|imposto|impostos|nota fiscal|nf-?e|nfse|anexo\s+[ivx0-9]+|credito tributario|tax reform|brazilian vat|steuerreform|reforme fiscale)\b/,
+    ],
+  },
+  {
+    dominio: 'acordes',
+    padroes: [
+      /\b(acorde|acordes|cifra|cifras|progressao|progressoes|violao|guitarra|ukulele|cavaquinho|viola caipira|bandolim|pestana|capotraste|capo|afinacao|afinacoes|campo harmonico|dedilhado|chord|chords|chord progression|fretboard|guitar|tuning|akkord|akkorde|gitarre|accord|accords|guitare)\b/,
+    ],
+  },
+  {
     dominio: 'quimica',
     padroes: [
-      /\b(quimica|tabela periodica|massa molar|massa atomica|numero atomico|eletronegatividade|configuracao eletronica|estequiometria|balancear|balanceamento|entalpia|equilibrio quimico|constante de equilibrio|nox|numero de oxidacao|gas ideal|molaridade|diluicao|solubilidade|ponto de fusao|ponto de ebulicao|ghs|pictograma|ficha de seguranca|acido|base|sal|oxido|molecula|composto|elemento quimico|ph|poh|pka|mol\/l|g\/mol|iupac|pubchem|isomero|ligacao covalente|ligacao ionica)\b/,
+      /\b(quimica|chemistry|chemie|chimie|tabela periodica|periodic table|massa molar|molar mass|massa atomica|numero atomico|eletronegatividade|configuracao eletronica|estequiometria|stoichiometry|balancear|balanceamento|entalpia|equilibrio quimico|constante de equilibrio|nox|numero de oxidacao|gas ideal|molaridade|diluicao|solubilidade|ponto de fusao|ponto de ebulicao|ghs|pictograma|ficha de seguranca|acido|base|sal|oxido|molecula|composto|elemento quimico|ph|poh|pka|mol\/l|g\/mol|iupac|pubchem|isomero|ligacao covalente|ligacao ionica)\b/,
       /\b(h2o|nacl|hcl|h2so4|naoh|co2|nh3|ch4|kcl|caco3|fe2o3|o2|n2|h2|cl2|c6h12o6|hno3|h3po4|ch3cooh|kmnO4)\b/i,
-      /\b(hidrogenio|helio|litio|carbono|nitrogenio|oxigenio|fluor|sodio|magnesio|aluminio|silicio|fosforo|enxofre|cloro|potassio|calcio|ferro|cobre|zinco|prata|ouro|mercurio|chumbo|uranio|etanol|metanol|acetona|benzeno|amonia|glicose|agua oxigenada|bicarbonato)\b/,
+      /\b(hidrogenio|helio|litio|carbono|nitrogenio|oxigenio|fluor|sodio|magnesio|aluminio|silicio|fosforo|enxofre|cloro|potassio|calcio|ferro|cobre|zinco|prata|ouro|mercurio|chumbo|uranio|etanol|metanol|acetona|benzeno|amonia|glicose|agua oxigenada|bicarbonato|water|sodium|oxygen|hydrogen|carbon|iron|gold|silver)\b/,
     ],
   },
   {
     dominio: 'llms',
     padroes: [
-      /\b(llm|llms|modelo de linguagem|modelos de linguagem|embedding|embeddings|vetor de palavra|vetores de palavras|glove|word2vec|transformer|transformers|atencao|self-attention|token|tokens|tokenizacao|softmax|temperatura|camada mlp|parametros|cosseno|similaridade de cosseno|produto escalar|pca|analogia|vizinhos de|proximo token|king\s*-\s*man|rei\s*-\s*homem)\b/,
+      /\b(llm|llms|modelo de linguagem|modelos de linguagem|language model|sprachmodell|modele de langage|embedding|embeddings|vetor de palavra|vetores de palavras|word vector|glove|word2vec|transformer|transformers|atencao|self-attention|attention|token|tokens|tokenizacao|tokenizer|bpe|softmax|temperatura|camada mlp|parametros|cosseno|similaridade de cosseno|cosine similarity|produto escalar|pca|analogia|analogy|vizinhos de|proximo token|king\s*-\s*man|rei\s*-\s*homem)\b/,
     ],
   },
   {
@@ -88,23 +123,43 @@ const REGRAS_DOMINIO = [
   {
     dominio: 'achavagaia',
     padroes: [
-      /\b(achavaga|achavagaai|vaga|vagas|emprego|empregos|curriculo|curriculum|cv|linkedin|gupy|catho|indeed|recrutador|recrutadora|entrevista|candidatura de emprego|ats|triagem de curriculo|carta de apresentacao|negociar salario|negociar proposta|transicao de carreira|portfolio|prompt de carreira|home office|trabalho remoto)\b/,
+      /\b(achavaga|achavagaai|vaga|vagas|emprego|empregos|curriculo|curriculum|cv|linkedin|gupy|catho|indeed|recrutador|recrutadora|entrevista|candidatura de emprego|ats|triagem de curriculo|carta de apresentacao|negociar salario|negociar proposta|transicao de carreira|portfolio|prompt de carreira|home office|trabalho remoto|job|jobs|resume|interview|career|trabajo|empleo|stellenangebote|emploi)\b/,
     ],
   },
 ];
 
-/** Classifica a pergunta no domínio mais provável ('quimica'|'llms'|'eleicoes'|'achavagaia'|null). */
+/** Classifica a pergunta no domínio mais provável ('reforma'|'quimica'|'llms'|'acordes'|'eleicoes'|'achavagaia'|null). */
 export function classificarDominio(texto) {
-  const s = norm(texto);
-  if (!s) return null;
-  const pontos = { quimica: 0, llms: 0, eleicoes: 0, achavagaia: 0 };
+  const bruto = String(texto ?? '').trim();
+  if (!bruto) return null;
+  if (detectarCifraOuProgressao(bruto)) return 'acordes';
+  const s = norm(bruto);
+  const pontos = { reforma: 0, acordes: 0, quimica: 0, llms: 0, eleicoes: 0, achavagaia: 0 };
   for (const r of REGRAS_DOMINIO) {
     for (const rx of r.padroes) {
-      if (rx.test(s) || rx.test(String(texto))) pontos[r.dominio] += 1;
+      if (rx.test(s) || rx.test(bruto)) pontos[r.dominio] += 1;
     }
   }
   const ordenado = Object.entries(pontos).sort((a, b) => b[1] - a[1]);
   return ordenado[0][1] > 0 ? ordenado[0][0] : null;
+}
+
+/** Constrói o deep link do Mini App correspondente à consulta do usuário. */
+export function urlMiniAppConsulta(dominio, texto) {
+  const app = APPS_BOT[dominio];
+  if (!app) return 'https://saibatudo.net/';
+  const q = String(texto ?? '').trim().slice(0, 180);
+  if (!q) return app.appUrl;
+  if (dominio === 'acordes') {
+    const mus = detectarCifraOuProgressao(q);
+    if (mus?.tipo === 'progressao') return `https://saibatudo.net/acordes/progressao?p=${encodeURIComponent(mus.valor)}`;
+    if (mus?.tipo === 'acorde') return `https://saibatudo.net/acordes/?c=${encodeURIComponent(mus.valor)}`;
+    return app.appUrl;
+  }
+  if (dominio === 'reforma' || dominio === 'quimica' || dominio === 'llms') {
+    return `${app.appUrl}?q=${encodeURIComponent(q)}`;
+  }
+  return app.appUrl;
 }
 
 export function lerConfigTelegram(env = process.env) {
@@ -199,16 +254,22 @@ export function respostaMenuPortal() {
     '🌐 <b>SaibaTudo — Portal (@SaibaTudoNetBot)</b>',
     'Informação verificada, dados abertos e aplicativos independentes sem anúncios.',
     '',
-    '<b>Pergunte direto aqui</b> (eu encaminho automaticamente para o especialista certo) ou abra um dos nossos bots:',
+    '<b>Pergunte direto aqui</b> (eu encaminho automaticamente para o app certo) ou abra um dos nossos aplicativos:',
+    '• 🧾 <b>Reforma Tributária</b> — simulador IBS/CBS/IS (2026–2033), NCM/NBS e regras oficiais',
     '• 🧪 <b>Química</b> (@SaibaTudoQuimicaNetBot) — tabela periódica, compostos, cálculos e GHS',
-    '• 🧠 <b>LLMs</b> (@SaibaTudoLLMNetBot) — embeddings GloVe, tokens, atenção e analogias',
+    '• 🧠 <b>LLMs</b> (@SaibaTudoLLMNetBot) — embeddings GloVe, tokens BPE, atenção e analogias',
+    '• 🎸 <b>Acordes</b> — diagramas otimizados por conforto/transição, progressões e afinações',
     '• 🗳️ <b>Eleições 2026</b> (@SaibaTudoEleicoesNetBot) — dados oficiais do TSE, 100% apartidário',
     '• 💼 <b>AchaVagaAI</b> (@AchaVagaAibot) — vagas oficiais, /entrevista e currículo privado',
     '',
-    '💡 <i>Experimente perguntar: "massa molar da água", "king - man + woman", "quem disputa a Presidência?" ou "vagas python remoto".</i>',
+    '💡 <i>Experimente perguntar: "IBS 2027", "massa molar da água", "C - G - Am - F", "king - man + woman" ou "vagas python remoto".</i>',
   ].join('\n');
   const botoes = [
     { rotulo: '🌐 Abrir Portal SaibaTudo (Mini App)', webApp: 'https://saibatudo.net/' },
+    [
+      { rotulo: '🧾 Reforma Tributária', webApp: APPS_BOT.reforma.appUrl },
+      { rotulo: '🎸 Acordes', webApp: APPS_BOT.acordes.appUrl },
+    ],
     [
       { rotulo: '🧪 Química', url: APPS_BOT.quimica.botUrl },
       { rotulo: '🧠 LLMs', url: APPS_BOT.llms.botUrl },
@@ -254,11 +315,55 @@ export async function consultarEspecialista(dominio, { texto, conversaId, idioma
   }
 }
 
+async function chamarUpstash(comando, { env, fetchFn, pipeline = false }) {
+  const e = env();
+  const base = String(e.UPSTASH_REDIS_REST_URL ?? '').trim().replace(/\/+$/, '');
+  const token = String(e.UPSTASH_REDIS_REST_TOKEN ?? '').trim();
+  if (!base || !token || !base.startsWith('https://')) return { disponivel: false };
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), REDIS_TIMEOUT_MS);
+  try {
+    const r = await fetchFn(pipeline ? `${base}/pipeline` : base, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(comando),
+      signal: ctl.signal,
+    });
+    if (!r.ok) return { disponivel: false };
+    const dados = await r.json();
+    return { disponivel: true, dados };
+  } catch {
+    return { disponivel: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const hashCurto = (v) => createHash('sha256').update(String(v ?? '')).digest('hex').slice(0, 16);
+
 export function criarRoteadorPortal({ env = () => process.env, agora = () => Date.now(), fetchFn = (...a) => globalThis.fetch(...a), autorizado }) {
   const vistos = new Map();
   const janela = new Map();
 
-  function limiteExcedido(id) {
+  async function ehDuplicado(eventoId) {
+    const r = await chamarUpstash(['SET', `st:portal:dedup:${hashCurto(eventoId)}`, '1', 'EX', '1800', 'NX'], { env, fetchFn });
+    if (r.disponivel && !r.dados?.error && (r.dados?.result === 'OK' || r.dados?.result === null)) {
+      return r.dados.result === null;
+    }
+    const t = agora();
+    for (const [k, ts] of vistos) if (t - ts > 30 * 60_000) vistos.delete(k);
+    if (vistos.has(eventoId)) return true;
+    vistos.set(eventoId, t);
+    return false;
+  }
+
+  async function limiteExcedido(id) {
+    const chave = `st:portal:rl:${hashCurto(id)}`;
+    const r = await chamarUpstash([['INCR', chave], ['EXPIRE', chave, '60', 'NX']], { env, fetchFn, pipeline: true });
+    if (r.disponivel && Array.isArray(r.dados)) {
+      const contagem = Number(r.dados[0]?.result ?? 0);
+      if (Number.isFinite(contagem) && contagem > 0) return contagem > 12;
+    }
     const t = agora();
     const arr = (janela.get(id) ?? []).filter((ts) => t - ts < 60_000);
     if (arr.length >= 12) return true;
@@ -270,12 +375,9 @@ export function criarRoteadorPortal({ env = () => process.env, agora = () => Dat
   return {
     async processar(msg) {
       if (!autorizado(msg)) return { silencio: true, motivo: 'nao_autorizado' };
-      const t = agora();
-      for (const [k, ts] of vistos) if (t - ts > 30 * 60_000) vistos.delete(k);
-      if (vistos.has(msg.eventoId)) return { silencio: true, motivo: 'duplicado' };
-      vistos.set(msg.eventoId, t);
+      if (await ehDuplicado(msg.eventoId)) return { silencio: true, motivo: 'duplicado' };
 
-      if (limiteExcedido(msg.conversaId)) {
+      if (await limiteExcedido(msg.conversaId)) {
         return { partes: ['Muitas mensagens em pouco tempo. Aguarde um minuto e tente de novo.'], botoes: [], motivo: 'limite' };
       }
 
@@ -300,23 +402,27 @@ export function criarRoteadorPortal({ env = () => process.env, agora = () => Dat
       if (!dominio) {
         const menu = respostaMenuPortal();
         return {
-          partes: ['Não identifiquei de qual aplicativo é a sua pergunta. Escolha abaixo o assunto ou pergunte citando o tema (Química, LLMs, Eleições 2026 ou Vagas/Carreira):\n\n' + menu.partes[0]],
+          partes: ['Não identifiquei de qual aplicativo é a sua pergunta. Escolha abaixo o assunto ou pergunte citando o tema (Reforma Tributária, Química, LLMs, Acordes, Eleições 2026 ou Vagas/Carreira):\n\n' + menu.partes[0]],
           botoes: menu.botoes,
           motivo: 'ambiguo',
         };
       }
 
       const app = APPS_BOT[dominio];
-      const botoes = [
-        { rotulo: `Continuar em ${app.bot}`, url: app.botUrl },
-        { rotulo: `Abrir ${app.nome} (Mini App)`, webApp: app.appUrl },
-      ];
+      const deepUrl = urlMiniAppConsulta(dominio, texto);
+      const botoes = [];
+      if (app.bot && app.botUrl) botoes.push({ rotulo: `Continuar em ${app.bot}`, url: app.botUrl });
+      botoes.push({ rotulo: `Abrir ${app.nome} (Mini App)`, webApp: deepUrl });
+
       const partes = await consultarEspecialista(dominio, { texto: texto.slice(0, 300), conversaId: msg.conversaId, idioma: msg.idioma }, { env, fetchFn });
       if (partes) {
         return { partes, botoes, motivo: `rota_${dominio}` };
       }
+      const orientacao = app.bot
+        ? `<b>${app.nome}</b>\n\nPara esta consulta, fale diretamente com o bot especialista <b>${app.bot}</b> ou abra o Mini App abaixo:`
+        : `<b>${app.nome}</b>\n\nAbra sua consulta diretamente no Mini App abaixo (cálculo e diagramas 100% no seu aparelho):`;
       return {
-        partes: [`<b>${app.nome}</b>\n\nPara esta consulta, fale diretamente com o bot especialista <b>${app.bot}</b> ou abra o Mini App abaixo:`],
+        partes: [orientacao],
         botoes,
         motivo: `indica_${dominio}`,
       };

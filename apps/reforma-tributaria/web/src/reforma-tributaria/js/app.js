@@ -227,6 +227,8 @@ function renderEstadoNaoPronto() {
   renderNovidades();
 }
 
+let qInicialExecutada = false;
+
 async function iniciarCarga(retry = false) {
   estadoCarga = 'carregando';
   erroCarga = null;
@@ -237,6 +239,14 @@ async function iniciarCarga(retry = false) {
     estadoCarga = 'pronto';
     aplicarIdioma();
     anunciarStatus(catalogo().dadosCarregados);
+    if (!retry && !qInicialExecutada) {
+      qInicialExecutada = true;
+      const qParam = new URLSearchParams(location.search).get('q')?.trim().slice(0, 200);
+      if (qParam) {
+        $('input-pergunta').value = qParam;
+        perguntar(qParam);
+      }
+    }
     if (retry) $(`tab-${abaAtiva}`)?.focus();
   } catch (err) {
     estadoCarga = 'erro';

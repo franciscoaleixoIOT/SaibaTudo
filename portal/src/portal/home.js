@@ -3,6 +3,7 @@
 // de execução ficam em textos.js (UI, por idioma da página — <html lang> — e o aviso "esta página existe em…", AVISO).
 import { svgIcone } from '/portal/icons.js';
 import { APPS, EM_BREVE, GOOGLE_PLAY_URL } from '/portal/apps.js';
+import { classificarConsultaPortal, urlDestinoPortal } from '/portal/roteador.js';
 import { AVISO, UI } from '/portal/textos.js';
 
 const CHAVE = 'st26:prefs';
@@ -18,6 +19,90 @@ for (const s of document.querySelectorAll('[data-icone]')) {
   const t = document.createElement('template');
   t.innerHTML = svgIcone(s.dataset.icone, Number(s.dataset.tam) || 20);
   s.replaceChildren(t.content.firstChild);
+}
+
+// Roteador unificado local-first na home (P1): classifica no navegador e abre o app certo com deep link.
+const heroAcoes = document.querySelector('.hero-acoes');
+if (heroAcoes && ui.busca) {
+  const b = ui.busca;
+  const wrap = el('div', 'portal-busca-wrap');
+  const form = el('form', 'portal-busca');
+  form.setAttribute('role', 'search');
+  const lbl = el('label', 'sr-only', b.rotulo);
+  lbl.htmlFor = 'portal-busca-input';
+  const input = el('input', 'portal-busca-input');
+  input.id = 'portal-busca-input';
+  input.type = 'search';
+  input.maxLength = 180;
+  input.autocomplete = 'off';
+  input.placeholder = b.placeholder;
+  const btn = el('button', 'btn btn-primario portal-busca-btn', b.ir);
+  btn.type = 'submit';
+  form.append(lbl, input, btn);
+
+  const status = el('div', 'portal-busca-status');
+  status.setAttribute('aria-live', 'polite');
+
+  const chips = el('div', 'portal-busca-exemplos');
+  for (const ex of b.exemplos) {
+    const ch = el('button', 'portal-busca-chip', ex);
+    ch.type = 'button';
+    ch.addEventListener('click', () => {
+      input.value = ex;
+      atualizarStatus();
+      const cls = classificarConsultaPortal(ex);
+      const url = urlDestinoPortal(cls, ex, IDIOMA);
+      if (url) location.assign(url);
+    });
+    chips.append(ch);
+  }
+
+  const nomeApp = (cls) => {
+    if (!cls) return '';
+    if (cls.app === 'acordes' && cls.subtipo === 'progressao') return b.apps.acordesProg;
+    return b.apps[cls.app] ?? '';
+  };
+
+  const atualizarStatus = () => {
+    const txt = input.value.trim();
+    status.replaceChildren();
+    if (!txt) {
+      status.append(el('span', 'portal-busca-dica', b.dica));
+      return;
+    }
+    const cls = classificarConsultaPortal(txt);
+    if (cls) {
+      const url = urlDestinoPortal(cls, txt, IDIOMA);
+      const a = el('a', 'portal-busca-destino', b.detectado(nomeApp(cls)));
+      a.href = url;
+      status.append(a);
+    } else {
+      status.append(el('span', 'portal-busca-dica', b.dica));
+    }
+  };
+
+  input.addEventListener('input', atualizarStatus);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const txt = input.value.trim();
+    if (!txt) { input.focus(); return; }
+    const cls = classificarConsultaPortal(txt);
+    const url = urlDestinoPortal(cls, txt, IDIOMA);
+    if (url) { location.assign(url); return; }
+    // Consulta ambígua: oferece escolha em 1 toque para cada app com o texto preenchido
+    status.replaceChildren(el('span', 'portal-busca-dica', b.ambiguo));
+    const opcoes = el('div', 'portal-busca-exemplos');
+    for (const appId of ['reforma', 'quimica', 'llms', 'acordes', 'achavagaia']) {
+      const link = el('a', 'portal-busca-chip', b.apps[appId]);
+      link.href = urlDestinoPortal({ app: appId }, txt, IDIOMA);
+      opcoes.append(link);
+    }
+    status.append(opcoes);
+  });
+
+  atualizarStatus();
+  wrap.append(form, status, chips);
+  heroAcoes.before(wrap);
 }
 
 // Botão "Baixar na Google Play": desabilitado ("em breve") até GOOGLE_PLAY_URL existir

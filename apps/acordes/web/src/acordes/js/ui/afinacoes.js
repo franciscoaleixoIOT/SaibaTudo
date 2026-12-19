@@ -14,18 +14,55 @@ const EXEMPLOS = ['Cm', 'D', 'G', 'Dsus4', 'Em7', 'C6'];
 const semitons = (n) => (n === 0 ? '0' : n > 0 ? `+${n}` : `−${-n}`);
 
 export function viewAfinacoes({ query }) {
-  const estado = { cifra: (query.get('c') ?? '').trim().slice(0, 80) || null };
+  const estado = { cifra: (query.get('c') ?? '').trim().slice(0, 80) || null, timerGuia: null, botaoGuia: null };
   const resultado = h('section', { class: 'resultado', 'aria-live': 'polite' });
+
+  const pararGuia = () => {
+    if (estado.timerGuia) { clearTimeout(estado.timerGuia); estado.timerGuia = null; }
+    for (const tr of resultado.querySelectorAll('tr.af-tocando')) tr.classList.remove('af-tocando');
+    if (estado.botaoGuia) {
+      estado.botaoGuia.replaceChildren(icon('play', 16), t('afinacoes.guiaCordaACorda'));
+      estado.botaoGuia = null;
+    }
+  };
 
   function cartao(c, i, referencia, nome, ctx) {
     const n = c.ordens.length;
+    const podeOuvir = temAudio() && carregar().som;
+    const linhasPorOrdem = [];
     const linhas = c.ordens.map((o, k) => {
+      const numCorda = n - k;
       const de = referencia.ordens[k].notas.map((x) => ctx.nota(x, true)).join('+');
       const para = o.notas.map((x) => ctx.nota(x, true)).join('+');
+      const midisRef = referencia.ordens[k].notas.map((x) => x.midi);
+      const midisAlvo = o.notas.map((x) => x.midi);
       const classe = o.delta > 0 ? 'sobe' : o.delta < 0 ? 'desce' : 'igual';
-      return h('tr', { class: classe },
-        h('th', { scope: 'row' }, String(n - k)), h('td', null, de), h('td', null, h('strong', null, para), ' ', h('span', { class: 'grau' }, o.rotulo)),
+      const tocarCorda = () => {
+        pararGuia();
+        if (o.delta !== 0) {
+          tocar(midisRef, { duracao: 0.7 });
+          estado.timerGuia = setTimeout(() => {
+            estado.timerGuia = null;
+            if (resultado.isConnected) tocar(midisAlvo, { duracao: 1.8 });
+          }, 520);
+        } else {
+          tocar(midisAlvo, { duracao: 1.8 });
+        }
+      };
+      const btnSom = podeOuvir
+        ? h('button', {
+            type: 'button',
+            class: 'btn-icone af-som-corda',
+            'aria-label': o.delta !== 0 ? t('afinacoes.ouvirCorda', { n: numCorda, de, para }) : t('afinacoes.ouvirCordaIgual', { n: numCorda, para }),
+            title: o.delta !== 0 ? `${de} → ${para}` : para,
+            onClick: tocarCorda,
+          }, icon('play', 14))
+        : null;
+      const tr = h('tr', { class: classe },
+        h('th', { scope: 'row' }, String(numCorda)), h('td', null, de), h('td', null, h('strong', null, para), ' ', h('span', { class: 'grau' }, o.rotulo), btnSom),
         h('td', { class: 'num' }, semitons(o.delta)), h('td', { class: 'num' }, fmtVariacao(o.percentual)));
+      linhasPorOrdem.push({ tr, midisRef, midisAlvo, delta: o.delta });
+      return tr;
     }).reverse(); // a corda 1 (a mais aguda no braço) primeiro, como nas tabelas de encordoamento
     const etiquetas = [
       c.igual ? h('span', { class: 'tag tag-verde' }, t('afinacoes.igual')) : h('span', { class: 'tag' }, t('afinacoes.mudanca', { n: c.total })),
@@ -35,6 +72,43 @@ export function viewAfinacoes({ query }) {
     ];
     const texto = textoDaAfinacao(c);
     const midis = c.ordens.flatMap((o) => o.notas.map((x) => x.midi));
+    const btnGuia = podeOuvir
+      ? h('button', {
+          type: 'button',
+          class: 'btn btn-contorno peq',
+          onClick: (e) => {
+            const esteBtn = e.currentTarget;
+            if (estado.botaoGuia === esteBtn) { pararGuia(); return; }
+            pararGuia();
+            estado.botaoGuia = esteBtn;
+            esteBtn.replaceChildren(icon('x', 16), t('progressao.pararSequencia'));
+            let idx = 0;
+            const passo = () => {
+              if (estado.botaoGuia !== esteBtn || !resultado.isConnected || idx >= linhasPorOrdem.length) {
+                pararGuia();
+                return;
+              }
+              for (const it of linhasPorOrdem) it.tr.classList.remove('af-tocando');
+              const atual = linhasPorOrdem[idx];
+              atual.tr.classList.add('af-tocando');
+              if (atual.delta !== 0) {
+                tocar(atual.midisRef, { duracao: 0.6 });
+                estado.timerGuia = setTimeout(() => {
+                  if (estado.botaoGuia !== esteBtn || !resultado.isConnected) return;
+                  tocar(atual.midisAlvo, { duracao: 1.4 });
+                  idx++;
+                  estado.timerGuia = setTimeout(passo, 1150);
+                }, 500);
+              } else {
+                tocar(atual.midisAlvo, { duracao: 1.4 });
+                idx++;
+                estado.timerGuia = setTimeout(passo, 1050);
+              }
+            };
+            passo();
+          },
+        }, icon('play', 16), t('afinacoes.guiaCordaACorda'))
+      : null;
     return h('article', { class: 'cartao-afinacao' },
       h('h3', null, t('afinacoes.opcaoN', { n: i + 1 }), ' ', h('code', null, c.ordens.map((o) => o.notas.map((x) => ctx.nota(x, true)).join('')).join(' '))),
       h('p', { class: 'etiquetas' }, etiquetas),
@@ -44,14 +118,17 @@ export function viewAfinacoes({ query }) {
         h('tbody', null, linhas))),
       h('p', { class: 'mini mudo' }, t('afinacoes.media', { pct: fmtVariacao(c.mediaPercentual) })),
       h('div', { class: 'cartao-diagrama-acoes' },
-        temAudio() && carregar().som ? h('button', { type: 'button', class: 'btn-icone', 'aria-label': t('afinacoes.ouvir'), title: t('afinacoes.ouvir'), onClick: () => { tocar(midis); } }, icon('play', 20)) : null,
+        podeOuvir ? h('button', { type: 'button', class: 'btn-icone', 'aria-label': t('afinacoes.ouvir'), title: t('afinacoes.ouvir'), onClick: () => { pararGuia(); tocar(midis); } }, icon('play', 20)) : null,
+        btnGuia,
         h('button', { type: 'button', class: 'btn btn-texto peq', onClick: () => {
+          pararGuia();
           atualizar({ afinacao: texto, afinacaoId: null, escalaMm: Math.round(referencia.escalaMm) });
           roteador.ir(`/acordes/?c=${encodeURIComponent(nome)}`);
         } }, icon('forward', 16), t('afinacoes.usar'))));
   }
 
   function mostrar() {
+    pararGuia();
     if (!estado.cifra) { resultado.replaceChildren(); return; }
     const prefs = carregar();
     const ctx = contexto(prefs);
@@ -120,5 +197,5 @@ export function viewAfinacoes({ query }) {
         h('div', { class: 'chips sugestoes', role: 'group', 'aria-label': t('acordes.exemplos') }, EXEMPLOS.map((x) => cifraDeExemplo(x)).map((c) => chip({ rotulo: c, ariaLabel: t('afinacoes.exemploAria', { cifra: c }), onClick: () => { buscar(c); } }))))),
     resultado);
   mostrar();
-  return { titulo: t('afinacoes.tituloAba'), node: no };
+  return { titulo: t('afinacoes.tituloAba'), node: no, aoSair: pararGuia };
 }

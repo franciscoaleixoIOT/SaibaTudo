@@ -450,3 +450,5 @@ textarea.auto-altura { resize: none; overflow-y: hidden; line-height: 1.4; overf
 .prog-loop { margin-top: 10px; }
 .prog-capo-sug { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .mu-troca-dica { margin-top: 6px; width: 100%; text-align: left; }
+.af-som-corda { margin-left: 6px; width: 28px; height: 28px; min-width: 28px; min-height: 28px; vertical-align: middle; }
+tr.af-tocando { background: color-mix(in srgb, var(--primary) 16%, transparent); }

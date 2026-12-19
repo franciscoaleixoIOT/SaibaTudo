@@ -91,8 +91,20 @@ test('módulos da home: apps.js, textos.js e icons.js carregam; apps com id, nom
   for (const k of ['elementos', 'compostos', 'compostosComGhsHarmonizado']) assert.ok(Number.isInteger(NUMEROS_QUIMICA[k]) && NUMEROS_QUIMICA[k] > 0, k);
   for (const idioma of IDIOMAS) for (const s of pagina(idioma).matchAll(/data-icone="([a-z-]+)"/gi)) assert.match(svgIcone(s[1], 20), /^<svg/, `ícone ${s[1]}`);
   assert.deepEqual(Object.keys(UI).sort(), [...IDIOMAS].sort());
-  const forma = (o) => Object.entries(o).map(([k, v]) => `${k}:${typeof v === 'object' ? Object.keys(v).sort().join(',') : typeof v}`).sort().join('|');
+  const forma = (o) => Object.entries(o).map(([k, v]) => `${k}:${v && typeof v === 'object' ? (Array.isArray(v) ? `array:${v.length}` : forma(v)) : typeof v}`).sort().join('|');
   for (const i of OUTROS) assert.equal(forma(UI[i]), forma(UI[PADRAO]), `UI ${i} difere de pt-BR`);
+
+  // Roteador local-first da home (P1)
+  const { classificarConsultaPortal, urlDestinoPortal } = await import(pathToFileURL(join(OUT, 'portal/roteador.js')).href);
+  assert.equal(classificarConsultaPortal('IBS 2027 no Simples Nacional')?.app, 'reforma');
+  assert.equal(classificarConsultaPortal('massa molar H2O')?.app, 'quimica');
+  assert.equal(classificarConsultaPortal('king - man + woman')?.app, 'llms');
+  assert.deepEqual(classificarConsultaPortal('C - G - Am - F'), { app: 'acordes', subtipo: 'progressao', valor: 'C - G - Am - F' });
+  assert.deepEqual(classificarConsultaPortal('F#m7(b5)'), { app: 'acordes', subtipo: 'acorde', valor: 'F#m7(b5)' });
+  assert.equal(classificarConsultaPortal('vagas python remoto')?.app, 'achavagaia');
+  assert.equal(urlDestinoPortal(classificarConsultaPortal('C - G - Am - F'), 'C - G - Am - F', 'en'), '/acordes/progressao?lang=en&p=C+-+G+-+Am+-+F');
+  assert.equal(urlDestinoPortal(classificarConsultaPortal('IBS 2027'), 'IBS 2027', 'zh'), '/reforma-tributaria/?lang=en&q=IBS+2027');
+  assert.equal(urlDestinoPortal(classificarConsultaPortal('king - man + woman'), 'king - man + woman', 'zh'), '/llms/?lang=zh&q=king+-+man+%2B+woman');
   assert.deepEqual(Object.keys(AVISO).sort(), [...OUTROS].sort());
   for (const i of OUTROS) assert.ok(AVISO[i].texto && AVISO[i].fechar, `AVISO ${i}`);
   // o rótulo inicial do botão de tema na página bate com o que home.js aplica ao carregar
