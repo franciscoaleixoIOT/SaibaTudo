@@ -16,7 +16,7 @@ const IID = '3f2b8c1e-6a4d-4c3b-9e1f-0a1b2c3d4e5f';
 test('constantes do contrato', () => {
   assert.equal(ENDPOINT_NUVEM, '/llms/api/ask');
   assert.equal(MAX_CONTEXTO, 1500);
-  assert.equal(TIMEOUT_NUVEM_MS, 30_000);
+  assert.equal(TIMEOUT_NUVEM_MS, 40_000);
 });
 
 test('contextoDoEstado: palavras, modo e eixos, coordenadas com ponto decimal e 2 casas, analogia com os 5 vizinhos; ≤ 1500 caracteres', () => {
@@ -64,4 +64,31 @@ test('NuvemExplica.perguntar: corpo com q, lang, context, trechos, v, client, ii
   assert.deepEqual(await semRede.perguntar({ q: 'pergunta', idioma: 'en', contexto: '', trechos: [] }), { ok: false, motivo: 'rede' });
   const malformada = new NuvemExplica({ fetch: async () => new Response('<html>', { status: 200 }), installId: () => IID });
   assert.deepEqual(await malformada.perguntar({ q: 'pergunta', idioma: 'en', contexto: '', trechos: [] }), { ok: false, motivo: 'rede' });
+});
+
+
+test('L2/L3 (Onda 2C): modo didático enviado na API e tokenizador offline determinístico nos 6 idiomas', async () => {
+  const { tokenizarDidatico, EXEMPLOS_TOKENIZADOR } = await import('../src/llms/js/tokenizador.js');
+  for (const [lang, texto] of Object.entries(EXEMPLOS_TOKENIZADOR)) {
+    const r = tokenizarDidatico(texto);
+    assert.ok(r.totalTokens > 3, `tokens > 3 para ${lang}`);
+    assert.ok(r.bytesUtf8 >= r.caracteres, `bytes UTF-8 >= caracteres para ${lang}`);
+    assert.ok(r.mediaBytesPorToken > 0);
+  }
+  const rZh = tokenizarDidatico('语言模型 2026');
+  assert.ok(rZh.bytesUtf8 > rZh.caracteres, 'ideogramas CJK consomem 3 bytes UTF-8');
+  assert.ok(rZh.tokens.some((tk) => tk.tipo === 'numero' && tk.exibicao.includes('202')));
+
+  let corpoRecebido = null;
+  const nuvem = new NuvemExplica({
+    installId: () => IID,
+    fetch: async (_u, init) => {
+      corpoRecebido = JSON.parse(init.body);
+      return new Response(JSON.stringify({ ok: true, answer: '1. Vetores medem direção. texto gerado por IA, pode conter erros.', model: 'Qwen3-4B' }), { status: 200 });
+    },
+  });
+  const res = await nuvem.perguntar({ q: 'o que é cosseno?', idioma: 'pt-BR', contexto: 'palavras: king, queen', trechos: [], modo: 'matematico' });
+  assert.equal(res.ok, true);
+  assert.equal(res.modo, 'matematico');
+  assert.equal(corpoRecebido.modo, 'matematico');
 });

@@ -15,6 +15,64 @@ import { montarExplorador } from './explorador.js';
 
 const ISSUES = 'https://github.com/franciscoaleixoIOT/SaibaTudo/issues/new';
 
+const STOP_CHIPS = new Set([
+  'the', 'and', 'for', 'that', 'this', 'with', 'from', 'are', 'was', 'were', 'have', 'has', 'had', 'not', 'but', 'you', 'your',
+  'can', 'will', 'how', 'why', 'what', 'when', 'where', 'into', 'over', 'more', 'most', 'some', 'such', 'only', 'also', 'than',
+  'may', 'contain', 'errors', 'text', 'generated', 'model', 'models', 'word', 'words', 'vector', 'vectors', 'space', 'chart',
+  'como', 'para', 'mais', 'menos', 'pode', 'pelo', 'pela', 'isso', 'este', 'esta', 'como', 'sobre', 'entre', 'cada', 'onde',
+]);
+
+/** Extrai até 6 palavras do vocabulário GloVe citadas na explicação da IA para virarem chips interativos do gráfico 3D. */
+export function palavrasMencionadasNaExplicacao(texto, vetores, estado = null) {
+  if (!texto || !vetores || typeof vetores.indice !== 'function') return [];
+  const noGrafico = new Set((estado?.palavras ?? []).map((i) => vetores.palavra(i)));
+  const vistos = new Set();
+  const prioritarias = [];
+  const extras = [];
+  for (const m of String(texto).toLowerCase().matchAll(/\b[a-z]{3,18}\b/g)) {
+    const w = m[0];
+    if (vistos.has(w) || STOP_CHIPS.has(w)) continue;
+    const idx = vetores.indice(w);
+    if (idx < 0) continue;
+    vistos.add(w);
+    if (noGrafico.has(w)) prioritarias.push({ palavra: w, indice: idx });
+    else extras.push({ palavra: w, indice: idx });
+  }
+  return [...prioritarias, ...extras].slice(0, 6);
+}
+
+/** Renderiza texto gerado pela IA em parágrafos e listas seguras (sem innerHTML). */
+function renderTextoGerado(texto) {
+  const linhas = String(texto ?? '').split(/\r?\n/);
+  const nos = [];
+  let listaUl = null;
+  let listaOl = null;
+  const fecharListas = () => {
+    if (listaUl) { nos.push(h('ul', { class: 'lista-gerada' }, listaUl)); listaUl = null; }
+    if (listaOl) { nos.push(h('ol', { class: 'lista-gerada' }, listaOl)); listaOl = null; }
+  };
+  for (const raw of linhas) {
+    const ln = raw.trim();
+    if (!ln) { fecharListas(); continue; }
+    const mUl = /^[-•*]\s+(.+)$/.exec(ln);
+    const mOl = /^\d+[.)]\s+(.+)$/.exec(ln);
+    if (mUl) {
+      if (listaOl) fecharListas();
+      if (!listaUl) listaUl = [];
+      listaUl.push(h('li', null, mUl[1]));
+    } else if (mOl) {
+      if (listaUl) fecharListas();
+      if (!listaOl) listaOl = [];
+      listaOl.push(h('li', null, mOl[1]));
+    } else {
+      fecharListas();
+      nos.push(h('p', { class: 'bloco-texto' }, ln));
+    }
+  }
+  fecharListas();
+  return nos;
+}
+
 let estadoExplorador = null;
 let explorador = null;
 let contexto = null;      // interpretação da pergunta anterior (continuação)
@@ -95,12 +153,32 @@ export function viewInicio({ vetores, query, navegar }) {
     const fechar = h('button', { type: 'button', class: 'btn-icone', 'aria-label': t('ui.inicio.fechar'), onClick: () => { limparUltimaResposta(); renderResposta(); renderSugestoes(tl('respostas.sugestoes.padrao')); campo.focus(); } }, icon('x', 18));
     const issue = `${ISSUES}?title=${encodeURIComponent(`[llms] ${pergunta.slice(0, 120)}`)}&body=${encodeURIComponent(`${t('respostas.copiar.pergunta')} ${pergunta}\n\n${r.titulo}\n${rotuloOrigem(r)}\n${idiomaAtual()} · ${location.href}`)}`;
     const relatar = h('a', { class: 'btn btn-contorno peq', href: issue, target: '_blank', rel: 'noopener noreferrer', title: t('ui.inicio.relatarAjuda') }, icon('github', 16), t('ui.inicio.relatar'));
+    const blocoGerado = r.gerado ? (() => {
+      const palavrasChips = palavrasMencionadasNaExplicacao(r.gerado.texto, vetores, estadoExplorador);
+      const chips3d = palavrasChips.length
+        ? h('div', { class: 'gerado-chips' },
+            h('span', { class: 'mini mudo' }, t('ui.nuvem.verNoGrafico'), ' '),
+            ...palavrasChips.map(({ palavra, indice }) => chip({
+              rotulo: palavra,
+              icone: 'sparkles',
+              classe: 'sug',
+              onClick: () => {
+                explorador?.aplicarAcao?.({ tipo: 'adicionar', indices: [indice] });
+                explorador?.destacar?.(indice);
+              },
+            })))
+        : null;
+      return h('div', { class: 'bloco bloco-gerado' },
+        ...renderTextoGerado(r.gerado.texto),
+        chips3d,
+        h('p', { class: 'mini mudo' }, rotuloOrigem({ origem: 'GENERATIVA', modelo: r.gerado.modelo })));
+    })() : null;
     // replaceChildren converte null em texto "null": filtra os ramos condicionais
     respostaEl.replaceChildren(...[
       h('div', { class: 'resposta-topo' }, h('h2', { id: 'titulo-resposta', tabindex: '-1' }, r.titulo), fechar),
       h('p', { class: 'resposta-pergunta mudo pequeno' }, pergunta),
       ...r.blocos.map(blocoEl).filter(Boolean),
-      r.gerado ? h('div', { class: 'bloco bloco-gerado' }, h('p', { class: 'bloco-texto' }, r.gerado.texto), h('p', { class: 'mini mudo' }, rotuloOrigem({ origem: 'GENERATIVA', modelo: r.gerado.modelo }))) : null,
+      blocoGerado,
       h('p', { class: 'resposta-origem mini mudo' }, icon('verified', 14), ' ', rotuloOrigem(r)),
       h('div', { class: 'resposta-acoes' }, ...r.acoes.filter((a) => a.tipo === 'irPara').map((a) => h('a', { class: 'btn btn-primario peq', href: a.rota }, icon('book', 16), t('ui.inicio.abrir'))), copiar, relatar, ...(r.extras ?? [])),
       r.sugestoes?.length ? h('div', null, h('p', { class: 'pequeno mudo' }, t('ui.inicio.sugestoesTitulo')), h('div', { class: 'chips' }, r.sugestoes.map((s) => chip({ rotulo: s, icone: 'sparkles', classe: 'sug', onClick: () => enviar(s) })))) : null

@@ -6,8 +6,9 @@ import { trechosPara } from './conteudo/index.js';
 import { projetar } from './projecao.js';
 
 export const ENDPOINT_NUVEM = '/llms/api/ask';
-export const TIMEOUT_NUVEM_MS = 30_000;
+export const TIMEOUT_NUVEM_MS = 40_000;
 export const MAX_CONTEXTO = 1500;
+export const MODOS_LLMS = Object.freeze(['intuitivo', 'passo_a_passo', 'matematico']);
 const MAX_TRECHOS = 3;
 
 const n2 = (v) => (Math.round(v * 100) / 100).toFixed(2);
@@ -83,20 +84,35 @@ export class NuvemExplica {
   }
 
   /**
-   * @param {{ q: string, idioma: string, contexto: string, trechos: {id, texto}[], sinal?: AbortSignal }} o
-   * @returns {Promise<{ ok: true, answer: string, model: string } | { ok: false, motivo: 'desligada'|'cota'|'timeout'|'rejeitada'|'dadopessoal'|'rede' }>}
+   * @param {{ q: string, idioma: string, contexto: string, trechos: {id, texto}[], modo?: string, sinal?: AbortSignal }} o
+   * @returns {Promise<{ ok: true, answer: string, model: string, modo: string } | { ok: false, motivo: 'desligada'|'cota'|'timeout'|'rejeitada'|'dadopessoal'|'rede' }>}
    */
-  async perguntar({ q, idioma, contexto, trechos, sinal = null }) {
+  async perguntar({ q, idioma, contexto, trechos, modo = 'intuitivo', sinal = null }) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), this.timeoutMs);
     sinal?.addEventListener?.('abort', () => ctl.abort());
+    const modoFinal = MODOS_LLMS.includes(modo) ? modo : 'intuitivo';
     try {
-      const corpo = { q: String(q).slice(0, 400), lang: idioma, context: String(contexto ?? '').slice(0, MAX_CONTEXTO), trechos: (trechos ?? []).slice(0, MAX_TRECHOS), v: 1, client: 'web', iid: this.installId() };
+      const corpo = {
+        q: String(q).slice(0, 400),
+        lang: idioma,
+        ...(modoFinal !== 'intuitivo' ? { modo: modoFinal } : {}),
+        context: String(contexto ?? '').slice(0, MAX_CONTEXTO),
+        trechos: (trechos ?? []).slice(0, MAX_TRECHOS),
+        v: 1,
+        client: 'web',
+        iid: this.installId(),
+      };
       const r = await this.fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(corpo), signal: ctl.signal });
       let json = null;
       try { json = await r.json(); } catch { json = null; }
       if (r.status === 200 && json?.ok === true && typeof json.answer === 'string' && json.answer.trim()) {
-        return { ok: true, answer: json.answer.trim(), model: typeof json.model === 'string' && json.model.trim() ? json.model.trim() : '' };
+        return {
+          ok: true,
+          answer: json.answer.trim(),
+          model: typeof json.model === 'string' && json.model.trim() ? json.model.trim() : '',
+          ...(modoFinal !== 'intuitivo' ? { modo: modoFinal } : {}),
+        };
       }
       return { ok: false, motivo: motivoDe(r.status, json) };
     } catch (e) {

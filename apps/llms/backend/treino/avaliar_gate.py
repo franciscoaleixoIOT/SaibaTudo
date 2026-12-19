@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -20,7 +21,7 @@ APP_DIR = RAIZ.parents[1]
 DEFAULT_BASE = "Qwen/Qwen3-4B-Instruct-2507"
 DEFAULT_ADAPTER = RAIZ / "output" / "llms-lora-v1"
 DEFAULT_EVAL = RAIZ / "data" / "eval.jsonl"
-DEFAULT_NODE = r"C:\Users\franc\AndroidStudioProjects\SaibaTudo\.saibatudo-local\bin\node\node.exe"
+DEFAULT_NODE = shutil.which("node") or "node"
 
 
 def main() -> None:

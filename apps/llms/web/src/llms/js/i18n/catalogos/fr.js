@@ -71,9 +71,24 @@ export default {
     },
     nuvem: {
       botao: 'Demander à l’IA dans le nuage', consultando: 'Consultation de l’IA dans le nuage…', titulo: 'Explication de l’IA dans le nuage',
+      modoAria: 'Mode d’explication de l’IA',
+      modos: { intuitivo: 'Intuitif', passo_a_passo: 'Étape par étape', matematico: 'Mathématique' },
+      verNoGrafico: 'Voir sur le graphique 3D :',
       consentimento: 'Envoyer cette question à l’IA dans le nuage ? Le texte de la question, la langue, un résumé du graphique actuel et des extraits des sections partent vers notre serveur, avec un code aléatoire de cette installation. Rien n’est conservé avec la question. La réponse est générée par un modèle (aujourd’hui Qwen3-4B), étiquetée et vérifiée : les nombres absents de ce qui a été envoyé sont rejetés.',
       confirmar: 'Envoyer', cancelar: 'Pas maintenant', lembrar: 'Ne plus demander (mode automatique ; désactivable dans les Paramètres)',
       falha: { desligada: 'L’IA dans le nuage est désactivée dans cette version. La réponse ci-dessus a été construite sur votre appareil.', cota: 'L’IA dans le nuage a atteint sa limite d’usage pour le moment. Réessayez plus tard.', timeout: 'L’IA dans le nuage a mis trop de temps ; l’appel a été annulé.', rejeitada: 'L’IA dans le nuage a répondu, mais le texte n’a pas passé la vérification (nombre ou langue inattendus) et a été écarté.', dadopessoal: 'La question semble contenir des données personnelles et n’a pas été envoyée au nuage.', rede: 'Impossible de joindre l’IA dans le nuage (pas de réseau ou service indisponible).' }
+    },
+    tokenizador: {
+      titulo: 'Inspecteur de tokens (hors ligne)',
+      subtitulo: 'Saisissez une phrase ou comparez les langues pour voir comment mots, affixes, nombres et idéogrammes se découpent en sous-mots et octets UTF-8.',
+      campoAria: 'Texte pour inspecter les tokens',
+      placeholder: 'Saisissez une phrase pour voir ses tokens…',
+      listaAria: 'Tokens découpés',
+      tokens: 'tokens (est.)',
+      caracteres: 'caractères',
+      bytes: 'octets UTF-8',
+      bytesPorToken: 'octets/token',
+      nota: 'Approximation pédagogique de type BPE exécutée 100 % dans votre navigateur (rien n’est envoyé). Chaque modèle réel possède son propre vocabulaire.'
     },
     presets: {
       realeza: { nome: 'Royauté et genre', nota: 'La différence roi − reine ressemble à homme − femme : une direction de l’espace porte le genre grammatical.' },

@@ -2,8 +2,59 @@
 import { REFERENCIAS, secao, secoes } from '../conteudo/index.js';
 import { h, icon } from '../dom.js';
 import { idiomaAtual, t } from '../i18n/index.js';
+import { EXEMPLOS_TOKENIZADOR, tokenizarDidatico } from '../tokenizador.js';
 import { linkExterno } from './componentes.js';
 import { exploradorAtual } from './inicio.js';
+
+/** Painel interativo de tokenização 100% offline (S2): mostra fatiamento didático e bytes UTF-8 nos 6 idiomas. */
+export function painelTokenizadorEl(idioma = idiomaAtual()) {
+  const inicial = EXEMPLOS_TOKENIZADOR[idioma] ?? EXEMPLOS_TOKENIZADOR['pt-BR'];
+  const area = h('textarea', {
+    id: 'tok-entrada',
+    class: 'campo tok-campo',
+    rows: '2',
+    maxlength: '600',
+    'aria-label': t('ui.tokenizador.campoAria'),
+    placeholder: t('ui.tokenizador.placeholder'),
+  });
+  area.value = inicial;
+  const stats = h('div', { class: 'tok-stats', 'aria-live': 'polite' });
+  const saida = h('div', { class: 'tok-lista', role: 'list', 'aria-label': t('ui.tokenizador.listaAria') });
+
+  const atualizar = () => {
+    const r = tokenizarDidatico(area.value);
+    stats.replaceChildren(
+      h('span', { class: 'tok-stat' }, h('strong', null, String(r.totalTokens)), ' ', t('ui.tokenizador.tokens')),
+      h('span', { class: 'tok-stat' }, h('strong', null, String(r.caracteres)), ' ', t('ui.tokenizador.caracteres')),
+      h('span', { class: 'tok-stat' }, h('strong', null, String(r.bytesUtf8)), ' ', t('ui.tokenizador.bytes')),
+      h('span', { class: 'tok-stat' }, h('strong', null, String(r.mediaBytesPorToken)), ' ', t('ui.tokenizador.bytesPorToken')),
+    );
+    saida.replaceChildren(...r.tokens.map((tk) =>
+      h('span', {
+        class: `tok-pill tok-c${tk.cor}`,
+        role: 'listitem',
+        title: `${tk.exibicao} (${tk.bytes} B)`,
+      }, tk.exibicao)));
+  };
+  area.addEventListener('input', atualizar);
+  atualizar();
+
+  const botoesExemplo = ['pt-BR', 'en', 'zh'].map((lang) =>
+    h('button', {
+      type: 'button',
+      class: 'btn btn-contorno peq',
+      onClick: () => { area.value = EXEMPLOS_TOKENIZADOR[lang]; atualizar(); },
+    }, t(`ui.idiomas.${lang}`)));
+
+  return h('section', { class: 'tokenizador', 'aria-labelledby': 'tok-titulo' },
+    h('h2', { id: 'tok-titulo' }, t('ui.tokenizador.titulo')),
+    h('p', { class: 'pequeno mudo' }, t('ui.tokenizador.subtitulo')),
+    h('div', { class: 'chips' }, botoesExemplo),
+    area,
+    stats,
+    saida,
+    h('p', { class: 'mini mudo' }, t('ui.tokenizador.nota')));
+}
 
 /** Texto com **negrito** simples → nós (sem innerHTML). */
 export function marcacao(texto) {
@@ -44,6 +95,7 @@ export function viewAprenda({ vetores, params, navegar }) {
     h('h1', { id: 'titulo-pagina', tabindex: '-1' }, atual.titulo),
     h('p', { class: 'sub-pagina' }, atual.resumo),
     atual.paragrafos.map((p) => h('p', { class: 'paragrafo' }, marcacao(p))),
+    atual.id === 'tokens' ? painelTokenizadorEl(idioma) : null,
     h('div', { class: 'grupo' }, t('ui.aprenda.experimente')),
     h('ul', { class: 'lista-experimente' }, atual.experimente.map((e) => h('li', null,
       h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: () => agir(e.acao, { vetores, navegar }) }, icon('sparkles', 16), t('ui.aprenda.abrir')),

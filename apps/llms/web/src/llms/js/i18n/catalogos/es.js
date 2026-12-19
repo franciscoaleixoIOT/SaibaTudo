@@ -71,9 +71,24 @@ export default {
     },
     nuvem: {
       botao: 'Preguntar a la IA en la nube', consultando: 'Consultando la IA en la nube…', titulo: 'Explicación de la IA en la nube',
+      modoAria: 'Modo de explicación de la IA',
+      modos: { intuitivo: 'Intuitivo', passo_a_passo: 'Paso a paso', matematico: 'Matemático' },
+      verNoGrafico: 'Ver en el gráfico 3D:',
       consentimento: '¿Enviar esta pregunta a la IA en la nube? Van a nuestro servidor el texto de la pregunta, el idioma, un resumen del gráfico actual y fragmentos de las secciones, más un código aleatorio de esta instalación. Nada se guarda con la pregunta. La respuesta la genera un modelo (hoy Qwen3-4B), etiquetada y verificada: los números fuera de lo enviado se rechazan.',
       confirmar: 'Enviar', cancelar: 'Ahora no', lembrar: 'No volver a preguntar (modo automático; se puede desactivar en Configuración)',
       falha: { desligada: 'La IA en la nube está desactivada en esta versión. La respuesta de arriba se montó en el dispositivo.', cota: 'La IA en la nube alcanzó el límite de uso por ahora. Inténtalo más tarde.', timeout: 'La IA en la nube tardó demasiado y la llamada se canceló.', rejeitada: 'La IA en la nube respondió, pero el texto no pasó la verificación (número o idioma fuera de lo esperado) y se descartó.', dadopessoal: 'La pregunta parece contener datos personales y no se envió a la nube.', rede: 'No se pudo contactar con la IA en la nube (sin red o servicio caído).' }
+    },
+    tokenizador: {
+      titulo: 'Inspector de tokens (sin conexión)',
+      subtitulo: 'Escribe cualquier frase o compara idiomas para ver cómo palabras, afijos, números e ideogramas se dividen en subpalabras y bytes UTF-8.',
+      campoAria: 'Texto para inspeccionar tokens',
+      placeholder: 'Escribe una frase para ver los tokens…',
+      listaAria: 'Tokens segmentados',
+      tokens: 'tokens (est.)',
+      caracteres: 'caracteres',
+      bytes: 'bytes UTF-8',
+      bytesPorToken: 'bytes/token',
+      nota: 'Aproximación didáctica estilo BPE ejecutada 100% en tu navegador (nada se envía). Cada modelo real usa su propio vocabulario entrenado.'
     },
     presets: {
       realeza: { nome: 'Realeza y género', nota: 'La diferencia rey − reina se parece a hombre − mujer: una dirección del espacio lleva el género gramatical.' },

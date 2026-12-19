@@ -4,7 +4,7 @@
 import { h, icon } from '../dom.js';
 import { idiomaAtual, t } from '../i18n/index.js';
 import { lexico } from '../nlu/lex/index.js';
-import { NuvemExplica, contextoDoEstado, trechosDaPergunta } from '../nuvem.js';
+import { MODOS_LLMS, NuvemExplica, contextoDoEstado, trechosDaPergunta } from '../nuvem.js';
 import { carregar, installId, salvar } from '../prefs.js';
 import { ganchos } from './inicio.js';
 
@@ -37,27 +37,81 @@ export function iniciarNuvemUI({ fetch = undefined } = {}) {
   nuvem = new NuvemExplica({ fetch: fetch ?? ((...a) => globalThis.fetch(...a)), installId });
   ganchos.aoResponder = ({ ultima, vetores, estado, acrescentar }) => {
     if (!ultima || ultima.resposta.gerado) return;
-    const aviso = h('p', { class: 'aviso-caixa discreto pequeno', role: 'status', hidden: true });
-    const botao = h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: () => pedir() }, icon('cloud', 16), t('ui.nuvem.botao'));
+    let modoAtual = 'intuitivo';
+    let jaConsentiuNesta = false;
+    let jaGerou = false;
     let ocupado = false;
-    async function pedir() {
+    const cacheModos = new Map();
+
+    const aviso = h('p', { class: 'aviso-caixa discreto pequeno', role: 'status', hidden: true });
+    const botoesModo = [];
+    const atualizarPills = () => {
+      for (const b of botoesModo) {
+        const ativo = b.dataset.modo === modoAtual;
+        b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+        b.classList.toggle('on', ativo);
+        b.disabled = ocupado;
+      }
+    };
+    const barraModos = h('div', { class: 'ia-modos', role: 'group', 'aria-label': t('ui.nuvem.modoAria') },
+      ...MODOS_LLMS.map((m) => {
+        const b = h('button', {
+          type: 'button',
+          class: `pilula-modo${m === modoAtual ? ' on' : ''}`,
+          'aria-pressed': m === modoAtual ? 'true' : 'false',
+          onClick: () => {
+            if (ocupado) return;
+            modoAtual = m;
+            atualizarPills();
+            if (jaGerou) pedir(m);
+          },
+        }, t(`ui.nuvem.modos.${m}`));
+        b.dataset.modo = m;
+        botoesModo.push(b);
+        return b;
+      }));
+
+    const botao = h('button', { type: 'button', class: 'btn btn-contorno peq', onClick: () => pedir(modoAtual) }, icon('cloud', 16), t('ui.nuvem.botao'));
+
+    async function pedir(modo = modoAtual) {
       if (ocupado) return;
-      if (carregar().nuvemAutomatica !== true && !(await pedirConsentimento())) return;
+      modoAtual = MODOS_LLMS.includes(modo) ? modo : 'intuitivo';
+      if (cacheModos.has(modoAtual)) {
+        atualizarPills();
+        acrescentar({ gerado: cacheModos.get(modoAtual), extras: [barraModos, aviso] });
+        return;
+      }
+      if (!jaConsentiuNesta && carregar().nuvemAutomatica !== true && !(await pedirConsentimento())) return;
+      jaConsentiuNesta = true;
       ocupado = true;
       botao.disabled = true;
+      atualizarPills();
       botao.replaceChildren(h('span', { class: 'spinner peq', 'aria-hidden': 'true' }), ' ', t('ui.nuvem.consultando'));
       aviso.hidden = true;
       const idioma = idiomaAtual();
-      const r = await nuvem.perguntar({ q: ultima.pergunta, idioma, contexto: contextoDoEstado(estado, vetores, idioma), trechos: trechosDaPergunta(ultima.parsed, idioma, lexico(idioma)) });
+      const r = await nuvem.perguntar({
+        q: ultima.pergunta,
+        idioma,
+        modo: modoAtual,
+        contexto: contextoDoEstado(estado, vetores, idioma),
+        trechos: trechosDaPergunta(ultima.parsed, idioma, lexico(idioma)),
+      });
       ocupado = false;
-      if (r.ok) { acrescentar({ gerado: { texto: r.answer, modelo: r.model }, extras: [] }); return; }
+      atualizarPills();
+      if (r.ok) {
+        jaGerou = true;
+        const bloco = { texto: r.answer, modelo: r.model, modo: r.modo };
+        cacheModos.set(modoAtual, bloco);
+        acrescentar({ gerado: bloco, extras: [barraModos, aviso] });
+        return;
+      }
       botao.disabled = false;
       botao.replaceChildren(icon('cloud', 16), t('ui.nuvem.botao'));
       aviso.replaceChildren(icon('info', 14), ' ', t(`ui.nuvem.falha.${r.motivo}`));
       aviso.hidden = false;
     }
-    acrescentar({ extras: [botao, aviso] });
+    acrescentar({ extras: [barraModos, botao, aviso] });
     // modo automático: só quando o app não entendeu (padrão dos apps SaibaTudo); nas outras respostas o botão fica à mão
-    if (carregar().nuvemAutomatica === true && ultima.resposta.intencao === 'DESCONHECIDA') pedir();
+    if (carregar().nuvemAutomatica === true && ultima.resposta.intencao === 'DESCONHECIDA') pedir(modoAtual);
   };
 }

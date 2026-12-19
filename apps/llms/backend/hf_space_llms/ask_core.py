@@ -9,8 +9,9 @@ O verificador do servidor (api/_lib/fidelidade.js) rejeita número fora do envia
 from __future__ import annotations
 
 import json
+import re
 
-MAX_NEW_TOKENS = 350
+MAX_NEW_TOKENS = 480
 MAX_Q = 400
 MIN_Q = 3
 MAX_CONTEXT = 1500
@@ -18,6 +19,13 @@ MAX_TRECHOS = 3
 MAX_TRECHO = 2000
 
 IDIOMAS = ("pt-BR", "en", "es", "de", "fr", "zh")
+MODOS = ("intuitivo", "passo_a_passo", "matematico")
+DIRETRIZ_RX = re.compile(r"^DIRETRIZ_LLMS\s+modo=(intuitivo|passo_a_passo|matematico)(?:\s*\([^)]*\))?\.?\s*", re.IGNORECASE)
+MODO_INSTRUCAO = {
+    "intuitivo": "em até 3 parágrafos curtos, linguagem simples e intuitiva",
+    "passo_a_passo": "em passos numerados curtos (1., 2., 3.), explicando cada etapa do raciocínio sem inventar números",
+    "matematico": "com precisão conceitual e notação matemática simples (vetores, produto escalar, cosseno, softmax), usando apenas números do contexto e dos trechos",
+}
 NOMES_IDIOMA = {"pt-BR": "português do Brasil", "en": "English", "es": "español", "de": "Deutsch", "fr": "français", "zh": "简体中文"}
 # o mesmo dicionário de api/_lib/fidelidade.js (RODAPES)
 RODAPES = {"pt-BR": "texto gerado por IA", "en": "AI-generated text", "es": "texto generado por IA", "de": "KI-generierter Text", "fr": "texte généré par IA", "zh": "AI生成的文本"}
@@ -63,13 +71,25 @@ def parse_trechos(texto) -> list[dict]:
     return saida
 
 
-def sistema(lang: str) -> str:
+def extrair_modo_contexto(context: str, modo: str | None = None) -> tuple[str, str]:
+    """Extrai modo opcional do cabeçalho DIRETRIZ_LLMS (retrocompatível com chamadas antigas)."""
+    ctx = str(context or "").strip()
+    m = DIRETRIZ_RX.match(ctx)
+    modo_ctx = m.group(1).lower() if m else None
+    if m:
+        ctx = ctx[m.end():].strip()
+    modo_final = modo if modo in MODOS else (modo_ctx if modo_ctx in MODOS else "intuitivo")
+    return modo_final, ctx
+
+
+def sistema(lang: str, modo: str = "intuitivo") -> str:
     nome = NOMES_IDIOMA[lang]
     rodape = RODAPES[lang] + COMPLEMENTO_RODAPE[lang]
+    estilo = MODO_INSTRUCAO.get(modo, MODO_INSTRUCAO["intuitivo"])
     return (
         "Você é o assistente didático do SaibaTudo LLMs, um app que ensina como um modelo de linguagem funciona (tokens, embeddings, atenção, "
         "camadas, softmax e temperatura) com um gráfico 3D de vetores de palavras do GloVe (inglês, 50 dimensões).\n"
-        f"Regras:\n1. Responda SOMENTE em {nome}, em até 3 parágrafos curtos, linguagem simples.\n"
+        f"Regras:\n1. Responda SOMENTE em {nome}, {estilo}.\n"
         "2. Use apenas o CONTEXTO (o que o gráfico mostra agora, com números calculados pelo app) e os TRECHOS (seções do app) como fonte de fatos "
         "e números. NÃO invente coordenadas, cossenos, contagens, datas ou nomes de autores que não estejam no contexto ou nos trechos; se não "
         "souber, diga que o app não tem esse dado.\n"
@@ -79,14 +99,15 @@ def sistema(lang: str) -> str:
     )
 
 
-def build_messages(question: str, lang: str, context: str = "", trechos: list[dict] | None = None) -> list[dict]:
+def build_messages(question: str, lang: str, context: str = "", trechos: list[dict] | None = None, modo: str | None = None) -> list[dict]:
+    modo_final, ctx_limpo = extrair_modo_contexto(context, modo)
     partes = []
-    if context:
-        partes.append(f"CONTEXTO (o que o gráfico mostra agora):\n{context}")
+    if ctx_limpo:
+        partes.append(f"CONTEXTO (o que o gráfico mostra agora):\n{ctx_limpo}")
     if trechos:
         partes.append("TRECHOS (seções didáticas do app):\n" + "\n".join(f"[{t['id']}] {t['texto']}" for t in trechos))
     partes.append(f"PERGUNTA ({NOMES_IDIOMA[lang]}): {question}")
-    return [{"role": "system", "content": sistema(lang)}, {"role": "user", "content": "\n\n".join(partes)}]
+    return [{"role": "system", "content": sistema(lang, modo_final)}, {"role": "user", "content": "\n\n".join(partes)}]
 
 
 def build_ask_prompt(tokenizer, question: str, lang: str, context: str = "", trechos: list[dict] | None = None) -> str:

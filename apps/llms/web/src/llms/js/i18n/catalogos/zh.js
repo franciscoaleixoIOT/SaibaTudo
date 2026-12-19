@@ -71,9 +71,24 @@ export default {
     },
     nuvem: {
       botao: '询问云端 AI', consultando: '正在询问云端 AI…', titulo: '云端 AI 的解释',
+      modoAria: 'AI 解释模式',
+      modos: { intuitivo: '直观', passo_a_passo: '分步', matematico: '数学' },
+      verNoGrafico: '在 3D 图中查看：',
       consentimento: '把这个问题发送给云端 AI 吗？问题文本、语言、当前图表的摘要和章节摘录，以及本次安装的随机代码，会发送到我们的服务器。不会与问题一起保存任何内容。回答由模型（目前为 Qwen3-4B）生成，带有标注并经过校验：发送内容之外的数字会被拒绝。',
       confirmar: '发送', cancelar: '暂不', lembrar: '不再询问（自动模式；可在设置中关闭）',
       falha: { desligada: '此版本中云端 AI 已关闭。上面的回答是在您的设备上生成的。', cota: '云端 AI 暂时达到了使用上限。请稍后再试。', timeout: '云端 AI 响应太慢，调用已取消。', rejeitada: '云端 AI 已回答，但文本未通过校验（数字或语言超出预期）并已被丢弃。', dadopessoal: '问题似乎包含个人数据，未发送到云端。', rede: '无法联系云端 AI（无网络或服务不可用）。' }
+    },
+    tokenizador: {
+      titulo: '分词检查器（离线）',
+      subtitulo: '输入任意句子或对比不同语言，查看单词、词缀、数字与汉字如何拆分为子词和 UTF-8 字节。',
+      campoAria: '用于检查分词的文本',
+      placeholder: '输入一句话以查看分词结果…',
+      listaAria: '分词结果',
+      tokens: '估算 token',
+      caracteres: '字符',
+      bytes: 'UTF-8 字节',
+      bytesPorToken: '字节/token',
+      nota: '这是在浏览器内 100% 本地运行的教学用类 BPE 近似（不会发送文本）。每个真实模型都有各自训练的词表。'
     },
     presets: {
       realeza: { nome: '王室与性别', nota: '国王 − 女王 的差向量与 男人 − 女人 相似：空间中的一个方向承载了语法性别。' },

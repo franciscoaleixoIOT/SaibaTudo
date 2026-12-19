@@ -259,3 +259,35 @@ test('só o Modal configurado (sem Space): ASK_ENABLED liga o /api/ask e a chama
   assert.ok(!JSON.stringify(eventos).includes('segredo-bearer'));
   assert.equal((await montar(p.fetch, { ...env, ASK_ENABLED: '' }).handle(post(corpo()))).status, 503, 'kill switch vale para a reserva também');
 });
+
+
+test('L1/L2 (Onda 2C): modo didático (intuitivo/passo_a_passo/matematico) injeta diretiva, separa cache e rejeita inválido', async () => {
+  const bodies = [];
+  const p = provedores({
+    space: 'ok',
+    aoChamarSpace: () => {},
+  });
+  const fetchWrap = async (url, init) => {
+    if (init?.method === 'POST' && String(url).includes('/gradio_api/call/ask')) {
+      bodies.push(JSON.parse(init.body));
+    }
+    return p.fetch(url, init);
+  };
+  const { handle } = montar(fetchWrap, ENV_MODAL);
+
+  // modo inválido -> 400
+  const rBad = await handle(post(corpo({ modo: 'poetico' })));
+  assert.equal(rBad.status, 400);
+  assert.equal((await rBad.json()).field, 'modo');
+
+  // modo padrão (intuitivo): contexto limpo sem DIRETRIZ_LLMS
+  const r1 = await handle(post(corpo({ modo: 'intuitivo' })));
+  assert.equal(r1.status, 200);
+  assert.ok(!bodies[0].data[2].includes('DIRETRIZ_LLMS'));
+
+  // modo matematico: cache miss e diretiva injetada no contexto
+  const r2 = await handle(post(corpo({ modo: 'matematico' })));
+  assert.equal(r2.status, 200);
+  assert.equal((await r2.json()).cached, false);
+  assert.ok(bodies[1].data[2].startsWith('DIRETRIZ_LLMS modo=matematico'));
+});

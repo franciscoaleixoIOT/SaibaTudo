@@ -71,9 +71,24 @@ export default {
     },
     nuvem: {
       botao: 'Die Cloud-KI fragen', consultando: 'Cloud-KI wird gefragt…', titulo: 'Erklärung der Cloud-KI',
+      modoAria: 'Erklärungsmodus der KI',
+      modos: { intuitivo: 'Intuitiv', passo_a_passo: 'Schritt für Schritt', matematico: 'Mathematisch' },
+      verNoGrafico: 'Im 3D-Diagramm zeigen:',
       consentimento: 'Diese Frage an die Cloud-KI senden? An unseren Server gehen der Fragetext, die Sprache, eine Zusammenfassung des aktuellen Diagramms und Auszüge der Abschnitte sowie ein zufälliger Code dieser Installation. Nichts wird zusammen mit der Frage gespeichert. Die Antwort erzeugt ein Modell (derzeit Qwen3-4B), gekennzeichnet und geprüft: Zahlen außerhalb des Gesendeten werden abgelehnt.',
       confirmar: 'Senden', cancelar: 'Jetzt nicht', lembrar: 'Nicht mehr fragen (automatischer Modus; in den Einstellungen abschaltbar)',
       falha: { desligada: 'Die Cloud-KI ist in dieser Version aus. Die Antwort oben wurde auf Ihrem Gerät erstellt.', cota: 'Die Cloud-KI hat ihr Nutzungslimit vorerst erreicht. Versuchen Sie es später.', timeout: 'Die Cloud-KI hat zu lange gebraucht; der Aufruf wurde abgebrochen.', rejeitada: 'Die Cloud-KI hat geantwortet, aber der Text bestand die Prüfung nicht (Zahl oder Sprache außerhalb des Erwarteten) und wurde verworfen.', dadopessoal: 'Die Frage scheint personenbezogene Daten zu enthalten und wurde nicht an die Cloud gesendet.', rede: 'Die Cloud-KI war nicht erreichbar (kein Netz oder Dienst ausgefallen).' }
+    },
+    tokenizador: {
+      titulo: 'Token-Inspektor (offline)',
+      subtitulo: 'Tippen Sie einen Satz ein oder vergleichen Sie Sprachen, um zu sehen, wie Wörter, Wortteile, Zahlen und Zeichen in Teilwörter und UTF-8-Bytes zerlegt werden.',
+      campoAria: 'Text zur Token-Analyse',
+      placeholder: 'Satz eingeben, um Tokens zu sehen…',
+      listaAria: 'Segmentierte Tokens',
+      tokens: 'Tokens (ca.)',
+      caracteres: 'Zeichen',
+      bytes: 'UTF-8-Bytes',
+      bytesPorToken: 'Bytes/Token',
+      nota: 'Didaktische BPE-Näherung, die 100 % im Browser läuft (kein Text wird gesendet). Jedes reale Modell nutzt ein eigenes trainiertes Vokabular.'
     },
     presets: {
       realeza: { nome: 'Königtum und Geschlecht', nota: 'Die Differenz König − Königin ähnelt Mann − Frau: eine Richtung des Raums trägt das grammatische Geschlecht.' },

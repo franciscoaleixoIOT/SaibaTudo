@@ -11,7 +11,23 @@ import { verificarFidelidade } from './fidelidade.js';
 import { avaliarCors, clientIp, json, readJsonBody } from './http.js';
 import { createCache, normalizeQuestion } from './cache.js';
 import { createDailyBudget, createSlidingWindow, JANELAS } from './ratelimit.js';
-import { MAX_ASK_BODY_BYTES, validateAskBody } from './validate.js';
+import { MAX_ASK_BODY_BYTES, MAX_ASK_CONTEXT, validateAskBody } from './validate.js';
+
+const MODO_ROTULO = {
+  intuitivo: 'explicação intuitiva e simples',
+  passo_a_passo: 'passo a passo numerado sem inventar números',
+  matematico: 'explicação com notação matemática simples usando apenas números enviados',
+};
+
+/** Injeta diretiva curta de modo no contexto quando diferente do padrão (retrocompatível com Space e Modal). */
+export function contextoComModo(context, modo = 'intuitivo') {
+  const base = context || '';
+  if (!modo || modo === 'intuitivo') return base;
+  const cab = `DIRETRIZ_LLMS modo=${modo} (${MODO_ROTULO[modo] ?? modo}).`;
+  if (!base) return cab.slice(0, MAX_ASK_CONTEXT);
+  const limite = Math.max(0, MAX_ASK_CONTEXT - cab.length - 1);
+  return limite > 0 ? `${cab}\n${base.slice(0, limite)}` : cab.slice(0, MAX_ASK_CONTEXT);
+}
 
 export function defaultLog(evento) {
   // Whitelist de campos: status, latência, cache, client, motivo, provedor e por que a reserva entrou — nunca pergunta, resposta, IP ou iid.
@@ -28,9 +44,8 @@ export function createAskState({ now = Date.now, cacheMax = 500, cacheTtlMs = 36
     shared: compartilhado,
     ipWindow: createSlidingWindow({ windowMs: JANELAS.MINUTO, now }),
     iidWindow: createSlidingWindow({ windowMs: JANELAS.DIA, now }),
-    // um orçamento para o Hugging Face (protege a cota diária da conta, chave compartilhada com os outros apps) e outro, pequeno e só
-    // deste app, para a reserva no Modal (a GPU cobra o contêiner inteiro)
-    budgetHf: orcamentoComCompartilhado(createDailyBudget({ now }), compartilhado, 'ask-hf'),
+    // orçamento dedicado do LLMs no Hugging Face (evita colisão com Química/Reforma no mesmo Redis) e outro para a reserva no Modal
+    budgetHf: orcamentoComCompartilhado(createDailyBudget({ now }), compartilhado, 'ask-hf-llms'),
     budgetModal: orcamentoComCompartilhado(createDailyBudget({ now }), compartilhado, 'ask-modal-llms'),
     cache: createCache({ maxEntries: cacheMax, ttlMs: cacheTtlMs, now }),
     inflight: new Map(),
@@ -64,7 +79,7 @@ export async function chamarModalAsk(cfg, dados, { doFetch, now, budget, ate = n
       const resp = await doFetch(cfg.modalAskEndpoint, {
         method: 'POST',
         headers: cab,
-        body: JSON.stringify({ question: dados.q, lang: dados.lang, context: dados.context || '', trechos: dados.trechos }),
+        body: JSON.stringify({ question: dados.q, lang: dados.lang, context: contextoComModo(dados.context, dados.modo), trechos: dados.trechos }),
         signal: ctl.signal,
       });
       if (resp.status >= 500) continue; // repete uma vez em 5xx
@@ -113,7 +128,7 @@ export async function chamarHfAsk(cfg, dados, { doFetch, budget, prazoMs = null 
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), Math.max(1, Math.min(cfg.askHfTimeoutMs, prazoMs ?? Infinity)));
   try {
-    const corpo = JSON.stringify({ data: [dados.q, dados.lang, dados.context || '', JSON.stringify(dados.trechos)] });
+    const corpo = JSON.stringify({ data: [dados.q, dados.lang, contextoComModo(dados.context, dados.modo), JSON.stringify(dados.trechos)] });
     const r1 = await doFetch(base, { method: 'POST', headers: cab, body: corpo, signal: ctl.signal });
     if (r1.status === 401 || r1.status === 403) return { ok: false, kind: 'auth' };
     if (!r1.ok) return { ok: false, kind: 'upstream' };
@@ -209,9 +224,9 @@ export function createAskHandler(deps = {}) {
     // --- dado pessoal na pergunta: nunca chega ao modelo (nem ao log)
     if (temDadoPessoal(q)) { meta.err = 'dadopessoal'; return responder(422, { ok: false, error: 'dadopessoal' }); }
 
-    // --- cache: a chave é um resumo SHA-256 de versão do modelo + idioma + pergunta normalizada + contexto + trechos (nada em claro)
+    // --- cache: a chave é um resumo SHA-256 de versão do modelo + idioma + modo + pergunta normalizada + contexto + trechos (nada em claro)
     const ids = trechos.map((t) => t.id).join(',');
-    const chave = `ask|${resumo(`${cfg.askModelVersion}|${lang}|${normalizeQuestion(q)}|${normalizeQuestion(context)}|${ids}|${normalizeQuestion(trechos.map((t) => t.texto).join(' '))}`)}`;
+    const chave = `ask|${resumo(`${cfg.askModelVersion}|${lang}|${dados.modo}|${normalizeQuestion(q)}|${normalizeQuestion(context)}|${ids}|${normalizeQuestion(trechos.map((t) => t.texto).join(' '))}`)}`;
     const emCache = state.cache.get(chave);
     if (emCache) { meta.cache = 'hit'; return responder(200, { ok: true, answer: emCache.answer, model: emCache.model, cached: true }); }
     meta.cache = 'miss';

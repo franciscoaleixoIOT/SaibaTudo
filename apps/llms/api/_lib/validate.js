@@ -2,6 +2,7 @@
 // com `lang` obrigatório (um dos seis idiomas do app) e limites do SaibaTudo LLMs: pergunta ≤ 400, contexto do gráfico ≤ 1500, até 3 trechos × 2000.
 
 export const IDIOMAS = ['pt-BR', 'en', 'es', 'de', 'fr', 'zh'];
+export const MODOS = ['intuitivo', 'passo_a_passo', 'matematico'];
 export const CLIENTS = new Set(['web', 'android']);
 export const MAX_Q = 400;
 export const MIN_Q = 3;
@@ -29,14 +30,19 @@ export function cleanText(s) {
 const fail = (status, error, field) => ({ ok: false, status, error, ...(field ? { field } : {}) });
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** Valida o corpo de POST /api/ask: { q, lang, context?, trechos?: [{id, texto}], v:1, client, iid }. */
+/** Valida o corpo de POST /api/ask: { q, lang, modo?, context?, trechos?: [{id, texto}], v:1, client, iid }. */
 export function validateAskBody(body) {
   if (!isObject(body)) return fail(400, 'bad_request', 'body');
-  const { q, lang, v, client, iid, context, trechos } = body;
+  const { q, lang, modo: brutoModo, v, client, iid, context, trechos } = body;
   if (typeof q !== 'string' || q.length > MAX_Q) return fail(400, 'bad_request', 'q');
   const limpa = cleanText(q);
   if (limpa.length < MIN_Q) return fail(400, 'bad_request', 'q');
   if (typeof lang !== 'string' || !IDIOMAS.includes(lang)) return fail(400, 'bad_request', 'lang');
+  let modo = 'intuitivo';
+  if (brutoModo !== undefined && brutoModo !== null && brutoModo !== '') {
+    if (typeof brutoModo !== 'string' || !MODOS.includes(brutoModo)) return fail(400, 'bad_request', 'modo');
+    modo = brutoModo;
+  }
   if (v !== 1) return fail(400, 'bad_request', 'v');
   if (typeof client !== 'string' || !CLIENTS.has(client)) return fail(400, 'bad_request', 'client');
   if (typeof iid !== 'string' || !UUID_RX.test(iid)) return fail(400, 'bad_request', 'iid');
@@ -44,7 +50,7 @@ export function validateAskBody(body) {
   let limpoContexto = '';
   if (context !== undefined && context !== null && context !== '') {
     if (typeof context !== 'string' || context.length > MAX_ASK_CONTEXT) return fail(400, 'bad_request', 'context');
-    limpoContexto = cleanText(context);
+    limpoContexto = cleanText(context).replace(/^(?:DIRETRIZ_LLMS\b[^\n]*\n?)+/i, '').trim();
   }
   const limpos = [];
   if (trechos !== undefined && trechos !== null) {
@@ -62,5 +68,5 @@ export function validateAskBody(body) {
       limpos.push({ id: t.id, texto });
     }
   }
-  return { ok: true, value: { q: limpa, lang, client, iid: iid.toLowerCase(), context: limpoContexto, trechos: limpos } };
+  return { ok: true, value: { q: limpa, lang, modo, client, iid: iid.toLowerCase(), context: limpoContexto, trechos: limpos } };
 }

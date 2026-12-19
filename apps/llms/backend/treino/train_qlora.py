@@ -31,12 +31,14 @@ DEFAULT_OUT = RAIZ / "output" / "llms-lora-v1"
 
 
 class ChatMaskedDataset(Dataset):
-    def __init__(self, path: Path, tokenizer, max_length: int = 896):
+    def __init__(self, path: Path, tokenizer, max_length: int = 1792):
         self.samples: list[dict[str, list[int]]] = []
         skipped = 0
+        total = 0
         for linha in path.read_text(encoding="utf-8").splitlines():
             if not linha.strip():
                 continue
+            total += 1
             row = json.loads(linha)
             msgs = row["messages"]
             prompt_txt = tokenizer.apply_chat_template(
@@ -57,7 +59,10 @@ class ChatMaskedDataset(Dataset):
                 "attention_mask": [1] * len(full_ids),
                 "labels": labels,
             })
-        print(f"Dataset carregado: {len(self.samples)} exemplos validos ({skipped} pulados por truncamento).", flush=True)
+        taxa_skip = (skipped / total * 100.0) if total else 0.0
+        print(f"Dataset carregado: {len(self.samples)} exemplos validos ({skipped}/{total} = {taxa_skip:.1f}% pulados por truncamento).", flush=True)
+        if taxa_skip > 5.0:
+            print(f"AVISO: mais de 5% dos exemplos foram truncados com max_length={max_length}; aumente --max_length.", flush=True)
 
     def __len__(self) -> int:
         return len(self.samples)
@@ -90,7 +95,7 @@ def main() -> None:
     ap.add_argument("--dataset", type=Path, default=DEFAULT_DATA)
     ap.add_argument("--output_dir", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--epochs", type=float, default=3.0)
-    ap.add_argument("--max_length", type=int, default=896)
+    ap.add_argument("--max_length", type=int, default=1792)
     ap.add_argument("--grad_accum", type=int, default=8)
     ap.add_argument("--lr", type=float, default=1.5e-4)
     ap.add_argument("--seed", type=int, default=2026)

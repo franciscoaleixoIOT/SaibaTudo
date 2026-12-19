@@ -37,7 +37,7 @@ export function readConfig(env = process.env) {
     hfAskUrl: urlSegura(env.HF_ASK_SPACE_URL),
     hfToken: (env.HF_TOKEN ?? '').trim(),
     askHfDailyBudget: inteiro(env.HF_ASK_DAILY_BUDGET, 200, 0, 100_000),
-    askHfTimeoutMs: inteiro(env.HF_ASK_TIMEOUT_MS, 25000, 1000, 60000),
+    askHfTimeoutMs: inteiro(env.HF_ASK_TIMEOUT_MS, 18000, 1000, 60000),
     // RESERVA: endpoint de texto no Modal (backend/modal/ask_app.py; a GPU cobra o contêiner inteiro), com orçamento diário próprio e baixo.
     // Autenticação: Modal-Key + Modal-Secret (proxy auth do Modal) e/ou Authorization: Bearer (MODAL_ASK_BEARER). Esvaziar o endpoint
     // ou zerar o orçamento desliga só a reserva; ASK_ENABLED vazio desliga tudo.
@@ -46,9 +46,9 @@ export function readConfig(env = process.env) {
     modalSecret: (env.MODAL_SECRET ?? '').trim(),
     modalAskBearer: (env.MODAL_ASK_BEARER ?? '').trim(),
     askModalDailyBudget: inteiro(env.MODAL_ASK_DAILY_BUDGET, 15, 0, 100_000),
-    askModalTimeoutMs: inteiro(env.MODAL_ASK_TIMEOUT_MS, 30000, 1000, 45000),
+    askModalTimeoutMs: inteiro(env.MODAL_ASK_TIMEOUT_MS, 22000, 1000, 45000),
     // Prazo da requisição inteira (principal + reserva): a função da Vercel tem maxDuration 50 s (api/ask.js).
-    askTotalTimeoutMs: inteiro(env.ASK_TOTAL_TIMEOUT_MS, 45000, 5000, 48000),
+    askTotalTimeoutMs: inteiro(env.ASK_TOTAL_TIMEOUT_MS, 42000, 5000, 48000),
 
     // --- limites por cliente
     rateIpPerMin: inteiro(env.RATE_IP_PER_MIN, 20, 1, 10_000),
