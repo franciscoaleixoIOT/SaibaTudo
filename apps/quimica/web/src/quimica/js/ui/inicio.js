@@ -259,13 +259,14 @@ export function viewInicio({ engine, query }) {
     anunciar(t('ui.inicio.analisandoPergunta'));
     regiao.replaceChildren(h('div', { class: 'carregando', role: 'status' }, h('span', { class: 'spinner mini', 'aria-hidden': 'true' }), h('span', { class: 'mudo' }, t('ui.inicio.pensando'))));
     try {
+      const anteriorSessao = ultima && ultima.resposta?.intent !== 'RECUSA_PERIGO' && ultima.pergunta !== q ? ultima.pergunta : null;
       const r = await engine.responder(q);
       // "Ajudar a melhorar o app" ligado: a pergunta não entendida entra na fila (filtrada) e vai em lote quando houver o bastante
       const fila = filaMelhoria();
       const candidata = respostaCandidata(r);
       if (candidata && fila.enfileirar(q, r.intent)) fila.enviarSePreciso().catch(() => {});
       const naFila = candidata && fila.habilitada() === true;
-      ultima = { pergunta: q, resposta: r, naFila };
+      ultima = { pergunta: q, resposta: r, naFila, anterior: anteriorSessao };
       mostrar(r, true);
     } finally { ocupado = false; atualizarEstado(); }
   }
@@ -300,7 +301,7 @@ export function viewInicio({ engine, query }) {
     saida.replaceChildren(h('div', { class: 'carregando ia-carregando', role: 'status' }, h('span', { class: 'spinner mini', 'aria-hidden': 'true' }), h('span', { class: 'mudo' }, t('ui.nuvem.consultandoExplicar'))));
     anunciar(t('ui.nuvem.consultandoExplicar'));
     try {
-      const res = await pedirExplicacaoIa({ engine, atual: r, pergunta, modo, nivel, idioma });
+      const res = await pedirExplicacaoIa({ engine, atual: r, pergunta, anterior: ultima?.anterior ?? null, modo, nivel, idioma });
       if (res.ok) {
         aoSucesso?.(res);
         saida.replaceChildren(explicacaoEl(res));

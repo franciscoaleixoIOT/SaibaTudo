@@ -443,11 +443,31 @@ export function resumoContextoAsk(atual) {
   return partes.join('\n').replace(/\s+/g, ' ').trim().slice(0, 3400);
 }
 
-/** Seleciona até 5 trechos licenciados com metadados (título, fonte, licença, url) para enviar à API e exibir citações clicáveis. */
+const TEMAS_INTENT_RAG = Object.freeze({
+  PH: ['ph', 'acido', 'base', 'poh', 'pka'],
+  ESTEQUIOMETRIA: ['estequiometria', 'mol', 'reagente', 'rendimento'],
+  GAS_IDEAL: ['gas', 'ideal', 'pressao', 'volume', 'kelvin'],
+  EQUILIBRIO: ['equilibrio', 'chatelier', 'constante', 'reversivel'],
+  ENTALPIA: ['entalpia', 'termoquimica', 'hess', 'exotermica'],
+  NOX: ['oxidacao', 'reducao', 'nox', 'oxirreducao'],
+  LIGACAO: ['ligacao', 'ionica', 'covalente', 'metalica'],
+  CONCENTRACAO: ['concentracao', 'molaridade', 'diluicao', 'solucao'],
+  BALANCEAR: ['balanceamento', 'equacao', 'conservacao', 'massa'],
+  SEGURANCA: ['seguranca', 'ghs', 'perigo', 'toxicidade', 'epi'],
+  CINETICA: ['cinetica', 'velocidade', 'catalisador', 'ativacao'],
+  ELETROQUIMICA: ['eletroquimica', 'pilha', 'eletrolise', 'potencial'],
+  COLIGATIVAS: ['coligativas', 'osmose', 'ebulioscopia', 'crioscopia'],
+});
+const STOP_RAG = new Set(['que', 'como', 'qual', 'quais', 'para', 'com', 'sem', 'uma', 'uns', 'das', 'dos', 'por', 'the', 'what', 'how', 'with', 'from', 'and', 'for', 'que', 'como', 'para', 'con', 'los', 'las', 'wie', 'was', 'der', 'die', 'das', 'und', 'mit', 'comment', 'quoi', 'pour', 'avec', 'les', 'des']);
+const FONTE_DIDATICA = /openstax|devoe|usp|wikilivros|wikibooks|niosh|chebi|bipm|codata/i;
+
+/** Seleciona até 5 trechos licenciados com RAG híbrido determinístico (entidade + intenção + idioma + BM25 + diversidade). */
 export async function selecionarTrechosDetalhadosAsk(store, pergunta, atual = null, { idioma = null } = {}) {
   if (!store || typeof store.textos !== 'function') return [];
-  const baseTxt = `${pergunta ?? ''} ${atual?.titulo ?? ''}`;
-  const termos = [...new Set(normalizar(baseTxt).split(/[^a-z0-9]+/).filter((w) => w.length >= 3))].slice(0, 8);
+  const baseTxt = `${pergunta ?? ''} ${atual?.titulo ?? ''} ${atual?.conceito ?? ''}`;
+  const brutos = normalizar(baseTxt).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP_RAG.has(w));
+  const extrasIntent = TEMAS_INTENT_RAG[atual?.intent] ?? [];
+  const termos = [...new Set([...brutos, ...extrasIntent])].slice(0, 12);
   if (!termos.length) return [];
   const opts = idioma ? { idioma, reserva: true } : { reserva: true };
   let docs = [];
@@ -456,6 +476,7 @@ export async function selecionarTrechosDetalhadosAsk(store, pergunta, atual = nu
     try { docs = await store.textos(null, opts); } catch { return []; }
   }
   const cidAlvo = atual?.compostoCid ?? null;
+  const elemAlvo = atual?.elemento ?? null;
   const pontuados = [];
   for (const d of docs) {
     const id = String(d?.id ?? '').trim();
@@ -464,16 +485,26 @@ export async function selecionarTrechosDetalhadosAsk(store, pergunta, atual = nu
     if (!TRECHO_ID_OK.test(id) || texto.length < 30) continue;
     const titNorm = normalizar(d?.titulo ?? '');
     const kwsNorm = (Array.isArray(d?.palavrasChave) ? d.palavrasChave : []).map(normalizar);
-    const alvo = normalizar(`${d?.titulo ?? ''} ${d?.chave ?? ''} ${kwsNorm.join(' ')} ${texto.slice(0, 400)}`);
+    const corpoNorm = normalizar(texto.slice(0, 900));
     let pts = 0;
-    if (cidAlvo != null && Array.isArray(d?.entidades?.compostos) && d.entidades.compostos.includes(cidAlvo)) pts += 8;
+    if (cidAlvo != null && Array.isArray(d?.entidades?.compostos) && d.entidades.compostos.includes(cidAlvo)) pts += 10;
+    if (elemAlvo && Array.isArray(d?.entidades?.elementos) && d.entidades.elementos.includes(elemAlvo)) pts += 9;
     const titPalavras = titNorm.split(' ').filter((w) => w.length >= 3);
     if (titPalavras.length >= 2 && titPalavras.every((w) => termos.includes(w))) pts += 10;
+    let hitsTexto = 0;
     for (const w of termos) {
-      if (titNorm.includes(w) || kwsNorm.some((k) => k === w || k.includes(w))) pts += 3;
-      else if (alvo.includes(w)) pts += 1;
+      if (titNorm.includes(w) || kwsNorm.some((k) => k === w || k.includes(w))) { pts += 4; hitsTexto++; }
+      else if (corpoNorm.includes(w)) {
+        const occ = corpoNorm.split(w).length - 1;
+        pts += (2.2 * occ) / (occ + 1.2);
+        hitsTexto++;
+      }
     }
     if (pts > 0) {
+      if (idioma && d?._idioma === idioma) pts += 6;
+      else if (d?._idioma === 'pt-BR') pts += 1.5;
+      if (FONTE_DIDATICA.test(`${d?.fonte ?? ''} ${id}`)) pts += 2.5;
+      if (hitsTexto >= 3) pts += 2;
       pontuados.push({
         id,
         texto: texto.slice(0, 1100),
@@ -488,10 +519,15 @@ export async function selecionarTrechosDetalhadosAsk(store, pergunta, atual = nu
   }
   pontuados.sort((a, b) => b.pts - a.pts);
   const vistos = new Set();
+  const porTitulo = new Map();
   const out = [];
   let total = 0;
   for (const item of pontuados) {
     if (vistos.has(item.id) || out.length >= 5 || total + item.texto.length > 5200) continue;
+    const chTit = normalizar(item.titulo || item.id);
+    const nTit = porTitulo.get(chTit) || 0;
+    if (nTit >= 2 && pontuados.length > 5) continue;
+    porTitulo.set(chTit, nTit + 1);
     vistos.add(item.id);
     total += item.texto.length;
     out.push({ id: item.id, texto: item.texto, titulo: item.titulo, fonte: item.fonte, licenca: item.licenca, url: item.url, idioma: item.idioma });
@@ -507,18 +543,21 @@ export async function selecionarTrechosAsk(store, pergunta, atual = null) {
 
 /** Pede explicação didática em texto para POST /quimica/api/ask, ancorada nos dados locais e trechos licenciados. */
 export async function pedirExplicacaoIa({
-  engine, atual, pergunta, modo = 'resumo', nivel, idioma,
+  engine, atual, pergunta, anterior = null, modo = 'resumo', nivel, idioma,
   fetchFn = (...a) => globalThis.fetch(...a), endpoint = ENDPOINT_ASK
 }) {
   const q = String(pergunta ?? atual?.pergunta ?? '').trim().slice(0, 300);
   if (q.length < 3 || atual?.intent === 'RECUSA_PERIGO') return { ok: false, motivo: 'erro', reason: null };
+  const ant = typeof anterior === 'string' ? anterior.trim().slice(0, 240) : '';
+  const anteriorFinal = ant.length >= 3 && ant !== q ? ant : null;
   const iid = engine?.nuvem?.installId?.() ?? '00000000-0000-4000-8000-000000000000';
   const idiomaFinal = normalizarIdioma(idioma) ?? normalizarIdioma(idiomaAtual()) ?? 'pt-BR';
   const modoFinal = MODOS_ASK.includes(modo) ? modo : 'resumo';
   const nivelBruto = nivel !== undefined ? nivel : carregar().nivel;
   const nivelFinal = NIVEIS_ASK.includes(nivelBruto) ? nivelBruto : null;
   const context = resumoContextoAsk(atual);
-  const trechosDetalhes = await selecionarTrechosDetalhadosAsk(engine?.store, q, atual, { idioma: idiomaFinal });
+  const consultaRag = anteriorFinal && q.length < 60 ? `${q} ${anteriorFinal}` : q;
+  const trechosDetalhes = await selecionarTrechosDetalhadosAsk(engine?.store, consultaRag, atual, { idioma: idiomaFinal });
   const trechos = trechosDetalhes.map(({ id, texto }) => ({ id, texto }));
   const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_NUVEM_EXPLICITA_MS) : null;
@@ -526,6 +565,7 @@ export async function pedirExplicacaoIa({
     const payload = {
       q, context, trechos, idioma: idiomaFinal, modo: modoFinal,
       ...(nivelFinal ? { nivel: nivelFinal } : {}),
+      ...(anteriorFinal ? { anterior: anteriorFinal } : {}),
       v: 1, client: 'web', iid,
     };
     const r = await fetchFn(endpoint, {

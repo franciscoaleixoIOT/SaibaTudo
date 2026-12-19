@@ -351,3 +351,49 @@ test('i18n: todos os 5 idiomas trazem as novas chaves de nível, modos, citaçõ
     }
   }
 });
+
+
+test('Q2/Q3 (Onda 2B): RAG híbrido prioriza idioma/fonte didática/título e pedirExplicacaoIa envia anterior', async () => {
+  const { selecionarTrechosDetalhadosAsk } = await import('../src/quimica/js/nuvem.js');
+  const fakeStore = {
+    async textos() {
+      return [
+        {
+          id: 'wiki-en-acid-1',
+          titulo: 'Acid-base equilibrium',
+          fonte: 'Wikipedia (en)',
+          _idioma: 'en',
+          textoOriginal: 'An acid-base equilibrium describes proton transfer and pH balance in aqueous solutions.',
+          palavrasChave: ['acid', 'ph'],
+        },
+        {
+          id: 'wikilivros-pt-acido-1',
+          titulo: 'Equilíbrio ácido-base e pH',
+          fonte: 'Wikilivros (pt)',
+          _idioma: 'pt-BR',
+          textoPt: 'No equilíbrio ácido-base, o pH mede a concentração de íons hidrônio em solução aquosa.',
+          palavrasChave: ['acido', 'base', 'ph'],
+        },
+      ];
+    },
+  };
+  const topPt = await selecionarTrechosDetalhadosAsk(fakeStore, 'como funciona o equilíbrio ácido-base e pH?', { intent: 'CONCEITO' }, { idioma: 'pt-BR' });
+  assert.equal(topPt[0].id, 'wikilivros-pt-acido-1');
+
+  const enviadas = [];
+  const engine = { store: fakeStore, nuvem: { installId: () => '3f2b8c1e-6a4d-4c3b-9e1f-0a1b2c3d4e5f' } };
+  const r = await pedirExplicacaoIa({
+    engine,
+    atual: { intent: 'CONCEITO', titulo: 'pH', directAnswer: 'Escala de acidez.', blocos: [] },
+    pergunta: 'e no sangue?',
+    anterior: 'como funciona o equilíbrio ácido-base e pH?',
+    idioma: 'pt-BR',
+    fetchFn: async (_u, init) => {
+      enviadas.push(JSON.parse(init.body));
+      return { ok: true, status: 200, json: async () => ({ ok: true, answer: 'No sangue o pH é tamponado [wikilivros-pt-acido-1].', model: 'Qwen3-4B', fontes: ['wikilivros-pt-acido-1'] }) };
+    },
+  });
+  assert.equal(r.ok, true);
+  assert.equal(enviadas[0].anterior, 'como funciona o equilíbrio ácido-base e pH?');
+  assert.ok(enviadas[0].trechos.some((x) => x.id === 'wikilivros-pt-acido-1'));
+});

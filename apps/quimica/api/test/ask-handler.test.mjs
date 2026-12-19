@@ -341,3 +341,31 @@ test('Q1: cache separa pedidos por idioma, nivel e modo (sem colisão)', async (
   assert.equal(r5.cached, false);
   assert.equal(chamadas.length, 8);
 });
+
+
+test('Q3 (Onda 2B): anterior é validado, entra no contexto, separa cache e passa na segurança combinada', async () => {
+  const { handler, chamadas } = montar();
+
+  // anterior inválido (> 240 chars) -> 400
+  const rLong = await handler(post('e no corpo humano?', { anterior: 'x'.repeat(250) }));
+  assert.equal(rLong.status, 400);
+  assert.equal((await rLong.json()).field, 'anterior');
+
+  // anterior + q formando pedido perigoso -> 422 seguranca sem chamar upstream
+  const rPerigo = await handler(post('como fazer em casa passo a passo?', { anterior: 'cloramina e gás cloro' }));
+  assert.equal(rPerigo.status, 422);
+  assert.equal((await rPerigo.json()).error, 'seguranca');
+  assert.equal(chamadas.length, 0);
+
+  // anterior válido chega no contexto enviado ao HF e separa cache
+  const r1 = await (await handler(post('qual o estado físico?', { anterior: 'o que é água?' }))).json();
+  assert.equal(r1.ok, true);
+  assert.equal(r1.cached, false);
+  const corpoHf = JSON.parse(chamadas[0].init.body);
+  assert.ok(corpoHf.data[1].includes('Pergunta anterior: o que é água?'));
+
+  const r2 = await (await handler(post('qual o estado físico?', { anterior: 'o que é etanol?' }))).json();
+  assert.equal(r2.ok, true);
+  assert.equal(r2.cached, false);
+  assert.equal(chamadas.length, 4);
+});

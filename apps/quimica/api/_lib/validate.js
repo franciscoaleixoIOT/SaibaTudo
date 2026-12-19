@@ -6,6 +6,7 @@ import { validarContexto } from './contexto.js';
 export const MAX_Q = 300;
 export const MIN_Q = 3;
 export const MAX_ASK_CONTEXT = 4000;
+export const MAX_ASK_ANTERIOR = 240;
 export const MAX_TRECHOS = 6;
 export const MAX_TRECHO_TEXTO = 1200;
 export const MAX_TRECHOS_TOTAL = 6000;
@@ -75,11 +76,11 @@ export function validateNluBody(body) {
   return { ok: true, value: { ...base.value, contexto: c.value } };
 }
 
-/** Valida o corpo de POST /api/ask: { q, context?, trechos?: [{id, texto}], idioma?, nivel?, modo?, v:1, client, iid }. */
+/** Valida o corpo de POST /api/ask: { q, context?, trechos?: [{id, texto}], idioma?, nivel?, modo?, anterior?, v:1, client, iid }. */
 export function validateAskBody(body) {
   const base = validarBase(body);
   if (!base.ok) return base;
-  const { context, trechos, idioma: brutoIdioma, nivel: brutoNivel, modo: brutoModo } = body;
+  const { context, trechos, idioma: brutoIdioma, nivel: brutoNivel, modo: brutoModo, anterior: brutoAnterior } = body;
 
   let idioma = 'pt-BR';
   if (brutoIdioma !== undefined && brutoIdioma !== null && brutoIdioma !== '') {
@@ -97,6 +98,13 @@ export function validateAskBody(body) {
   if (brutoModo !== undefined && brutoModo !== null && brutoModo !== '') {
     if (typeof brutoModo !== 'string' || !ASK_MODO_SET.has(brutoModo)) return fail(400, 'bad_request', 'modo');
     modo = brutoModo;
+  }
+
+  let anterior = null;
+  if (brutoAnterior !== undefined && brutoAnterior !== null && brutoAnterior !== '') {
+    if (typeof brutoAnterior !== 'string' || brutoAnterior.length > MAX_ASK_ANTERIOR) return fail(400, 'bad_request', 'anterior');
+    const limpoAnt = cleanText(brutoAnterior).replace(/^(?:DIRETRIZ_ASK\b[^\n]*\n?)+/i, '').trim();
+    if (limpoAnt.length >= MIN_Q) anterior = limpoAnt;
   }
 
   let limpoContexto = '';
@@ -121,5 +129,5 @@ export function validateAskBody(body) {
       limpos.push({ id: t.id, texto });
     }
   }
-  return { ok: true, value: { ...base.value, context: limpoContexto, trechos: limpos, idioma, nivel, modo } };
+  return { ok: true, value: { ...base.value, context: limpoContexto, trechos: limpos, idioma, nivel, modo, anterior } };
 }

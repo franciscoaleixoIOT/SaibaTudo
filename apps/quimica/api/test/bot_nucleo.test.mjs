@@ -219,3 +219,11 @@ test('log do núcleo nunca contém texto de pergunta, resposta nem id', async ()
   const s = JSON.stringify(eventos);
   assert.ok(!s.includes('massa molar') && !s.includes('827000000') && !s.includes('18,015'));
 });
+
+
+test('Q2 (Onda 2B): trechosPara busca por palavras-chave mesmo sem elemento ou composto específico', async () => {
+  const store = await storeDoDisco({ dir: FIXTURE });
+  const tr = await trechosPara(store, { intent: 'CONCEITO', elemento: null, composto: null, textoOriginal: 'oxygen chemical element' });
+  assert.deepEqual(tr.map((t) => t.id), ['wikipedia-en-oxygen-001']);
+  assert.ok(tr[0].texto.length > 20 && tr[0].texto.length <= 1200);
+});

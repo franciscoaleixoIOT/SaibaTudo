@@ -80,18 +80,27 @@ const ordemIdioma = (idioma) => { const i = String(idioma ?? '').toLowerCase(); 
 export async function trechosPara(store, parsed, { max = MAX_TRECHOS } = {}) {
   const elemento = parsed?.elemento ?? null;
   const composto = parsed?.composto != null ? Number(parsed.composto) : null;
-  if (!elemento && composto === null) return [];
+  const termosTxt = String(`${parsed?.conceito ?? ''} ${parsed?.propriedade ?? ''} ${parsed?.textoOriginal ?? ''}`)
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9]+/).filter((w) => w.length >= 4).slice(0, 8);
+  if (!elemento && composto === null && !termosTxt.length) return [];
   const indice = await store.indiceDeTextos();
   if (!indice) return [];
   const candidatos = [];
   for (const lote of indice.lotes ?? []) {
     for (const tr of lote.trechos ?? []) {
       const e = tr.entidades ?? {};
-      const bate = (elemento && (e.elementos ?? []).includes(elemento)) || (composto !== null && (e.compostos ?? []).map(Number).includes(composto));
-      if (bate) candidatos.push({ lote, id: tr.id, ordem: ordemIdioma(lote.idioma) });
+      const bateEnt = (elemento && (e.elementos ?? []).includes(elemento)) || (composto !== null && (e.compostos ?? []).map(Number).includes(composto));
+      let pts = bateEnt ? 20 : 0;
+      if (!bateEnt && termosTxt.length) {
+        const hay = `${tr.titulo ?? ''} ${(tr.palavrasChave ?? []).join(' ')} ${tr.chave ?? ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        for (const w of termosTxt) if (hay.includes(w)) pts += 3;
+      }
+      if (pts > 0) candidatos.push({ lote, id: tr.id, ordem: ordemIdioma(lote.idioma), pts });
     }
   }
-  candidatos.sort((a, b) => a.ordem - b.ordem);
+  candidatos.sort((a, b) => b.pts - a.pts || a.ordem - b.ordem);
   const escolhidos = candidatos.slice(0, max);
   const lotes = new Map();
   const out = [];

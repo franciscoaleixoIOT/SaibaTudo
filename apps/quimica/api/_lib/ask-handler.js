@@ -269,15 +269,20 @@ export function createAskHandler(deps = {}) {
       return responder(429, { ok: false, error: 'rate_limited' }, { 'Retry-After': String(Math.ceil(Math.max(globalIp.retryAfterMs, globalIid.retryAfterMs) / 1000)) });
     }
 
-    // --- segurança química: pedido perigoso nunca chega ao modelo (sem custo de GPU); o cliente mostra a recusa padrão
-    if (avaliarPedido(q).recusar) {
+    // --- segurança química: pedido perigoso (inclusive combinado com continuação) nunca chega ao modelo
+    if (avaliarPedido(q).recusar || (dados.anterior && avaliarPedido(`${dados.anterior} ${q}`).recusar)) {
       meta.err = 'seguranca';
       return responder(422, { ok: false, error: 'seguranca' });
     }
 
-    // --- cache (a chave inclui a versão do modelo, idioma, nível, modo, o contexto e os trechos enviados)
+    const contextoFinal = dados.anterior
+      ? `Pergunta anterior: ${dados.anterior}${context ? `\n${context}` : ''}`.slice(0, MAX_ASK_CONTEXT)
+      : context;
+    const dadosEnvio = contextoFinal === context ? dados : { ...dados, context: contextoFinal };
+
+    // --- cache (a chave inclui a versão do modelo, idioma, nível, modo, continuação, contexto e trechos)
     const ids = trechos.map((t) => t.id).join(',');
-    const chave = `ask|${cfg.askModelVersion}|${dados.idioma}|${dados.nivel ?? ''}|${dados.modo}|${normalizeQuestion(q)}|${normalizeQuestion(context)}|${ids}|${normalizeQuestion(trechos.map((t) => t.texto).join(' '))}`;
+    const chave = `ask|${cfg.askModelVersion}|${dados.idioma}|${dados.nivel ?? ''}|${dados.modo}|${normalizeQuestion(q)}|${normalizeQuestion(dados.anterior ?? '')}|${normalizeQuestion(context)}|${ids}|${normalizeQuestion(trechos.map((t) => t.texto).join(' '))}`;
     const emCache = state.cache.get(chave);
     if (emCache) {
       meta.cache = 'hit';
@@ -288,7 +293,7 @@ export function createAskHandler(deps = {}) {
     // --- chamada ao modelo (coalescida: pedidos idênticos simultâneos compartilham 1 chamada)
     let pendente = state.inflight.get(chave);
     if (!pendente) {
-      pendente = chamarAsk(cfg, dados, { doFetch, now, state }).finally(() => state.inflight.delete(chave));
+      pendente = chamarAsk(cfg, dadosEnvio, { doFetch, now, state }).finally(() => state.inflight.delete(chave));
       state.inflight.set(chave, pendente);
     }
     const r = await pendente;
