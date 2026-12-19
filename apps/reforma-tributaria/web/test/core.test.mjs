@@ -369,6 +369,35 @@ test('busca livre: produto legítimo continua achado, com o mesmo primeiro regis
   for (const idioma of IDIOMAS) assert.ok(PRODUTOS_LEGITIMOS.some(([i, , it]) => i === idioma && it === 'BUSCA_PRODUTO'), `falta produto em ${idioma}`);
   // moldura em outro idioma não atrapalha mais a busca de serviço (NBS exige todos os termos)
   assert.equal(responderLocal('Welche Steuer gilt für serviços de arquitetura?', dados, { idioma: 'de' }).intent, 'BUSCA_PRODUTO');
+  // produtos de três letras (pão, sal, mel, ovo, uva, gás) e nomes em outros idiomas (en, es, de, fr)
+  assert.deepEqual(termosDeProduto('Qual o imposto do pão?'), ['pao']);
+  assert.deepEqual(termosDeProduto('Qual o imposto do sal?'), ['sal']);
+  assert.deepEqual(termosDeProduto('Qual o imposto do mel?'), ['mel']);
+  assert.equal(termoCasaDescricao('bananas-pao frescas', 'pao'), false, 'pão não casa dentro de bananas-pão');
+  assert.equal(termoCasaDescricao('pao de forma', 'pao'), true);
+  assert.equal(termoCasaDescricao('saldo credor de icms', 'sal'), false, 'sal não casa saldo');
+  assert.equal(termoCasaDescricao('sal de mesa', 'sal'), true);
+  for (const [idioma, q, ncm] of [
+    ['pt-BR', 'Qual o imposto do pão?', '19012010'],
+    ['pt-BR', 'Qual o imposto do sal?', '25'],
+    ['pt-BR', 'Qual o imposto do mel?', '04090000'],
+    ['en', 'What is the tax on milk?', '04011010'],
+    ['en', 'What is the tax on bread?', '19012010'],
+    ['en', 'What is the tax on honey?', '04090000'],
+    ['en', 'What is the tax on rice?', '100620'],
+    ['es', '¿Cuál es el impuesto de la leche?', '04011010'],
+    ['es', '¿Cuál es el impuesto del pan?', '19012010'],
+    ['de', 'Welche Steuer gilt für Milch?', '04011010'],
+    ['de', 'Welche Steuer gilt für Honig?', '04090000'],
+    ['fr', 'Quelle est la taxe sur le lait ?', '04011010'],
+    ['fr', 'Quelle est la taxe sur le pain ?', '19012010'],
+    ['fr', 'Quelle est la taxe sur le sel ?', '25'],
+  ]) {
+    const r = responderLocal(q, dados, { idioma });
+    assert.equal(r.intent, 'BUSCA_PRODUTO', `[${idioma}] ${q}`);
+    assert.equal(r.entidades.ncm, ncm, `[${idioma}] ${q}`);
+    assert.equal(motivoSemIa(q, r.intent), 'resposta_exata', `[${idioma}] ${q}`);
+  }
 });
 
 // ---- Cesta Básica / alíquota zero: conceito tem IA; pedido de itens do Anexo I continua resposta exata ----

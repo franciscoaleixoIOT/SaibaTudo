@@ -3,6 +3,11 @@
 Arquivo criado em 13/12/2026 (não existia; o histórico anterior está nos commits e em `CLAUDE.md`, `backend/retrain/README_MULTI_IA.md` e
 `docs/PLAY_STORE.md`).
 
+## Busca de produto com 3 letras e nomes em outros idiomas (18/12/2026)
+- **Produtos de 3 letras (`PRODUTOS_3_LETRAS` em `answers.js`):** lista fechada de substantivos de produto presentes na NCM (`pao`, `sal`, `mel`, `ovo`, `uva`, `gas`, `ave`, `cal`, `noz`; além de `paes` → `pao`). Em `termoCasaDescricao`, termos de até 3 letras exigem palavra inteira ou plural simples (`(?:e?s)?`) e não casam após hífen (`bananas-pao` não vira `pao`, `saldo` não vira `sal`).
+- **Produtos em outros idiomas (`SINONIMOS_PRODUTO` em `answers.js`):** mapeamento de equivalentes comuns em en/es/de/fr (bread/pan/brot/pain, milk/leche/milch/lait, honey/miel/honig, rice/reis/riz, salt/salz/sel, cheese/queso/kase/fromage, medicine/medikament/medicament, diapers/panales/windeln/couches, etc.) para os termos das descrições oficiais em português, deixando de fora palavras ambíguas entre idiomas (ex.: `mais`).
+- **Validação:** `npm.cmd test` 54/54 (inclui casos de pão/sal/mel e produtos em en/es/de/fr com `BUSCA_PRODUTO` e `motivoSemIa === 'resposta_exata'`, zero falsos positivos no contrato de integridade e nas perguntas conceituais), `npm.cmd run build` ok, `backend/retrain/tests` 59/59 (3 pulados).
+
 ## Busca livre de produto estrita, conceito de Cesta Básica com IA e relatório do gate refeito (14/12/2026, sem commit, push nem deploy)
 Fecha os dois "limites conhecidos" da nota de 13/12 (abaixo) e a pendência do relatório do gate.
 

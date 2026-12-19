@@ -81,23 +81,76 @@ const SEM_TEMA = new Set([...VAZIAS, ...`${FUNCIONAIS} ${FISCAIS_GENERICAS}`.spl
 const NAO_PRODUTO = new Set([...SEM_TEMA, ...TRATAMENTOS.split(' ')]);
 const singular = (w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
 
+// Nomes curtos (3 letras) que realmente nomeiam produto na NCM oficial (sem abrir a porta para siglas ou preposições).
+const PRODUTOS_3_LETRAS = new Set(['pao', 'sal', 'mel', 'ovo', 'uva', 'gas', 'ave', 'cal', 'noz']);
+
+// Equivalentes comuns de produtos nos outros quatro idiomas do app (en, es, de, fr) → termo usado na descrição oficial
+// da NCM/NBS (que existe só em português). Palavras ambíguas em outro idioma (ex.: "mais" em pt/fr) ficam de fora.
+const SINONIMOS_PRODUTO = Object.freeze({
+  paes: 'pao',
+  bread: 'pao', pan: 'pao', brot: 'pao', pain: 'pao',
+  salt: 'sal', salz: 'sal', sel: 'sal',
+  honey: 'mel', miel: 'mel', honig: 'mel',
+  milk: 'leite', leche: 'leite', milch: 'leite', lait: 'leite',
+  meat: 'carne', beef: 'carne', fleisch: 'carne', rindfleisch: 'carne', viande: 'carne', boeuf: 'carne',
+  fish: 'peixe', pescado: 'peixe', fisch: 'peixe', poisson: 'peixe',
+  cheese: 'queijo', queso: 'queijo', kase: 'queijo', fromage: 'queijo',
+  butter: 'manteiga', mantequilla: 'manteiga', beurre: 'manteiga',
+  coffee: 'cafe', kaffee: 'cafe',
+  sugar: 'acucar', azucar: 'acucar', zucker: 'acucar', sucre: 'acucar',
+  rice: 'arroz', reis: 'arroz', riz: 'arroz',
+  flour: 'farinha', harina: 'farinha', mehl: 'farinha', farine: 'farinha',
+  wheat: 'trigo', weizen: 'trigo', ble: 'trigo',
+  corn: 'milho', maize: 'milho', maiz: 'milho',
+  egg: 'ovo', eggs: 'ovo', huevo: 'ovo', huevos: 'ovo', eier: 'ovo', oeuf: 'ovo', oeufs: 'ovo',
+  grape: 'uva', grapes: 'uva', traube: 'uva', trauben: 'uva', raisin: 'uva', raisins: 'uva',
+  oil: 'oleo', aceite: 'oleo', huile: 'oleo',
+  soy: 'soja', soybean: 'soja', soybeans: 'soja',
+  medicine: 'medicamento', medicines: 'medicamento', medication: 'medicamento', medications: 'medicamento',
+  medikament: 'medicamento', medikamente: 'medicamento', arzneimittel: 'medicamento', medicament: 'medicamento', medicaments: 'medicamento',
+  diaper: 'fralda', diapers: 'fralda', nappy: 'fralda', nappies: 'fralda',
+  panal: 'fralda', panales: 'fralda', windel: 'fralda', windeln: 'fralda', couche: 'fralda', couches: 'fralda',
+  tampon: 'absorvente', tampons: 'absorvente', compresa: 'absorvente', compresas: 'absorvente',
+  water: 'agua', wasser: 'agua', eau: 'agua',
+  fruit: 'fruta', fruits: 'fruta', obst: 'fruta',
+  juice: 'suco', juices: 'suco', jugo: 'suco', jugos: 'suco', zumo: 'suco', zumos: 'suco', saft: 'suco', safte: 'suco', jus: 'suco',
+  gaz: 'gas',
+  iron: 'ferro', hierro: 'ferro', eisen: 'ferro', fer: 'ferro',
+  book: 'livro', books: 'livro', libro: 'livro', libros: 'livro', buch: 'livro', bucher: 'livro', livre: 'livro', livres: 'livro',
+  poultry: 'ave', geflugel: 'ave', volaille: 'ave',
+});
+
 /**
- * Termos da pergunta que podem nomear um produto ou serviço: palavras de 4 letras ou mais (sem a pontuação das pontas:
- * "carne." vale "carne"; a palavra composta fica inteira, "erva-mate"), sem número, fora de NAO_PRODUTO, no singular simples.
+ * Termos da pergunta que podem nomear um produto ou serviço: palavras de 4+ letras, nomes de produto de 3 letras
+ * listados em PRODUTOS_3_LETRAS (pão, sal, mel, ovo, uva, gás...) e equivalentes comuns nos outros quatro idiomas
+ * (SINONIMOS_PRODUTO), sem pontuação nas pontas, sem número e fora de NAO_PRODUTO.
  */
 export function termosDeProduto(pergunta) {
   const palavras = normalizar(pergunta).split(' ').map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
-    .filter((w) => w.length >= 4 && !/^[\d.,/%-]+$/.test(w));
-  return [...new Set(palavras.filter((w) => !NAO_PRODUTO.has(w) && !NAO_PRODUTO.has(singular(w))).map(singular))];
+    .filter((w) => w.length >= 3 && !/^[\d.,/%-]+$/.test(w));
+  const saida = [];
+  for (const w of palavras) {
+    if (NAO_PRODUTO.has(w) || NAO_PRODUTO.has(singular(w))) continue;
+    const mapeado = SINONIMOS_PRODUTO[w] ?? SINONIMOS_PRODUTO[singular(w)];
+    if (mapeado) { saida.push(mapeado); continue; }
+    if (w.length === 3) {
+      if (PRODUTOS_3_LETRAS.has(w)) saida.push(w);
+      continue;
+    }
+    saida.push(singular(w));
+  }
+  return [...new Set(saida)];
 }
 
 /**
- * O termo casa com uma PALAVRA da descrição oficial (já normalizada), aceitando só a flexão: até duas letras a mais
- * ("carne" casa "carnes", "computador" casa "computadores"). Prefixo de outra palavra não vale: "mate" não é "matérias",
- * "água" não é "aguardentes", "ferro" não é "ferroviário".
+ * O termo casa com uma PALAVRA da descrição oficial (já normalizada). Para termos de 3 letras (pão, sal, mel, ovo,
+ * uva, gás...) exige a palavra exata ou plural simples (-s/-es), sem casar dentro de composto com hífen ("bananas-pão")
+ * nem outras palavras ("saldo"). Para 4+ letras aceita flexão de até duas letras ("carne"→"carnes", "computador"→"computadores").
  */
 export function termoCasaDescricao(descricao, termo) {
-  return new RegExp(`\\b${termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[a-z0-9]{0,2}(?![a-z0-9])`).test(descricao);
+  const esc = termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (termo.length <= 3) return new RegExp(`(?<![a-z0-9-])${esc}(?:e?s)?(?![a-z0-9-])`).test(descricao);
+  return new RegExp(`(?<![a-z0-9-])${esc}[a-z0-9]{0,2}(?![a-z0-9])`).test(descricao);
 }
 
 /**
