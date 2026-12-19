@@ -4,4 +4,4 @@ import { criarHandlerExplicar } from './_lib/explicar-handler.js';
 
 export const handle = criarHandlerExplicar();
 export default handle;
-export const config = { maxDuration: 30 };
+export const config = { maxDuration: 50 };

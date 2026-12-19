@@ -142,8 +142,116 @@ function criarRateLimit(maxPorMin = 20) {
   };
 }
 
+function lerSseGradio(sseText) {
+  let ultimo = null;
+  for (const bloco of String(sseText || '').split(/\r?\n\r?\n/)) {
+    const linhas = bloco.split(/\r?\n/);
+    const ev = (linhas.find((l) => l.startsWith('event:')) || '').slice(6).trim();
+    const dado = (linhas.find((l) => l.startsWith('data:')) || '').slice(5).trim();
+    if (ev === 'complete' && dado) {
+      try { ultimo = JSON.parse(dado)?.[0] ?? null; } catch { /* ignora */ }
+    }
+  }
+  return ultimo;
+}
+
+function criarOrcamentoDiario(now = Date.now) {
+  let dia = '';
+  let usado = 0;
+  return async (limite, env = {}, fetchFn = globalThis.fetch) => {
+    const hoje = new Date(now()).toISOString().slice(0, 10);
+    const upUrl = String(env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+    const upTok = String(env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+    if (upUrl && upTok && typeof fetchFn === 'function') {
+      try {
+        const chave = `acordes:ask-modal:${hoje}`;
+        const r = await fetchFn(`${upUrl}/pipeline`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${upTok}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify([['INCR', chave], ['EXPIRE', chave, 90000]]),
+        });
+        if (r.ok) {
+          const j = await r.json().catch(() => null);
+          const n = Number(j?.[0]?.result);
+          if (Number.isFinite(n)) return n <= limite;
+        }
+      } catch { /* falha aberto para o contador local + teto no servidor Modal */ }
+    }
+    if (hoje !== dia) { dia = hoje; usado = 0; }
+    if (usado >= limite) return false;
+    usado++;
+    return true;
+  };
+}
+
+async function chamarHfSpace({ spaceUrl, token, pedido, fetchFn, timeoutMs }) {
+  const base = spaceUrl.replace(/\/+$/, '');
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Math.max(1000, timeoutMs));
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const [sysMsg, userMsg] = montarMensagens(pedido);
+    const r1 = await fetchFn(`${base}/gradio_api/call/ask`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ data: [sysMsg.content, userMsg.content, MAX_TOKENS_MODO[pedido.modo] || 680] }),
+      signal: ctrl.signal,
+    });
+    if (!r1.ok) return { ok: false, status: 502, error: 'upstream_failed' };
+    const j1 = await r1.json().catch(() => null);
+    if (!j1?.event_id) return { ok: false, status: 502, error: 'upstream_failed' };
+    const r2 = await fetchFn(`${base}/gradio_api/call/ask/${j1.event_id}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      signal: ctrl.signal,
+    });
+    if (!r2.ok) return { ok: false, status: 502, error: 'upstream_failed' };
+    const out = lerSseGradio(await r2.text());
+    if (!out || out.ok !== true) return { ok: false, status: 502, error: 'upstream_failed' };
+    const answer = limparResposta(out.answer);
+    if (!answer) return { ok: false, status: 422, error: 'rejected' };
+    return { ok: true, answer, model: String(out.model || 'SaibaTudoIA-Explica-Acordes'), provider: 'hf_space' };
+  } catch (e) {
+    return { ok: false, status: e?.name === 'AbortError' ? 504 : 502, error: e?.name === 'AbortError' ? 'timeout' : 'upstream_failed' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function chamarOpenAiCompat({ apiUrl, apiToken, apiModel, pedido, fetchFn, timeoutMs }) {
+  const messages = montarMensagens(pedido);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), Math.max(1000, timeoutMs));
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
+    const resp = await fetchFn(apiUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model: apiModel,
+        messages,
+        temperature: 0.25,
+        max_tokens: MAX_TOKENS_MODO[pedido.modo] || 680,
+      }),
+      signal: ctrl.signal,
+    });
+    if (!resp.ok) return { ok: false, status: 502, error: 'upstream_failed' };
+    const j = await resp.json().catch(() => null);
+    const bruto = j?.choices?.[0]?.message?.content ?? j?.answer ?? '';
+    const answer = limparResposta(bruto);
+    if (!answer) return { ok: false, status: 422, error: 'rejected' };
+    return { ok: true, answer, model: String(j?.model || apiModel), provider: 'modal' };
+  } catch (e) {
+    return { ok: false, status: e?.name === 'AbortError' ? 504 : 502, error: e?.name === 'AbortError' ? 'timeout' : 'upstream_failed' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function criarHandlerExplicar({ fetchFn = globalThis.fetch, env = process.env, now = Date.now } = {}) {
   const rateOk = criarRateLimit(20);
+  const budgetModal = criarOrcamentoDiario(now);
   const cache = new Map();
   const inflight = new Map();
 
@@ -171,10 +279,15 @@ export function criarHandlerExplicar({ fetchFn = globalThis.fetch, env = process
     if (!rateOk(ip, now())) { res.status(429).json({ ok: false, error: 'rate_limited' }); return; }
 
     const ativo = String(env.ACORDES_IA_ENABLED || '') === '1';
+    const hfUrl = String(env.ACORDES_HF_URL || '').trim();
+    const hfToken = String(env.HF_TOKEN || env.ACORDES_HF_TOKEN || '').trim();
     const apiUrl = String(env.ACORDES_IA_URL || '').trim();
     const apiToken = String(env.ACORDES_IA_TOKEN || '').trim();
-    const apiModel = String(env.ACORDES_IA_MODEL || 'SaibaTudo-Acordes-IA').trim();
-    if (!ativo || !apiUrl) {
+    const apiModel = String(env.ACORDES_IA_MODEL || 'SaibaTudoIA-Explica-Acordes').trim();
+    const modalCap = Math.max(1, Number(env.ACORDES_MODAL_DAILY_BUDGET || 15) || 15);
+    const temHf = Boolean(hfUrl && hfToken);
+    const temModal = Boolean(apiUrl);
+    if (!ativo || (!temHf && !temModal)) {
       res.status(503).json({ ok: false, error: 'disabled' });
       return;
     }
@@ -183,42 +296,35 @@ export function criarHandlerExplicar({ fetchFn = globalThis.fetch, env = process
     const chave = crypto.createHash('sha256').update(JSON.stringify(pedido)).digest('hex');
     const hit = cache.get(chave);
     if (hit && hit.exp > now()) {
-      res.status(200).json({ ok: true, answer: hit.answer, model: hit.model, modo: pedido.modo, cached: true });
+      res.status(200).json({ ok: true, answer: hit.answer, model: hit.model, provider: hit.provider, modo: pedido.modo, cached: true });
       return;
     }
 
     const executar = async () => {
-      const messages = montarMensagens(pedido);
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 24_000);
-      try {
-        const headers = { 'Content-Type': 'application/json' };
-        if (apiToken) headers.Authorization = `Bearer ${apiToken}`;
-        const resp = await fetchFn(apiUrl, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
-            model: apiModel,
-            messages,
-            temperature: 0.25,
-            max_tokens: MAX_TOKENS_MODO[pedido.modo] || 680,
-          }),
-          signal: ctrl.signal,
-        });
-        if (!resp.ok) return { ok: false, status: 502, error: 'upstream_failed' };
-        const j = await resp.json().catch(() => null);
-        const bruto = j?.choices?.[0]?.message?.content ?? j?.answer ?? '';
-        const answer = limparResposta(bruto);
-        if (!answer) return { ok: false, status: 422, error: 'rejected' };
-        const model = String(j?.model || apiModel);
-        cache.set(chave, { answer, model, exp: now() + 3600_000 });
-        if (cache.size > 300) cache.delete(cache.keys().next().value);
-        return { ok: true, answer, model, modo: pedido.modo, cached: false };
-      } catch (e) {
-        return { ok: false, status: e?.name === 'AbortError' ? 504 : 502, error: e?.name === 'AbortError' ? 'timeout' : 'upstream_failed' };
-      } finally {
-        clearTimeout(timer);
+      const modalPrimeiro = temModal && String(env.ACORDES_IA_PRIMARY || '').trim() === 'modal';
+      const prazo = now() + 27_000;
+      const tentativas = [];
+      const fnHf = () => chamarHfSpace({ spaceUrl: hfUrl, token: hfToken, pedido, fetchFn, timeoutMs: temModal ? 15_000 : 25_000 });
+      const fnModal = async () => {
+        if (!(await budgetModal(modalCap, env, fetchFn))) return { ok: false, status: 503, error: 'budget_exceeded' };
+        return chamarOpenAiCompat({ apiUrl, apiToken, apiModel, pedido, fetchFn, timeoutMs: Math.max(5_000, prazo - now()) });
+      };
+      if (modalPrimeiro) { tentativas.push(fnModal); if (temHf) tentativas.push(fnHf); }
+      else { if (temHf) tentativas.push(fnHf); if (temModal) tentativas.push(fnModal); }
+
+      let ultimo = { ok: false, status: 502, error: 'upstream_failed' };
+      for (const fn of tentativas) {
+        if (now() > prazo - 2_000) break;
+        const r = await fn();
+        if (r.ok) {
+          cache.set(chave, { answer: r.answer, model: r.model, provider: r.provider, exp: now() + 3600_000 });
+          if (cache.size > 300) cache.delete(cache.keys().next().value);
+          return { ok: true, answer: r.answer, model: r.model, provider: r.provider, modo: pedido.modo, cached: false };
+        }
+        ultimo = r;
+        if (r.error === 'rejected') break;
       }
+      return ultimo;
     };
 
     let p = inflight.get(chave);

@@ -101,3 +101,45 @@ test('handler: responde 503 disabled quando desligado, e 200 + cache quando prov
   assert.equal(r2.body.cached, true);
   assert.equal(chamadas, 1);
 });
+
+test('handler: HF Space ZeroGPU é o principal e cai para Modal backup com teto diário quando o HF falha', async () => {
+  const chamadas = [];
+  const fetchFn = async (url) => {
+    const u = String(url);
+    chamadas.push(u);
+    if (u.includes('hf.space')) {
+      if (u.includes('falha')) throw new Error('hf down');
+      if (u.endsWith('/gradio_api/call/ask')) return { ok: true, json: async () => ({ event_id: 'ev1' }) };
+      return { ok: true, text: async () => 'event: complete\ndata: ' + JSON.stringify([{ ok: true, answer: 'Explicação harmônica completa pelo Space ZeroGPU.', model: 'SaibaTudo Acordes IA' }]) + '\n\n' };
+    }
+    return { ok: true, json: async () => ({ ok: true, answer: 'Explicação de contingência via backup Modal L4.', model: 'Modal-L4' }) };
+  };
+
+  // 1) HF saudável -> responde sem tocar no Modal
+  const hHf = criarHandlerExplicar({
+    fetchFn,
+    env: { ACORDES_IA_ENABLED: '1', ACORDES_HF_URL: 'https://ok.hf.space', HF_TOKEN: 'hf_tok', ACORDES_IA_URL: 'https://backup.modal.run' },
+  });
+  const r1 = fakeRes();
+  await hHf({ method: 'POST', headers: {}, body: PEDIDO_ACORDE }, r1);
+  assert.equal(r1.statusCode, 200);
+  assert.equal(r1.body.provider, 'hf_space');
+  assert.ok(chamadas.every((u) => u.includes('ok.hf.space')));
+
+  // 2) HF fora do ar -> cai para Modal backup e respeita teto diário = 1
+  chamadas.length = 0;
+  const hFallback = criarHandlerExplicar({
+    fetchFn,
+    env: { ACORDES_IA_ENABLED: '1', ACORDES_HF_URL: 'https://falha.hf.space', HF_TOKEN: 'hf_tok', ACORDES_IA_URL: 'https://backup.modal.run', ACORDES_MODAL_DAILY_BUDGET: '1' },
+  });
+  const r2 = fakeRes();
+  await hFallback({ method: 'POST', headers: {}, body: PEDIDO_ACORDE }, r2);
+  assert.equal(r2.statusCode, 200);
+  assert.equal(r2.body.provider, 'modal');
+
+  // 2ª chamada diferente no mesmo dia com HF caído e orçamento Modal = 1 -> 503 budget_exceeded
+  const r3 = fakeRes();
+  await hFallback({ method: 'POST', headers: {}, body: PEDIDO_MUSICA }, r3);
+  assert.equal(r3.statusCode, 503);
+  assert.equal(r3.body.error, 'budget_exceeded');
+});

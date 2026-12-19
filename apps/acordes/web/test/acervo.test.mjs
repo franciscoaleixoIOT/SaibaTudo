@@ -124,7 +124,7 @@ test('busca no acervo: sem acento e sem caixa, por título e por autor, o títul
 });
 
 test('tela: busca antes dos links, lista navegável, autoria e a marca da harmonização visíveis, nos cinco idiomas', async () => {
-  const tela = lerFonte('js/ui/musica.js');
+  const tela = lerFonte('js/ui/musica.js').replace(/\r\n/g, '\n');
   for (const chave of ['musica.acervo.secao', 'musica.acervo.achados', 'musica.acervo.nada', 'musica.acervo.harmonizacao', 'musica.acervo.harmonizacaoAjuda', 'musica.acervo.credito', 'musica.acervo.dominioPublico',
     'musica.acervo.tradicionalMarca', 'musica.acervo.erro']) assert.ok(tela.includes(`'${chave}'`), chave);
   assert.ok(tela.indexOf('estadoDaBusca,\n      achados,') < tela.indexOf("h('div', { class: 'musica-acoes' }, links)"), 'os resultados do acervo vêm antes dos links dos sites');
