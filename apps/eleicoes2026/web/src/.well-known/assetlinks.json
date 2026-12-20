@@ -22,5 +22,17 @@
         "relation":  [
                          "delegate_permission/common.handle_all_urls"
                      ]
+    },
+    {
+        "target":  {
+                       "sha256_cert_fingerprints":  [
+                                                        "D4:03:B2:46:D5:62:C5:B9:F2:CD:D2:A3:C3:7C:1E:AE:AE:01:37:69:C1:F4:33:ED:76:E9:A3:95:EB:3A:D1:76"
+                                                    ],
+                       "namespace":  "android_app",
+                       "package_name":  "net.saibatudo.quimica"
+                   },
+        "relation":  [
+                         "delegate_permission/common.handle_all_urls"
+                     ]
     }
 ]
