@@ -192,6 +192,35 @@ export default {
     avisoSeguranca: 'The percentages compare each string with itself in the reference tuning; they are not a measured tension. Respect the limit given by the makers of your strings and instrument, tune slowly and stop if the string or the instrument shows signs of strain.',
     anuncio: ({ nome, n }) => `${n} ${plural(n, 'tuning', 'tunings')} for ${nome}.`
   },
+  afinador: {
+    titulo: 'Microphone tuner',
+    sub: 'Use your microphone to tune in real time or tap any string to hear the reference tone.',
+    ligar: 'Turn on microphone',
+    parar: 'Stop microphone',
+    auto: 'Automatic',
+    refLa: 'Reference (A4)',
+    aguardando: 'Pluck a string near the microphone…',
+    parado: 'Tap “Turn on microphone” or choose a string to hear its tone.',
+    afinado: 'In tune!',
+    apertar: 'Tighten the string',
+    afrouxar: 'Loosen the string',
+    cordaAlvo: 'String {n} · target {nota} ({hz} Hz)',
+    leituraHz: '{hz} Hz · {cents}',
+    cents: '{n} cents',
+    tocarTom: 'Play tone',
+    cordaBotao: 'String {n}: {nota}. Tap to lock and play the tone.',
+    afinarOpcao: 'Tune with mic',
+    usandoOpcao: 'Tuner set to {nome} ({notas}).',
+    privacidade: 'Audio is analyzed locally on your device and is never recorded or sent.',
+    medidorAria: 'Tuning meter from −50 to +50 cents',
+    erros: {
+      semSuporte: 'This browser does not support microphone access.',
+      negado: 'Microphone permission denied. Allow microphone access in your browser settings and try again.',
+      semDispositivo: 'No microphone was found on this device.',
+      ocupado: 'The microphone is already in use by another app.',
+      erro: 'Could not start the microphone. Please try again.'
+    }
+  },
   banco: {
     tituloAba: 'My chords',
     titulo: 'My chord bank',

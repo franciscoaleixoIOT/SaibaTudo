@@ -452,3 +452,44 @@ textarea.auto-altura { resize: none; overflow-y: hidden; line-height: 1.4; overf
 .mu-troca-dica { margin-top: 6px; width: 100%; text-align: left; }
 .af-som-corda { margin-left: 6px; width: 28px; height: 28px; min-width: 28px; min-height: 28px; vertical-align: middle; }
 tr.af-tocando { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+
+/* ---- afinador pelo microfone ---- */
+.painel-afinador { display: flex; flex-direction: column; gap: 12px; }
+.af-cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.af-cab-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.af-la4-sel { width: auto; min-width: 96px; min-height: 40px; padding: 6px 10px; }
+.af-btn-mic { min-height: 44px; gap: 8px; }
+.af-btn-mic.af-mic-ativo { background: var(--err); border-color: var(--err); color: #fff; }
+.af-faixa { display: flex; flex-wrap: wrap; gap: 6px; }
+.af-corda-chip { gap: 4px; }
+.af-corda-num { font-size: .75rem; opacity: .78; }
+.af-corda-chip.af-corda-ouvindo { outline: 2px solid var(--primary); outline-offset: 1px; }
+.af-corda-chip.af-corda-ok { border-color: var(--primary); }
+.af-ok-sinal { color: var(--primary); font-weight: 700; }
+.af-visor { padding: 14px 12px; border-radius: 14px; border: 1px solid var(--outline-v); background: var(--surface-v); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: border-color .15s ease, background .15s ease; }
+.af-visor.af-estado-afinado { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface-v)); }
+.af-visor.af-estado-apertar { border-color: var(--sec); }
+.af-visor.af-estado-afrouxar { border-color: var(--err); }
+.af-alvo { margin: 0; min-height: 1.2em; }
+.af-nota-grande { font-family: var(--font-titulo, inherit); font-size: clamp(2.2rem, 8vw, 3.1rem); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; color: var(--txt); }
+.af-visor.af-estado-afinado .af-nota-grande { color: var(--primary); }
+.af-medidor-svg { width: 100%; max-width: 340px; height: auto; display: block; }
+.af-trilho { fill: var(--outline-v); }
+.af-zona-ok { fill: color-mix(in srgb, var(--primary) 32%, transparent); }
+.af-marca { stroke: var(--txt2); stroke-width: 1.4; opacity: .55; }
+.af-marca-centro { stroke: var(--primary); stroke-width: 2.2; }
+.af-ponteiro-haste { stroke: var(--txt); stroke-width: 2.5; stroke-linecap: round; }
+.af-ponteiro-ponto { fill: var(--txt); }
+.af-visor.af-estado-afinado .af-ponteiro-haste { stroke: var(--primary); }
+.af-visor.af-estado-afinado .af-ponteiro-ponto { fill: var(--primary); }
+.af-visor.af-estado-apertar .af-ponteiro-haste { stroke: var(--sec); }
+.af-visor.af-estado-apertar .af-ponteiro-ponto { fill: var(--sec); }
+.af-visor.af-estado-afrouxar .af-ponteiro-haste { stroke: var(--err); }
+.af-visor.af-estado-afrouxar .af-ponteiro-ponto { fill: var(--err); }
+.af-acao { margin: 2px 0 0; font-weight: 700; font-size: .95rem; color: var(--txt); }
+.af-visor.af-estado-afinado .af-acao { color: var(--primary); }
+.af-visor.af-estado-apertar .af-acao { color: var(--sec); }
+.af-visor.af-estado-afrouxar .af-acao { color: var(--err); }
+.af-hz { margin: 0; min-height: 1.2em; font-variant-numeric: tabular-nums; }
+.af-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.af-rodape p { margin: 0; }

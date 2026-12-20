@@ -18,7 +18,7 @@ const cabecalho = (nome) => vercel.headers.flatMap((h) => h.headers).find((h) =>
 
 test('o dist tem as páginas, os manifestos, o service worker, a marca e a fonte', () => {
   for (const f of ['index.html', 'offline.html', 'sw.js', 'css/base.css', 'css/app.css', 'js/main.js', 'js/app.js', 'js/theme-init.js', 'js/build-info.js',
-    'js/nucleo/posicoes.js', 'js/nucleo/tensao.js', 'js/audio-analise.js', 'js/acervo.js', 'js/acervo/dados.js', 'js/nucleo/audio/trabalhador.js', 'js/nucleo/audio/reconhecer.js', 'js/nucleo/audio/fft.js', 'js/i18n/catalogos/fr.js', 'fonts/poppins-semibold.woff', 'brand/acordes-icon.svg', 'brand/pwa-acordes-512.png',
+    'js/nucleo/posicoes.js', 'js/nucleo/tensao.js', 'js/audio-analise.js', 'js/microfone.js', 'js/acervo.js', 'js/acervo/dados.js', 'js/nucleo/audio/afinador.js', 'js/nucleo/audio/trabalhador.js', 'js/nucleo/audio/reconhecer.js', 'js/nucleo/audio/fft.js', 'js/i18n/catalogos/fr.js', 'fonts/poppins-semibold.woff', 'brand/acordes-icon.svg', 'brand/pwa-acordes-512.png',
     'brand/pwa-acordes-maskable-512.png', 'brand/apple-touch-icon-180.png', 'brand/favicon-32.png', 'brand/og-acordes-1200.png']) {
     assert.ok(existsSync(join(DIST, ...f.split('/'))), `falta ${f}`);
   }
@@ -58,7 +58,7 @@ test('CSP estrita e cabeçalhos de segurança no vercel.json', () => {
   assert.equal(d['frame-ancestors'], "'none'");
   assert.equal(d['worker-src'], "'self'", 'o worker do reconhecimento de áudio é um arquivo do próprio site');
   assert.equal(d['media-src'], 'blob:', 'o player só toca o arquivo que a pessoa escolheu (endereço blob:), nada de fora');
-  assert.match(cabecalho('Permissions-Policy'), /microphone=\(\)/, 'o app não usa microfone: o áudio vem de um arquivo');
+  assert.match(cabecalho('Permissions-Policy'), /microphone=\(self\)/, 'microfone liberado só na própria origem para o afinador local');
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval|https?:|\*/);
   assert.equal(cabecalho('X-Content-Type-Options'), 'nosniff');
   assert.ok(cabecalho('Referrer-Policy'));
@@ -120,9 +120,9 @@ test('manifestos: gerados dos catálogos, em dia, com ícones que existem', () =
   }
 });
 
-test('o site é leve: JS e CSS abaixo de 500 KB e nenhum arquivo acima de 300 KB', () => {
+test('o site é leve: JS e CSS abaixo de 600 KB e nenhum arquivo acima de 300 KB', () => {
   const pesos = todos(DIST).map((f) => [f.slice(DIST.length), statSync(f).size]);
   const codigo = pesos.filter(([f]) => /\.(js|css)$/.test(f)).reduce((s, [, n]) => s + n, 0);
-  assert.ok(codigo < 500 * 1024, `JS+CSS: ${Math.round(codigo / 1024)} KB`);
+  assert.ok(codigo < 600 * 1024, `JS+CSS: ${Math.round(codigo / 1024)} KB`);
   for (const [f, n] of pesos) assert.ok(n < 300 * 1024, `${f}: ${Math.round(n / 1024)} KB`);
 });

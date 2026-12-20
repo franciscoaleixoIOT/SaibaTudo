@@ -192,6 +192,35 @@ export default {
     avisoSeguranca: 'Les pourcentages comparent chaque corde à elle-même dans l\'accordage de référence ; ce n\'est pas une tension mesurée. Respectez la limite indiquée par le fabricant des cordes et de l\'instrument, accordez lentement et arrêtez si la corde ou l\'instrument montre des signes de fatigue.',
     anuncio: ({ nome, n }) => `${n} ${plural(n, 'accordage', 'accordages')} pour ${nome}.`
   },
+  afinador: {
+    titulo: 'Accordeur au microphone',
+    sub: 'Utilisez le microphone pour accorder en temps réel ou touchez une corde pour entendre la note de référence.',
+    ligar: 'Activer le micro',
+    parar: 'Arrêter le micro',
+    auto: 'Automatique',
+    refLa: 'Référence (La 4)',
+    aguardando: 'Jouez une corde près du microphone…',
+    parado: 'Touchez « Activer le micro » ou choisissez une corde pour entendre le ton.',
+    afinado: 'Accordée !',
+    apertar: 'Tendez la corde',
+    afrouxar: 'Détendez la corde',
+    cordaAlvo: 'Corde {n} · cible {nota} ({hz} Hz)',
+    leituraHz: '{hz} Hz · {cents}',
+    cents: '{n} cents',
+    tocarTom: 'Écouter le ton',
+    cordaBotao: 'Corde {n} : {nota}. Touchez pour verrouiller et écouter le ton.',
+    afinarOpcao: 'Accorder au micro',
+    usandoOpcao: 'Accordeur réglé sur {nome} ({notas}).',
+    privacidade: 'Le son est analysé uniquement sur cet appareil et n\'est jamais enregistré ni envoyé.',
+    medidorAria: 'Indicateur d\'accordage de −50 à +50 cents',
+    erros: {
+      semSuporte: 'Ce navigateur ne prend pas en charge l\'accès au microphone.',
+      negado: 'Accès au microphone refusé. Autorisez le micro dans les réglages du navigateur et réessayez.',
+      semDispositivo: 'Aucun microphone détecté sur cet appareil.',
+      ocupado: 'Le microphone est déjà utilisé par une autre application.',
+      erro: 'Impossible de démarrer le microphone. Veuillez réessayer.'
+    }
+  },
   banco: {
     tituloAba: 'Ma banque',
     titulo: 'Ma banque d\'accords',

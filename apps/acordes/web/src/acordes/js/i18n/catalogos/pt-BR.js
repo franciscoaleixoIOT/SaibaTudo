@@ -193,6 +193,35 @@ export default {
     avisoSeguranca: 'Os percentuais comparam cada corda com ela mesma na afinação de referência; não são a tensão medida. Respeite o limite indicado pelo fabricante das cordas e do instrumento, afine devagar e pare se a corda ou o instrumento der sinal de esforço.',
     anuncio: ({ nome, n }) => `${n} ${plural(n, 'afinação', 'afinações')} para ${nome}.`
   },
+  afinador: {
+    titulo: 'Afinador pelo microfone',
+    sub: 'Use o microfone para afinar em tempo real ou toque numa corda para ouvir o tom de referência.',
+    ligar: 'Ligar microfone',
+    parar: 'Parar microfone',
+    auto: 'Automático',
+    refLa: 'Referência (Lá 4)',
+    aguardando: 'Toque uma corda perto do microfone…',
+    parado: 'Toque em “Ligar microfone” ou escolha uma corda para ouvir o tom.',
+    afinado: 'Afinada!',
+    apertar: 'Aperte a corda',
+    afrouxar: 'Afrouxe a corda',
+    cordaAlvo: 'Corda {n} · alvo {nota} ({hz} Hz)',
+    leituraHz: '{hz} Hz · {cents}',
+    cents: '{n} cents',
+    tocarTom: 'Ouvir tom',
+    cordaBotao: 'Corda {n}: {nota}. Toque para travar e ouvir o tom.',
+    afinarOpcao: 'Afinar no microfone',
+    usandoOpcao: 'Afinador ajustado para {nome} ({notas}).',
+    privacidade: 'O som é analisado só neste aparelho e nunca é gravado nem enviado.',
+    medidorAria: 'Medidor de afinação de −50 a +50 cents',
+    erros: {
+      semSuporte: 'Este navegador não oferece acesso ao microfone.',
+      negado: 'Permissão de microfone negada. Libere o microfone nas configurações do navegador e tente de novo.',
+      semDispositivo: 'Nenhum microfone encontrado neste aparelho.',
+      ocupado: 'O microfone está sendo usado por outro aplicativo.',
+      erro: 'Não foi possível iniciar o microfone. Tente novamente.'
+    }
+  },
   banco: {
     tituloAba: 'Meu banco',
     titulo: 'Meu banco de acordes',

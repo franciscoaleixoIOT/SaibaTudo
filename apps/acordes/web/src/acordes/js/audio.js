@@ -9,10 +9,10 @@ let saida = null;
 export const temAudio = () => typeof (globalThis.AudioContext ?? globalThis.webkitAudioContext) === 'function';
 
 /** Planeja o rasgueado: [{ midi, frequencia, inicio (s), duracao (s), ganho }]. Pura, para teste. */
-export function planejarRasgueado(midis, { intervalo = 0.055, duracao = 1.8 } = {}) {
+export function planejarRasgueado(midis, { intervalo = 0.055, duracao = 1.8, la4 = 440 } = {}) {
   const validos = midis.filter((m) => Number.isFinite(m) && m >= 12 && m <= 108);
   const ganho = Math.min(0.28, 0.9 / Math.max(1, validos.length));
-  return validos.map((midi, i) => ({ midi, frequencia: frequenciaDeMidi(midi), inicio: i * intervalo, duracao, ganho }));
+  return validos.map((midi, i) => ({ midi, frequencia: frequenciaDeMidi(midi, la4), inicio: i * intervalo, duracao, ganho }));
 }
 
 /** Toca as notas (MIDI). Devolve false se o navegador não tem Web Audio. */

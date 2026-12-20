@@ -193,6 +193,35 @@ export default {
     avisoSeguranca: 'Die Prozentwerte vergleichen jede Saite mit sich selbst in der Referenzstimmung; sie sind keine gemessene Spannung. Halte dich an die Grenzen der Hersteller von Saiten und Instrument, stimme langsam und höre auf, wenn Saite oder Instrument Anzeichen von Überlastung zeigen.',
     anuncio: ({ nome, n }) => `${n} ${plural(n, 'Stimmung', 'Stimmungen')} für ${nome}.`
   },
+  afinador: {
+    titulo: 'Stimmgerät per Mikrofon',
+    sub: 'Nutze das Mikrofon zum Stimmen in Echtzeit oder tippe auf eine Saite für den Referenzton.',
+    ligar: 'Mikrofon einschalten',
+    parar: 'Mikrofon stoppen',
+    auto: 'Automatisch',
+    refLa: 'Referenz (A4)',
+    aguardando: 'Zupfe eine Saite in der Nähe des Mikrofons…',
+    parado: 'Tippe auf „Mikrofon einschalten“ oder wähle eine Saite für den Referenzton.',
+    afinado: 'Gestimmt!',
+    apertar: 'Saite spannen',
+    afrouxar: 'Saite lockern',
+    cordaAlvo: 'Saite {n} · Ziel {nota} ({hz} Hz)',
+    leituraHz: '{hz} Hz · {cents}',
+    cents: '{n} Cent',
+    tocarTom: 'Ton anhören',
+    cordaBotao: 'Saite {n}: {nota}. Tippen zum Fixieren und Anhören.',
+    afinarOpcao: 'Mit Mikrofon stimmen',
+    usandoOpcao: 'Stimmgerät auf {nome} ({notas}) eingestellt.',
+    privacidade: 'Der Ton wird nur auf diesem Gerät analysiert und nie aufgenommen oder gesendet.',
+    medidorAria: 'Stimmungsanzeige von −50 bis +50 Cent',
+    erros: {
+      semSuporte: 'Dieser Browser unterstützt keinen Mikrofonzugriff.',
+      negado: 'Mikrofonzugriff verweigert. Erlaube das Mikrofon in den Browsereinstellungen und versuche es erneut.',
+      semDispositivo: 'Auf diesem Gerät wurde kein Mikrofon gefunden.',
+      ocupado: 'Das Mikrofon wird bereits von einer anderen App verwendet.',
+      erro: 'Das Mikrofon konnte nicht gestartet werden. Bitte erneut versuchen.'
+    }
+  },
   banco: {
     tituloAba: 'Meine Akkorde',
     titulo: 'Meine Akkordsammlung',

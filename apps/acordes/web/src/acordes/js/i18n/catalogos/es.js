@@ -192,6 +192,35 @@ export default {
     avisoSeguranca: 'Los porcentajes comparan cada cuerda consigo misma en la afinación de referencia; no son la tensión medida. Respeta el límite indicado por el fabricante de las cuerdas y del instrumento, afina despacio y para si la cuerda o el instrumento dan señales de tensión excesiva.',
     anuncio: ({ nome, n }) => `${n} ${plural(n, 'afinación', 'afinaciones')} para ${nome}.`
   },
+  afinador: {
+    titulo: 'Afinador por micrófono',
+    sub: 'Usa el micrófono para afinar en tiempo real o toca una cuerda para escuchar el tono de referencia.',
+    ligar: 'Activar micrófono',
+    parar: 'Detener micrófono',
+    auto: 'Automático',
+    refLa: 'Referencia (La 4)',
+    aguardando: 'Toca una cuerda cerca del micrófono…',
+    parado: 'Toca “Activar micrófono” o elige una cuerda para escuchar el tono.',
+    afinado: '¡Afinada!',
+    apertar: 'Aprieta la cuerda',
+    afrouxar: 'Afloja la cuerda',
+    cordaAlvo: 'Cuerda {n} · objetivo {nota} ({hz} Hz)',
+    leituraHz: '{hz} Hz · {cents}',
+    cents: '{n} cents',
+    tocarTom: 'Escuchar tono',
+    cordaBotao: 'Cuerda {n}: {nota}. Toca para fijar y escuchar el tono.',
+    afinarOpcao: 'Afinar con micrófono',
+    usandoOpcao: 'Afinador ajustado para {nome} ({notas}).',
+    privacidade: 'El sonido se analiza solo en este dispositivo y nunca se graba ni se envía.',
+    medidorAria: 'Medidor de afinación de −50 a +50 cents',
+    erros: {
+      semSuporte: 'Este navegador no ofrece acceso al micrófono.',
+      negado: 'Permiso de micrófono denegado. Habilita el micrófono en la configuración del navegador e inténtalo de nuevo.',
+      semDispositivo: 'No se encontró ningún micrófono en este dispositivo.',
+      ocupado: 'Otra aplicación está usando el micrófono.',
+      erro: 'No se pudo iniciar el micrófono. Inténtalo de nuevo.'
+    }
+  },
   banco: {
     tituloAba: 'Mi banco',
     titulo: 'Mi banco de acordes',
