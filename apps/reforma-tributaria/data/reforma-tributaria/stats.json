@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-19T09:07:33Z",
-  "duracaoSegundos": 56.38,
+  "geradoEm": "2026-12-20T09:07:42Z",
+  "duracaoSegundos": 48.82,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -64,7 +64,7 @@
       "tipo": "Portaria Conjunta",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 4,
-      "situacao": "cache-antigo"
+      "situacao": "rede"
     },
     {
       "id": "cgibs-noticias",

@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-19T09:07:33Z",
+  "atualizadoEm": "2026-12-20T09:07:42Z",
   "normasPrincipais": [
     {
       "id": "senado-40180341",
@@ -255,6 +255,17 @@
     }
   ],
   "atos": [
+    {
+      "id": "cgibs-noticias-823a19975e",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Notícia",
+      "titulo": "Comitê Gestor do IBS, Ministério da Fazenda e AGU preparam acordo para adiamento da Reforma Tributária",
+      "resumo": "Caso o Acordo seja acolhido pelo Supremo Tribunal Federal, o período de testes será prorrogado até 1º de março de 2027. Até que o STF aceite, permanece valendo o calendário de início da Reforma em 1º de janeiro e empresas devem se preparar para essa data",
+      "data": "2026-12-19",
+      "url": "https://www.cgibs.gov.br/mni",
+      "fonteId": "cgibs-noticias",
+      "fonteUrl": "https://www.cgibs.gov.br/noticias-menu"
+    },
     {
       "id": "rfb-reforma-c31272a301",
       "orgao": "Receita Federal",
@@ -573,17 +584,6 @@
       "url": "https://www.cgibs.gov.br/upload/arquivos/202612/02165955-resolucao-cgibs-n-24-2026.pdf",
       "fonteId": "cgibs-resolucoes",
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-noticias-4a8818d489",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Notícia",
-      "titulo": "MF e CGIBS aperfeiçoam regulamentos da CBS e do IBS para ampliar segurança jurídica e facilitar avanço da reforma",
-      "resumo": "Objetivo do Decreto 13.194/26 e da Resolução CGIBS Nº 23 é dar maior clareza operacional às empresas e preparar a implementação dos sistemas que apoiarão as mudanças tributárias do país",
-      "data": "2026-12-02",
-      "url": "https://www.cgibs.gov.br/mf-e-cgibs-aperfeicoam-regulamento-da-cbs-e-do-ibs-para-ampliar-seguranca-juridica",
-      "fonteId": "cgibs-noticias",
-      "fonteUrl": "https://www.cgibs.gov.br/noticias-menu"
     },
     {
       "id": "cgibs-atos-conjuntos-8776eef424",
