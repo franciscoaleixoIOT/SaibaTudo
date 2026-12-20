@@ -34,5 +34,17 @@
         "relation":  [
                          "delegate_permission/common.handle_all_urls"
                      ]
+    },
+    {
+        "target":  {
+                       "sha256_cert_fingerprints":  [
+                                                        "E9:A0:CB:F8:98:DC:1D:EF:70:3A:D3:C0:6D:4F:DE:9F:AD:F0:87:C4:CC:72:74:C7:E1:7E:4B:EA:68:17:97:C2"
+                                                    ],
+                       "namespace":  "android_app",
+                       "package_name":  "net.saibatudo.acordes"
+                   },
+        "relation":  [
+                         "delegate_permission/common.handle_all_urls"
+                     ]
     }
 ]
