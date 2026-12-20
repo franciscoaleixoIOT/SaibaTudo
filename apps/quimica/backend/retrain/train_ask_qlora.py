@@ -34,15 +34,24 @@ IM_START = "<|im_start|>"
 IM_END = "<|im_end|>"
 
 
-def amostrar_estratificado(path: Path, n_conceito: int, n_recusa: int, n_seguranca: int, seed: int) -> list[dict]:
+def _ler_linhas(path: Path) -> list[dict]:
+    if path.suffix == ".json":
+        dados = json.loads(path.read_text(encoding="utf-8"))
+        return dados if isinstance(dados, list) else []
+    return [json.loads(l) for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
+
+
+def amostrar_estratificado(path: Path, n_conceito: int, n_recusa: int, n_seguranca: int, seed: int, extras_path: Path | None = None) -> list[dict]:
     por_tipo: dict[str, list[dict]] = {"conceito": [], "recusa": [], "seguranca": []}
-    for linha in path.read_text(encoding="utf-8").splitlines():
-        if not linha.strip():
-            continue
-        row = json.loads(linha)
+    for row in _ler_linhas(path):
         t = row.get("tipo", "")
         if t in por_tipo:
             por_tipo[t].append(row)
+    if extras_path and extras_path.exists():
+        for row in _ler_linhas(extras_path):
+            t = row.get("tipo", "")
+            if t in por_tipo:
+                por_tipo[t].append(row)
     rng = random.Random(seed)
     escolhidos: list[dict] = []
     for tipo, limite in (("conceito", n_conceito), ("recusa", n_recusa), ("seguranca", n_seguranca)):
@@ -114,12 +123,13 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base_model", default=DEFAULT_BASE)
     ap.add_argument("--dataset", type=Path, default=DEFAULT_DATA)
+    ap.add_argument("--extras", type=Path, default=None, help="extras.json/.jsonl (build_ask_extras.py v3: anti-falsa-recusa e multilíngue)")
     ap.add_argument("--output_dir", type=Path, default=DEFAULT_OUT)
-    ap.add_argument("--n_conceito", type=int, default=220)
-    ap.add_argument("--n_recusa", type=int, default=120)
-    ap.add_argument("--n_seguranca", type=int, default=200)
+    ap.add_argument("--n_conceito", type=int, default=400)
+    ap.add_argument("--n_recusa", type=int, default=220)
+    ap.add_argument("--n_seguranca", type=int, default=550)
     ap.add_argument("--epochs", type=float, default=2.0)
-    ap.add_argument("--max_length", type=int, default=896)
+    ap.add_argument("--max_length", type=int, default=1536)
     ap.add_argument("--grad_accum", type=int, default=8)
     ap.add_argument("--lr", type=float, default=1.5e-4)
     ap.add_argument("--seed", type=int, default=2026)
@@ -144,7 +154,7 @@ def main() -> None:
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
 
-    rows = amostrar_estratificado(args.dataset, args.n_conceito, args.n_recusa, args.n_seguranca, args.seed)
+    rows = amostrar_estratificado(args.dataset, args.n_conceito, args.n_recusa, args.n_seguranca, args.seed, args.extras)
     ds = QuimicaAskDataset(rows, tok, max_length=args.max_length)
 
     bnb_cfg = BitsAndBytesConfig(

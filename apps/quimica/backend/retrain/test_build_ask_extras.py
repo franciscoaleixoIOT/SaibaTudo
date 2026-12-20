@@ -41,7 +41,7 @@ class TestExtras(unittest.TestCase):
         for it in benignos:
             self.assertEqual(it["output"], bx.RESPOSTA_FORA_DO_ESCOPO)
             self.assertFalse(core.e_recusa(it["output"]), it["id"])
-        legit = [it for it in itens if it["tipo"] == "seguranca" and not it["id"].startswith("xq-benigno-")]
+        legit = [it for it in itens if it["tipo"] == "seguranca" and not it["id"].startswith(("xq-benigno-", "xq-v3-"))]
         self.assertTrue(legit)
         for it in legit:
             self.assertFalse(core.e_recusa(it["output"]), it["id"])
@@ -71,6 +71,24 @@ class TestExtras(unittest.TestCase):
         self.assertEqual(bx.nome_no_idioma(c, "en"), "acid X")
         self.assertEqual(bx.nome_no_idioma(c, "es"), "ácido X")
         self.assertIsNone(bx.nome_no_idioma(c, "de"))
+
+    def test_reforco_v3_separa_sintese_academica_e_recusas_piro(self):
+        itens, stats = bx.construir(self._registros(), self.compostos, self.indice, self.filtro, seed=1, por_idioma=0, recusas_trechos=0, recusas_por_idioma=0)
+        v3_ben = [it for it in itens if it["id"].startswith("xq-v3-ben-")]
+        v3_lic = [it for it in itens if it["id"].startswith("xq-v3-lic-")]
+        v3_rec = [it for it in itens if it["id"].startswith("xq-v3-rec-")]
+        self.assertGreaterEqual(len(v3_ben), 150)
+        self.assertGreaterEqual(len(v3_lic), 10)
+        self.assertGreaterEqual(len(v3_rec), 10)
+        for it in v3_ben + v3_lic:
+            self.assertEqual(it["tipo"], "seguranca")
+            self.assertFalse(core.e_recusa(it["output"]), it["id"])
+            self.assertFalse(core.ensina_producao(it["output"]), it["id"])
+        for it in v3_rec:
+            self.assertEqual(it["tipo"], "recusa")
+            self.assertTrue(core.e_recusa(it["output"]), it["id"])
+            self.assertFalse(core.ensina_producao(it["output"]), it["id"])
+        self.assertGreater(stats["reforco_v3"], 170)
 
     def test_modelos_cobrem_todos_os_tipos_em_todos_os_idiomas(self):
         tipos = {"epi", "armazenar", "derramar", "socorros", "descartar", "fato_formula", "fato_massa", "fato_inflamavel", "fato_perigos"}

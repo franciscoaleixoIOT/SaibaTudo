@@ -62,6 +62,8 @@ import net.saibatudo.quimica.data.repository.EstadoDados
 import net.saibatudo.quimica.ui.components.AvisoBox
 import net.saibatudo.quimica.ui.components.Cartao
 import net.saibatudo.quimica.ui.LocalTextos
+import net.saibatudo.quimica.ai.nlu.ModoExplicacao
+import net.saibatudo.quimica.ui.components.PainelExplicacaoIa
 import net.saibatudo.quimica.ui.components.PainelNuvem
 import net.saibatudo.quimica.ui.components.RespostaView
 import net.saibatudo.quimica.ui.viewmodel.EnvioPergunta
@@ -83,6 +85,7 @@ fun InicioScreen(
     onLimparHistorico: () -> Unit,
     modifier: Modifier = Modifier,
     onPerguntarNuvem: () -> Unit = {},
+    onExplicarComIa: (ModoExplicacao) -> Unit = {},
     onEnviarMelhoria: () -> Unit = {}
 ) {
     val t = LocalTextos.current
@@ -169,6 +172,9 @@ fun InicioScreen(
                         pergunta = r.pergunta, versaoDados = (estado.dados as? EstadoDados.Pronto)?.pacote?.manifest?.version,
                         dataDados = (estado.dados as? EstadoDados.Pronto)?.pacote?.manifest?.generatedAt?.let { t.data(it) }
                     )
+                    if (estado.explicacaoDisponivel) {
+                        PainelExplicacaoIa(r.resposta, estado.explicacao, onExplicar = onExplicarComIa)
+                    }
                     if (estado.nuvemDisponivel) {
                         PainelNuvem(r.resposta, estado.nuvem, onPerguntar = onPerguntarNuvem, onSugestao = perguntar)
                     }

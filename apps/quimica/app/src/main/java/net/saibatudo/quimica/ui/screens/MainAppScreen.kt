@@ -122,7 +122,7 @@ private fun MainAppConteudo(vm: MainViewModel) {
             Tela.Inicio -> InicioScreen(
                 estado = estado, onPerguntar = vm::perguntar, onLimpar = vm::limparResposta, onAcao = { vm.executar(it, aberto) }, onAbrir = vm::abrir,
                 onAba = vm::irParaAba, onAbrirUrl = aberto, onLimparHistorico = vm::limparHistorico, modifier = m,
-                onPerguntarNuvem = vm::perguntarNaNuvem, onEnviarMelhoria = vm::enviarPerguntaParaMelhoria
+                onPerguntarNuvem = vm::perguntarNaNuvem, onExplicarComIa = vm::explicarComIa, onEnviarMelhoria = vm::enviarPerguntaParaMelhoria
             )
             Tela.Tabela -> TabelaScreen(pacote, onAbrirElemento = { vm.abrir(Tela.Elemento(it)) }, modifier = m)
             Tela.Busca -> BuscaScreen(

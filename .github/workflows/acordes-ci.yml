@@ -37,8 +37,10 @@ jobs:
           node web/tools/auditar_acervo.mjs
       - name: Build do site
         run: node web/build.mjs
-      - name: Velocidade do gerador de posições (informativo)
-        run: node web/tools/medir_gerador.mjs
+      - name: Velocidade do gerador de posições e progressões (gate)
+        run: node web/tools/medir_gerador.mjs --gate
+      - name: Smoke E2E headless (320/360/1280 px, claro/escuro, CSP)
+        run: node web/tools/smoke_e2e.mjs
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

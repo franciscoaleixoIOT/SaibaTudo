@@ -917,6 +917,17 @@
     <string name="nuvem_falha_mesma">Die KI in der Cloud hat keine andere Interpretation dieser Frage gefunden. Die Antwort oben gilt weiterhin.</string>
     <string name="nuvem_falha_invalida">Die KI in der Cloud hat eine Antwort in einem unerwarteten Format geliefert; sie wurde verworfen. Versuchen Sie es gleich noch einmal.</string>
     <string name="nuvem_voce_quis_dizer">Meinten Sie:</string>
+    <string name="ask_botao_explicar">Mit KI erklären</string>
+    <string name="ask_nota_explicar">Sendet die Frage, lokale Daten und lizenzierte Auszüge an den SaibaTudo-Server, um eine Erklärung für Ihre Stufe zu erstellen (ohne Zahlen zu erfinden).</string>
+    <string name="ask_consultando">KI-Erklärung wird erstellt…</string>
+    <string name="ask_modo_resumo">Kurzfassung</string>
+    <string name="ask_modo_passo">Schritt für Schritt</string>
+    <string name="ask_modo_aprofundar">Vertiefen</string>
+    <string name="ask_titulo_card">KI-Erklärung • %1$s</string>
+    <string name="ask_aviso_padrao">KI-generierte Erklärung (%1$s) auf Basis lizenzierter Auszüge; kann Fehler enthalten.</string>
+    <string name="ask_falha_recusa_indevida">Die KI hat diese zulässige Frage fälschlich abgelehnt; die Antwort wurde verworfen. Die lokalen Daten oben gelten weiterhin.</string>
+    <string name="ask_falha_rejeitada">Die erzeugte Erklärung hat die numerische Treueprüfung nicht bestanden und wurde verworfen. Die lokalen Daten oben gelten weiterhin.</string>
+    <string name="ask_falha_erro">Die KI-Erklärung konnte gerade nicht erzeugt werden. Bitte versuchen Sie es gleich erneut.</string>
     <string name="ui_config_nuvem_titulo">KI in der Cloud automatisch</string>
     <string name="ui_config_nuvem_descricao">Standardmäßig ausgeschaltet. Wenn eingeschaltet, werden Fragen, die die App nicht versteht, zur Interpretation an die KI in der Cloud gesendet (nur der Text); die Antwort wird weiterhin auf dem Gerät aus dem Datenpaket erstellt. Bei einer Anschlussfrage („und für Kalium?“) wird auch die Interpretation der vorherigen Frage gesendet, ohne ihren Text. Wenn ausgeschaltet, können Sie bei jeder Antwort trotzdem auf „KI in der Cloud fragen“ tippen.</string>
     <!-- Relatar problema nesta resposta (issue pública pré-preenchida no GitHub) -->

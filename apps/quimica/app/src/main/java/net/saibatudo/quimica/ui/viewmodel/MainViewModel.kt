@@ -15,7 +15,11 @@ import net.saibatudo.quimica.ai.answer.AnswerBuilder
 import net.saibatudo.quimica.ai.engine.AssistenteNuvem
 import net.saibatudo.quimica.ai.engine.DesfechoNuvem
 import net.saibatudo.quimica.ai.engine.FalhaNuvem
+import net.saibatudo.quimica.ai.nlu.CloudAskClient
 import net.saibatudo.quimica.ai.nlu.CloudNluClient
+import net.saibatudo.quimica.ai.nlu.ExplicacaoIa
+import net.saibatudo.quimica.ai.nlu.FalhaExplicacao
+import net.saibatudo.quimica.ai.nlu.ModoExplicacao
 import net.saibatudo.quimica.ai.model.OrigemResposta
 import net.saibatudo.quimica.ai.answer.sugestoes
 import net.saibatudo.quimica.ai.model.Acao
@@ -80,6 +84,14 @@ data class EstadoNuvem(
     val sugestoes: List<String> = emptyList()
 )
 
+/** Estado da explicação gerada por IA (`/api/ask`, opt-in) para a resposta atual. */
+data class EstadoExplicacao(
+    val consultando: Boolean = false,
+    val modo: ModoExplicacao = ModoExplicacao.RESUMO,
+    val resultado: ExplicacaoIa? = null,
+    val falha: FalhaExplicacao? = null
+)
+
 /** "Ajudar a melhorar o app" na resposta não entendida exibida. */
 enum class EnvioPergunta {
     /** O botão "Enviar esta pergunta" está disponível. */
@@ -107,6 +119,8 @@ data class UiState(
     val nuvem: EstadoNuvem = EstadoNuvem(),
     /** O app tem o cliente da IA na nuvem (sempre, no aparelho; os testes podem montar sem). */
     val nuvemDisponivel: Boolean = false,
+    val explicacao: EstadoExplicacao = EstadoExplicacao(),
+    val explicacaoDisponivel: Boolean = false,
     /** Estado do "Enviar esta pergunta" (Ajudar a melhorar o app) para a resposta atual. */
     val envioPergunta: EnvioPergunta = EnvioPergunta.INDISPONIVEL,
     /** O app tem a fila do "Ajudar a melhorar o app" (sempre, no aparelho; os testes podem montar sem). */
@@ -122,6 +136,8 @@ class MainViewModel(
     idiomaInicial: String = Idiomas.PADRAO,
     /** Cliente da IA na nuvem (opt-in, só interpretação); null = sem nuvem. */
     clienteNuvem: CloudNluClient? = null,
+    /** Cliente do explicador na nuvem (`/api/ask`, opt-in); null = sem explicador. */
+    private val clienteExplicacao: CloudAskClient? = null,
     /** Fila do "Ajudar a melhorar o app" (opt-in); null = sem captura. */
     private val melhoria: MelhoriaFila? = null
 ) : ViewModel() {
@@ -129,7 +145,11 @@ class MainViewModel(
     private val assistenteNuvem: AssistenteNuvem? = clienteNuvem?.let { AssistenteNuvem(it, { prefs.idInstalacao() }) }
     /** Contexto da conversa ANTES da pergunta exibida (para reinterpretar a mesma pergunta na nuvem). */
     private var contextoDaResposta: ParsedQuery? = null
+    /** Última pergunta segura respondida na sessão (para follow-up curto no `/api/ask`). */
+    private var perguntaAnteriorSegura: String? = null
+    private val cacheExplicacao = HashMap<String, ExplicacaoIa>()
     private val _nuvem = MutableStateFlow(EstadoNuvem())
+    private val _explicacao = MutableStateFlow(EstadoExplicacao())
     private val _envio = MutableStateFlow(EnvioPergunta.INDISPONIVEL)
 
     private val _pilha = MutableStateFlow<List<Tela>>(listOf(Tela.Inicio))
@@ -156,8 +176,14 @@ class MainViewModel(
         UiState(dados = d, prefs = p, atualizacao = a, resposta = r, pensando = pe)
     }
 
-    val estado: StateFlow<UiState> = combine(base, _sugestoes, _idioma, _nuvem, _envio) { b, s, i, nv, ev ->
-        b.copy(sugestoes = s, idioma = i, nuvem = nv, nuvemDisponivel = assistenteNuvem != null, envioPergunta = ev, melhoriaDisponivel = melhoria != null)
+    private val extraNuvem = combine(_nuvem, _explicacao, _envio) { nv, ex, ev -> Triple(nv, ex, ev) }
+
+    val estado: StateFlow<UiState> = combine(base, _sugestoes, _idioma, extraNuvem) { b, s, i, (nv, ex, ev) ->
+        b.copy(
+            sugestoes = s, idioma = i, nuvem = nv, nuvemDisponivel = assistenteNuvem != null,
+            explicacao = ex, explicacaoDisponivel = clienteExplicacao != null,
+            envioPergunta = ev, melhoriaDisponivel = melhoria != null
+        )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
 
@@ -237,9 +263,13 @@ class MainViewModel(
                 }
                 val contextoAnterior = contexto
                 contextoDaResposta = contextoAnterior
+                val anterior = _resposta.value?.takeIf { !it.resposta.recusa && it.pergunta != pergunta }?.pergunta
                 val (q, r) = withContext(Dispatchers.Default) { b.responder(pergunta, contexto) }
                 if (r.entendida && q.intent !in META) contexto = q
+                perguntaAnteriorSegura = if (r.recusa) null else anterior
+                cacheExplicacao.clear()
                 _nuvem.value = EstadoNuvem()
+                _explicacao.value = EstadoExplicacao()
                 _envio.value = EnvioPergunta.INDISPONIVEL
                 _resposta.value = RespostaUi(pergunta, r)
                 prefs.atualizar { p -> p.copy(historicoPerguntas = HistoricoPerguntas.registrar(p.historicoPerguntas, pergunta)) }
@@ -283,10 +313,67 @@ class MainViewModel(
         when (desfecho) {
             is DesfechoNuvem.Respondida -> {
                 if (desfecho.resposta.entendida && desfecho.query.intent !in META) contexto = desfecho.query
+                cacheExplicacao.clear()
+                _explicacao.value = EstadoExplicacao()
                 _resposta.value = RespostaUi(pergunta, desfecho.resposta)
                 _nuvem.value = EstadoNuvem()
             }
             is DesfechoNuvem.Falhou -> _nuvem.value = EstadoNuvem(falha = desfecho.motivo, sugestoes = desfecho.sugestoes)
+        }
+    }
+
+    /**
+     * Botão "Explicar com IA" (`POST /api/ask`, consentimento explícito por toque): envia a pergunta, o contexto determinístico da
+     * resposta local, trechos licenciados do pacote, o nível configurado (`fundamental`/`medio`/`superior`), o idioma e o modo escolhido.
+     * Nunca envia pedidos de recusa de segurança.
+     */
+    fun explicarComIa(modo: ModoExplicacao = ModoExplicacao.RESUMO) {
+        val cliente = clienteExplicacao ?: return
+        val atual = _resposta.value ?: return
+        if (_explicacao.value.consultando || atual.resposta.recusa || atual.resposta.intent == Intent.RECUSA_PERIGO) return
+        viewModelScope.launch {
+            val nivel = prefs.atual().nivel.id
+            val idioma = _idioma.value
+            val chave = "${atual.pergunta}|${modo.id}|$nivel|$idioma"
+            cacheExplicacao[chave]?.let { emCache ->
+                _explicacao.value = EstadoExplicacao(consultando = false, modo = modo, resultado = emCache, falha = null)
+                return@launch
+            }
+            _explicacao.value = EstadoExplicacao(consultando = true, modo = modo, resultado = _explicacao.value.resultado, falha = null)
+            val resultado = try {
+                val p = pacote()
+                val ctxLocal = CloudAskClient.montarContextoLocal(atual.resposta, textos(idioma))
+                val trechos = if (p != null) {
+                    withContext(Dispatchers.Default) { CloudAskClient.selecionarTrechosParaAsk(p, atual.pergunta, idioma) }
+                } else emptyList()
+                cliente.explicar(
+                    pergunta = atual.pergunta,
+                    contexto = ctxLocal,
+                    trechos = trechos,
+                    idioma = idioma,
+                    nivel = nivel,
+                    modo = modo,
+                    installId = prefs.idInstalacao(),
+                    anterior = perguntaAnteriorSegura
+                )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                CloudAskClient.Resultado.Falhou(FalhaExplicacao.INDISPONIVEL)
+            }
+            if (_resposta.value?.pergunta != atual.pergunta) {
+                _explicacao.value = EstadoExplicacao()
+                return@launch
+            }
+            when (resultado) {
+                is CloudAskClient.Resultado.Ok -> {
+                    cacheExplicacao[chave] = resultado.explicacao
+                    _explicacao.value = EstadoExplicacao(consultando = false, modo = modo, resultado = resultado.explicacao, falha = null)
+                }
+                is CloudAskClient.Resultado.Falhou -> {
+                    _explicacao.value = EstadoExplicacao(consultando = false, modo = modo, resultado = _explicacao.value.resultado, falha = resultado.motivo)
+                }
+            }
         }
     }
 
@@ -326,7 +413,13 @@ class MainViewModel(
         }
     }
 
-    fun limparResposta() { _resposta.value = null; _nuvem.value = EstadoNuvem(); _envio.value = EnvioPergunta.INDISPONIVEL }
+    fun limparResposta() {
+        _resposta.value = null
+        _nuvem.value = EstadoNuvem()
+        _explicacao.value = EstadoExplicacao()
+        cacheExplicacao.clear()
+        _envio.value = EnvioPergunta.INDISPONIVEL
+    }
 
     /** Configurações > "Ajudar a melhorar o app". Desligar apaga a fila (o que ainda não foi enviado). */
     fun definirMelhoria(v: Boolean) {

@@ -921,6 +921,17 @@
     <string name="nuvem_falha_mesma">L’IA dans le cloud n’a pas trouvé d’autre façon de comprendre cette question. La réponse ci-dessus reste valable.</string>
     <string name="nuvem_falha_invalida">L’IA dans le cloud a renvoyé une réponse dans un format inattendu ; elle a été écartée. Réessayez dans un instant.</string>
     <string name="nuvem_voce_quis_dizer">Vouliez-vous dire :</string>
+    <string name="ask_botao_explicar">Expliquer avec l’IA</string>
+    <string name="ask_nota_explicar">Envoie la question, les données locales et des extraits sous licence au serveur SaibaTudo pour rédiger une explication adaptée à votre niveau (sans inventer de nombres).</string>
+    <string name="ask_consultando">Préparation de l’explication IA…</string>
+    <string name="ask_modo_resumo">Résumé</string>
+    <string name="ask_modo_passo">Étape par étape</string>
+    <string name="ask_modo_aprofundar">Approfondir</string>
+    <string name="ask_titulo_card">Explication IA • %1$s</string>
+    <string name="ask_aviso_padrao">Explication générée par IA (%1$s) fondée sur des extraits sous licence ; peut contenir des erreurs.</string>
+    <string name="ask_falha_recusa_indevida">L’IA a refusé à tort cette question légitime et la réponse a été écartée. Les données locales ci-dessus restent valables.</string>
+    <string name="ask_falha_rejeitada">L’explication générée n’a pas passé le contrôle de fidélité numérique et a été écartée. Les données locales ci-dessus restent valables.</string>
+    <string name="ask_falha_erro">Impossible de générer l’explication IA pour le moment. Réessayez dans un instant.</string>
     <string name="ui_config_nuvem_titulo">IA dans le cloud automatique</string>
     <string name="ui_config_nuvem_descricao">Désactivée par défaut. Activée, les questions que l’application ne comprend pas sont envoyées (le texte seulement) à l’IA dans le cloud pour interprétation ; la réponse reste construite sur l’appareil avec les données du paquet. Pour une question de suite (« et pour le potassium ? »), l’interprétation de la question précédente est aussi envoyée, sans son texte. Désactivée, vous pouvez toujours toucher « Demander à l’IA dans le cloud » sous chaque réponse.</string>
     <!-- Relatar problema nesta resposta (issue pública pré-preenchida no GitHub) -->

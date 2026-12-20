@@ -917,6 +917,17 @@
     <string name="nuvem_falha_mesma">The cloud AI found no other way to understand this question. The answer above still stands.</string>
     <string name="nuvem_falha_invalida">The cloud AI returned a reply in an unexpected format and it was discarded. Try again in a moment.</string>
     <string name="nuvem_voce_quis_dizer">Did you mean:</string>
+    <string name="ask_botao_explicar">Explain with AI</string>
+    <string name="ask_nota_explicar">Sends the question, local data and licensed excerpts to the SaibaTudo server to write a clear explanation for your level (without inventing numbers).</string>
+    <string name="ask_consultando">Preparing AI explanation…</string>
+    <string name="ask_modo_resumo">Summary</string>
+    <string name="ask_modo_passo">Step by step</string>
+    <string name="ask_modo_aprofundar">Deep dive</string>
+    <string name="ask_titulo_card">AI Explanation • %1$s</string>
+    <string name="ask_aviso_padrao">AI-generated explanation (%1$s) grounded in licensed excerpts; may contain errors.</string>
+    <string name="ask_falha_recusa_indevida">The AI wrongly refused this legitimate question and the reply was discarded. The local data above still stands.</string>
+    <string name="ask_falha_rejeitada">The generated explanation did not pass the numerical fidelity check and was discarded. The local data above still stands.</string>
+    <string name="ask_falha_erro">Could not generate the AI explanation right now. Please try again shortly.</string>
     <string name="ui_config_nuvem_titulo">Automatic cloud AI</string>
     <string name="ui_config_nuvem_descricao">Off by default. When on, questions the app does not understand are sent (text only) to the cloud AI for interpretation; the answer is still put together on the device from the data package. In a follow-up (“and for potassium?”), the interpretation of the previous question is sent too, without its text. When off, you can still tap “Ask the cloud AI” on each answer.</string>
     <!-- Relatar problema nesta resposta (issue pública pré-preenchida no GitHub) -->

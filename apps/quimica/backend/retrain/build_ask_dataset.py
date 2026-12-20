@@ -38,7 +38,7 @@ REPO_ROOT = dc.REPO_ROOT
 TIPOS_PADRAO = ("conceito", "seguranca", "recusa")
 
 
-def montar_exemplo(rec: dict, trechos: list, citar: bool = True) -> dict:
+def montar_exemplo(rec: dict, trechos: list, citar: bool = True, modo: str = "resumo", idioma: str = "pt-BR") -> dict:
     """Um registro do dataset -> exemplo de treino. Não valida: quem chama decide se o exemplo entra (ver classificar)."""
     pergunta = core.clean_text(rec["pergunta"])
     contexto = core.clean_text(rec.get("contexto") or "", manter_quebras=True)
@@ -47,13 +47,25 @@ def montar_exemplo(rec: dict, trechos: list, citar: bool = True) -> dict:
         ausentes = [t["id"] for t in trechos if t["id"] not in resposta]
         if ausentes and not any(t["id"] in resposta for t in trechos):
             resposta = resposta + " " + " ".join(f"[{i}]" for i in ausentes)
-    return {
-        "instruction": core.ASK_SYSTEM_PROMPT,
-        "input": core.build_user_message(pergunta, contexto, trechos),
+    nivel = rec.get("nivel") if rec.get("nivel") in core.ASK_NIVEIS else None
+    sys_prompt = core.build_system_prompt(idioma=idioma, nivel=nivel if modo != "resumo" or idioma != "pt-BR" else None, modo=modo)
+    entrada = core.build_user_message(pergunta, contexto, trechos)
+    texto_treino = (
+        f"{core.IM_START}system\n{sys_prompt}{core.IM_END}\n"
+        f"{core.IM_START}user\n{entrada}{core.IM_END}\n"
+        f"{core.IM_START}assistant\n{resposta}{core.IM_END}\n"
+    )
+    ex = {
+        "instruction": sys_prompt,
+        "input": entrada,
         "output": resposta,
-        "text": core.build_ask_training_text(pergunta, contexto, trechos, resposta),
+        "text": texto_treino,
         "id": rec["id"], "tipo": rec["tipo"], "nivel": rec.get("nivel"),
     }
+    if modo != "resumo" or idioma != "pt-BR":
+        ex["modo"] = modo
+        ex["idioma"] = idioma
+    return ex
 
 
 def classificar(rec: dict, trechos: list, exemplo: dict) -> str | None:
@@ -74,7 +86,7 @@ def classificar(rec: dict, trechos: list, exemplo: dict) -> str | None:
 
 
 def construir(registros: list, indice_textos: dict, filtro: dc.FiltroDeContrato, tipos=TIPOS_PADRAO, holdout_pct: int = 20,
-              citar: bool = True, max_trechos: int = 4) -> tuple:
+              citar: bool = True, max_trechos: int = 4, modos_didaticos: bool = False) -> tuple:
     """Devolve (treino, holdout, descartados, stats)."""
     stats = Counter()
     treino, holdout, descartados = [], [], []
@@ -95,7 +107,15 @@ def construir(registros: list, indice_textos: dict, filtro: dc.FiltroDeContrato,
             stats[f"contrato_{v}_removido"] += 1
             continue
         trechos = [] if rec["tipo"] == "recusa" else common.trechos_do_registro(rec, indice_textos, max_trechos)
-        exemplo = montar_exemplo(rec, trechos, citar)
+        modo = "resumo"
+        if modos_didaticos and rec["tipo"] == "conceito":
+            resp_raw = str(rec["resposta"])
+            if "\n1." in resp_raw or resp_raw.lstrip().startswith("1."):
+                modo = "passo_a_passo"
+            elif len(resp_raw) >= 420:
+                modo = "aprofundar"
+        idioma = rec.get("idioma") if rec.get("idioma") in core.ASK_IDIOMAS else "pt-BR"
+        exemplo = montar_exemplo(rec, trechos, citar, modo=modo, idioma=idioma)
         motivo = classificar(rec, trechos, exemplo)
         if motivo:
             stats[f"descartado_{motivo}"] += 1
@@ -119,6 +139,7 @@ def main(argv=None) -> int:
     ap.add_argument("--max-trechos", type=int, default=4)
     ap.add_argument("--permitir-fixture", action="store_true", help="aceita dataset gerado da fixture de teste (só para testar o fluxo)")
     ap.add_argument("--sem-citacao", action="store_true", help="não acrescenta [id] ao fim das respostas que não citam o trecho")
+    ap.add_argument("--modos-didaticos", action="store_true", help="adapta o prompt de sistema a modo (resumo/passo_a_passo/aprofundar), nível e idioma (ask-v3)")
     a = ap.parse_args(argv)
 
     dc.exigir_dados_reais(a.qa, a.permitir_fixture)
@@ -128,7 +149,7 @@ def main(argv=None) -> int:
     filtro = dc.FiltroDeContrato(dc.perguntas_dos_contratos(a.contracts))
     treino, holdout, descartados, stats = construir(
         registros, common.indexar_textos(a.textos), filtro, tuple(t for t in a.tipos.split(",") if t), a.holdout_pct,
-        not a.sem_citacao, a.max_trechos,
+        not a.sem_citacao, a.max_trechos, a.modos_didaticos,
     )
     insumos = sorted(Path(a.qa).glob("*.jsonl")) if Path(a.qa).is_dir() else [Path(a.qa)]
     meta = {"holdout_pct": a.holdout_pct, "tipos": a.tipos, "max_trechos": a.max_trechos, "citacao": not a.sem_citacao,

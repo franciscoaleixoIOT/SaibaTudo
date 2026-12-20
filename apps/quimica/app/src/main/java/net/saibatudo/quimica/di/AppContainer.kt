@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import net.saibatudo.quimica.BuildConfig
+import net.saibatudo.quimica.ai.nlu.CloudAskClient
 import net.saibatudo.quimica.ai.nlu.CloudNluClient
 import net.saibatudo.quimica.data.bundle.BundleStore
 import net.saibatudo.quimica.data.bundle.DataUpdateScheduler
@@ -34,6 +35,9 @@ class AppContainer(private val app: Context) {
 
     /** NLU na nuvem (`POST <API_BASE_URL>nlu`): só chamado com consentimento; só interpreta, a resposta é montada no aparelho. */
     val nuvem: CloudNluClient by lazy { CloudNluClient(http, BuildConfig.API_BASE_URL + "nlu") }
+
+    /** Explicador na nuvem (`POST <API_BASE_URL>ask`): só chamado com consentimento explícito; usa nível e trechos locais. */
+    val explicador: CloudAskClient by lazy { CloudAskClient(http, BuildConfig.API_BASE_URL + "ask") }
 
     val preferencias: PreferencesStore by lazy { DataStorePreferences(app) }
 

@@ -923,6 +923,17 @@
     <string name="nuvem_falha_mesma">A IA na nuvem não encontrou outra forma de entender esta pergunta. A resposta acima continua valendo.</string>
     <string name="nuvem_falha_invalida">A IA na nuvem devolveu uma resposta fora do formato esperado e ela foi descartada. Tente de novo em instantes.</string>
     <string name="nuvem_voce_quis_dizer">Você quis dizer:</string>
+    <string name="ask_botao_explicar">Explicar com IA</string>
+    <string name="ask_nota_explicar">Envia a pergunta, os dados locais e trechos licenciados ao servidor do SaibaTudo para redigir uma explicação didática no seu nível (sem inventar números).</string>
+    <string name="ask_consultando">Preparando explicação didática com IA…</string>
+    <string name="ask_modo_resumo">Resumo</string>
+    <string name="ask_modo_passo">Passo a passo</string>
+    <string name="ask_modo_aprofundar">Aprofundar</string>
+    <string name="ask_titulo_card">Explicação com IA • %1$s</string>
+    <string name="ask_aviso_padrao">Explicação gerada por IA (%1$s) ancorada nos trechos licenciados; pode conter erros.</string>
+    <string name="ask_falha_recusa_indevida">A IA recusou indevidamente esta pergunta legítima e a resposta foi descartada. Os dados locais acima continuam valendo.</string>
+    <string name="ask_falha_rejeitada">A explicação gerada não passou na conferência de fidelidade numérica e foi descartada. Os dados locais acima continuam valendo.</string>
+    <string name="ask_falha_erro">Não foi possível gerar a explicação com IA agora. Tente novamente em instantes.</string>
     <string name="ui_config_nuvem_titulo">IA na nuvem automática</string>
     <string name="ui_config_nuvem_descricao">Desligada por padrão. Ligada, as perguntas que o app não entender são enviadas (só o texto) à IA na nuvem para interpretação; a resposta continua sendo montada no aparelho com os dados do pacote. Numa continuação (“e o do potássio?”), vai também a interpretação da pergunta anterior, sem o texto dela. Desligada, você ainda pode tocar em “Perguntar à IA na nuvem” em cada resposta.</string>
     <!-- Relatar problema nesta resposta (issue pública pré-preenchida no GitHub) -->

@@ -921,6 +921,17 @@
     <string name="nuvem_falha_mesma">La IA en la nube no encontró otra forma de entender esta pregunta. La respuesta de arriba sigue siendo válida.</string>
     <string name="nuvem_falha_invalida">La IA en la nube devolvió una respuesta con un formato inesperado y se descartó. Inténtalo de nuevo en unos instantes.</string>
     <string name="nuvem_voce_quis_dizer">¿Quisiste decir…?</string>
+    <string name="ask_botao_explicar">Explicar con IA</string>
+    <string name="ask_nota_explicar">Envía la pregunta, los datos locales y fragmentos con licencia al servidor de SaibaTudo para redactar una explicación adaptada a tu nivel (sin inventar números).</string>
+    <string name="ask_consultando">Preparando explicación con IA…</string>
+    <string name="ask_modo_resumo">Resumen</string>
+    <string name="ask_modo_passo">Paso a paso</string>
+    <string name="ask_modo_aprofundar">Profundizar</string>
+    <string name="ask_titulo_card">Explicación con IA • %1$s</string>
+    <string name="ask_aviso_padrao">Explicación generada por IA (%1$s) basada en fragmentos con licencia; puede contener errores.</string>
+    <string name="ask_falha_recusa_indevida">La IA rechazó indebidamente esta pregunta legítima y la respuesta se descartó. Los datos locales de arriba siguen siendo válidos.</string>
+    <string name="ask_falha_rejeitada">La explicación generada no superó la verificación de fidelidad numérica y se descartó. Los datos locales de arriba siguen siendo válidos.</string>
+    <string name="ask_falha_erro">No se pudo generar la explicación con IA ahora. Inténtalo de nuevo en unos instantes.</string>
     <string name="ui_config_nuvem_titulo">IA en la nube automática</string>
     <string name="ui_config_nuvem_descricao">Desactivada por defecto. Activada, las preguntas que la app no entienda se envían (solo el texto) a la IA en la nube para interpretarlas; la respuesta se sigue construyendo en el dispositivo con los datos del paquete. En una continuación («¿y el del potasio?»), también se envía la interpretación de la pregunta anterior, sin su texto. Desactivada, aún puedes tocar «Preguntar a la IA en la nube» en cada respuesta.</string>
     <!-- Relatar problema nesta resposta (issue pública pré-preenchida no GitHub) -->
