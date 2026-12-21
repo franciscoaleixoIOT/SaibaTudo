@@ -1,6 +1,6 @@
 {
-  "version": "20261220T090742Z-7d0e6bacd38f",
-  "generatedAt": "2026-12-20T09:07:42Z",
+  "version": "20261221T091130Z-40ffcdf8b5c2",
+  "generatedAt": "2026-12-21T09:11:30Z",
   "schemaVersion": 1,
   "idiomas": [
     "pt-BR",
@@ -33,15 +33,15 @@
   "files": {
     "fontes.json": {
       "bytes": 4219,
-      "sha256": "6090c3d0758f7ccc94ca045c66dd9c5bce058a32a15c46345dba55ecc1c32ce4"
+      "sha256": "819109d92af6ff306b83bc1b009bfd852f4f31aa5deb01388dfc7e12929997d9"
     },
     "novidades.json": {
       "bytes": 46619,
-      "sha256": "136711b7b9870f73c242589344b849b79746af11ebf439eaf9881789f048fe7c"
+      "sha256": "3264dbf706c08ba0e9debda2695269f7c4762aaac44b3e7fb6bb5ba55ae2de59"
     },
     "regras.json": {
       "bytes": 8195,
-      "sha256": "165acce82cab6d021ff00c3d3ab1243715fed0f5a555b4708da7cbac7e3f17d0"
+      "sha256": "1b6c4ee6d7d1de5cd30da2c9b2c712fda45ce17eb0a948adc8219834e729f4e2"
     },
     "tabelas/aliquotas_referencia.json": {
       "bytes": 220,
@@ -93,11 +93,11 @@
     },
     "textos/oficial/lote-001.json": {
       "bytes": 23802,
-      "sha256": "9b4185efc7559c4b13d97d4f65c68def55aae4c7bbf86e3b71f9baa2f2366b48"
+      "sha256": "7815b8861e7208bbdb3e837141412fc5f6ed3e324a1e0d2da0cc06a73c87e5d5"
     },
     "textos/oficial/lote-002-anexos.json": {
       "bytes": 11947,
-      "sha256": "92649013da895a13aab25ae09c05e348a1fd80f834320e0e6f872bca48acbc3e"
+      "sha256": "7e086b1750a98dab5d85826866c0b3f7b2410a88ab746849d109d4161b57f735"
     },
     "textos/oficial/lote-003-atos.json": {
       "bytes": 18279,
@@ -105,7 +105,7 @@
     },
     "diff.json": {
       "bytes": 1134,
-      "sha256": "cdc6e34113a4715dcf5cfd8b8b8eecdd195c7b50576ba74ee6062c5602d1cf6b"
+      "sha256": "1cb7a3ea698aeb4c7c6f0c3c1294783a0f0193aa123ce5bed8fd654f1e634877"
     }
   },
   "sources": [
@@ -116,7 +116,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "rfb-simples-mit",
@@ -125,7 +125,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "rfb-danfse-mit",
@@ -134,7 +134,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
       "licenca": "MIT",
       "uso": "link",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "tcu-aliquota-ref",
@@ -143,7 +143,7 @@
       "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
       "licenca": "domínio público",
       "uso": "referencia",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "planalto-legislacao",
@@ -152,7 +152,7 @@
       "url": "https://legis.senado.leg.br/norma/40180341",
       "licenca": "domínio público",
       "uso": "textos",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "senado-dados-abertos",
@@ -161,7 +161,7 @@
       "url": "https://www12.senado.leg.br/hpsenado",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "camara-dados-abertos",
@@ -170,7 +170,7 @@
       "url": "https://dadosabertos.camara.leg.br/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "ibge-cnae",
@@ -179,7 +179,7 @@
       "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "cgibs-site",
@@ -188,7 +188,7 @@
       "url": "https://www.cgibs.gov.br/legislacoes",
       "licenca": "atos oficiais (domínio público); notícias: título, data e link",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "rfb-portal",
@@ -197,7 +197,7 @@
       "url": "https://www.gov.br/receitafederal/pt-br",
       "licenca": "CC BY-ND 3.0 (gov.br): título, data, descrição sem alteração e link",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "portal-nfe",
@@ -206,7 +206,7 @@
       "url": "https://www.nfe.fazenda.gov.br/portal/",
       "licenca": "documentos técnicos oficiais: título, data, descrição e link",
       "uso": "dados",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     },
     {
       "id": "portal-tributos-cgibs",
@@ -215,7 +215,7 @@
       "url": "https://consumo.tributos.gov.br/",
       "licenca": "link oficial",
       "uso": "link",
-      "acessadoEm": "2026-12-20"
+      "acessadoEm": "2026-12-21"
     }
   ],
   "cliente": {
