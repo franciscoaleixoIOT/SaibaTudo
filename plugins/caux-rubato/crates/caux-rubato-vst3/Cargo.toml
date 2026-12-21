@@ -1,0 +1,20 @@
+[package]
+# O nome com "_" é o que `cargo xtask bundle caux_rubato_vst3 --release` procura.
+name = "caux_rubato_vst3"
+description = "CauxRubato: VST3 que segue andamento com rubato extremo e envia o BPM ao FL Studio por MIDI CC."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish = false
+
+[lib]
+name = "caux_rubato_vst3"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+caux-rubato-dsp = { path = "../caux-rubato-dsp" }
+# Sem GUI própria (o FL Studio mostra o editor genérico com todos os parâmetros): build rápido e estável no CI.
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", features = ["assert_process_allocs"] }

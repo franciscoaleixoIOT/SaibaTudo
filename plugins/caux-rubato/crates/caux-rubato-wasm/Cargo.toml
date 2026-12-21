@@ -1,0 +1,17 @@
+[package]
+name = "caux-rubato-wasm"
+description = "O mesmo núcleo DSP do CauxRubato compilado para wasm32-unknown-unknown, com exports extern \"C\" simples."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish = false
+
+[lib]
+name = "caux_rubato_wasm"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+caux-rubato-dsp = { path = "../caux-rubato-dsp" }

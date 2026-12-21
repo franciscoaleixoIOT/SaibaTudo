@@ -493,3 +493,29 @@ tr.af-tocando { background: color-mix(in srgb, var(--primary) 16%, transparent);
 .af-hz { margin: 0; min-height: 1.2em; font-variant-numeric: tabular-nums; }
 .af-rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .af-rodape p { margin: 0; }
+
+/* ---- Plugins (testador do Rubato) ---- */
+.pl-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.pl-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.pl-faixa { width: 100%; accent-color: var(--primary); min-height: 32px; }
+.pl-saida { font-variant-numeric: tabular-nums; color: var(--txt2); }
+.pl-grafico { margin: 12px 0; padding: 8px; border-radius: 16px; background: var(--surface); border: 1px solid var(--outline-v); min-width: 0; }
+.pl-svg { display: block; width: 100%; height: auto; max-width: 100%; }
+.pl-grade { stroke: var(--outline-v); stroke-width: 1; }
+.pl-eixo { fill: var(--txt2); font-size: 11px; }
+.pl-curva { stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.pl-fermata { fill: color-mix(in srgb, var(--dg-tonica) 28%, transparent); }
+.pl-batida { stroke: var(--txt2); stroke-width: 1; }
+.pl-cursor { stroke: var(--dg-tonica); stroke-width: 2; }
+.pl-leg-fermata { display: inline-block; width: 14px; height: 10px; border-radius: 3px; background: color-mix(in srgb, var(--dg-tonica) 40%, transparent); vertical-align: middle; }
+.pl-audio { width: 100%; max-width: 100%; margin: 4px 0 8px; }
+.pl-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 10px 0; }
+.pl-cartao { padding: 10px 12px; border-radius: 14px; background: var(--surface-v); border: 1px solid var(--outline-v); min-width: 0; overflow-wrap: anywhere; }
+.pl-cartao dt { font-size: .75rem; font-weight: 600; color: var(--txt2); }
+.pl-cartao dd { font-size: 1.0625rem; font-weight: 700; font-variant-numeric: tabular-nums; margin: 2px 0 0; }
+.pl-recado { min-height: 1px; }
+.tela-corpo h3 { font-size: .9375rem; font-weight: 700; margin: 14px 0 6px; }
+.pl-acoes .btn { white-space: normal; max-width: 100%; text-align: left; height: auto; }
+.pl-cartao dd { overflow-wrap: anywhere; }
+.tela-corpo input[type="file"] { max-width: 100%; }
+.pl-resumo, .pl-saida-insp, .ajuda-campo, .tela-corpo .secao p, .tela-corpo .secao li, .pl-acoes + p { overflow-wrap: anywhere; }

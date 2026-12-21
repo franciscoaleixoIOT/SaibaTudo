@@ -16,7 +16,7 @@ export default {
     marcaAria: 'SaibaTudo Akkorde: Start',
     marcaSub: 'Jedes Instrument, jede Stimmung',
     secoes: 'Bereiche',
-    abas: { acordes: 'Akkorde', progressao: 'Folge', musica: 'Lied', afinacoes: 'Stimmungen', banco: 'Meine Akkorde', sobre: 'Über' },
+    abas: { acordes: 'Akkorde', progressao: 'Folge', musica: 'Lied', afinacoes: 'Stimmungen', banco: 'Meine Akkorde', sobre: 'Über', plugins: 'Plugins' },
     idioma: 'Sprache',
     idiomaTrocado: 'Sprache geändert.',
     configuracoes: 'Einstellungen',
@@ -594,5 +594,76 @@ export default {
     dicaMesmaRegiao: 'Hand bleibt in derselben Lage',
     voltaInicio: 'Rückkehr ({ultimo} → {primeiro})',
     anuncio: ({ n, seq }) => `Akkordfolge mit ${n} ${plural(n, 'Akkord', 'Akkorden')}: ${seq}.`
+  },
+  plugins: {
+    titulo: 'Plugins: Rubato-Tester',
+    sub: 'Teste im Browser dieselbe Rubato-Engine wie im Plugin CauxRubato.vst3 und prüfe das Plugin-Paket für FL Studio.',
+    motor: {
+      titulo: 'CauxRubato-Engine testen',
+      texto: 'Hier läuft der Algorithmus des Plugins: STFT, mehrbandiger Spektralfluss, Tempogramm in log2(BPM), Viterbi mit Oktavsperre und Fermaten-Erkennung. Das Audio bleibt auf deinem Gerät.'
+    },
+    demo: 'Mit extremem Rubato-Sample testen (Demo)',
+    arquivo: 'Oder eine Audiodatei wählen (MP3, WAV, M4A, OGG)',
+    arquivoAjuda: 'Bis {mb} MB. Die Datei wird weder hochgeladen noch gespeichert.',
+    param: {
+      bpmMin: 'Minimales BPM',
+      bpmMax: 'Maximales BPM',
+      sensibilidade: 'Rubato-Empfindlichkeit',
+      travaOitava: 'Oktavsperre (×2/÷2)',
+      limiarFermata: 'Fermaten-Schwelle (s)'
+    },
+    graficoAria: 'BPM-Kurve über die Zeit, von {min} bis {max} BPM',
+    legendaFermata: 'Hervorgehobener Bereich: erkannte Fermate',
+    player: 'Player für {nome}',
+    nomeDemo: 'Extremes Rubato-Sample',
+    analisando: 'Tempo wird analysiert …',
+    lendo: 'Datei wird geöffnet …',
+    erroAnalise: 'Die Analyse ist fehlgeschlagen. Versuche eine andere Datei.',
+    semResultado: 'Das Tempo konnte nicht gemessen werden (Audio zu kurz oder ohne Puls).',
+    erroGrande: 'Datei zu groß (höchstens {mb} MB).',
+    erroAudio: 'Dieses Audio konnte nicht geöffnet werden. Versuche MP3, WAV, M4A oder OGG.',
+    pronto: 'Analyse fertig: mittleres BPM {medio}, {n} Fermaten.',
+    clique: 'Metronom-Klick auf erkannten Schlägen',
+    cliqueAjuda: 'Spielt einen Klick zum Audio, damit du hörst, ob der Puls dem Rubato folgt.',
+    resumo: {
+      medio: 'Mittleres BPM',
+      min: 'Minimales BPM',
+      max: 'Maximales BPM',
+      batidas: 'Schläge',
+      fermatas: 'Fermaten',
+      aoVivo: 'BPM und MIDI live'
+    },
+    baixar: 'Tempo Map (.mid) für FL Studio herunterladen',
+    baixarAjuda: 'MIDI-Datei Format 0 mit Tempo-Ereignissen (FF 51 03). In FL Studio ziehen und die Tempo-Map importieren.',
+    insp: {
+      titulo: '.vst3-Paket-Inspektor',
+      texto: 'Wähle die moduleinfo.json eines .vst3-Bundles (zum Beispiel CauxRubato.vst3/Contents/Resources/moduleinfo.json), um zu sehen, was das Plugin deklariert.',
+      arquivo: 'Datei moduleinfo.json',
+      arquivoAjuda: 'Wird nur auf deinem Gerät gelesen; nichts wird ausgeführt.',
+      nome: 'Name',
+      versao: 'Version',
+      fabricante: 'Hersteller',
+      subcategorias: 'Unterkategorien',
+      classes: 'VST3-Klassen',
+      diagnostico: 'Diagnose für FL Studio',
+      tudoOk: 'Das Paket deklariert ein Audiomodul und eine Instrument-Kategorie: FL Studio sollte es als VST3-Instrument anbieten (für MIDI den MIDI-Ausgang des Plugins nutzen).',
+      erro: {
+        vazio: 'Die Datei ist leer.',
+        grande: 'Datei zu groß für eine moduleinfo.json.',
+        json: 'Das ist kein gültiges JSON.',
+        formato: 'Dieses JSON sieht nicht wie eine VST3-moduleinfo.json aus.'
+      },
+      aviso: {
+        semClasses: 'Keine Klasse deklariert: Das Paket stellt keine Plugins bereit.',
+        semAudioModule: 'Keine „Audio Module Class“: FL Studio listet dieses Paket nicht.',
+        semCategoria: 'Keine Unterkategorie Fx oder Instrument: Das Plugin erscheint evtl. an unerwarteter Stelle.',
+        semInstrumento: 'Nicht als Instrument deklariert: In FL Studio als Effekt laden und das MIDI-Routing des Mixers nutzen.'
+      }
+    },
+    fl: {
+      titulo: 'Verwendung in FL Studio',
+      passos: ['Kopiere den Ordner CauxRubato.vst3 in den VST3-Ordner des Systems und scanne die Plugins neu.', 'Lade das Plugin auf eine Spur mit dem Audio, das Rubato hat.', 'Aktiviere den MIDI-Ausgang des Plugins und leite ihn an ein anderes Plugin oder eine Automation (CC 16 + CC 48 = 14-Bit-BPM).', 'Oder importiere die oben heruntergeladene Tempo Map (.mid), damit das Projekt dem Tempo folgt.']
+    },
+    honesto: 'Browser führen keine nativen .vst3-DLLs aus. Dieser Tester führt genau denselben Rechenkern wie CauxRubato.vst3 aus (Rust, nih-plug, Ordner plugins/caux-rubato); das Ergebnis hier zeigt also, was das Plugin tun wird.'
   }
 };

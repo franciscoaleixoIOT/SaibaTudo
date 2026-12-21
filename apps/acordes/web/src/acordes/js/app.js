@@ -11,6 +11,7 @@ import { viewBanco } from './ui/banco.js';
 import { roteador, toast } from './ui/componentes.js';
 import { seletorIdioma, viewConfig } from './ui/config.js';
 import { viewMusica } from './ui/musica.js';
+import { viewPlugins } from './ui/plugins.js';
 import { viewProgressao } from './ui/progressao.js';
 import { viewSobre } from './ui/sobre.js';
 
@@ -21,7 +22,7 @@ const S = { shell: null, primeira: true, aoSair: null };
 
 /** Abas: rota, chave do rótulo no catálogo e ícone. */
 const ABAS = [
-  ['/acordes/', 'acordes', 'acorde'], ['/acordes/progressao', 'progressao', 'forward'], ['/acordes/musica', 'musica', 'musica'], ['/acordes/afinacoes', 'afinacoes', 'afinar'], ['/acordes/banco', 'banco', 'bookmark'], ['/acordes/sobre', 'sobre', 'info']
+  ['/acordes/', 'acordes', 'acorde'], ['/acordes/progressao', 'progressao', 'forward'], ['/acordes/musica', 'musica', 'musica'], ['/acordes/afinacoes', 'afinacoes', 'afinar'], ['/acordes/banco', 'banco', 'bookmark'], ['/acordes/plugins', 'plugins', 'wave'], ['/acordes/sobre', 'sobre', 'info']
 ];
 
 const ROTAS = [
@@ -30,6 +31,7 @@ const ROTAS = [
   [/^\/acordes\/musica\/?$/, viewMusica],
   [/^\/acordes\/afinacoes\/?$/, viewAfinacoes],
   [/^\/acordes\/banco\/?$/, viewBanco],
+  [/^\/acordes\/plugins\/?$/, viewPlugins],
   [/^\/acordes\/sobre\/?$/, viewSobre],
   [/^\/acordes\/configuracoes\/?$/, viewConfig]
 ];

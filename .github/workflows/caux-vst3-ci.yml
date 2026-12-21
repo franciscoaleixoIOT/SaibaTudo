@@ -1,0 +1,96 @@
+name: CauxRubato — VST3 (Windows)
+
+# Compila e testa o plugin CauxRubato (Rust + nih-plug): núcleo DSP, VST3, WASM e o script do FL Studio,
+# e publica o pacote CauxRubato-Windows-VST3.zip como artifact.
+on:
+  push:
+    paths:
+      - "plugins/caux-rubato/**"
+      - ".github/workflows/caux-vst3-ci.yml"
+  pull_request:
+    paths:
+      - "plugins/caux-rubato/**"
+      - ".github/workflows/caux-vst3-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: caux-vst3-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Equivale ao alias de .cargo/config.toml: `cargo xtask ...` = `cargo run --package xtask --release -- ...`.
+  CARGO_ALIAS_XTASK: run --package xtask --release --
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: plugins/caux-rubato
+    steps:
+      # Checkout esparso: só o plugin (o resto do monorepo tem caminhos longos demais para o Windows).
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            plugins/caux-rubato
+          sparse-checkout-cone-mode: true
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: plugins/caux-rubato -> target
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testes (workspace inteiro)
+        run: cargo test --workspace
+
+      - name: Bundle VST3
+        run: cargo xtask bundle caux_rubato_vst3 --release
+
+      - name: Núcleo DSP para WebAssembly
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build -p caux-rubato-wasm --target wasm32-unknown-unknown --release
+
+      - name: CLI offline (caux-rubato-cli.exe)
+        run: cargo build -p caux-rubato-dsp --release --bin caux-rubato-cli
+
+      - name: Testes do script do FL Studio
+        working-directory: ${{ github.workspace }}
+        run: python -m unittest discover -s plugins/caux-rubato/fl-studio -p "test_*.py" -v
+
+      - name: Empacotar CauxRubato-Windows-VST3.zip
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pasta = 'dist/CauxRubato-Windows-VST3'
+          New-Item -ItemType Directory -Force -Path $pasta | Out-Null
+          Copy-Item -Recurse -Force 'target/bundled/caux_rubato_vst3.vst3' $pasta
+          Copy-Item -Force 'fl-studio/device_CauxRubato.py' $pasta
+          Copy-Item -Force 'fl-studio/INSTALL_FL_STUDIO.md' $pasta
+          Copy-Item -Force 'target/release/caux-rubato-cli.exe' $pasta
+          Compress-Archive -Force -Path "$pasta/*" -DestinationPath 'dist/CauxRubato-Windows-VST3.zip'
+          Get-ChildItem -Recurse $pasta | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CauxRubato-Windows-VST3
+          path: plugins/caux-rubato/dist/CauxRubato-Windows-VST3.zip
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CauxRubato-wasm
+          path: plugins/caux-rubato/target/wasm32-unknown-unknown/release/caux_rubato_wasm.wasm
+          if-no-files-found: error

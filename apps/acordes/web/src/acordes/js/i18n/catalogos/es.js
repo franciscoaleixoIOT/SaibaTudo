@@ -15,7 +15,7 @@ export default {
     marcaAria: 'SaibaTudo Acordes: inicio',
     marcaSub: 'Cualquier instrumento, cualquier afinación',
     secoes: 'Secciones',
-    abas: { acordes: 'Acordes', progressao: 'Progresión', musica: 'Canción', afinacoes: 'Afinaciones', banco: 'Mi banco', sobre: 'Acerca de' },
+    abas: { acordes: 'Acordes', progressao: 'Progresión', musica: 'Canción', afinacoes: 'Afinaciones', banco: 'Mi banco', sobre: 'Acerca de', plugins: 'Plugins' },
     idioma: 'Idioma',
     idiomaTrocado: 'Idioma cambiado.',
     configuracoes: 'Configuración',
@@ -593,5 +593,76 @@ export default {
     dicaMesmaRegiao: 'La mano permanece en la misma zona del mástil',
     voltaInicio: 'Vuelta ({ultimo} → {primeiro})',
     anuncio: ({ n, seq }) => `Progresión de ${n} ${plural(n, 'acorde', 'acordes')}: ${seq}.`
+  },
+  plugins: {
+    titulo: 'Plugins: probador de Rubato',
+    sub: 'Prueba en el navegador el mismo motor de rubato del plugin CauxRubato.vst3 y revisa el paquete del plugin para FL Studio.',
+    motor: {
+      titulo: 'Probador del motor CauxRubato',
+      texto: 'Ejecuta aquí el algoritmo del plugin: STFT, flujo espectral multibanda, tempograma en log2(BPM), Viterbi con bloqueo de octava y detección de fermatas. El audio queda en tu dispositivo.'
+    },
+    demo: 'Probar con sample de rubato extremo (demo)',
+    arquivo: 'O elige un archivo de audio (MP3, WAV, M4A, OGG)',
+    arquivoAjuda: 'Hasta {mb} MB. El archivo no se envía ni se guarda.',
+    param: {
+      bpmMin: 'BPM mínimo',
+      bpmMax: 'BPM máximo',
+      sensibilidade: 'Sensibilidad al rubato',
+      travaOitava: 'Bloqueo de octava (×2/÷2)',
+      limiarFermata: 'Umbral de fermata (s)'
+    },
+    graficoAria: 'Curva de BPM en el tiempo, de {min} a {max} BPM',
+    legendaFermata: 'Franja resaltada: fermata detectada',
+    player: 'Reproductor de {nome}',
+    nomeDemo: 'Sample de rubato extremo',
+    analisando: 'Analizando el tempo…',
+    lendo: 'Abriendo el archivo…',
+    erroAnalise: 'El análisis falló. Prueba con otro archivo.',
+    semResultado: 'No se pudo medir el tempo (audio corto o sin pulso).',
+    erroGrande: 'Archivo demasiado grande (máximo {mb} MB).',
+    erroAudio: 'No se pudo abrir este audio. Prueba con MP3, WAV, M4A u OGG.',
+    pronto: 'Análisis listo: BPM medio {medio}, {n} fermatas.',
+    clique: 'Clic de metrónomo en los pulsos detectados',
+    cliqueAjuda: 'Reproduce un clic junto al audio para oír si el pulso sigue el rubato.',
+    resumo: {
+      medio: 'BPM medio',
+      min: 'BPM mínimo',
+      max: 'BPM máximo',
+      batidas: 'Pulsos',
+      fermatas: 'Fermatas',
+      aoVivo: 'BPM y MIDI en vivo'
+    },
+    baixar: 'Descargar Tempo Map (.mid) para FL Studio',
+    baixarAjuda: 'Archivo MIDI Format 0 con eventos de tempo (FF 51 03). Arrástralo a FL Studio e importa el mapa de tempo.',
+    insp: {
+      titulo: 'Inspector de paquete .vst3',
+      texto: 'Elige el moduleinfo.json de un bundle .vst3 (por ejemplo CauxRubato.vst3/Contents/Resources/moduleinfo.json) para ver lo que declara el plugin.',
+      arquivo: 'Archivo moduleinfo.json',
+      arquivoAjuda: 'Se lee solo en tu dispositivo; no se ejecuta nada.',
+      nome: 'Nombre',
+      versao: 'Versión',
+      fabricante: 'Fabricante',
+      subcategorias: 'Subcategorías',
+      classes: 'Clases VST3',
+      diagnostico: 'Diagnóstico para FL Studio',
+      tudoOk: 'El paquete declara un módulo de audio y una categoría de instrumento: FL Studio debería ofrecerlo como instrumento VST3 (para enviar MIDI, usa la salida MIDI del plugin).',
+      erro: {
+        vazio: 'El archivo está vacío.',
+        grande: 'Archivo demasiado grande para un moduleinfo.json.',
+        json: 'Esto no es un JSON válido.',
+        formato: 'Este JSON no parece un moduleinfo.json de VST3.'
+      },
+      aviso: {
+        semClasses: 'Ninguna clase declarada: el paquete no expone plugins.',
+        semAudioModule: 'Ninguna "Audio Module Class": FL Studio no listará este paquete.',
+        semCategoria: 'Sin subcategoría Fx ni Instrument: el plugin puede aparecer en un lugar inesperado.',
+        semInstrumento: 'No se declara como Instrument: en FL Studio, cárgalo como efecto y usa el enrutado MIDI del mezclador.'
+      }
+    },
+    fl: {
+      titulo: 'Cómo usarlo en FL Studio',
+      passos: ['Copia la carpeta CauxRubato.vst3 a la carpeta VST3 del sistema y vuelve a escanear los plugins.', 'Carga el plugin en una pista con el audio que tiene rubato.', 'Activa la salida MIDI del plugin y envíala a otro plugin o automatización (CC 16 + CC 48 = BPM en 14 bits).', 'O importa el Tempo Map (.mid) descargado arriba para que el proyecto siga el tempo.']
+    },
+    honesto: 'Los navegadores no ejecutan DLL nativas .vst3. Este probador ejecuta exactamente el mismo núcleo de cálculo de CauxRubato.vst3 (Rust, nih-plug, carpeta plugins/caux-rubato), así que el resultado aquí muestra lo que hará el plugin.'
   }
 };

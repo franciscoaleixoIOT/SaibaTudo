@@ -172,6 +172,9 @@ async function main() {
       { rota: '/acordes/progressao?p=C%20-%20G%20-%20Am%20-%20F', largura: 360, altura: 800, tema: 'ESCURO', exigeSvg: true },
       { rota: '/acordes/musica', largura: 360, altura: 800, tema: 'CLARO', exigeSvg: false },
       { rota: '/acordes/afinacoes?c=D', largura: 1280, altura: 800, tema: 'ESCURO', exigeSvg: false },
+      { rota: '/acordes/sobre', largura: 320, altura: 640, tema: 'CLARO', exigeSvg: false },
+      { rota: '/acordes/plugins', largura: 320, altura: 640, tema: 'CLARO', exigeSvg: true },
+      { rota: '/acordes/plugins', largura: 1280, altura: 800, tema: 'ESCURO', exigeSvg: true },
     ];
 
     for (const c of cenarios) {
@@ -190,22 +193,27 @@ async function main() {
       });
       await cdp.enviar('Page.reload', { ignoreCache: true });
       await sleep(900);
+      if (c.rota === '/acordes/plugins') {
+        await cdp.enviar('Runtime.evaluate', { expression: "document.getElementById('pl-demo')?.click()" });
+        await sleep(1500);
+      }
 
       const res = await cdp.enviar('Runtime.evaluate', {
         returnByValue: true,
         expression: `(() => ({
           titulo: document.title,
           h1: document.querySelector('h1')?.textContent?.trim() || '',
-          svgs: document.querySelectorAll('svg.diagrama, .cartao-diagrama svg').length,
+          svgs: document.querySelectorAll('svg.diagrama, .cartao-diagrama svg, .pl-grafico svg.pl-svg').length,
           scrollW: document.documentElement.scrollWidth,
           innerW: window.innerWidth,
           csp: window.__cspViolations || 0,
+          largos: [...document.querySelectorAll('body *:not(.abas *)')].filter((e) => e.getBoundingClientRect().right > ${c.largura} + 1).slice(0, 6).map((e) => e.tagName + '.' + (e.getAttribute('class') || '')).join(' | '),
         }))()`,
       });
       const v = res.result?.value ?? {};
       if (!v.h1) erros.push(`${c.rota} (${c.largura}px ${c.tema}): h1 vazio`);
       if (v.csp > 0) erros.push(`${c.rota} (${c.largura}px ${c.tema}): ${v.csp} violação(ões) CSP`);
-      if (v.scrollW > v.innerW + 2) erros.push(`${c.rota} (${c.largura}px ${c.tema}): overflow horizontal (${v.scrollW} > ${v.innerW})`);
+      if (v.scrollW > Math.min(v.innerW, c.largura) + 2) erros.push(`${c.rota} (${c.largura}px ${c.tema}): overflow horizontal (${v.scrollW} > ${v.innerW}) ${v.largos}`);
       if (c.exigeSvg && v.svgs < 1) erros.push(`${c.rota} (${c.largura}px ${c.tema}): nenhum diagrama SVG renderizado`);
       console.log(`  ✔ ${c.rota} [${c.largura}px · ${c.tema}] h1="${v.h1.slice(0, 42)}" svgs=${v.svgs} width=${v.scrollW}/${v.innerW} csp=${v.csp}`);
     }

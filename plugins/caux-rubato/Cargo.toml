@@ -1,0 +1,24 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/caux-rubato-dsp",
+    "crates/caux-rubato-vst3",
+    "crates/caux-rubato-wasm",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+authors = ["Caux"]
+homepage = "https://saibatudo.net"
+
+# O núcleo DSP roda dentro dos testes em modo debug: otimizá-lo mesmo no perfil dev deixa
+# `cargo test --workspace` rápido no CI sem mudar nada no código.
+[profile.dev.package.caux-rubato-dsp]
+opt-level = 2
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

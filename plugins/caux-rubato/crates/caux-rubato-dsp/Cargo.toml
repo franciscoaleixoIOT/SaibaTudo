@@ -1,0 +1,21 @@
+[package]
+name = "caux-rubato-dsp"
+description = "Núcleo DSP do CauxRubato: análise de andamento com rubato extremo, fermatas e codificação MIDI para o FL Studio (Rust puro, sem dependências)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish = false
+
+[lib]
+name = "caux_rubato_dsp"
+path = "src/lib.rs"
+
+# CLI offline: lê um .wav, roda `analisar_offline` e exporta `tempo_map.mid` + `analise.json`.
+[[bin]]
+name = "caux-rubato-cli"
+path = "src/bin/caux-rubato-cli.rs"
+
+# Sem dependências: este crate compila igual em x86_64 nativo e em wasm32-unknown-unknown.
+[dependencies]

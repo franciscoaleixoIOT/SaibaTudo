@@ -1,0 +1,6 @@
+/target/
+# Sem Cargo.lock versionado: o CI resolve nih-plug (git) na hora.
+/Cargo.lock
+/dist/
+**/__pycache__/
+*.pyc
