@@ -5,7 +5,7 @@ import { DataStore } from './data.js';
 import { Engine } from './engine.js';
 import { h, icon, anunciar } from './dom.js';
 import { aplicarIdiomaAoDocumento, caminhoPrivacidade, definirIdioma, detectarIdioma, idiomaAtual, t } from './i18n/index.js';
-import { aoMudarInstalacao, ehIos, iniciarInstalacao, instalar, jaInstalado, podeInstalarAgora } from './install.js';
+import { aoMudarInstalacao, iniciarInstalacao, instalar, jaInstalado, podeInstalarAgora } from './install.js';
 import { iniciarMelhoria } from './melhoria.js';
 import { NuvemNlu } from './nuvem.js';
 import { aoAplicarAparencia, aplicarAparencia, carregar, installId, proximoTema, salvar, salvarIdioma } from './prefs.js';
@@ -124,10 +124,10 @@ function montarShell() {
   const nav = h('nav', { class: 'abas', 'aria-label': t('ui.app.secoes') }, h('ul', null, ABAS.map(([href, chave, ic]) => h('li', null, h('a', { href, 'data-aba': href }, icon(ic, 18), t(`ui.app.abas.${chave}`))))));
   const idiomaEl = h('label', { class: 'appbar-idioma' }, h('span', { class: 'btn-icone claro', 'aria-hidden': 'true' }, icon('globe', 22)),
     seletorIdioma({ id: 'sel-idioma-barra', classe: 'appbar-select', aoMudar: mudarIdioma, ariaLabel: t('ui.app.idioma') }));
-  // Instalar como app na barra (padrão de todos os apps SaibaTudo, docs/PADRAO_ASSISTENTE.md §5): aparece quando o navegador oferece a
-  // instalação (beforeinstallprompt) ou no iPhone/iPad sem o app instalado; o clique abre o prompt nativo ou leva às instruções em Configurações.
+  // Instalar como app na barra (padrão de todos os apps SaibaTudo, docs/PADRAO_ASSISTENTE.md §5): aparece sempre que o app está
+  // aberto no navegador (não instalado em modo standalone); com beforeinstallprompt abre o prompt nativo, senão leva às instruções em Configurações.
   const instalarEl = h('span', { class: 'appbar-instalar' });
-  const atualizarInstalar = () => instalarEl.replaceChildren(...(podeInstalarAgora() || (ehIos() && !jaInstalado())
+  const atualizarInstalar = () => instalarEl.replaceChildren(...(!jaInstalado()
     ? [h('button', { type: 'button', class: 'btn-icone claro btn-instalar-barra', 'aria-label': t('ui.config.instalarApp'), title: t('ui.config.instalarApp'),
       onClick: () => (podeInstalarAgora() ? instalar() : irPara('/quimica/configuracoes#instalar')) }, icon('download', 22))] : []));
   atualizarInstalar();
