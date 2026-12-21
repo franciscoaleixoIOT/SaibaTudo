@@ -1036,9 +1036,27 @@ aplicarIdioma();
 
 let eventoInstalar = null;
 const btnInstalar = $('btn-instalar');
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); eventoInstalar = e; if (btnInstalar) btnInstalar.hidden = false; });
+const jaInstalado = () => window.matchMedia?.('(display-mode: standalone)')?.matches === true || window.navigator?.standalone === true;
+if (btnInstalar && !jaInstalado()) btnInstalar.hidden = false;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); eventoInstalar = e; if (btnInstalar && !jaInstalado()) btnInstalar.hidden = false; });
 window.addEventListener('appinstalled', () => { eventoInstalar = null; if (btnInstalar) btnInstalar.hidden = true; });
-btnInstalar?.addEventListener('click', async () => { if (!eventoInstalar) return; const e = eventoInstalar; eventoInstalar = null; btnInstalar.hidden = true; await e.prompt(); });
+btnInstalar?.addEventListener('click', async () => {
+  if (eventoInstalar) {
+    const e = eventoInstalar;
+    eventoInstalar = null;
+    await e.prompt();
+    return;
+  }
+  const c = catalogo();
+  const msg = c.instalarAjuda || c.instalarApp;
+  const alvo = $('aviso-legal');
+  if (alvo) {
+    alvo.textContent = msg;
+    alvo.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  } else if (typeof alert === 'function') {
+    alert(msg);
+  }
+});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname))) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/reforma-tributaria/sw.js', { scope: '/reforma-tributaria/' }).catch(() => {});

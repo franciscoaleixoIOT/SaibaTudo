@@ -1,0 +1,64 @@
+name: Química — Publicar site na Vercel
+
+# Publica o site/PWA do SaibaTudo Química na Vercel (projeto saibatudo-quimica) usando o pacote assinado já versionado em data/quimica,
+# sem rebaixar dados do PubChem (para atualização de dados, use quimica-data-refresh.yml).
+# Só sob demanda: gh workflow run quimica-deploy.yml.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: quimica-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: apps/quimica
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_QUIMICA }}
+      TEM_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN_TIME != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Testes do site (build, módulos, SW e i18n)
+        run: node --test "web/test/build.test.mjs" "web/test/modules.test.mjs" "web/test/sw.test.mjs" "web/test/i18n.test.mjs"
+
+      - name: Build do site
+        run: node web/build.mjs
+
+      - name: Segredos da Vercel presentes
+        run: |
+          test "$TEM_VERCEL_TOKEN" = true || { echo "::error::VERCEL_TOKEN_TIME ausente: nada foi publicado"; exit 1; }
+          test -n "$VERCEL_ORG_ID" || { echo "::error::VERCEL_ORG_ID ausente"; exit 1; }
+          test -n "$VERCEL_PROJECT_ID" || { echo "::error::VERCEL_PROJECT_ID_QUIMICA ausente"; exit 1; }
+
+      - name: Publicar na Vercel (produção)
+        run: |
+          npm i -g vercel@latest
+          ok=0
+          for i in 1 2 3; do
+            if vercel deploy --prod --yes --token "${{ secrets.VERCEL_TOKEN_TIME }}"; then ok=1; break; fi
+            echo "::warning::deploy falhou (tentativa $i/3)"; sleep $((i * 20))
+          done
+          test "$ok" = 1
+
+      - name: Site publicado (página, CSP e manifesto)
+        run: |
+          sleep 20
+          base=https://saibatudo-quimica.vercel.app/quimica
+          curl -fsS -D cabecalhos.txt -o pagina.html "$base/"
+          grep -q '<html lang="pt-BR"' pagina.html || { echo "::error::$base/ não devolveu a página do app"; exit 1; }
+          grep -qi "^content-security-policy:.*default-src 'self'" cabecalhos.txt || { echo "::error::página publicada sem a CSP do vercel.json"; exit 1; }
+          curl -fsS "$base/manifest.webmanifest" | grep -q '"scope"' || { echo "::error::manifesto do PWA ausente"; exit 1; }
+          rm -f cabecalhos.txt pagina.html

@@ -3,7 +3,7 @@
 // As rotas (/acordes/afinacoes…) não mudam com o idioma.
 import { h, icon, anunciar } from './dom.js';
 import { aplicarIdiomaAoDocumento, definirIdioma, detectarIdioma, idiomaAtual, t } from './i18n/index.js';
-import { aoMudarInstalacao, ehIos, iniciarInstalacao, instalar, jaInstalado, podeInstalarAgora } from './install.js';
+import { aoMudarInstalacao, iniciarInstalacao, instalar, jaInstalado, podeInstalarAgora } from './install.js';
 import { aoAplicarAparencia, aplicarAparencia, carregar, proximoTema, salvar, salvarIdioma } from './prefs.js';
 import { viewAcordes } from './ui/acordes.js';
 import { viewAfinacoes } from './ui/afinacoes.js';
@@ -113,7 +113,7 @@ function montarShell() {
   const idiomaEl = h('label', { class: 'appbar-idioma' }, h('span', { class: 'btn-icone claro', 'aria-hidden': 'true' }, icon('globe', 22)),
     seletorIdioma({ id: 'sel-idioma-barra', classe: 'appbar-select', aoMudar: mudarIdioma, ariaLabel: t('app.idioma') }));
   const instalarEl = h('span', { class: 'appbar-instalar' });
-  const atualizarInstalar = () => instalarEl.replaceChildren(...(podeInstalarAgora() || (ehIos() && !jaInstalado())
+  const atualizarInstalar = () => instalarEl.replaceChildren(...(!jaInstalado()
     ? [h('button', { type: 'button', class: 'btn-icone claro btn-instalar-barra', 'aria-label': t('config.instalarApp'), title: t('config.instalarApp'),
       onClick: () => (podeInstalarAgora() ? instalar() : irPara('/acordes/configuracoes#instalar')) }, icon('download', 22))] : []));
   atualizarInstalar();
