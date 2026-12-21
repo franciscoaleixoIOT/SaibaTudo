@@ -1,70 +1,72 @@
 //! CauxRubato — VST3 (nih-plug) que acompanha o andamento de um sample com rubato extremo e envia o BPM
-//! ao FL Studio pela saída MIDI do plugin.
+//! ao FL Studio.
 //!
 //! * O áudio passa intacto (o buffer de entrada já é o de saída; o plugin só lê).
 //! * Cada bloco alimenta o [`RastreadorTempoReal`] (sem alocação na thread de áudio).
-//! * Quando o BPM muda mais de 0,05 (no máximo a cada 50 ms), envia:
-//!   - **FL Script 14-bit**: CC 16 (MSB) + CC 48 (LSB), `20..300 BPM` em 14 bits — lido por `device_CauxRubato.py`;
-//!   - **Link to Controller 7-bit**: só CC 16, `20..300 BPM` em 0..127 (para "Link to controller" sem script).
-//! * Os parâmetros `Detected BPM`, `Confidence` e `Fermata` são só mostradores: o texto exibido pelo host vem
-//!   do rastreador, não do valor do parâmetro.
+//! * Quando o BPM muda mais de 0,05 (no máximo a cada 50 ms), o BPM sai por **dois caminhos**:
+//!   - **VST3 MIDI Out** (`NoteEvent::MidiCC`), para hosts que roteiam a saída MIDI do plugin;
+//!   - **Saída MIDI Direta** ([`saida_midi`]): uma thread de fundo manda os bytes por uma porta do Windows
+//!     (ex.: `loopMIDI Port`) — o caminho que funciona no FL Studio sem depender do wrapper.
+//! * Protocolos: **FL Script 14-bit** (CC 16 + CC 48), **FL Script SysEx** (`F0 7D 43 52 … F7`, 0,001 BPM;
+//!   pelo VST3 MIDI Out sai como 14-bit) e **Link to Controller 7-bit** (só CC 16).
+//! * Janela própria ([`editor`], egui): BPM, confiança, curva ao vivo, medidor de entrada, escolha da porta,
+//!   botão de teste e exportação offline de tempo map `.mid` ([`offline`]).
+//! * A thread de áudio só toca em atômicos ([`compartilhado`]): sem `midir`, sem `Mutex`, sem alocação.
 
 // A macro `nih_export_vst3!` (vst3-com, upstream) gera um `;` em posição de expressão.
 #![allow(semicolon_in_expressions_from_non_local_macros)]
 
 use std::num::NonZeroU32;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex, RwLock};
 
 use caux_rubato_dsp::midi::{codificar_bpm_cc_7bit, codificar_bpm_fl_cc, CC_BPM_LSB, CC_BPM_MSB};
 use caux_rubato_dsp::{RastreadorTempoReal, RubatoConfig};
 use nih_plug::prelude::*;
+use nih_plug_egui::EguiState;
+
+pub mod compartilhado;
+pub mod editor;
+pub mod offline;
+pub mod saida_midi;
+
+use compartilhado::Compartilhado;
+use offline::{EstadoCompartilhado, EstadoOffline};
+use saida_midi::TrabalhadorMidi;
 
 /// Intervalo mínimo entre dois envios de BPM.
 const INTERVALO_ENVIO_S: f32 = 0.05;
 /// Variação mínima de BPM para um novo envio.
 const LIMIAR_ENVIO_BPM: f32 = 0.05;
+/// Um ponto do rastreador (a cada 50 ms) a cada tantos vai para a curva da janela (~200 ms por ponto).
+const DECIMACAO_HISTORICO: u32 = 4;
 
 /// Protocolo da saída MIDI.
 #[derive(Enum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Protocolo {
     /// CC 16 (MSB) + CC 48 (LSB), lido pelo script `device_CauxRubato.py`.
     #[id = "fl-script-14bit"]
-    #[name = "FL Script 14-bit (CC16+CC48)"]
+    #[name = "FL Script 14-bit (CC16+48)"]
     FLScript14Bit,
+    /// SysEx `F0 7D 43 52 b2 b1 b0 F7` (0,001 BPM) pela saída direta; pelo VST3 MIDI Out vai como 14-bit.
+    #[id = "fl-script-sysex"]
+    #[name = "FL Script SysEx (0.001 BPM)"]
+    FLScriptSysEx,
     /// Só CC 16 em 7 bits, para "Link to controller" no tempo do FL Studio.
     #[id = "link-controller-7bit"]
     #[name = "Link to Controller 7-bit (CC16)"]
     LinkToController7Bit,
 }
 
-/// Estado publicado pela thread de áudio para os mostradores.
-#[derive(Default)]
-struct Medidores {
-    bpm_bits: AtomicU32,
-    confianca_bits: AtomicU32,
-    fermata: AtomicBool,
-}
-
-impl Medidores {
-    fn bpm(&self) -> f32 {
-        f32::from_bits(self.bpm_bits.load(Ordering::Relaxed))
-    }
-
-    fn confianca(&self) -> f32 {
-        f32::from_bits(self.confianca_bits.load(Ordering::Relaxed))
-    }
-
-    fn publicar(&self, bpm: f32, confianca: f32, fermata: bool) {
-        self.bpm_bits.store(bpm.to_bits(), Ordering::Relaxed);
-        self.confianca_bits.store(confianca.to_bits(), Ordering::Relaxed);
-        self.fermata.store(fermata, Ordering::Relaxed);
-    }
-}
-
-/// Parâmetros do plugin (todos aparecem no editor genérico do FL Studio).
+/// Parâmetros do plugin (automatizáveis e salvos no preset/projeto).
 #[derive(Params)]
 pub struct CauxRubatoParams {
+    /// Tamanho da janela (persistido).
+    #[persist = "editor-state"]
+    pub editor_state: Arc<EguiState>,
+    /// Nome da porta da Saída MIDI Direta ("" = desligada), persistido com o projeto.
+    #[persist = "midi-out-port"]
+    pub porta_midi: Arc<RwLock<String>>,
     /// Menor andamento considerado.
     #[id = "bpm_min"]
     pub bpm_min: FloatParam,
@@ -101,12 +103,14 @@ pub struct CauxRubatoParams {
 }
 
 impl CauxRubatoParams {
-    fn new(medidores: Arc<Medidores>) -> Self {
+    fn new(medidores: Arc<Compartilhado>) -> Self {
         let padrao = RubatoConfig::default();
         let m_bpm = medidores.clone();
         let m_conf = medidores.clone();
         let m_ferm = medidores;
         CauxRubatoParams {
+            editor_state: EguiState::from_size(editor::LARGURA, editor::ALTURA),
+            porta_midi: Arc::new(RwLock::new(String::new())),
             bpm_min: FloatParam::new(
                 "BPM Min",
                 padrao.bpm_min,
@@ -176,7 +180,7 @@ impl CauxRubatoParams {
             fermata_active: BoolParam::new("Fermata", false)
                 .non_automatable()
                 .with_value_to_string(Arc::new(move |_| {
-                    if m_ferm.fermata.load(Ordering::Relaxed) {
+                    if m_ferm.em_fermata() {
                         String::from("FERMATA")
                     } else {
                         String::from("-")
@@ -185,7 +189,8 @@ impl CauxRubatoParams {
         }
     }
 
-    fn config(&self) -> RubatoConfig {
+    /// Configuração do núcleo DSP a partir dos parâmetros.
+    pub fn config(&self) -> RubatoConfig {
         RubatoConfig {
             bpm_min: self.bpm_min.value(),
             bpm_max: self.bpm_max.value(),
@@ -200,7 +205,9 @@ impl CauxRubatoParams {
 /// O plugin.
 pub struct CauxRubato {
     params: Arc<CauxRubatoParams>,
-    medidores: Arc<Medidores>,
+    comp: Arc<Compartilhado>,
+    offline: EstadoCompartilhado,
+    trabalhador: Option<TrabalhadorMidi>,
     rastreador: Option<RastreadorTempoReal>,
     mono: Vec<f32>,
     taxa: f32,
@@ -208,14 +215,17 @@ pub struct CauxRubato {
     ultimo_canal: u8,
     ultimo_protocolo: Protocolo,
     amostras_desde_envio: u64,
+    pontos_desde_historico: u32,
 }
 
 impl Default for CauxRubato {
     fn default() -> Self {
-        let medidores = Arc::new(Medidores::default());
+        let comp = Arc::new(Compartilhado::default());
         CauxRubato {
-            params: Arc::new(CauxRubatoParams::new(medidores.clone())),
-            medidores,
+            params: Arc::new(CauxRubatoParams::new(comp.clone())),
+            comp,
+            offline: Arc::new(Mutex::new(EstadoOffline::Ocioso)),
+            trabalhador: None,
             rastreador: None,
             mono: Vec::new(),
             taxa: 44_100.0,
@@ -223,6 +233,7 @@ impl Default for CauxRubato {
             ultimo_canal: 0,
             ultimo_protocolo: Protocolo::FLScript14Bit,
             amostras_desde_envio: 0,
+            pontos_desde_historico: 0,
         }
     }
 }
@@ -230,7 +241,7 @@ impl Default for CauxRubato {
 /// Mensagens MIDI (CC, valor 7 bits) para um BPM no protocolo dado. Pura, sem alocação.
 fn mensagens_bpm(bpm: f32, protocolo: Protocolo) -> ([(u8, u8); 2], usize) {
     match protocolo {
-        Protocolo::FLScript14Bit => {
+        Protocolo::FLScript14Bit | Protocolo::FLScriptSysEx => {
             let (msb, lsb) = codificar_bpm_fl_cc(bpm);
             ([(CC_BPM_MSB, msb), (CC_BPM_LSB, lsb)], 2)
         }
@@ -241,6 +252,34 @@ fn mensagens_bpm(bpm: f32, protocolo: Protocolo) -> ([(u8, u8); 2], usize) {
 impl CauxRubato {
     fn intervalo_envio_amostras(&self) -> u64 {
         (INTERVALO_ENVIO_S * self.taxa).max(1.0) as u64
+    }
+
+    /// Inicia a thread da Saída MIDI Direta (fora da thread de áudio), se ainda não estiver rodando.
+    fn garantir_trabalhador(&mut self) {
+        if self.trabalhador.is_none() {
+            self.trabalhador = TrabalhadorMidi::iniciar(self.comp.clone(), self.params.porta_midi.clone());
+        }
+    }
+
+    /// Envia um BPM pelo VST3 MIDI Out (sem alocação).
+    fn enviar_vst3(
+        &self,
+        context: &mut impl ProcessContext<Self>,
+        bpm: f32,
+        canal: u8,
+        protocolo: Protocolo,
+        timing: u32,
+    ) {
+        let (mensagens, quantas) = mensagens_bpm(bpm, protocolo);
+        for &(cc, valor) in &mensagens[..quantas] {
+            context.send_event(NoteEvent::MidiCC {
+                timing,
+                channel: canal,
+                cc,
+                value: valor as f32 / 127.0,
+            });
+        }
+        self.comp.tx_contador.fetch_add(1, Ordering::Relaxed);
     }
 }
 
@@ -275,6 +314,16 @@ impl Plugin for CauxRubato {
         self.params.clone()
     }
 
+    fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
+        self.garantir_trabalhador();
+        editor::criar(
+            self.params.clone(),
+            self.comp.clone(),
+            self.offline.clone(),
+            self.params.editor_state.clone(),
+        )
+    }
+
     fn initialize(
         &mut self,
         _audio_io_layout: &AudioIOLayout,
@@ -287,7 +336,10 @@ impl Plugin for CauxRubato {
         self.mono = vec![0.0; (buffer_config.max_buffer_size as usize).max(64)];
         self.ultimo_bpm_enviado = None;
         self.amostras_desde_envio = 0;
-        self.medidores.publicar(0.0, 0.0, false);
+        self.pontos_desde_historico = 0;
+        self.comp.publicar(0.0, 0.0, false);
+        self.comp.limpar_historico();
+        self.garantir_trabalhador();
         true
     }
 
@@ -297,7 +349,9 @@ impl Plugin for CauxRubato {
         }
         self.ultimo_bpm_enviado = None;
         self.amostras_desde_envio = 0;
-        self.medidores.publicar(0.0, 0.0, false);
+        self.pontos_desde_historico = 0;
+        self.comp.publicar(0.0, 0.0, false);
+        self.comp.limpar_historico();
     }
 
     fn process(
@@ -306,6 +360,31 @@ impl Plugin for CauxRubato {
         _aux: &mut AuxiliaryBuffers,
         context: &mut impl ProcessContext<Self>,
     ) -> ProcessStatus {
+        let n = buffer.samples();
+        let timing = (n as u32).saturating_sub(1);
+        let canal = (self.params.midi_channel.value() - 1).clamp(0, 15) as u8;
+        let protocolo = self.params.protocol.value();
+        self.comp.canal.store(canal as u32, Ordering::Relaxed);
+        self.comp.protocolo.store(protocolo.to_index() as u32, Ordering::Relaxed);
+
+        // Medidor de entrada (mesmo em bypass: mostra se o áudio está chegando).
+        let mut pico = 0.0f32;
+        for canal_audio in buffer.as_slice_immutable().iter() {
+            for x in canal_audio.iter() {
+                let a = x.abs();
+                if a > pico {
+                    pico = a;
+                }
+            }
+        }
+        self.comp.registrar_pico(pico);
+
+        // Botão "Testar MIDI" da janela: repete o BPM de teste pelo VST3 MIDI Out.
+        let teste = self.comp.teste_vst3_bits.swap(0, Ordering::Relaxed);
+        if teste != 0 {
+            self.enviar_vst3(context, f32::from_bits(teste), canal, protocolo, timing);
+        }
+
         // Pass-through: entrada e saída são o mesmo buffer; nada aqui escreve no áudio.
         if self.params.bypass.value() || self.mono.is_empty() {
             return ProcessStatus::Normal;
@@ -317,7 +396,6 @@ impl Plugin for CauxRubato {
         };
         rastreador.atualizar_config(&cfg);
 
-        let n = buffer.samples();
         let canais = buffer.as_slice_immutable();
         let num_canais = canais.len();
         if num_canais == 0 {
@@ -339,13 +417,18 @@ impl Plugin for CauxRubato {
                 bloco.iter_mut().for_each(|m| *m *= ganho);
             }
             if let Some(p) = rastreador.processar_bloco(bloco) {
+                self.pontos_desde_historico += 1;
+                if self.pontos_desde_historico >= DECIMACAO_HISTORICO {
+                    self.pontos_desde_historico = 0;
+                    self.comp.empurrar_historico(p.bpm, p.em_fermata);
+                }
                 ultimo_ponto = Some(p);
             }
             inicio = fim;
         }
 
         if let Some(p) = ultimo_ponto {
-            self.medidores.publicar(p.bpm, p.confianca, p.em_fermata);
+            self.comp.publicar(p.bpm, p.confianca, p.em_fermata);
         }
 
         self.amostras_desde_envio = self.amostras_desde_envio.saturating_add(n as u64);
@@ -354,8 +437,6 @@ impl Plugin for CauxRubato {
         }
 
         let bpm = rastreador.bpm_atual();
-        let canal = (self.params.midi_channel.value() - 1).clamp(0, 15) as u8;
-        let protocolo = self.params.protocol.value();
         let mudou_destino = canal != self.ultimo_canal || protocolo != self.ultimo_protocolo;
         let mudou_bpm = self
             .ultimo_bpm_enviado
@@ -364,16 +445,9 @@ impl Plugin for CauxRubato {
             return ProcessStatus::Normal;
         }
 
-        let (mensagens, quantas) = mensagens_bpm(bpm, protocolo);
-        let timing = (n as u32).saturating_sub(1);
-        for &(cc, valor) in &mensagens[..quantas] {
-            context.send_event(NoteEvent::MidiCC {
-                timing,
-                channel: canal,
-                cc,
-                value: valor as f32 / 127.0,
-            });
-        }
+        self.enviar_vst3(context, bpm, canal, protocolo, timing);
+        // A thread da Saída MIDI Direta vê o novo `tx_seq` e manda os bytes pela porta escolhida.
+        self.comp.pedir_envio(bpm);
         self.ultimo_bpm_enviado = Some(bpm);
         self.ultimo_canal = canal;
         self.ultimo_protocolo = protocolo;
@@ -430,12 +504,24 @@ mod testes {
         assert!((cfg.limiar_fermata_s - padrao.limiar_fermata_s).abs() < 1e-6);
         assert_eq!(plugin.params.protocol.value(), Protocolo::FLScript14Bit);
         assert_eq!(plugin.params.midi_channel.value(), 1);
+        assert!(plugin.params.porta_midi.read().unwrap().is_empty());
+        assert_eq!(plugin.params.editor_state.size(), (editor::LARGURA, editor::ALTURA));
+    }
+
+    #[test]
+    fn sysex_pelo_vst3_sai_como_14bit_e_indices_estaveis() {
+        assert_eq!(mensagens_bpm(97.5, Protocolo::FLScriptSysEx), mensagens_bpm(97.5, Protocolo::FLScript14Bit));
+        for p in [Protocolo::FLScript14Bit, Protocolo::FLScriptSysEx, Protocolo::LinkToController7Bit] {
+            assert_eq!(Protocolo::from_index(p.to_index()), p);
+            assert_eq!(editor::nome_protocolo(p), Protocolo::variants()[p.to_index()]);
+        }
+        assert_eq!(Protocolo::ids().unwrap()[1], "fl-script-sysex");
     }
 
     #[test]
     fn mostradores_leem_o_rastreador() {
         let plugin = CauxRubato::default();
-        plugin.medidores.publicar(87.25, 0.5, true);
+        plugin.comp.publicar(87.25, 0.5, true);
         let p = &plugin.params;
         assert_eq!(p.detected_bpm.to_string(), "87.25 BPM");
         assert_eq!(p.confidence.to_string(), "50 %");

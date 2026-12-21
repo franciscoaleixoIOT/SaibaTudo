@@ -14,89 +14,7 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use caux_rubato_dsp::{analisar_offline, gerar_tempo_map_mid, pontos_por_batida, ResultadoAnalise, RubatoConfig};
-
-struct Wav {
-    taxa: u32,
-    canais: u16,
-    mono: Vec<f32>,
-}
-
-fn le_u16(b: &[u8], i: usize) -> u16 {
-    u16::from_le_bytes([b[i], b[i + 1]])
-}
-
-fn le_u32(b: &[u8], i: usize) -> u32 {
-    u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]])
-}
-
-fn ler_wav(bytes: &[u8]) -> Result<Wav, String> {
-    if bytes.len() < 12 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
-        return Err("não é um arquivo RIFF/WAVE".into());
-    }
-    let mut pos = 12usize;
-    let mut fmt: Option<(u16, u16, u32, u16)> = None; // (formato, canais, taxa, bits)
-    let mut dados: Option<&[u8]> = None;
-    while pos + 8 <= bytes.len() {
-        let id = &bytes[pos..pos + 4];
-        let tam = le_u32(bytes, pos + 4) as usize;
-        let inicio = pos + 8;
-        let fim = inicio.saturating_add(tam).min(bytes.len());
-        let corpo = &bytes[inicio..fim];
-        if id == b"fmt " {
-            if corpo.len() < 16 {
-                return Err("bloco fmt curto demais".into());
-            }
-            let mut formato = le_u16(corpo, 0);
-            let canais = le_u16(corpo, 2);
-            let taxa = le_u32(corpo, 4);
-            let bits = le_u16(corpo, 14);
-            if formato == 0xFFFE {
-                if corpo.len() < 26 {
-                    return Err("WAVE_FORMAT_EXTENSIBLE sem subformato".into());
-                }
-                formato = le_u16(corpo, 24);
-            }
-            fmt = Some((formato, canais, taxa, bits));
-        } else if id == b"data" {
-            dados = Some(corpo);
-        }
-        // Blocos têm tamanho par (byte de preenchimento).
-        pos = inicio.saturating_add(tam).saturating_add(tam & 1);
-    }
-    let (formato, canais, taxa, bits) = fmt.ok_or("bloco fmt ausente")?;
-    let dados = dados.ok_or("bloco data ausente")?;
-    if canais == 0 || taxa == 0 {
-        return Err("número de canais ou taxa inválidos".into());
-    }
-    let bytes_amostra = (bits as usize).div_ceil(8);
-    let quadro = bytes_amostra * canais as usize;
-    if quadro == 0 {
-        return Err("tamanho de amostra inválido".into());
-    }
-    let ler = |b: &[u8]| -> Result<f32, String> {
-        Ok(match (formato, bits) {
-            (1, 8) => (b[0] as f32 - 128.0) / 128.0,
-            (1, 16) => i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0,
-            (1, 24) => (i32::from_le_bytes([0, b[0], b[1], b[2]]) >> 8) as f32 / 8_388_608.0,
-            (1, 32) => i32::from_le_bytes([b[0], b[1], b[2], b[3]]) as f32 / 2_147_483_648.0,
-            (3, 32) => f32::from_le_bytes([b[0], b[1], b[2], b[3]]),
-            (3, 64) => f64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]) as f32,
-            _ => return Err(format!("formato WAV não suportado (formato {formato}, {bits} bits)")),
-        })
-    };
-    let n = dados.len() / quadro;
-    let mut mono = Vec::with_capacity(n);
-    for q in 0..n {
-        let mut soma = 0.0f32;
-        for c in 0..canais as usize {
-            let i = q * quadro + c * bytes_amostra;
-            soma += ler(&dados[i..i + bytes_amostra])?;
-        }
-        mono.push(soma / canais as f32);
-    }
-    Ok(Wav { taxa, canais, mono })
-}
+use caux_rubato_dsp::{analisar_offline, ler_wav, tempo_map_da_analise, ResultadoAnalise, RubatoConfig, Wav};
 
 fn num_json(v: f32) -> String {
     if v.is_finite() {
@@ -227,12 +145,7 @@ fn executar() -> Result<(), String> {
     let r = analisar_offline(&wav.mono, wav.taxa, &cfg);
 
     std::fs::create_dir_all(&saida).map_err(|e| format!("não consegui criar {}: {e}", saida.display()))?;
-    let pontos_mid = if por_curva || r.batidas_s.len() < 2 {
-        r.pontos.clone()
-    } else {
-        pontos_por_batida(&r.batidas_s)
-    };
-    let mid = gerar_tempo_map_mid(&pontos_mid, ppqn);
+    let mid = tempo_map_da_analise(&r, ppqn, por_curva);
     let caminho_mid = saida.join("tempo_map.mid");
     std::fs::write(&caminho_mid, mid).map_err(|e| format!("não consegui gravar {}: {e}", caminho_mid.display()))?;
     let caminho_json = saida.join("analise.json");

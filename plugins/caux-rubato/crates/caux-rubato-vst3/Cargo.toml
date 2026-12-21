@@ -1,7 +1,7 @@
 [package]
 # O nome com "_" é o que `cargo xtask bundle caux_rubato_vst3 --release` procura.
 name = "caux_rubato_vst3"
-description = "CauxRubato: VST3 que segue andamento com rubato extremo e envia o BPM ao FL Studio por MIDI CC."
+description = "CauxRubato: VST3 que segue andamento com rubato extremo e envia o BPM ao FL Studio por MIDI (VST3 MIDI Out e saida MIDI direta), com janela propria."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -16,5 +16,10 @@ path = "src/lib.rs"
 
 [dependencies]
 caux-rubato-dsp = { path = "../caux-rubato-dsp" }
-# Sem GUI própria (o FL Studio mostra o editor genérico com todos os parâmetros): build rápido e estável no CI.
+# Janela própria (egui) do mesmo repositório do nih-plug.
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", features = ["assert_process_allocs"] }
+nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git" }
+# Saída MIDI direta (WinMM no Windows): fala com o loopMIDI sem depender do wrapper VST3 do FL Studio.
+midir = "0.10"
+# Diálogos nativos para escolher o .wav e salvar o tempo_map.mid.
+rfd = "0.15"

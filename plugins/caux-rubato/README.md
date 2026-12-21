@@ -1,17 +1,41 @@
 # CauxRubato
 
 Plugin VST3 (Rust + [nih-plug](https://github.com/robbert-vdh/nih-plug)) que acompanha o andamento de samples com
-**rubato extremo** — piano solo clássico, ritardandos de 40 %, fermatas — e envia o BPM ao **FL Studio** por MIDI CC,
-mudando o andamento do projeto em tempo real. Também há um CLI offline que exporta um tempo map `.mid`.
+**rubato extremo** — piano solo clássico, ritardandos de 40 %, fermatas — e envia o BPM ao **FL Studio**,
+mudando o andamento do projeto em tempo real. Também exporta um tempo map `.mid` (pela janela ou pelo CLI).
 
 Instalação no FL Studio: [`fl-studio/INSTALL_FL_STUDIO.md`](fl-studio/INSTALL_FL_STUDIO.md).
+
+## v0.2.0 — janela própria e Saída MIDI Direta
+
+O wrapper VST3 do FL Studio não repassa a saída MIDI do plugin para o "Link to controller" nem para o andamento
+sem uma porta MIDI externa. Por isso o plugin agora **abre a porta sozinho** (`midir`/WinMM) e tem janela
+(`nih_plug_egui`, 680 × 500):
+
+- medidor de entrada, LED **MIDI TX**, selo **FERMATA**, BPM grande, confiança, `CC16/CC48` e curva ao vivo;
+- escolha da porta (`loopMIDI Port`), **Testar MIDI (100 <-> 130 BPM)** e a fórmula do "Link to controller";
+- todos os parâmetros (pelo `ParamSetter`: automação e presets funcionam);
+- **Analisar WAV -> Exportar Tempo Map (.mid)** com diálogos nativos (`rfd`), numa thread separada.
+
+Três jeitos de usar no FL Studio (detalhes no guia):
+
+1. **Opção A — 0,001 BPM (recomendado):** loopMIDI → escolher `loopMIDI Port` na janela → F10: `loopMIDI Port` em
+   *Input* com o controller **CauxRubato Tempo Follower** (`device_CauxRubato.py`) → **Testar MIDI**.
+2. **Opção B — "Link to controller" sem script:** `loopMIDI Port` + protocolo `Link to Controller 7-bit (CC16)` →
+   F10: *Input* genérico → botão direito no BPM → **Link to controller...** → fórmula
+   `Input*0.546875+0.01953125` (= `(Input*280+10)/512`, 20..300 BPM na faixa 10..522 do FL) → **Testar MIDI**.
+3. **Opção C — offline:** **Analisar WAV -> Exportar .mid** na janela e arrastar o `.mid` na Playlist.
+
+**Thread de áudio sem alocação:** `process()` só escreve atômicos (BPM, confiança, fermata, pico, `tx_seq`,
+canal/protocolo, anel da curva) e emite `NoteEvent::MidiCC`. Uma thread de fundo (15 ms) observa `tx_seq` e manda
+os bytes pela porta escolhida; a janela só lê os atômicos.
 
 ## Estrutura
 
 | Caminho | Conteúdo |
 | --- | --- |
-| `crates/caux-rubato-dsp/` | núcleo DSP em Rust puro, **sem dependências** (nativo e `wasm32-unknown-unknown`): FFT, análise offline (Viterbi), rastreador em tempo real sem alocação, codificação MIDI e SMF; binário `caux-rubato-cli` |
-| `crates/caux-rubato-vst3/` | o plugin (`cdylib`, saída MIDI CC, editor genérico do host) |
+| `crates/caux-rubato-dsp/` | núcleo DSP em Rust puro, **sem dependências** (nativo e `wasm32-unknown-unknown`): FFT, análise offline (Viterbi), rastreador em tempo real sem alocação, codificação MIDI e SMF, leitor de WAV; binário `caux-rubato-cli` |
+| `crates/caux-rubato-vst3/` | o plugin (`cdylib`): `lib.rs` (parâmetros e `process`), `compartilhado.rs` (atômicos áudio ↔ janela ↔ MIDI), `saida_midi.rs` (thread `midir`), `editor.rs` (janela egui), `offline.rs` (WAV → `.mid`) |
 | `crates/caux-rubato-wasm/` | o mesmo núcleo em WebAssembly com exports `extern "C"` |
 | `xtask/` | `nih_plug_xtask` para gerar o bundle `.vst3` |
 | `fl-studio/` | script de controlador `device_CauxRubato.py`, testes e guia |
@@ -36,9 +60,9 @@ alocar depois de `new()` (o plugin usa `assert_process_allocs` nos builds de deb
 
 | Protocolo | Mensagens | Faixa / resolução |
 | --- | --- | --- |
-| FL Script 14-bit | CC 16 = MSB, CC 48 = LSB | 20..300 BPM em 0..16383 (≈ 0,017 BPM) |
-| Link to Controller 7-bit | CC 16 | 20..300 BPM em 0..127 (≈ 2,2 BPM) |
-| SysEx (script e CLI/WASM) | `F0 7D 43 52 b2 b1 b0 F7` | `bpm × 1000` em 21 bits (0,001 BPM) |
+| FL Script 14-bit (CC16+48) | CC 16 = MSB, CC 48 = LSB | 20..300 BPM em 0..16383 (≈ 0,017 BPM) |
+| FL Script SysEx (0.001 BPM) | `F0 7D 43 52 b2 b1 b0 F7` pela saída direta (pelo VST3 MIDI Out vai como 14-bit) | `bpm × 1000` em 21 bits (0,001 BPM) |
+| Link to Controller 7-bit (CC16) | CC 16 | 20..300 BPM em 0..127 (≈ 2,2 BPM); fórmula no FL: `Input*0.546875+0.01953125` |
 
 ## Desenvolvimento
 
@@ -54,7 +78,8 @@ python -m unittest discover -s fl-studio -p "test_*.py" -v
 
 `cargo xtask` precisa do alias `xtask = "run --package xtask --release --"`: o CI define pela variável
 `CARGO_ALIAS_XTASK`; localmente, exporte a mesma variável ou crie `.cargo/config.toml` com `[alias]`.
-No Windows use o toolchain MSVC: `assert_process_allocs` não funciona com `x86_64-pc-windows-gnu`.
+No Windows use o toolchain MSVC: `assert_process_allocs` não funciona com `x86_64-pc-windows-gnu` (com o toolchain
+GNU dá para conferir com `cargo check --workspace --all-targets --target x86_64-pc-windows-msvc`).
 
 CI: [`.github/workflows/caux-vst3-ci.yml`](../../.github/workflows/caux-vst3-ci.yml) (windows-latest) roda os
 testes, gera o bundle, o `.wasm`, o CLI, testa o script e publica `CauxRubato-Windows-VST3.zip` como artifact.

@@ -7,18 +7,21 @@
 //! * [`rubato`] — análise de andamento com rubato extremo e fermatas: [`analisar_offline`] (Viterbi global)
 //!   e [`RastreadorTempoReal`] (sem alocação, para a thread de áudio).
 //! * [`midi`] — CC 14 bits / 7 bits e SysEx para o FL Studio, e exportador de tempo map `.mid` (SMF formato 0).
+//! * [`wav`] — leitor de `.wav` (PCM/float) para mono, usado pelo CLI e pela janela do plugin.
 
 #![forbid(unsafe_code)]
 
 pub mod fft;
 pub mod midi;
 pub mod rubato;
+pub mod wav;
 
 pub use midi::{
     codificar_bpm_cc_7bit, codificar_bpm_fl_cc, codificar_bpm_sysex, decodificar_bpm_cc_7bit,
     decodificar_bpm_fl_cc, decodificar_bpm_sysex, gerar_tempo_map_mid, pontos_por_batida,
 };
 pub use rubato::{analisar_offline, PontoTempo, RastreadorTempoReal, ResultadoAnalise, RubatoConfig};
+pub use wav::{ler_wav, tempo_map_da_analise, Wav};
 
 /// Versão do núcleo DSP.
 pub const VERSAO: &str = env!("CARGO_PKG_VERSION");
