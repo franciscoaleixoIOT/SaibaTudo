@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-21T09:11:30Z",
-  "duracaoSegundos": 7.03,
+  "geradoEm": "2026-12-22T09:08:32Z",
+  "duracaoSegundos": 80.54,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -40,7 +40,7 @@
       "tipo": "Resolução",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 12,
-      "situacao": "cache"
+      "situacao": "rede"
     },
     {
       "id": "cgibs-atos-conjuntos",
@@ -48,7 +48,7 @@
       "tipo": "Ato Conjunto RFB/CGIBS",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 12,
-      "situacao": "cache"
+      "situacao": "rede"
     },
     {
       "id": "cgibs-atos-tecnicos",
@@ -56,7 +56,7 @@
       "tipo": "Ato Técnico Conjunto RFB/CGIBS",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 12,
-      "situacao": "cache"
+      "situacao": "rede"
     },
     {
       "id": "cgibs-portarias-conjuntas",
@@ -64,7 +64,7 @@
       "tipo": "Portaria Conjunta",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 4,
-      "situacao": "cache"
+      "situacao": "cache-antigo"
     },
     {
       "id": "cgibs-noticias",
@@ -72,7 +72,7 @@
       "tipo": "Notícia",
       "url": "https://www.cgibs.gov.br/noticias-menu",
       "itens": 10,
-      "situacao": "rede"
+      "situacao": "cache-antigo"
     },
     {
       "id": "rfb-reforma",
@@ -80,7 +80,7 @@
       "tipo": "Publicação",
       "url": "https://www.gov.br/receitafederal/pt-br",
       "itens": 7,
-      "situacao": "cache"
+      "situacao": "rede"
     },
     {
       "id": "nfe-notas-tecnicas",

@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-21T09:11:30Z",
+  "atualizadoEm": "2026-12-22T09:08:32Z",
   "normasPrincipais": [
     {
       "id": "senado-40180341",
@@ -8,7 +8,7 @@
       "numero": "214",
       "dataPublicacao": null,
       "ementa": "Institui o Imposto sobre Bens e Serviços (IBS), a Contribuição Social sobre Bens e Serviços (CBS) e o Imposto Seletivo (IS); cria o Comitê Gestor do IBS e altera a legislação tributária.",
-      "atualizadoEm": "2026-08-28T11:40:32Z",
+      "atualizadoEm": "2026-12-21T11:49:28Z",
       "urlOficial": "https://www.planalto.gov.br/ccivil_03/leis/lcp/Lcp214.htm",
       "fonte": "Senado Federal — Dados Abertos"
     },
@@ -106,7 +106,7 @@
       "resumo": "Dispõe sobre o tratamento tributário das receitas de empresas decorrentes de Parcerias para o Desenvolvimento Produtivo (PDP) no âmbito do Sistema Único de Saúde e dos recursos de fomento cultural; altera a Lei Complementar n° 214, de 16 de janeiro de 2025, para modificar o regime aplicável ao transporte aéreo brasileiro e ao crédito presumido de Imposto sob",
       "ano": 2026,
       "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/177138",
-      "situacao": "Remetida à sanção",
+      "situacao": "Transformada em norma jurídica",
       "dataSituacao": "2026-12-18",
       "tramitando": false
     },
@@ -176,6 +176,19 @@
       "tramitando": true
     },
     {
+      "id": "senado-mat-176158",
+      "orgao": "Senado Federal",
+      "tipo": "RQS",
+      "identificacao": "RQS 736/2026",
+      "titulo": "RQS 736/2026",
+      "resumo": "Requer informações ao Senhor Dario Carnevalli Durigan, Ministro de Estado da Fazenda, sobre a metodologia, as premissas e os efeitos do cálculo da alíquota de referência da Contribuição sobre Bens e Serviços (CBS) para 2027.",
+      "ano": 2026,
+      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/176158",
+      "situacao": "Aguardando decisão da mesa",
+      "dataSituacao": "2026-12-21",
+      "tramitando": true
+    },
+    {
       "id": "senado-mat-176876",
       "orgao": "Senado Federal",
       "tipo": "PRS",
@@ -187,19 +200,6 @@
       "situacao": "Transformada em norma jurídica",
       "dataSituacao": "2026-12-11",
       "tramitando": false
-    },
-    {
-      "id": "senado-mat-176158",
-      "orgao": "Senado Federal",
-      "tipo": "RQS",
-      "identificacao": "RQS 736/2026",
-      "titulo": "RQS 736/2026",
-      "resumo": "Requer informações ao Senhor Dario Carnevalli Durigan, Ministro de Estado da Fazenda, sobre a metodologia, as premissas e os efeitos do cálculo da alíquota de referência da Contribuição sobre Bens e Serviços (CBS) para 2027.",
-      "ano": 2026,
-      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/176158",
-      "situacao": "Matéria com a relatoria",
-      "dataSituacao": "2026-12-09",
-      "tramitando": true
     },
     {
       "id": "senado-mat-176221",
@@ -320,6 +320,17 @@
       "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-amplia-lista-de-beneficios-tributarios-da-dirbi",
       "fonteId": "rfb-reforma",
       "fonteUrl": "https://www.gov.br/receitafederal/pt-br"
+    },
+    {
+      "id": "cgibs-atos-tecnicos-c853beaaa3",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
+      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUARA/CGIBS/DIRETORIA-EXECUTIVA Nº 17 DE 17 DE DEZEMBRO DE 2026",
+      "resumo": "Dispõe sobre a aprovação, pela Secretaria Especial da Receita Federal do Brasil – RFB e pelo Comitê Gestor do Imposto sobre Bens e Serviços – CGIBS, da documentação técnica que especifica, referente a procedimentos e padrões operacionais aplicáveis à Plataforma Pública do Split Payment.",
+      "data": "2026-12-17",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/21073949-ato-tecnico-conjunto-atc-17-assinado-assinado-assinado-assinado.pdf",
+      "fonteId": "cgibs-atos-tecnicos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
       "id": "rfb-reforma-31b1930410",
@@ -681,17 +692,6 @@
       "resumo": "Ato Tecnico Conjunto 12 DIR (.pdf 455,83 KBytes) Dispõe sobre a aprovação conjunta da Secretaria Especial da Receita Federal do Brasil e do Comitê Gestor do Imposto sobre Bens e Serviços da documentação técnica da Declaração de Importação de Remessa.",
       "data": "2026-11-10",
       "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12154837-ato-tecnico-conjunto-12-dir.pdf",
-      "fonteId": "cgibs-atos-tecnicos",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-atos-tecnicos-06c81c2e83",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
-      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUANA/CGIBS/DIRETORIA-EXECUTIVA Nº 11, DE 10 DE NOVEMBRO DE 2026",
-      "resumo": "Ato Tecnico Conjunto 11 Duimp (.pdf 456,42 KBytes) Dispõe sobre a aprovação conjunta da Secretaria Especial da Receita Federal do Brasil e do Comitê Gestor do Imposto sobre Bens e Serviços da documentação técnica da Declaração Única de Importação.",
-      "data": "2026-11-10",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12145422-ato-tecnico-conjunto-11-duimp.pdf",
       "fonteId": "cgibs-atos-tecnicos",
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     }

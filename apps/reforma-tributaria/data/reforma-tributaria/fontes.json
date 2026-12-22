@@ -7,7 +7,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "rfb-simples-mit",
@@ -16,7 +16,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
       "licenca": "MIT",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "rfb-danfse-mit",
@@ -25,7 +25,7 @@
       "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
       "licenca": "MIT",
       "uso": "link",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "tcu-aliquota-ref",
@@ -34,7 +34,7 @@
       "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
       "licenca": "domínio público",
       "uso": "referencia",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "planalto-legislacao",
@@ -43,7 +43,7 @@
       "url": "https://legis.senado.leg.br/norma/40180341",
       "licenca": "domínio público",
       "uso": "textos",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "senado-dados-abertos",
@@ -52,7 +52,7 @@
       "url": "https://www12.senado.leg.br/hpsenado",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "camara-dados-abertos",
@@ -61,7 +61,7 @@
       "url": "https://dadosabertos.camara.leg.br/",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "ibge-cnae",
@@ -70,7 +70,7 @@
       "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
       "licenca": "domínio público",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "cgibs-site",
@@ -79,7 +79,7 @@
       "url": "https://www.cgibs.gov.br/legislacoes",
       "licenca": "atos oficiais (domínio público); notícias: título, data e link",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "rfb-portal",
@@ -88,7 +88,7 @@
       "url": "https://www.gov.br/receitafederal/pt-br",
       "licenca": "CC BY-ND 3.0 (gov.br): título, data, descrição sem alteração e link",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "portal-nfe",
@@ -97,7 +97,7 @@
       "url": "https://www.nfe.fazenda.gov.br/portal/",
       "licenca": "documentos técnicos oficiais: título, data, descrição e link",
       "uso": "dados",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     },
     {
       "id": "portal-tributos-cgibs",
@@ -106,7 +106,7 @@
       "url": "https://consumo.tributos.gov.br/",
       "licenca": "link oficial",
       "uso": "link",
-      "acessadoEm": "2026-12-21"
+      "acessadoEm": "2026-12-22"
     }
   ]
 }
