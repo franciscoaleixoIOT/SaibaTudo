@@ -49,7 +49,63 @@ export function contextoDoEstado(estado, vetores, idioma) {
 
 const SECAO_DO_CONCEITO = { embedding: 'embeddings', vetor: 'embeddings', dimensao: 'embeddings', cosseno: 'embeddings', token: 'tokens', atencao: 'atencao', transformer: 'atencao', mlp: 'camadas', parametro: 'camadas', softmax: 'softmax', temperatura: 'softmax', proximoToken: 'modelo' };
 
-/** Até 3 trechos das seções no idioma: a do conceito interpretado e as citadas por termo na pergunta; padrão embeddings. */
+// Pistas do dia a dia: quem pergunta "por que a IA inventa coisa?" não escreve "modelo de linguagem". Sem elas a pergunta ia com a seção de
+// embeddings, e o assistente ficava sem de onde tirar a resposta. Sem acento e em minúsculas; casam no começo da palavra (em chinês, em
+// qualquer ponto). Só escolhem os trechos enviados: a interpretação da pergunta (nlu.js) não muda.
+const PISTAS_DE_SECAO = {
+  'pt-BR': {
+    embeddings: 'preconceit|vies|estereotip|coisas? (?:errad|ruim|ruins)[a-z]* dos textos',
+    tokens: 'letras?|soletr|silaba|ortografi|quant[oa]s [a-z] |ingles e mais barato|portugues gasta',
+    modelo: 'invent|alucin|ment[ei]|chatbot|proxima palavra|autocomplet|lembra|memoria|pensa|raciocin|conversando|conversa',
+    atencao: 'dois sentidos|duplo sentido|ambigu|como el[ae] sabe se|sentido da palavra|contexto da frase',
+    camadas: 'consert|corrig|arquivo d[eo]|aprende|foi treinad|neuroni|bilhoes',
+    softmax: 'probabilidade|criativ|aleatori|sorte'
+  },
+  en: {
+    embeddings: 'bias|prejudice|stereotyp|bad stuff|from the texts',
+    tokens: 'letters?|spell|syllable|how many [a-z] |count the',
+    modelo: 'make stuff up|makes? things up|made up|hallucinat|lie|lying|chatbot|next word|autocomplete|remember|memory|think|talking about',
+    atencao: 'two meanings|double meaning|ambigu|how does it know if|meaning of the word|context of the sentence',
+    camadas: 'fix|correct its|correct the|model file|learn|was it trained|neuron|billions',
+    softmax: 'probabilit|creativ|random'
+  },
+  es: {
+    embeddings: 'prejuicio|sesgo|estereotip|cosas malas|de los textos',
+    tokens: 'letras?|deletre|silaba|ortografi|cuant[oa]s [a-z] |mas barato',
+    modelo: 'invent|alucin|mient|chatbot|proxima palabra|siguiente palabra|autocomplet|acuerda|recuerda|memoria|piensa|razona|hablando',
+    atencao: 'dos sentidos|doble sentido|ambigu|como sabe si|sentido de la palabra|contexto de la frase',
+    camadas: 'arregl|corrig|archivo de|aprende|fue entrenad|neurona|billones|miles de millones',
+    softmax: 'probabilidad|creativ|aleatori|azar'
+  },
+  de: {
+    embeddings: 'vorurteil|verzerr|stereotyp|schlechtes|aus den texten',
+    tokens: 'buchstab|silbe|rechtschreib|wie viele [a-z] |billiger',
+    modelo: 'erfind|halluzin|lug|chatbot|nachste wort|autocomplete|autovervollstandig|merkt sich|erinner|gedachtnis|denkt|geredet|gesprochen',
+    atencao: 'zwei bedeutungen|doppeldeutig|mehrdeutig|woher weiß sie, ob|woher weiss sie, ob|woher weiß es, ob|bedeutung des wort',
+    camadas: 'reparier|korrig|datei|lernt|trainiert|neuron|milliarden',
+    softmax: 'wahrscheinlich|kreativ|zufall'
+  },
+  fr: {
+    embeddings: 'prejuge|biais|stereotyp|mauvaises choses|dans les textes',
+    tokens: 'lettres?|epel|syllabe|orthograph|combien de [a-z] |moins cher',
+    modelo: 'invent|hallucin|mentent|ment |mensonge|chatbot|mot suivant|prochain mot|autocomplet|souvien|memoire|reflechi|pense|parlait|parlions',
+    atencao: 'deux sens|double sens|ambigu|comment elle sait si|comment il sait si|sens du mot|contexte de la phrase',
+    camadas: 'repar|corrig|fichier|apprend|entraine|neuron|milliards',
+    softmax: 'probabilit|creati|hasard|aleatoire'
+  },
+  zh: {
+    embeddings: '偏见|刻板|不好的东西',
+    tokens: '字母|拼写|音节|几个字',
+    modelo: '编东西|编造|胡说|幻觉|说谎|撒谎|聊天机器人|下一个词|自动补全|记得|记忆|思考|在聊',
+    atencao: '不同意思|两个意思|多义|歧义|它怎么知道.*还是|句子的语境',
+    camadas: '修好|改掉|纠正|模型文件|学会|训练出|神经元|亿',
+    softmax: '概率|创意|随机'
+  }
+};
+const RX_PISTAS = Object.fromEntries(Object.entries(PISTAS_DE_SECAO).map(([idioma, secoes]) => [idioma,
+  Object.entries(secoes).map(([id, rx]) => [id, new RegExp(idioma === 'zh' ? rx : `(?<![\\p{L}\\p{N}])(?:${rx})`, 'u')])]));
+
+/** Até 3 trechos das seções no idioma: a do conceito interpretado, as citadas por termo e as sugeridas por pistas do dia a dia; padrão embeddings. */
 export function trechosDaPergunta(parsed, idioma, lex = null) {
   const ids = [];
   const add = (id) => { if (id && !ids.includes(id) && ids.length < MAX_TRECHOS) ids.push(id); };
@@ -57,6 +113,10 @@ export function trechosDaPergunta(parsed, idioma, lex = null) {
   if (lex && parsed?.original) {
     const norm = String(parsed.original).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     for (const [conceito, termos] of Object.entries(lex.conceitos)) if (termos.some((t) => norm.includes(t))) add(SECAO_DO_CONCEITO[conceito]);
+  }
+  if (parsed?.original) {
+    const norm = String(parsed.original).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    for (const [id, rx] of RX_PISTAS[idioma] ?? []) if (rx.test(norm)) add(id);
   }
   if (!ids.length) add('embeddings');
   return trechosPara(idioma, ids);

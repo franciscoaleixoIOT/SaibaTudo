@@ -432,6 +432,18 @@ function outroIdiomaLatino(corpo, lang, han, contexto) {
   return maior >= FATOR_IDIOMA * (esperado + 1) ? outro : null;
 }
 
+// Decimal com o sinal colado ("-0.37", "−0,37"). Depois de letra latina, dígito ou parêntese o traço é ligação ou subtração, não sinal; em
+// chinês não há espaço antes do número ("在-2.22"), por isso só o alfabeto latino conta. Traço solto antes do número: ambíguo, não é lido.
+const RX_DECIMAL = /(?<![\p{Script=Latin}\p{N})\].,])(?<![-−–]\s?)([-−–]?)(\d+[.,]\d+)(?![\d.,]*\d)/gu;
+const decimaisComSinal = (texto) => [...String(texto).matchAll(RX_DECIMAL)].map((m) => ({ neg: m[1] !== '', v: Number(m[2].replace(',', '.')) })).filter((x) => x.v !== 0);
+
+/** Um decimal do corpo está nas fontes SÓ com o sinal contrário? ("−0.37" quando o contexto diz 0.37: a palavra iria para o outro lado do eixo.) */
+function sinalTrocado(corpo, fontes) {
+  const sinais = new Map();
+  for (const { v, neg } of decimaisComSinal(fontes)) sinais.set(v, (sinais.get(v) ?? new Set()).add(neg));
+  return decimaisComSinal(corpo).some(({ v, neg }) => sinais.has(v) && !sinais.get(v).has(neg));
+}
+
 /**
  * @param {string} resposta texto gerado
  * @param {{ q: string, lang: string, context: string, trechos: {id, texto}[] }} dados o que foi enviado ao modelo
@@ -466,6 +478,7 @@ export function verificarFidelidade(resposta, dados) {
   for (const it of extensoDasFontes) comDigitos.add(chave(it.v));
   for (const d of digitosIsolados(fontes)) comDigitos.add(d);
   for (const n of numerosDe(corpo)) if (!permitidos.has(n)) return { ok: false, motivo: 'numero' };
+  if (sinalTrocado(corpo, fontes)) return { ok: false, motivo: 'numero' };
   for (const d of digitosEmContexto(corpo)) if (!comDigitos.has(d)) return { ok: false, motivo: 'numero' };
   for (const it of numerosPorExtenso(corpo, lang)) if (exigeFonte(it) && !comDigitos.has(chave(it.v))) return { ok: false, motivo: 'numero' };
   return { ok: true };

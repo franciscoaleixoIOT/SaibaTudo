@@ -210,3 +210,12 @@ test('listas de palavras funcionais: sem interseção entre idiomas e sem palavr
   }
   for (const idioma of idiomas) for (const w of ['man', 'car', 'war', 'hat', 'die', 'king', 'queen', 'one', 'two', 'd', 'e', 't', 'j']) assert.ok(!FUNCIONAIS[idioma].has(w), `${idioma}: ${w}`);
 });
+
+test('sinal: decimal do contexto com o sinal trocado é reprovado; o sinal certo, o traço de ligação e o número sem fonte contrária passam', () => {
+  const context = 'idioma: pt-BR palavras (2): basketball, golf modo: dimensoes; eixos: d33, d47, d6 coordenadas: basketball (-0.89, 0.37, -1.08); golf (1.23, -0.30, 0.89)';
+  const v = (corpo, lang = 'pt-BR') => verificarFidelidade(`${corpo} ${RODAPES[lang]}.`, { q: 'onde está?', lang, context, trechos: [] });
+  for (const ruim of ['O segundo número é −0.37.', 'O segundo número é -0,37.', 'O terceiro número de basketball é 1.08.', 'O ponto é (-0.89, -0.37, -1.08).']) assert.deepEqual(v(ruim), { ok: false, motivo: 'numero' }, ruim);
+  for (const bom of ['O segundo número é 0.37.', 'O ponto é (-0.89, 0.37, −1.08).', 'O valor −0.89 é de basketball e 0.89 é de golf.', 'Vai de −0.30 até 1.23.', 'O eixo d47 – 0.37 – é o segundo.']) assert.equal(v(bom).ok, true, bom);
+  assert.equal(v('basketball的第三个数字是-1.08，在d6轴上。', 'zh').ok, true);
+  assert.deepEqual(v('basketball的第三个数字是1.08，在d6轴上。', 'zh'), { ok: false, motivo: 'numero' });
+});

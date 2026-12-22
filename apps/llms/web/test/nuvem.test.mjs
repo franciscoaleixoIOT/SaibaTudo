@@ -45,6 +45,22 @@ test('trechosDaPergunta: conceito do parse → seção; sem conceito → embeddi
   for (const x of t) assert.ok(x.texto.length > 100 && x.texto.length <= 2000);
 });
 
+test('trechosDaPergunta: pergunta do dia a dia leva a seção certa nos seis idiomas; pergunta do gráfico e fora de assunto seguem só com embeddings', () => {
+  const ids = (q, idioma) => trechosDaPergunta(parse(q, lexico(idioma), { vetores: V, idioma }), idioma, lexico(idioma)).map((t) => t.id);
+  const certas = [
+    ['pt-BR', 'quantos r tem em morango?', 'tokens'], ['pt-BR', 'por que a IA alucina?', 'modelo'], ['pt-BR', 'dá pra corrigir um erro dela?', 'camadas'], ['pt-BR', 'como ele sabe se vela é de barco ou de cera?', 'atencao'],
+    ['en', 'why cant chatgpt count letters', 'tokens'], ['en', 'does it have a memory?', 'modelo'], ['en', 'can someone fix the model?', 'camadas'],
+    ['es', '¿por qué cuenta mal las letras?', 'tokens'], ['es', '¿por qué miente a veces?', 'modelo'], ['es', '¿se puede arreglar?', 'camadas'],
+    ['de', 'warum zählt sie buchstaben falsch?', 'tokens'], ['de', 'warum lügt die KI manchmal?', 'modelo'], ['de', 'kann man das reparieren?', 'camadas'],
+    ['fr', 'pourquoi elle compte mal les lettres ?', 'tokens'], ['fr', "pourquoi l'IA hallucine ?", 'modelo'], ['fr', 'on peut la réparer ?', 'camadas'],
+    ['zh', '为什么数不清字母？', 'tokens'], ['zh', 'AI为什么会编造内容？', 'modelo'], ['zh', '能修好吗？', 'camadas']
+  ];
+  for (const [idioma, q, secao] of certas) assert.ok(ids(q, idioma).includes(`${idioma}:${secao}`), `${q} → ${ids(q, idioma)}`);
+  for (const [idioma, q] of [['pt-BR', 'qual a palavra mais próxima de king?'], ['pt-BR', 'quanto custa um pneu?'], ['pt-BR', 'faça um experimento comigo'], ['en', 'what does the chart show?'], ['es', '¿qué muestra el gráfico?'], ['de', 'was zeigt das diagramm?'], ['fr', 'que montre le graphique ?'], ['zh', '图上显示的是什么？']]) {
+    assert.deepEqual(ids(q, idioma), [`${idioma}:embeddings`], q);
+  }
+});
+
 test('NuvemExplica.perguntar: corpo com q, lang, context, trechos, v, client, iid; respostas 200/422/503/429/timeout/rede', async () => {
   const chamadas = [];
   const fetchOk = async (url, init) => { chamadas.push({ url, body: JSON.parse(init.body) }); return new Response(JSON.stringify({ ok: true, answer: 'Explicação. texto gerado por IA, pode conter erros.', model: 'Qwen3-4B', cached: false }), { status: 200, headers: { 'content-type': 'application/json' } }); };

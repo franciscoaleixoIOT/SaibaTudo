@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 import torch
-from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from peft import LoraConfig, PeftModel, get_peft_model, prepare_model_for_kbit_training
 from torch.utils.data import Dataset
 from transformers import (
     AutoModelForCausalLM,
@@ -71,8 +71,11 @@ class ChatMaskedDataset(Dataset):
         return self.samples[idx]
 
 
-def collator(pad_id: int):
-    def _fn(batch: list[dict[str, list[int]]]) -> dict[str, torch.Tensor]:
+def collator(pad_id: int, so_resposta: bool = True):
+    """so_resposta: calcula a saída do modelo só onde há resposta a aprender. O enunciado não entra na perda, e a saída tem 151 mil colunas:
+    calculá-la para as 2 000 posições estourava os 8 GB da placa e deixava o treino várias vezes mais lento, com a mesma perda no fim."""
+
+    def _fn(batch: list[dict[str, list[int]]]) -> dict[str, torch.Tensor | int]:
         max_len = max(len(x["input_ids"]) for x in batch)
         input_ids, attn, labels = [], [], []
         for x in batch:
@@ -80,11 +83,17 @@ def collator(pad_id: int):
             input_ids.append(x["input_ids"] + [pad_id] * pad)
             attn.append(x["attention_mask"] + [0] * pad)
             labels.append(x["labels"] + [-100] * pad)
-        return {
+        saida = {
             "input_ids": torch.tensor(input_ids, dtype=torch.long),
             "attention_mask": torch.tensor(attn, dtype=torch.long),
             "labels": torch.tensor(labels, dtype=torch.long),
         }
+        if so_resposta:
+            inicio = min(next(i for i, v in enumerate(l) if v != -100) for l in labels)
+            fim = max_len - inicio + 1  # +1: a posição que prevê o primeiro token da resposta
+            saida["labels"] = saida["labels"][:, -fim:]
+            saida["logits_to_keep"] = fim
+        return saida
 
     return _fn
 
@@ -99,7 +108,13 @@ def main() -> None:
     ap.add_argument("--grad_accum", type=int, default=8)
     ap.add_argument("--lr", type=float, default=1.5e-4)
     ap.add_argument("--seed", type=int, default=2026)
+    ap.add_argument("--adapter_inicial", type=Path, help="continua de um adaptador ja treinado (com data/continuacao.jsonl) em vez de comecar do zero")
+    ap.add_argument("--sobrescrever", action="store_true", help="permite gravar por cima de um adaptador que ja existe")
     args = ap.parse_args()
+
+    # A saida padrao e a pasta do modelo em producao: sem esta trava, um treino novo apagaria o v1.
+    if (args.output_dir / "adapter_model.safetensors").exists() and not args.sobrescrever:
+        raise SystemExit(f"{args.output_dir} ja tem um adaptador. Use outro --output_dir (ou --sobrescrever).")
 
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
     os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
@@ -137,6 +152,8 @@ def main() -> None:
     model.config.use_cache = False
     model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
 
+    if args.adapter_inicial and args.adapter_inicial.resolve() == args.output_dir.resolve():
+        raise SystemExit("--adapter_inicial e --output_dir sao a mesma pasta.")
     lora_cfg = LoraConfig(
         r=16,
         lora_alpha=32,
@@ -145,7 +162,10 @@ def main() -> None:
         task_type="CAUSAL_LM",
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
     )
-    model = get_peft_model(model, lora_cfg)
+    if args.adapter_inicial:
+        model = PeftModel.from_pretrained(model, str(args.adapter_inicial), is_trainable=True)
+    else:
+        model = get_peft_model(model, lora_cfg)
     model.print_trainable_parameters()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -187,6 +207,7 @@ def main() -> None:
         "base_model": args.base_model,
         "dataset": str(args.dataset),
         "dataset_sha256": hashlib.sha256(args.dataset.read_bytes()).hexdigest()[:16],
+        "adapter_inicial": str(args.adapter_inicial) if args.adapter_inicial else None,
         "num_examples": len(ds),
         "epochs": args.epochs,
         "train_loss": round(float(result.training_loss), 4),

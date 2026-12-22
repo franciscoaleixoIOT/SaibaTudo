@@ -3,6 +3,14 @@
 Memória viva do app (o que não está no código nem no histórico do Git): decisões, estado, pendências. Atualizar a cada mudança de estado.
 Guia do app: `../CLAUDE.md`. Plano e spec do S1 na raiz do repositório (`docs/superpowers/`).
 
+## Atualização de 22/12/2026
+
+- **No ar: v1** (`llms-lora-v1-20261205`, health conferido). A v2 está treinada e passou no gate, mas **não foi publicada**: falta autorização do
+  mantenedor. A v3 (v2 + perguntas informais) está em treino. Números e comandos em `docs/OPERACAO.md`.
+- **Lição:** a taxa do verificador não mede qualidade. A v1 tinha 99,3% e só trazia o dado pedido em 21% das perguntas. Comparar também se a
+  resposta contém o dado esperado, e ler uma amostra informal que não esteja no corpus.
+- Mudanças de código sem commit: `corpus_informal.py`, `train_qlora.py`, `avaliar_gate.py`, sinal no `fidelidade.js`, pistas de seção no `nuvem.js`.
+
 ## Atualização de 10/12/2026
 
 - O pipeline QLoRA do S4 entrou em `ad4e1f94`. O `backend/treino/output/llms-lora-v1/train_meta.json` local, com data de modificação de 04/12/2026, registra 161 exemplos, loss de treino 0,4045 e uma NVIDIA GeForce RTX 4060 Laptop GPU.
@@ -74,5 +82,5 @@ Guia do app: `../CLAUDE.md`. Plano e spec do S1 na raiz do repositório (`docs/s
 - 10/12/2026 (código local, sem commit nem deploy; detalhes em `docs/OPERACAO.md` §4 e §7): verificador com número por extenso, dígito em
   rótulo/percentual e idioma do corpo; reserva do explicador no Modal no proxy (`chamarAsk`) e `backend/modal/ask_app.py` (nunca implantado);
   Space lendo `ASK_ADAPTER_ID/ASK_ADAPTER_REVISION` (`carga.py`); corpus v2 de 1 732 pares com contexto real. **Falta:** deploy do Modal e
-  variáveis na Vercel, republicar o Space, medir tokens e treinar a v2, rodar e registrar o gate (v1 e v2), levar o LLMs ao
+  variáveis na Vercel, republicar o Space, publicar a versão nova do modelo (v2/v3, ver 22/12), levar o LLMs ao
   `ia/treino/publicar_explica.py` (revisão imutável + model card), seleção de modelo por tipo de pergunta.

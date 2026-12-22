@@ -1,5 +1,33 @@
 # Operação — SaibaTudo LLMs
 
+## Atualização de 22/12/2026: v2 treinada, gate rodado, v3 em treino
+
+**No ar (conferido em 22/12 em `/llms/api/health`):** `llms-lora-v1-20261205`. Nada desta seção foi publicado.
+
+| | perguntas de prova (152) aprovadas no verificador | respostas com todos os números e eixos esperados (72 que pedem dado) | informais (24), aprovadas no verificador | informais que responderam certo (leitura) |
+|---|---|---|---|---|
+| modelo base | 142 (93,4%) | 45 (63%) | 23 | não lido |
+| v1 (no ar) | 151 (99,3%) | 15 (21%) | 23 | 8 |
+| **v2** | **152 (100%)** | **72 (100%)** | 22 | 17 |
+
+O verificador só diz que a resposta não inventa número; a v1 passa nele recitando a seção em vez de responder. Por isso a coluna do meio e a
+leitura contam mais. A última coluna é leitura de uma pessoa ou agente só, sobre 24 perguntas: serve para achar defeito, não como medida fina.
+Falhas da v2 nas informais: recusou como "fora de assunto" uma pergunta sobre contar letras, inventou um cosseno que o app não enviou (barrado),
+explicou softmax errado (barrado), não respondeu "quanto se perde nesse desenho" e respondeu "oi" falando do gráfico vazio.
+
+- **v2:** 1 400 exemplos × 3 épocas, 15 775 s na RTX 4060, perda 0,0767. `output/llms-lora-v2`.
+- **v3:** continua da v2 (`--adapter_inicial`) com `data/continuacao.jsonl`: os exemplos informais de `corpus_informal.py` nos seis idiomas e um
+  quarto dos antigos, para não esquecer. Sai em `output/llms-lora-v3`. As 24 perguntas informais (`data/livre.jsonl`) ficam fora do corpus de propósito.
+- **Corpus:** 2 842 exemplos, 100% aprovados. A divisão dos 1 732 antigos não mudou, então o holdout antigo segue comparável entre versões.
+- **Treino mais rápido:** `train_qlora.py` calcula a saída só onde há resposta (`logits_to_keep`). Medido nos mesmos exemplos: perda idêntica até a
+  quinta casa, 3,0 s em vez de 4,0 s por exemplo e 5,9 GB reservados em vez de 8,1 GB (o jeito antigo passava da memória da placa).
+- **Gate:** `python backend/treino/avaliar_gate.py --com_base --adapter_dir <v1> --adapter_dir <v2> --eval_file <arquivo>` compara vários modelos numa
+  carga só, grava as respostas em `output/gate/` e exige 95% do último. **Ler as respostas** continua obrigatório: a taxa sozinha não separou v1 de v2.
+- **Verificador:** decimal com o sinal trocado ("−0.37" quando o contexto diz 0.37) agora é reprovado. A v1 errou assim numa das 24 informais.
+- **Site:** `nuvem.js` escolhe a seção também por pistas do dia a dia ("inventa", "letras", "consertar"). Nas 156 perguntas informais de conceito, a
+  seção certa ia em 83; agora vai em todas. As pistas foram escritas olhando essas perguntas: o acerto com perguntas reais será menor.
+- **Para publicar uma versão:** `backend/hf_space_llms/publicar.py --adapter-dir <pasta>` (repositório privado do Hugging Face). Guardar a v1 para voltar atrás.
+
 ## Atualização de 10/12/2026
 
 - O pipeline QLoRA do S4 entrou em `ad4e1f94`. O `backend/treino/output/llms-lora-v1/train_meta.json` local, com data de modificação de 04/12/2026, registra 161 exemplos, loss de treino 0,4045 e uma NVIDIA GeForce RTX 4060 Laptop GPU.
@@ -118,10 +146,5 @@ com o pacote GloVe assinado); textos em `backend/treino/corpus_textos.py`. Gerad
 
 1 732 exemplos (289 por idioma; 287 em francês, cuja seção de embeddings perde o último parágrafo no corte de 2 000 caracteres), 100% aprovados
 em `fidelidade.js`. A divisão é por grupo (tema, conjunto de palavras, analogia, direção, pedido fora de escopo), sem vazamento entre arquivos.
-- **Não treinado.** O corpus antigo (161 de treino + 26 de eval, o da LoRA v1) foi substituído em `data/`; a LoRA v1 local continua em `output/`.
-- **Gate não rodado** sobre o corpus novo (`avaliar_gate.py --eval_file backend/treino/data/holdout.jsonl`): pendente, assim como o registro do
-  gate da LoRA v1.
-- **Antes de treinar:** os prompts agora têm o tamanho real de produção (um trecho de até 2 000 caracteres em todo exemplo, até três em
-  alguns) e o `train_qlora.py` corta em `--max_length 896` sem avisar. O tamanho em tokens do corpus novo **não foi medido**; medir e ajustar
-  `--max_length` (ou fazer o script recusar exemplo cortado) antes do treino, senão a resposta e o rodapé podem ficar fora da perda.
+- Treinado em 22/12/2026 (v2, abaixo). A LoRA v1 local continua em `output/llms-lora-v1`. Todos os exemplos couberam no `--max_length 2048` usado no treino.
 - O formato do bot (contexto = resposta por regras; trecho = resumo + primeiro parágrafo) só está coberto em parte (`licao_curta`).

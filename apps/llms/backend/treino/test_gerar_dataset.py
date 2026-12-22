@@ -24,7 +24,7 @@ class Corpus(unittest.TestCase):
 
     def test_tamanho_e_aprovacao(self):
         self.assertGreaterEqual(len(self.todos), 1000)
-        self.assertLessEqual(len(self.todos), 2000)
+        self.assertLessEqual(len(self.todos), 3500)
         self.assertEqual(self.resumo["verificador"], {"aprovados": len(self.todos), "reprovados": 0})
         self.assertEqual(self.resumo["temas_pulados"], ["fr:e4"], "só o último parágrafo de embeddings em francês fica fora do trecho de 2 000 caracteres")
 
@@ -35,7 +35,7 @@ class Corpus(unittest.TestCase):
         for categoria in ("fora_escopo", "armadilha_numero", "meta", "grafico_vazio"):
             n = Counter(e["lang"] for e in self.todos if e["categoria"] == categoria)
             self.assertEqual(len(set(n.values())), 1, f"{categoria}: {dict(n)}")
-        self.assertEqual(Counter(e["lang"] for e in self.todos if e["categoria"] == "fora_escopo")["zh"], 20)
+        self.assertEqual(Counter(e["lang"] for e in self.todos if e["categoria"] == "fora_escopo")["zh"], 32)
 
     def test_formato_de_producao(self):
         for e in self.todos:

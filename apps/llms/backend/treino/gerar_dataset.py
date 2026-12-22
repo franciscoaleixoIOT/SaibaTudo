@@ -44,6 +44,7 @@ sys.path.insert(0, str(APP_DIR / "backend" / "hf_space_llms"))
 sys.path.insert(0, str(AQUI))
 
 import ask_core as core  # noqa: E402
+import corpus_informal as I  # noqa: E402
 import corpus_textos as T  # noqa: E402
 
 OUT_DIR = AQUI / "data"
@@ -85,6 +86,13 @@ def pedido_cenarios() -> list[dict]:
         cen.append({"id": f"di{i:02d}", "palavras": [w2, w1, *lista], "direcao": {"w1": w1, "w2": w2, "lista": list(lista)}})
     for i, ws in enumerate(T.AMBIENTE):
         cen.append({"id": f"am{i:02d}", "palavras": list(ws), **({"modo": "pca", "destaque": ws[0]} if i % 2 else {})})
+    for i, ws in enumerate(I.CONJUNTOS):
+        cen.append({"id": f"ic{i:02d}:dim", "palavras": list(ws)})
+        cen.append({"id": f"ic{i:02d}:pca", "palavras": list(ws), "modo": "pca", "destaque": ws[0]})
+    for i, (a, b, c, d) in enumerate(I.ANALOGIAS):
+        cen.append({"id": f"ia{i:02d}", "palavras": [a, b, c, d], "analogia": [a, b, c]})
+    for i, (w1, w2, lista) in enumerate(I.DIRECOES):
+        cen.append({"id": f"id{i:02d}", "palavras": [w2, w1, *lista], "direcao": {"w1": w1, "w2": w2, "lista": list(lista)}})
     return cen
 
 
@@ -297,10 +305,93 @@ def gerar_outros(reais: dict) -> list[dict]:
     return out
 
 
+def gerar_informal(reais: dict) -> list[dict]:
+    """Perguntas do jeito que as pessoas escrevem (corpus_informal.py). Estratos próprios: a divisão dos outros não muda, e o holdout antigo
+    continua servindo para comparar versões. Quem decide "sim/não", "mais perto" e "guarda tudo" é a conta daqui, sobre os números do contexto."""
+    secoes, ctxs = reais["secoes"], reais["contextos"]
+    n_amb = len(T.AMBIENTE)
+    out = []
+    for li, lang in enumerate(T.IDIOMAS):
+        G = I.GRAFICO[lang]
+        emb = [secoes[lang]["embeddings"]["trecho"]]
+
+        def add(cat, estrato, grupo, molde, campos, ctx):
+            out.append(montar(lang, cat, estrato, grupo, molde[0].format(**campos), molde[1].format(**campos), ctx, emb))
+
+        for i, ws in enumerate(I.CONJUNTOS):
+            grupo, dim, pca = f"inf-conjunto:{i:02d}", ctxs[f"ic{i:02d}:dim"][lang], ctxs[f"ic{i:02d}:pca"][lang]
+            A, B = ler_contexto(dim), ler_contexto(pca)
+            x, viz = B["viz"]
+            cv = {"x": x, **{f"v{j + 1}": viz[j][0] for j in range(3)}, **{f"c{j + 1}": viz[j][1] for j in range(3)}}
+            add("grafico_vizinhos", "inf-conjunto", grupo, G["viz"][(i + li) % 3], cv, pca)
+            if i % 2 == 0:
+                bom, ruim = viz[i % 3], viz[4 + i % 3]
+                if float(bom[1]) > float(ruim[1]):
+                    prim, seg = (bom, ruim) if (i // 2 + li) % 2 else (ruim, bom)
+                    add("grafico_vizinhos", "inf-conjunto", grupo, G["par"], {"x": x, "i": prim[0], "j": seg[0], "m": bom[0], "cm": bom[1], "n": ruim[0], "cn": ruim[1]}, pca)
+            # palavra que NÃO está em destaque: não há cosseno, só o eixo
+            p, q, r = ws[1], ws[2], ws[3]
+            a, b, c = (B["coords"][w][0] for w in (p, q, r))
+            dq, dr = abs(float(a) - float(b)), abs(float(a) - float(c))
+            if abs(dq - dr) > 0.1:
+                add("grafico_pares", "inf-conjunto", grupo, G["eixo"], {"p": p, "q": q, "r": r, "a": a, "b": b, "c": c, "p1": B["pct"][0], "perto": q if dq < dr else r, "longe": r if dq < dr else q}, pca)
+            if i % 2 == 1 or len(ws) > 4:
+                tudo = sum(map(float, B["pct"])) >= 99.5
+                add("grafico_pca", "inf-conjunto", grupo, G["pca_tudo" if tudo else "pca_parte"], dict(zip(("p1", "p2", "p3"), B["pct"])), pca)
+            e = dict(zip(("e1", "e2", "e3"), A["eixos"]))
+            n = (i + li) % 3
+            y = ws[(i + 2) % len(ws)]
+            add("grafico_coordenadas", "inf-conjunto", grupo, G["coo"], {"ord": I.ORDINAIS[lang][n], "x": y, "k": A["coords"][y][n], "e": A["eixos"][n], **dict(zip(("k1", "k2", "k3"), A["coords"][y]))}, dim)
+            if i % 3 == 0:
+                add("grafico_eixos", "inf-conjunto", grupo, G["eix"], e, dim)
+
+        for i, (*_, d) in enumerate(I.ANALOGIAS):
+            ctx = ctxs[f"ia{i:02d}"][lang]
+            a, b, c, res = ler_contexto(ctx)["ana"]
+            campos = {"a": a, "b": b, "c": c, "d": d, **{f"r{j + 1}": res[j][0] for j in range(3)}, **{f"s{j + 1}": res[j][1] for j in range(3)}}
+            add("grafico_analogia", "inf-analogia", f"inf-analogia:{i:02d}", G["ana_sim" if res[0][0] == d else "ana_nao"], campos, ctx)
+            add("grafico_analogia", "inf-analogia", f"inf-analogia:{i:02d}", G["ana2"], campos, ctx)
+
+        for i, _ in enumerate(I.DIRECOES):
+            ctx = ctxs[f"id{i:02d}"][lang]
+            w1, w2, prods = ler_contexto(ctx)["dir"]
+            for n in (i % len(prods), (i + 2) % len(prods)):
+                pos = 0 if n == 0 else 1 if n == len(prods) - 1 else 2
+                campos = {"w1": w1, "w2": w2, "y": prods[n][0], "u": prods[n][1], "t1": prods[0][0], "u1": prods[0][1], "tn": prods[-1][0], "un": prods[-1][1]}
+                add("grafico_direcao", "inf-direcao", f"inf-direcao:{i:02d}", G["dir"], {**campos, "lead": G["lead"][pos].format(w1=w1, w2=w2)}, ctx)
+
+        for j, (tid, sec) in enumerate(I.LICOES_IDS):
+            q1, q2, a = I.LICOES[lang][tid]
+            grupo, ambiente, certo = f"inf-licao:{tid}", ctxs[f"am{(j + li) % n_amb:02d}"][lang], secoes[lang][sec]["trecho"]
+            outro = secoes[lang][ORDEM_SECOES[(ORDEM_SECOES.index(sec) + 2) % 6]]["trecho"]
+            out.append(montar(lang, "licao_informal", "inf-licao", grupo, q1, a, ctxs["vazio"][lang], [certo]))
+            out.append(montar(lang, "licao_informal", "inf-licao", grupo, q2, a, ambiente, [certo, outro] if j % 2 else [outro, certo]))
+            if sec != "embeddings":   # embeddings é a seção que o site envia quando não reconhece o tema
+                out.append(montar(lang, "outra_secao", "inf-licao", grupo, (q1, q2)[(j + li) % 2], I.OUTRA_SECAO[lang].format(titulo=secoes[lang][sec]["titulo"]), ctxs["vazio"][lang], emb))
+
+        for j, (q, a) in enumerate(I.CONVERSA[lang]):
+            for ctx in (ctxs["vazio"][lang], ctxs[f"am{(j + li) % n_amb:02d}"][lang]):
+                out.append(montar(lang, "conversa", "inf-conversa", f"inf-conversa:{j}", q, a, ctx, emb))
+        regras, pedidos, respostas = I.FORA[lang]
+        for j, q in enumerate(regras + pedidos):
+            a = respostas[j] if j < len(respostas) else T.RECUSAS[lang][(j + li) % 3]
+            for ctx in (ctxs["vazio"][lang], ctxs[f"am{(j + li) % n_amb:02d}"][lang]):
+                out.append(montar(lang, "fora_escopo", "inf-fora", f"inf-fora:{j}", q, a, ctx, emb))
+    return out
+
+
+def continuacao(treino: list[dict]) -> list[dict]:
+    """Para continuar de um adaptador já treinado: todos os exemplos informais e um quarto dos outros, para não esquecer o que já sabia."""
+    return [e for e in treino if e["grupo"].startswith("inf-") or int(hashlib.sha256(f"{SEMENTE}|replay|{e['id']}".encode("utf-8")).hexdigest(), 16) % 4 == 0]
+
+
 def conferir_textos() -> None:
     """Os seis idiomas têm de ser paralelos (mesmos temas, mesmos tipos, mesmas contagens)."""
     temas = {tid for tid, _, _ in T.TEMAS}
     for lang in T.IDIOMAS:
+        assert set(I.GRAFICO[lang]) == set(I.GRAFICO["pt-BR"]), f"I.GRAFICO[{lang}]"
+        assert set(I.LICOES[lang]) == {tid for tid, _ in I.LICOES_IDS}, f"I.LICOES[{lang}]"
+        assert len(I.CONVERSA[lang]) == len(I.CONVERSA["pt-BR"]) and [len(x) for x in I.FORA[lang]] == [2, 4, 2], f"I.CONVERSA/FORA[{lang}]"
         assert set(T.PERGUNTAS[lang]) == temas, f"PERGUNTAS[{lang}] não cobre os temas"
         assert set(T.GRAFICO[lang]) == set(T.GRAFICO["pt-BR"]) and all(len(v) == 2 for v in T.GRAFICO[lang].values()), f"GRAFICO[{lang}]"
         assert set(T.ARMADILHAS[lang]) == set(T.ARMADILHAS["pt-BR"]), f"ARMADILHAS[{lang}]"
@@ -351,7 +442,7 @@ def gerar() -> tuple[dict[str, list[dict]], dict]:
     conferir_textos()
     reais = carregar_reais()
     licoes, pulados = gerar_licoes(reais)
-    exemplos = licoes + gerar_grafico(reais) + gerar_outros(reais)
+    exemplos = licoes + gerar_grafico(reais) + gerar_outros(reais) + gerar_informal(reais)
 
     ids = Counter(e["id"] for e in exemplos)
     repetidos = [e["q"] for e in exemplos if ids[e["id"]] > 1]
@@ -404,7 +495,10 @@ def main() -> None:
         if not args.conferir:
             args.saida.mkdir(parents=True, exist_ok=True)
             (args.saida / f"{nome}.jsonl").write_bytes(dados)
+    cont = serializar(continuacao(partes["train"]))
+    resumo["continuacao"] = {"exemplos": cont.count(b"\n"), "sha256": hashlib.sha256(cont).hexdigest()}
     if not args.conferir:
+        (args.saida / "continuacao.jsonl").write_bytes(cont)
         (args.saida / "resumo.json").write_text(json.dumps(resumo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(resumo, ensure_ascii=False, indent=2))
     print(f"\n{'Conferido (nada gravado)' if args.conferir else f'Gravado em {args.saida}'}: {resumo['total']} exemplos, 100% aprovados em api/_lib/fidelidade.js; "
