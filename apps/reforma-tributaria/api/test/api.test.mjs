@@ -2,7 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { verificarFidelidade } from '../_lib/fidelidade.js';
 import healthHandler from '../health.js';
-import askHandler, { chamarModal, chamarSpace } from '../ask.js';
+import askPublicado, { chamarModal, chamarSpace, criarAskHandler, criarEstadoAsk } from '../ask.js';
+
+// Estado novo por chamada: limite, orçamento e cache têm teste próprio no fim do arquivo.
+const askHandler = (req, res) => criarAskHandler()(req, res);
 
 function fakeRes() {
   return {
@@ -743,5 +746,70 @@ test('Kilo Qwen4-Max: R$ milhar sem centavos, regime whitelist e anterior.q não
   } finally {
     process.env = envAntes;
     globalThis.fetch = fetchAntes;
+  }
+});
+
+test('ask: limite por IP, teto diário por provedor, cache e pedidos iguais simultâneos', async () => {
+  const fetchOriginal = globalThis.fetch;
+  const envAntes = { ...process.env };
+  const boa = RESPOSTAS_IDIOMA['pt-BR'][0];
+  let chamadas = 0;
+  let resposta = boa;
+  globalThis.fetch = async () => { chamadas += 1; return { ok: true, json: async () => ({ ok: true, answer: resposta, model: 'm' }) }; };
+  Object.assign(process.env, { ASK_ENABLED: '1', MODAL_ASK_URL: 'https://modal.invalid/ask', MODAL_ASK_BEARER: 'teste', MODAL_ASK_DAILY_BUDGET: '2', ASK_IP_POR_MINUTO: '4' });
+  for (const k of ['HF_ASK_SPACE_URL', 'ASK_PRIMARY', 'UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL']) delete process.env[k];
+  let t = Date.UTC(2026, 11, 22, 15);
+  const handler = criarAskHandler(criarEstadoAsk({ now: () => t }));
+  const pedir = async (q, ip) => {
+    const res = fakeRes();
+    await handler({ method: 'POST', headers: { 'x-forwarded-for': ip }, body: { q, v: 1, idioma: 'pt-BR', trechoIds: [ID_TRANSICAO] } }, res);
+    return res;
+  };
+  const q = 'O que muda na Reforma Tributária em 2026?';
+  try {
+    assert.equal(typeof askPublicado, 'function');
+    const iguais = await Promise.all([pedir(q, '10.0.0.1'), pedir(q, '10.0.0.2')]);
+    assert.deepEqual(iguais.map((r) => r.statusCode), [200, 200]);
+    assert.equal(chamadas, 1, 'pedidos iguais dividem uma chamada');
+    const doCache = await pedir(q, '10.0.0.1');
+    assert.equal(doCache.body.cached, true);
+    assert.equal(chamadas, 1, 'repetida sai do cache');
+
+    resposta = 'Em 2026 a alíquota será de 37% [' + ID_TRANSICAO + '].';
+    assert.equal((await pedir('Quais são as etapas da transição até 2033?', '10.0.0.3')).statusCode, 422);
+    assert.equal(chamadas, 2, 'resposta reprovada também gasta o teto');
+    const semTeto = await pedir('Quando acaba a transição da Reforma?', '10.0.0.3');
+    assert.equal(semTeto.statusCode, 503);
+    assert.equal(semTeto.body.error, 'budget');
+    assert.equal(chamadas, 2, 'acabou o teto: o provedor pago não é chamado');
+    assert.equal((await pedir(q, '10.0.0.4')).statusCode, 200, 'o cache continua servindo sem teto');
+
+    await pedir(q, '10.0.0.1'); await pedir(q, '10.0.0.1');
+    const barrado = await pedir(q, '10.0.0.1');
+    assert.equal(barrado.statusCode, 429);
+    assert.ok(Number(barrado.headers['Retry-After']) >= 1);
+    assert.equal((await pedir(q, '10.0.0.5')).statusCode, 200, 'outro IP não é afetado');
+    t += 61_000;
+    assert.equal((await pedir(q, '10.0.0.1')).statusCode, 200, 'a janela passa');
+    resposta = boa;
+    t += 24 * 3600_000;
+    assert.equal((await pedir('Quando acaba a transição da Reforma?', '10.0.0.3')).statusCode, 200, 'o teto volta no dia seguinte');
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
+    Object.assign(process.env, envAntes);
+  }
+});
+
+test('simulador: em todo regime e ano a alíquota mostrada × base bate com o valor (a evidência da IA não se contradiz)', async () => {
+  const { simularOperacao } = await import('../../web/src/reforma-tributaria/js/simulador.js');
+  for (const regime of ['regular', 'simples', 'simples_hibrido']) {
+    for (let ano = 2026; ano <= 2033; ano++) {
+      const s = simularOperacao({ valor: 100000, ano, regime });
+      const conf = (pct, valor, nome) => assert.ok(Math.abs((s.baseIbsCbs * pct) / 100 - valor) <= 6, `${regime} ${ano} ${nome}: ${pct}% x ${valor}`);
+      conf(s.cbsAliqEfetiva, s.valorCBS, 'CBS');
+      conf(s.ibsAliqEfetiva, s.valorIBS, 'IBS');
+      conf(s.aliquotaTotalEfetiva, s.totalTributos, 'total');
+    }
   }
 });

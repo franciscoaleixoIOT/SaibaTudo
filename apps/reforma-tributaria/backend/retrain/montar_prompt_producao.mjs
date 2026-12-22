@@ -52,12 +52,13 @@ globalThis.fetch = async (_url, init = {}) => {
 
 const { responderLocal, selecionarTrechosAsk } = await importar('web/src/reforma-tributaria/js/answers.js');
 const { catalogo, IDIOMAS } = await importar('web/src/reforma-tributaria/js/i18n.js');
-const { default: handler } = await importar('api/ask.js');
+const { criarAskHandler } = await importar('api/ask.js');
 
 async function chamarProxy(q, trechoIds, idioma) {
   capturado = null;
   const res = { codigo: 0, corpo: null, setHeader() {}, status(n) { this.codigo = n; return this; }, json(o) { this.corpo = o; }, end() {} };
-  await handler({ method: 'POST', body: { q, trechoIds, idioma, v: 1 } }, res);
+  // handler novo a cada pergunta: mesmo código, contadores e cache zerados (o limite por pessoa pararia o lote na décima primeira)
+  await criarAskHandler()({ method: 'POST', body: { q, trechoIds, idioma, v: 1 } }, res);
   return { status: res.codigo, erroProxy: res.corpo?.error ?? null, enviado: capturado };
 }
 

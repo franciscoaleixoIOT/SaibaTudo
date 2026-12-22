@@ -3,6 +3,15 @@
 Arquivo criado em 13/12/2026 (não existia; o histórico anterior está nos commits e em `CLAUDE.md`, `backend/retrain/README_MULTI_IA.md` e
 `docs/PLAY_STORE.md`).
 
+## IA com teto de gasto e Simples sem contradição (22/12/2026, sem deploy)
+- **Limites em `api/ask.js`:** por IP 10/min e 120/dia (`ASK_IP_POR_MINUTO`, `ASK_IP_POR_DIA`), só em memória; teto diário por provedor
+  `HF_ASK_DAILY_BUDGET` (200) e `MODAL_ASK_DAILY_BUDGET` (15), compartilhado no Redis quando configurado. Teto esgotado dá 503 `budget`.
+- **Cache de 6 h** por pergunta, modo, perfil e trechos; pedidos iguais simultâneos dividem uma chamada.
+- **A reserva continua sendo tentada após rejeição do verificador:** é outro modelo (30B). O teto diário limita o custo.
+- **Simples Nacional:** a alíquota efetiva passou a ser valor ÷ base. Antes a tela e a evidência da IA diziam "CBS (8,7%): R$ 9,80" sobre R$ 1.000.
+- **A conferir com a lei:** a divisão fixa 35% CBS / 65% IBS dentro do DAS também é usada em 2027 e 2028, quando o IBS ainda é de 0,1%.
+- **`reforma-ai-audit.yml`:** apontava para `backend/retrain` em vez de `backend/retrain/tests` e falhou em 21/12 ("NO TESTS RAN").
+
 ## Busca de produto com 3 letras e nomes em outros idiomas (18/12/2026)
 - **Produtos de 3 letras (`PRODUTOS_3_LETRAS` em `answers.js`):** lista fechada de substantivos de produto presentes na NCM (`pao`, `sal`, `mel`, `ovo`, `uva`, `gas`, `ave`, `cal`, `noz`; além de `paes` → `pao`). Em `termoCasaDescricao`, termos de até 3 letras exigem palavra inteira ou plural simples (`(?:e?s)?`) e não casam após hífen (`bananas-pao` não vira `pao`, `saldo` não vira `sal`).
 - **Produtos em outros idiomas (`SINONIMOS_PRODUTO` em `answers.js`):** mapeamento de equivalentes comuns em en/es/de/fr (bread/pan/brot/pain, milk/leche/milch/lait, honey/miel/honig, rice/reis/riz, salt/salz/sel, cheese/queso/kase/fromage, medicine/medikament/medicament, diapers/panales/windeln/couches, etc.) para os termos das descrições oficiais em português, deixando de fora palavras ambíguas entre idiomas (ex.: `mais`).

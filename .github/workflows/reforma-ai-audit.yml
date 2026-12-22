@@ -34,7 +34,7 @@ jobs:
         run: |
           pip install ecdsa
           python -m unittest discover -s pipeline/tests -p "test_*.py"
-          python -m unittest discover -s backend/retrain -p "test_*.py"
+          python -m unittest discover -s backend/retrain/tests -p "test_*.py"
       - name: Resumo de cobertura dos lotes oficiais e idiomas
         run: |
           node -e "

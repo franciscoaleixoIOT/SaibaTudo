@@ -1,12 +1,15 @@
 // POST /reforma-tributaria/api/ask — explicação por IA ancorada EXCLUSIVAMENTE no pacote oficial assinado no servidor.
 // O cliente envia pergunta + idioma + IDs dos trechos oficiais; o servidor carrega o texto oficial do pacote assinado
 // (nunca confia em texto arbitrário forjado pelo cliente) e valida a resposta no verificador de fidelidade.
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { responderLocal } from '../web/src/reforma-tributaria/js/answers.js';
 import { ehConsultaDeCodigo, motivoSemIa } from '../web/src/reforma-tributaria/js/nlu.js';
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
 import { compararRegimes, memoriaCalculo, simularOperacao } from '../web/src/reforma-tributaria/js/simulador.js';
+import { createSharedLimiter, orcamentoComCompartilhado } from './_lib/compartilhado.js';
 import { verificarFidelidade } from './_lib/fidelidade.js';
+import { createDailyBudget, createSlidingWindow, JANELAS } from './_lib/ratelimit.js';
 
 const PACOTE_URL = new URL('../data/reforma-tributaria/', import.meta.url);
 const TEXTOS_INDEX_PATH = new URL('textos/index.json', PACOTE_URL);
@@ -210,7 +213,45 @@ function montarContextoEstruturado({ modo, perfil, trechos, anteriorQ = '' }) {
   return linhas.join('\n');
 }
 
-export default async function handler(req, res) {
+const TTL_CACHE_MS = 6 * 60 * 60 * 1000;
+const MAX_CACHE = 300;
+
+function limiteEnv(nome, padrao) {
+  const bruto = String(process.env[nome] ?? '').trim();
+  const n = Number(bruto);
+  return bruto !== '' && Number.isInteger(n) && n >= 0 ? n : padrao;
+}
+
+/** IP do cliente (a borda da Vercel define estes cabeçalhos). Só vira chave em memória, em resumo; nunca vai para log, Redis ou modelo. */
+function chaveDoCliente(req) {
+  const h = req.headers || {};
+  const ip = String(h['x-vercel-forwarded-for'] || h['x-real-ip'] || h['x-forwarded-for'] || '').split(',')[0].trim() || 'desconhecido';
+  return createHash('sha256').update(ip).digest('hex').slice(0, 32);
+}
+
+/** Estado por instância: limite por IP, orçamento diário por provedor (compartilhado no Redis quando configurado), cache e pedidos em curso. */
+export function criarEstadoAsk({ now = Date.now } = {}) {
+  const compartilhado = createSharedLimiter({ now });
+  return {
+    now,
+    porMinuto: createSlidingWindow({ windowMs: JANELAS.MINUTO, now }),
+    porDia: createSlidingWindow({ windowMs: JANELAS.DIA, now }),
+    orcamento: {
+      modal: orcamentoComCompartilhado(createDailyBudget({ now }), compartilhado, 'ask-modal-reforma'),
+      hf_space: orcamentoComCompartilhado(createDailyBudget({ now }), compartilhado, 'ask-hf-reforma'),
+    },
+    cache: new Map(),
+    emCurso: new Map(),
+  };
+}
+
+export function criarAskHandler(estado = criarEstadoAsk()) {
+  return (req, res) => atender(req, res, estado);
+}
+
+export default criarAskHandler();
+
+async function atender(req, res, estado) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
@@ -239,6 +280,17 @@ export default async function handler(req, res) {
     res.status(422).json({ ok: false, error: 'seguranca_fiscal' });
     return;
   }
+
+  const cliente = chaveDoCliente(req);
+  const minuto = estado.porMinuto.check(cliente, limiteEnv('ASK_IP_POR_MINUTO', 10));
+  const dia = estado.porDia.check(cliente, limiteEnv('ASK_IP_POR_DIA', 120));
+  if (!minuto.allowed || !dia.allowed) {
+    res.setHeader('Retry-After', String(Math.ceil(Math.max(minuto.retryAfterMs, dia.retryAfterMs) / 1000)));
+    res.status(429).json({ ok: false, error: 'rate_limited' });
+    return;
+  }
+  estado.porMinuto.record(cliente);
+  estado.porDia.record(cliente);
 
   const trechos = [];
   if (tipo === 'simulacao') {
@@ -320,45 +372,73 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Orçamento global de 55s (< maxDuration 60s): nenhum provedor pode estourar o limite da função,
-  // mesmo somando Modal + POST/SSE do Space no pior caso.
-  const prazoFinal = Date.now() + 55000;
-  const tentativas = [];
-  // Ordem dos provedores: por padrão Modal -> Space. ASK_PRIMARY=hf_space inverte (Space primeiro, Modal de reserva);
-  // o Space ganha um pouco mais de prazo quando é o primeiro, e a reserva usa o que sobrar do orçamento global.
-  const spacePrimeiro = temSpace && String(process.env.ASK_PRIMARY || '').trim() === 'hf_space';
-  const modalTimeout = temSpace ? 34000 : 50000;
-  const tModal = { nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma, timeoutMs: modalTimeout, deadline: prazoFinal }) };
-  const tSpace = { nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma, timeoutMs: spacePrimeiro ? 24000 : 18000, deadline: prazoFinal }) };
-  if (spacePrimeiro) { tentativas.push(tSpace); if (temModal) tentativas.push(tModal); }
-  else { if (temModal) tentativas.push(tModal); if (temSpace) tentativas.push(tSpace); }
-
-  let ultimoMotivo = 'upstream_failed';
-  for (const t of tentativas) {
-    if (Date.now() > prazoFinal - 3000) break;
-    try {
-      const out = await t.fn();
-      if (!out || out.ok !== true || typeof out.answer !== 'string') continue;
-      const ver = verificarFidelidade({ pergunta: q, contexto: contextoFidelidade, trechos, resposta: out.answer, idioma });
-      if (ver.ok) {
-        res.status(200).json({
-          ok: true,
-          answer: out.answer.trim(),
-          model: out.model || process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
-          provider: t.nome,
-          modo,
-          fontes: ver.fontes,
-        });
-        return;
-      }
-      ultimoMotivo = ver.motivo || 'rejected';
-    } catch {
-      /* tenta próximo provedor se disponível */
-    }
+  // Pergunta repetida (mesmos trechos, modo e perfil) sai do cache; pedidos iguais ao mesmo tempo dividem uma única chamada.
+  const chave = createHash('sha256').update(JSON.stringify([q, idioma, modo, context, trechos, process.env.ASK_MODEL_VERSION || ''])).digest('hex');
+  const guardada = estado.cache.get(chave);
+  if (guardada && guardada.expira > estado.now()) {
+    res.status(200).json({ ...guardada.corpo, cached: true });
+    return;
   }
+  let pendente = estado.emCurso.get(chave);
+  if (!pendente) {
+    pendente = gerar().finally(() => estado.emCurso.delete(chave));
+    estado.emCurso.set(chave, pendente);
+  }
+  const { status, corpo } = await pendente;
+  if (status === 200) {
+    estado.cache.set(chave, { corpo, expira: estado.now() + TTL_CACHE_MS });
+    if (estado.cache.size > MAX_CACHE) estado.cache.delete(estado.cache.keys().next().value);
+  }
+  res.status(status).json(corpo);
 
-  const status = ultimoMotivo === 'upstream_failed' ? 502 : 422;
-  res.status(status).json({ ok: false, error: status === 422 ? 'rejected' : 'upstream_failed', motivo: ultimoMotivo });
+  async function gerar() {
+    // Orçamento global de 55s (< maxDuration 60s): nenhum provedor pode estourar o limite da função,
+    // mesmo somando Modal + POST/SSE do Space no pior caso.
+    const prazoFinal = Date.now() + 55000;
+    const tentativas = [];
+    // Ordem dos provedores: por padrão Modal -> Space. ASK_PRIMARY=hf_space inverte (Space primeiro, Modal de reserva);
+    // o Space ganha um pouco mais de prazo quando é o primeiro, e a reserva usa o que sobrar do orçamento global.
+    const spacePrimeiro = temSpace && String(process.env.ASK_PRIMARY || '').trim() === 'hf_space';
+    const modalTimeout = temSpace ? 34000 : 50000;
+    const tModal = { nome: 'modal', fn: () => chamarModal({ modalUrl, modalKey, modalSecret, modalBearer, q, context, trechos, idioma, timeoutMs: modalTimeout, deadline: prazoFinal }) };
+    const tSpace = { nome: 'hf_space', fn: () => chamarSpace({ spaceUrl, token, q, context, trechos, idioma, timeoutMs: spacePrimeiro ? 24000 : 18000, deadline: prazoFinal }) };
+    if (spacePrimeiro) { tentativas.push(tSpace); if (temModal) tentativas.push(tModal); }
+    else { if (temModal) tentativas.push(tModal); if (temSpace) tentativas.push(tSpace); }
+
+    // Tetos diários: o Space gasta cota de ZeroGPU e a reserva do Modal roda numa GPU paga. Sem teto, perguntas em série viravam conta.
+    const tetos = { modal: limiteEnv('MODAL_ASK_DAILY_BUDGET', 15), hf_space: limiteEnv('HF_ASK_DAILY_BUDGET', 200) };
+    let ultimoMotivo = 'upstream_failed';
+    let semOrcamento = 0;
+    for (const t of tentativas) {
+      if (Date.now() > prazoFinal - 3000) break;
+      if (!(await estado.orcamento[t.nome].consume(tetos[t.nome]))) { semOrcamento += 1; continue; }
+      try {
+        const out = await t.fn();
+        if (!out || out.ok !== true || typeof out.answer !== 'string') continue;
+        const ver = verificarFidelidade({ pergunta: q, contexto: contextoFidelidade, trechos, resposta: out.answer, idioma });
+        if (ver.ok) {
+          return {
+            status: 200,
+            corpo: {
+              ok: true,
+              answer: out.answer.trim(),
+              model: out.model || process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
+              provider: t.nome,
+              modo,
+              fontes: ver.fontes,
+            },
+          };
+        }
+        ultimoMotivo = ver.motivo || 'rejected';
+      } catch {
+        /* tenta próximo provedor se disponível */
+      }
+    }
+
+    if (semOrcamento === tentativas.length) return { status: 503, corpo: { ok: false, error: 'budget' } };
+    if (ultimoMotivo === 'upstream_failed') return { status: 502, corpo: { ok: false, error: 'upstream_failed', motivo: ultimoMotivo } };
+    return { status: 422, corpo: { ok: false, error: 'rejected', motivo: ultimoMotivo } };
+  }
 }
 
 export const config = { maxDuration: 60 };

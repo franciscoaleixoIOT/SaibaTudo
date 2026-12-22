@@ -177,17 +177,24 @@ export function simularOperacao({
   }
   const cashbackTotal = r2(cashbackCBS + cashbackIBS);
 
+  // No Simples o recolhimento é dentro do DAS: a alíquota efetiva é valor ÷ base. Mostrar a de referência ao lado do valor do DAS
+  // (ex.: "CBS 8,7%: R$ 9,80" sobre R$ 1.000) contradizia o próprio cálculo, na tela e na evidência enviada à IA.
+  const noDas = regime === 'simples';
+  const pctDaBase = (v) => (base > 0 ? (v / base) * 100 : 0);
+  const cbsEf = noDas ? pctDaBase(valorCBS) : cbsAliq;
+  const ibsEf = noDas ? pctDaBase(valorIBS) : ibsAliq;
+
   return {
     base,
     ano: anoVal,
     regime,
     reducaoPct: red,
-    cbsAliqEfetiva: r2(cbsAliq),
-    ibsAliqEfetiva: r2(ibsAliq),
-    ibsUfAliqEfetiva: r2(ibsUfAliq),
-    ibsMunAliqEfetiva: r2(ibsMunAliq),
-    aliquotaIbsCbsEfetiva: r2(cbsAliq + ibsAliq),
-    aliquotaTotalEfetiva: r2(cbsAliq + ibsAliq + isAliq),
+    cbsAliqEfetiva: r2(cbsEf),
+    ibsAliqEfetiva: r2(ibsEf),
+    ibsUfAliqEfetiva: r2(noDas ? ibsEf * 0.6 : ibsUfAliq),
+    ibsMunAliqEfetiva: r2(noDas ? ibsEf * 0.4 : ibsMunAliq),
+    aliquotaIbsCbsEfetiva: r2(cbsEf + ibsEf),
+    aliquotaTotalEfetiva: r2(noDas ? pctDaBase(totalTributosBruto) : cbsAliq + ibsAliq + isAliq),
     isAliq,
     baseIbsCbs,
     valorCBS,
