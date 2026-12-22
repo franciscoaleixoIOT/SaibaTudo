@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { RAIZ, SRC, WEB } from './apoio.mjs';
-import { IDIOMAS } from '../src/acordes/js/i18n/index.js';
+import { CATALOGOS, IDIOMAS } from '../src/acordes/js/i18n/index.js';
 import { arquivoDoManifesto, manifesto, textoDoManifesto } from '../tools/gerar_manifestos.mjs';
 
 const DIST = join(WEB, 'dist', 'acordes');
@@ -125,4 +125,15 @@ test('o site é leve: JS e CSS abaixo de 600 KB e nenhum arquivo acima de 300 KB
   const codigo = pesos.filter(([f]) => /\.(js|css)$/.test(f)).reduce((s, [, n]) => s + n, 0);
   assert.ok(codigo < 600 * 1024, `JS+CSS: ${Math.round(codigo / 1024)} KB`);
   for (const [f, n] of pesos) assert.ok(n < 300 * 1024, `${f}: ${Math.round(n / 1024)} KB`);
+});
+
+test('privacidade: enquanto existir o Professor IA, os textos dos cinco idiomas dizem o que ele envia', async () => {
+  const nome = { 'pt-BR': /Professor IA/, en: /AI Teacher/, es: /Profesor IA/, de: /KI-Lehrer/, fr: /Prof IA/ };
+  const falso = /não envia nada|sends nothing|no envía nada|sendet nichts|n'envoie rien|sem servidor|no server|sin servidor|kein Server|sans serveur/i;
+  for (const [idioma, rx] of Object.entries(nome)) {
+    for (const texto of [CATALOGOS[idioma].config.privacidadeTexto, CATALOGOS[idioma].sobre.privacidade.texto]) {
+      assert.match(texto, rx, idioma);
+      assert.doesNotMatch(texto, falso, idioma);
+    }
+  }
 });

@@ -4,10 +4,11 @@ Diagramas de acordes para qualquer instrumento de cordas, em qualquer afinação
 baixo, banjo ou o que você afinar. Digite a afinação e a cifra e veja as posições, da mais confortável para a menos. O app também
 diz que acorde é uma digitação, propõe afinações abertas sem passar da tensão das cordas e guarda os seus acordes mais usados.
 
-Tudo é calculado no aparelho: sem servidor, sem cadastro, sem anúncios, sem rastreamento. Cinco idiomas (português, inglês, espanhol,
+As contas são feitas no aparelho: sem cadastro, sem anúncios, sem rastreamento. Só o Professor IA (opcional, por botão) envia afinação,
+acordes e graus a `/acordes/api/explicar`; letra e áudio nunca saem do aparelho. Cinco idiomas (português, inglês, espanhol,
 alemão e francês). Funciona offline depois da primeira visita.
 
-**Estado:** primeira versão, ainda não publicada. Veja [`docs/PENDENCIAS.md`](docs/PENDENCIAS.md).
+**Estado:** no ar em saibatudo.net/acordes/ e em teste fechado na Play Store. Veja [`docs/PENDENCIAS.md`](docs/PENDENCIAS.md).
 
 ```bash
 node --test "web/test/*.test.mjs"   # testes

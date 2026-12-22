@@ -105,7 +105,7 @@ export default {
       'Qualquer número de cordas, cordas duplas e afinações reentrantes; as posições são calculadas, não copiadas de tabela',
       'Afinações abertas para um acorde sem forçar as cordas: por padrão nenhuma sobe acima da afinação de referência, e o app mostra a variação de tensão de cada uma',
       'Identifica o acorde pelas casas e guarda o seu banco de acordes no navegador',
-      'Tudo é calculado no aparelho: sem servidor, sem IA, sem cadastro e sem anúncios; funciona offline'
+      'As contas são feitas no aparelho, sem cadastro e sem anúncios; funciona offline. A explicação por IA é opcional e só envia afinação e acordes'
     ],
     abrir: 'Abrir app Acordes',
     nota: 'Nada sai do seu aparelho. Interface em cinco idiomas (português, inglês, espanhol, alemão e francês); as cifras ficam em letras em todos.'

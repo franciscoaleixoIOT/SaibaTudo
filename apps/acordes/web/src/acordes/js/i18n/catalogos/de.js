@@ -442,7 +442,7 @@ export default {
     instalarApp: 'App installieren',
     jaInstalado: 'Die App ist auf diesem Gerät bereits installiert.',
     privacidade: 'Datenschutz und Daten',
-    privacidadeTexto: 'SaibaTudo Akkorde hat keine Anmeldung, keine Werbung und kein Tracking und sendet nichts an einen Server: Gerechnet wird auf deinem Gerät. Einstellungen, der Verlauf deiner Eingaben, das zuletzt eingefügte Lied und deine Akkordsammlung liegen nur in diesem Browser. Die Audiodatei, die du auf dem Bildschirm „Lied“ auswählst, wird auf dem Gerät analysiert und weder gespeichert noch gesendet.',
+    privacidadeTexto: 'SaibaTudo Akkorde hat keine Anmeldung, keine Werbung und kein Tracking; gerechnet wird auf deinem Gerät. Nur der KI-Lehrer nutzt das Internet, und nur wenn du auf seine Schaltfläche tippst: Er sendet Stimmung, Akkorde und Stufen an unseren Server, der die Anfrage an den Dienst weitergibt, auf dem das Modell läuft. Liedtexte und Audio werden nie gesendet. Einstellungen, der Verlauf deiner Eingaben, das zuletzt eingefügte Lied und deine Akkordsammlung liegen nur in diesem Browser. Die Audiodatei, die du auf dem Bildschirm „Lied“ auswählst, wird auf dem Gerät analysiert und weder gespeichert noch gesendet.',
     apagar: 'Daten auf diesem Gerät löschen',
     confirmar: 'Alles löschen, auch meine Sammlung?',
     apagados: 'Daten gelöscht.'
@@ -523,7 +523,7 @@ export default {
     },
     privacidade: {
       titulo: 'Datenschutz',
-      texto: 'Keine Anmeldung, keine Werbung, kein Tracking und kein Server: Die App sendet nichts. Einstellungen, Verlauf, das zuletzt eingefügte Lied und deine Akkordsammlung liegen nur in diesem Browser, und du kannst alles in den Einstellungen löschen. Die auf dem Bildschirm „Lied“ gewählte Audiodatei wird auf dem Gerät analysiert und weder gespeichert noch gesendet.'
+      texto: 'Keine Anmeldung, keine Werbung und kein Tracking. Gerechnet wird auf dem Gerät; nur der KI-Lehrer sendet, wenn du auf seine Schaltfläche tippst, Stimmung, Akkorde und Stufen, um die Erklärung zu erzeugen (nie Liedtexte oder Audio). Einstellungen, Verlauf, das zuletzt eingefügte Lied und deine Akkordsammlung liegen nur in diesem Browser, und du kannst alles in den Einstellungen löschen. Die auf dem Bildschirm „Lied“ gewählte Audiodatei wird auf dem Gerät analysiert und weder gespeichert noch gesendet.'
     },
     licencas: {
       titulo: 'Lizenzen',

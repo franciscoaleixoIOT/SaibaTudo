@@ -103,7 +103,7 @@ export default {
       'Beliebig viele Saiten, Doppelsaiten (Chöre) und reentrante Stimmungen; die Griffe werden berechnet, nicht aus einer Tabelle kopiert',
       'Offene Stimmungen für einen Akkord, ohne die Saiten zu überlasten: Standardmäßig wird keine Saite höher als die Referenzstimmung gestimmt, und die App zeigt die Spannungsänderung jeder Saite',
       'Erkennt einen Akkord anhand der Bünde und speichert Ihre eigene Akkordsammlung im Browser',
-      'Alles wird auf Ihrem Gerät berechnet: kein Server, keine KI, keine Anmeldung, keine Werbung; funktioniert offline'
+      'Gerechnet wird auf Ihrem Gerät, ohne Anmeldung und ohne Werbung; funktioniert offline. Die KI-Erklärung ist optional und sendet nur Stimmung und Akkorde'
     ],
     abrir: 'Akkorde-App öffnen',
     nota: 'Nichts verlässt Ihr Gerät. Oberfläche in fünf Sprachen (Portugiesisch, Englisch, Spanisch, Deutsch und Französisch); Akkordsymbole stehen in allen in Buchstaben.'

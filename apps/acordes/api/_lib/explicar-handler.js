@@ -155,7 +155,7 @@ function lerSseGradio(sseText) {
   return ultimo;
 }
 
-function criarOrcamentoDiario(now = Date.now) {
+function criarOrcamentoDiario(now = Date.now, nome = 'ask-modal') {
   let dia = '';
   let usado = 0;
   return async (limite, env = {}, fetchFn = globalThis.fetch) => {
@@ -164,7 +164,7 @@ function criarOrcamentoDiario(now = Date.now) {
     const upTok = String(env.UPSTASH_REDIS_REST_TOKEN || '').trim();
     if (upUrl && upTok && typeof fetchFn === 'function') {
       try {
-        const chave = `acordes:ask-modal:${hoje}`;
+        const chave = `acordes:${nome}:${hoje}`;
         const r = await fetchFn(`${upUrl}/pipeline`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${upTok}`, 'Content-Type': 'application/json' },
@@ -252,6 +252,7 @@ async function chamarOpenAiCompat({ apiUrl, apiToken, apiModel, pedido, fetchFn,
 export function criarHandlerExplicar({ fetchFn = globalThis.fetch, env = process.env, now = Date.now } = {}) {
   const rateOk = criarRateLimit(20);
   const budgetModal = criarOrcamentoDiario(now);
+  const budgetHf = criarOrcamentoDiario(now, 'ask-hf');
   const cache = new Map();
   const inflight = new Map();
 
@@ -285,6 +286,8 @@ export function criarHandlerExplicar({ fetchFn = globalThis.fetch, env = process
     const apiToken = String(env.ACORDES_IA_TOKEN || '').trim();
     const apiModel = String(env.ACORDES_IA_MODEL || 'SaibaTudoIA-Explica-Acordes').trim();
     const modalCap = Math.max(1, Number(env.ACORDES_MODAL_DAILY_BUDGET || 15) || 15);
+    // A cota de ZeroGPU é da conta inteira: sem teto, este app poderia deixar química, reforma e LLMs sem IA no dia.
+    const hfCap = Math.max(1, Number(env.ACORDES_HF_DAILY_BUDGET || 100) || 100);
     const temHf = Boolean(hfUrl && hfToken);
     const temModal = Boolean(apiUrl);
     if (!ativo || (!temHf && !temModal)) {
@@ -304,7 +307,10 @@ export function criarHandlerExplicar({ fetchFn = globalThis.fetch, env = process
       const modalPrimeiro = temModal && String(env.ACORDES_IA_PRIMARY || '').trim() === 'modal';
       const prazo = now() + 52_000;
       const tentativas = [];
-      const fnHf = () => chamarHfSpace({ spaceUrl: hfUrl, token: hfToken, pedido, fetchFn, timeoutMs: temModal ? 20_000 : 45_000 });
+      const fnHf = async () => {
+        if (!(await budgetHf(hfCap, env, fetchFn))) return { ok: false, status: 503, error: 'budget_exceeded' };
+        return chamarHfSpace({ spaceUrl: hfUrl, token: hfToken, pedido, fetchFn, timeoutMs: temModal ? 20_000 : 45_000 });
+      };
       const fnModal = async () => {
         if (!(await budgetModal(modalCap, env, fetchFn))) return { ok: false, status: 503, error: 'budget_exceeded' };
         return chamarOpenAiCompat({ apiUrl, apiToken, apiModel, pedido, fetchFn, timeoutMs: Math.max(8_000, prazo - now()) });

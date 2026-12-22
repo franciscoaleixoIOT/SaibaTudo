@@ -103,7 +103,7 @@ export default {
       'Cualquier número de cuerdas, cuerdas dobles y afinaciones reentrantes; las posiciones se calculan, no se copian de una tabla',
       'Afinaciones abiertas para un acorde sin forzar las cuerdas: por defecto ninguna sube por encima de la afinación de referencia, y la app muestra la variación de tensión de cada una',
       'Identifica el acorde por los trastes y guarda tu banco de acordes en el navegador',
-      'Todo se calcula en tu dispositivo: sin servidor, sin IA, sin registro y sin anuncios; funciona sin conexión'
+      'Los cálculos se hacen en tu dispositivo, sin registro y sin anuncios; funciona sin conexión. La explicación con IA es opcional y solo envía afinación y acordes'
     ],
     abrir: 'Abrir la app Acordes',
     nota: 'Nada sale de tu dispositivo. Interfaz en cinco idiomas (portugués, inglés, español, alemán y francés); los cifrados van en letras en todos.'

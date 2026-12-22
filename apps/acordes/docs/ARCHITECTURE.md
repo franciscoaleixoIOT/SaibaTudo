@@ -1,11 +1,11 @@
 # SaibaTudo Acordes — arquitetura
 
-Site estático (PWA) em HTML, CSS e JavaScript puros, sem dependência em tempo de execução e sem servidor. Tudo o que a tela mostra é
+Site estático (PWA) em HTML, CSS e JavaScript puros, sem dependência em tempo de execução. Tudo o que a tela mostra, menos o texto do Professor IA (função `api/explicar.js`), é
 calculado no aparelho por um núcleo determinístico.
 
 ```
 apps/acordes/
-  vercel.json            rotas (/acordes/…), CSP e cabeçalhos; sem funções
+  vercel.json            rotas (/acordes/…), CSP, cabeçalhos e a função `api/explicar.js`
   brand/                 ícone (SVG e PNGs gerados) e fonte Poppins (OFL)
   tools/test_workflows.py  validador de .github/workflows/acordes-*.yml
   web/

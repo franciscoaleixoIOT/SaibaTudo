@@ -441,7 +441,7 @@ export default {
     instalarApp: 'Install the app',
     jaInstalado: 'The app is already installed on this device.',
     privacidade: 'Privacy and data',
-    privacidadeTexto: 'SaibaTudo Chords has no sign-up, ads or tracking, and sends nothing to any server: the maths runs on your device. Your preferences, the history of what you typed, the last song you pasted and your chord bank are kept only in this browser. The audio file you pick on the Song screen is analysed on the device and is neither kept nor sent.',
+    privacidadeTexto: 'SaibaTudo Chords has no sign-up, ads or tracking, and the maths runs on your device. Only the AI Teacher uses the internet, and only when you tap its button: it sends the tuning, the chords and the degrees to our server, which passes the request to the service that runs the model. Lyrics and audio are never sent. Your preferences, the history of what you typed, the last song you pasted and your chord bank are kept only in this browser. The audio file you pick on the Song screen is analysed on the device and is neither kept nor sent.',
     apagar: 'Erase the data on this device',
     confirmar: 'Erase everything, including my bank?',
     apagados: 'Data erased.'
@@ -522,7 +522,7 @@ export default {
     },
     privacidade: {
       titulo: 'Privacy',
-      texto: 'No sign-up, no ads, no tracking and no server: the app sends nothing. Your preferences, history, the last song you pasted and your chord bank are kept only in this browser, and you can erase everything in the settings. The audio file picked on the Song screen is analysed on the device and is neither kept nor sent.'
+      texto: 'No sign-up, no ads and no tracking. The maths runs on the device; only the AI Teacher, when you tap its button, sends tuning, chords and degrees to generate the explanation (never lyrics or audio). Your preferences, history, the last song you pasted and your chord bank are kept only in this browser, and you can erase everything in the settings. The audio file picked on the Song screen is analysed on the device and is neither kept nor sent.'
     },
     licencas: {
       titulo: 'Licences',

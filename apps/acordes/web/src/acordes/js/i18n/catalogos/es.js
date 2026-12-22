@@ -441,7 +441,7 @@ export default {
     instalarApp: 'Instalar la aplicación',
     jaInstalado: 'La aplicación ya está instalada en este dispositivo.',
     privacidade: 'Privacidad y datos',
-    privacidadeTexto: 'SaibaTudo Acordes no tiene registro, anuncios ni rastreo, y no envía nada a ningún servidor: los cálculos se hacen en tu dispositivo. Las preferencias, el historial de lo que escribiste, la última canción pegada y tu banco de acordes se guardan solo en este navegador. El archivo de audio que eliges en la pantalla Canción se analiza en el dispositivo y no se guarda ni se envía.',
+    privacidadeTexto: 'SaibaTudo Acordes no tiene registro, anuncios ni rastreo, y los cálculos se hacen en tu dispositivo. Solo el Profesor IA usa internet, y únicamente cuando tocas su botón: envía la afinación, los acordes y los grados a nuestro servidor, que pasa la solicitud al servicio que ejecuta el modelo. La letra y el audio nunca se envían. Las preferencias, el historial de lo que escribiste, la última canción pegada y tu banco de acordes se guardan solo en este navegador. El archivo de audio que eliges en la pantalla Canción se analiza en el dispositivo y no se guarda ni se envía.',
     apagar: 'Borrar los datos de este dispositivo',
     confirmar: '¿Borrar todo, incluido mi banco?',
     apagados: 'Datos borrados.'
@@ -522,7 +522,7 @@ export default {
     },
     privacidade: {
       titulo: 'Privacidad',
-      texto: 'Sin registro, sin anuncios, sin rastreo y sin servidor: la aplicación no envía nada. Las preferencias, el historial, la última canción pegada y tu banco de acordes se guardan solo en este navegador, y puedes borrarlo todo en la configuración. El archivo de audio elegido en la pantalla Canción se analiza en el dispositivo y no se guarda ni se envía.'
+      texto: 'Sin registro, sin anuncios y sin rastreo. Los cálculos se hacen en el dispositivo; solo el Profesor IA, cuando tocas su botón, envía afinación, acordes y grados para generar la explicación (nunca letra ni audio). Las preferencias, el historial, la última canción pegada y tu banco de acordes se guardan solo en este navegador, y puedes borrarlo todo en la configuración. El archivo de audio elegido en la pantalla Canción se analiza en el dispositivo y no se guarda ni se envía.'
     },
     licencas: {
       titulo: 'Licencias',

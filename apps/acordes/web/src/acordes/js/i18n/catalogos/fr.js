@@ -441,7 +441,7 @@ export default {
     instalarApp: 'Installer l\'application',
     jaInstalado: 'L\'application est déjà installée sur cet appareil.',
     privacidade: 'Confidentialité et données',
-    privacidadeTexto: 'SaibaTudo Accords n\'a ni inscription, ni publicité, ni pistage, et n\'envoie rien à aucun serveur : les calculs se font sur votre appareil. Les préférences, l\'historique de vos saisies, la dernière chanson collée et votre banque d\'accords sont conservés uniquement dans ce navigateur. Le fichier audio que vous choisissez dans l\'écran Chanson est analysé sur l\'appareil ; il n\'est ni conservé ni envoyé.',
+    privacidadeTexto: 'SaibaTudo Accords n\'a ni inscription, ni publicité, ni pistage, et les calculs se font sur votre appareil. Seul le Prof IA utilise Internet, et uniquement quand vous touchez son bouton : il envoie l\'accordage, les accords et les degrés à notre serveur, qui transmet la demande au service qui exécute le modèle. Les paroles et l\'audio ne sont jamais envoyés. Les préférences, l\'historique de vos saisies, la dernière chanson collée et votre banque d\'accords sont conservés uniquement dans ce navigateur. Le fichier audio que vous choisissez dans l\'écran Chanson est analysé sur l\'appareil ; il n\'est ni conservé ni envoyé.',
     apagar: 'Effacer les données de cet appareil',
     confirmar: 'Tout effacer, y compris ma banque ?',
     apagados: 'Données effacées.'
@@ -522,7 +522,7 @@ export default {
     },
     privacidade: {
       titulo: 'Confidentialité',
-      texto: 'Sans inscription, sans publicité, sans pistage et sans serveur : l\'application n\'envoie rien. Les préférences, l\'historique, la dernière chanson collée et votre banque d\'accords sont conservés uniquement dans ce navigateur, et vous pouvez tout effacer dans les réglages. Le fichier audio choisi dans l\'écran Chanson est analysé sur l\'appareil ; il n\'est ni conservé ni envoyé.'
+      texto: 'Sans inscription, sans publicité et sans pistage. Les calculs se font sur l\'appareil ; seul le Prof IA, quand vous touchez son bouton, envoie accordage, accords et degrés pour générer l\'explication (jamais les paroles ni l\'audio). Les préférences, l\'historique, la dernière chanson collée et votre banque d\'accords sont conservés uniquement dans ce navigateur, et vous pouvez tout effacer dans les réglages. Le fichier audio choisi dans l\'écran Chanson est analysé sur l\'appareil ; il n\'est ni conservé ni envoyé.'
     },
     licencas: {
       titulo: 'Licences',

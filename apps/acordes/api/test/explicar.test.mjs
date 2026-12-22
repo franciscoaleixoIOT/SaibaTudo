@@ -143,3 +143,23 @@ test('handler: HF Space ZeroGPU é o principal e cai para Modal backup com teto 
   assert.equal(r3.statusCode, 503);
   assert.equal(r3.body.error, 'budget_exceeded');
 });
+
+test('handler: a cota gratuita do Space tem teto diário; esgotado, o provedor não é chamado', async () => {
+  let chamadas = 0;
+  const fetchFn = async (url) => {
+    chamadas += 1;
+    if (String(url).endsWith('/gradio_api/call/ask')) return { ok: true, json: async () => ({ event_id: 'e' }) };
+    return { ok: true, text: async () => 'event: complete\ndata: ' + JSON.stringify([{ ok: true, answer: 'Explicação harmônica completa pelo Space.', model: 'm' }]) + '\n\n' };
+  };
+  let t = Date.UTC(2026, 11, 22, 12);
+  const h = criarHandlerExplicar({ fetchFn, now: () => t, env: { ACORDES_IA_ENABLED: '1', ACORDES_HF_URL: 'https://ok.hf.space', HF_TOKEN: 'x', ACORDES_HF_DAILY_BUDGET: '1' } });
+  const pedir = async (body) => { const r = fakeRes(); await h({ method: 'POST', headers: {}, body }, r); return r; };
+  assert.equal((await pedir(PEDIDO_ACORDE)).statusCode, 200);
+  const antes = chamadas;
+  const r = await pedir(PEDIDO_MUSICA);
+  assert.equal(r.statusCode, 503);
+  assert.equal(r.body.error, 'budget_exceeded');
+  assert.equal(chamadas, antes);
+  t += 24 * 3600_000;
+  assert.equal((await pedir(PEDIDO_MUSICA)).statusCode, 200, 'volta no dia seguinte');
+});

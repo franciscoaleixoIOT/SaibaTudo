@@ -102,7 +102,7 @@ export default {
       'Any number of strings, double courses and re-entrant tunings; the fingerings are calculated, not copied from a table',
       'Open tunings for a chord without straining the strings: by default no string goes above the reference tuning, and the app shows the change in tension of each one',
       'Identifies a chord from the frets and keeps your own chord bank in the browser',
-      'Everything is calculated on your device: no server, no AI, no sign-up and no ads; works offline'
+      'The maths runs on your device, with no sign-up and no ads; works offline. The AI explanation is optional and sends only tuning and chords'
     ],
     abrir: 'Open the Chords app',
     nota: 'Nothing leaves your device. Interface in five languages (Portuguese, English, Spanish, German and French); chord symbols use letters in all of them.'

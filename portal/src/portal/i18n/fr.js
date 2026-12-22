@@ -103,7 +103,7 @@ export default {
       'N’importe quel nombre de cordes, cordes doubles (chœurs) et accordages rentrants ; les positions sont calculées, pas copiées d’un tableau',
       'Accordages ouverts pour un accord sans forcer les cordes : par défaut, aucune ne monte au-dessus de l’accordage de référence, et l’app montre la variation de tension de chacune',
       'Identifie un accord à partir des cases et garde votre banque d’accords dans le navigateur',
-      'Tout est calculé sur votre appareil : sans serveur, sans IA, sans inscription et sans publicité ; fonctionne hors ligne'
+      'Les calculs se font sur votre appareil, sans inscription et sans publicité ; fonctionne hors ligne. L’explication par IA est facultative et n’envoie que l’accordage et les accords'
     ],
     abrir: 'Ouvrir l’app Accords',
     nota: 'Rien ne quitte votre appareil. Interface en cinq langues (portugais, anglais, espagnol, allemand et français) ; les accords s’écrivent en lettres dans toutes.'

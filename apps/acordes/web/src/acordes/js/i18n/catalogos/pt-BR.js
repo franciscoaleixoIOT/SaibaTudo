@@ -442,7 +442,7 @@ export default {
     instalarApp: 'Instalar o app',
     jaInstalado: 'O app já está instalado neste aparelho.',
     privacidade: 'Privacidade e dados',
-    privacidadeTexto: 'O SaibaTudo Acordes não tem cadastro, anúncios nem rastreamento, e não envia nada a servidor algum: as contas são feitas no seu aparelho. As preferências, o histórico do que você digitou, a última música colada e o seu banco de acordes ficam só neste navegador. O arquivo de áudio que você escolhe na tela Música é analisado no aparelho e não é guardado nem enviado.',
+    privacidadeTexto: 'O SaibaTudo Acordes não tem cadastro, anúncios nem rastreamento, e as contas são feitas no seu aparelho. Só o Professor IA usa a internet, e apenas quando você toca em “Explicar com Professor IA”: ele envia a afinação, os acordes e os graus ao nosso servidor, que repassa o pedido ao serviço que roda o modelo. Letra e áudio nunca são enviados. As preferências, o histórico do que você digitou, a última música colada e o seu banco de acordes ficam só neste navegador. O arquivo de áudio que você escolhe na tela Música é analisado no aparelho e não é guardado nem enviado.',
     apagar: 'Apagar os dados deste aparelho',
     confirmar: 'Apagar tudo, inclusive o meu banco?',
     apagados: 'Dados apagados.'
@@ -523,7 +523,7 @@ export default {
     },
     privacidade: {
       titulo: 'Privacidade',
-      texto: 'Sem cadastro, sem anúncios, sem rastreamento e sem servidor: o app não envia nada. As preferências, o histórico, a última música colada e o seu banco de acordes ficam só neste navegador, e você pode apagar tudo nas configurações. O arquivo de áudio escolhido na tela Música é analisado no aparelho e não é guardado nem enviado.'
+      texto: 'Sem cadastro, sem anúncios e sem rastreamento. As contas são feitas no aparelho; só o Professor IA, quando você toca no botão dele, envia afinação, acordes e graus para gerar a explicação (nunca letra nem áudio). As preferências, o histórico, a última música colada e o seu banco de acordes ficam só neste navegador, e você pode apagar tudo nas configurações. O arquivo de áudio escolhido na tela Música é analisado no aparelho e não é guardado nem enviado.'
     },
     licencas: {
       titulo: 'Licenças',
