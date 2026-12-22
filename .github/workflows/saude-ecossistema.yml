@@ -19,7 +19,7 @@ permissions:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Verificar endpoints públicos de produção
         id: checar
@@ -60,6 +60,22 @@ jobs:
           checar_json "Reforma Tributária" "https://saibatudo.net/reforma-tributaria/api/health"
           checar_json "LLMs" "https://saibatudo.net/llms/api/health"
           checar_texto "Acordes" "https://saibatudo.net/acordes/js/build-info.js" "BUILD"
+
+          # A IA também conta como saúde. O Space gratuito dorme depois de 48 h sem visita: esta visita diária (sem GPU nem cota) o mantém
+          # acordado e, se ele caiu, avisa. Site ainda sem o campo "ia" não é falha.
+          checar_ia() {
+            nome="$1"
+            url="$2"
+            for i in 1 2 3 4 5 6 7 8 9 10; do
+              ia=$(curl -sS -m 20 "$url?ia=1" 2>/dev/null | node -e "const fs=require('fs');try{console.log(JSON.parse(fs.readFileSync(0,'utf8')).ia??'sem-campo')}catch{console.log('erro')}")
+              if [ "$ia" != "ligando" ] && [ "$ia" != "erro" ]; then break; fi
+              sleep 24
+            done
+            echo "IA de $nome: $ia"
+            if [ "$ia" = "ligando" ] || [ "$ia" = "erro" ]; then FALHAS="${FALHAS}- **IA de ${nome}**: não respondeu em 4 minutos (${ia})\n"; fi
+          }
+          checar_ia "LLMs" "https://saibatudo.net/llms/api/health"
+          checar_ia "Reforma Tributária" "https://saibatudo.net/reforma-tributaria/api/health"
 
           if [ -n "$FALHAS" ]; then
             echo "status=falha" >> "$GITHUB_OUTPUT"

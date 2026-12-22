@@ -71,6 +71,10 @@ explicou softmax errado (barrado), não respondeu "quanto se perde nesse desenho
   A política de privacidade 1.1 (seis idiomas) descreve o Upstash e a retenção (IP ~1 min, resumo do código até 1 dia, contador sem identificação até 2 dias).
 
 ## 4. Kill switch e falhas
+- **IA dormindo (22/12/2026):** o Space gratuito dorme depois de 48 h sem visita e levou uns 2 minutos para voltar; a primeira
+  pergunta dava 504. Agora `GET /llms/api/health?ia=1` faz uma visita leve ao Space (`/config`, sem GPU nem cota, resultado guardado por 1 min)
+  e devolve `ia: pronta | ligando | desligada`. Depois de uma falha por tempo ou rede, o app consulta isso a cada 8 s por até 3 min, avisa
+  "está ligando" e refaz a pergunta uma única vez. `saude-ecossistema.yml` faz a mesma visita todo dia, o que evita o sono e avisa se o Space cair.
 - Desligar a nuvem: esvaziar `ASK_ENABLED` na Vercel (vale na próxima requisição). O app mostra "IA na nuvem desligada nesta versão".
 - Resposta rejeitada pelo verificador: o app mostra o aviso e mantém a resposta local; o log tem só `rejected_<motivo>`.
 - Pacote inválido no ar: o app avisa e desliga o explorador; republicar com o pacote correto.
@@ -89,7 +93,7 @@ idioma do corpo e dado pessoal. As lacunas do S1 foram fechadas em 10/12/2026 (c
 - Medição (10/12/2026, verificador novo × o do HEAD, sobre textos legítimos): corpus antigo 187/187, corpus novo 1 732/1 732, seções do app como
   resposta nos seis idiomas 468/468, as mesmas com trecho de outra seção 384/468 antes e depois (número fora das fontes, já reprovava): **0
   reprovação nova**. Corpo em outro idioma com o rodapé certo: 260 de 780 reprovados antes, 768 depois.
-Continuam de fora, por decisão: sinal trocado ("-0.5" por "0.5": o sinal é descartado), cardinal pequeno errado ("três palavras" quando são
+Decimal com o sinal trocado ("-0.5" por "0.5") passou a ser reprovado em 22/12/2026 (`sinalTrocado`). Continuam de fora, por decisão: cardinal pequeno errado ("três palavras" quando são
 quatro), parágrafo curto em outro idioma (menos de 5 palavras funcionais: 12 dos 780 da medição) e tradução entre idiomas não latinos além do
 chinês. O cliente mostra o texto sempre rotulado com o modelo, abaixo da resposta local, que permanece.
 

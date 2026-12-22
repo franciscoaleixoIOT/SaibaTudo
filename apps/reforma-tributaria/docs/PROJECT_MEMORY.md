@@ -106,6 +106,16 @@ cuja resposta já sai inteira do pacote assinado ou do simulador.
   (fora do app) conta os casos do gate: passou de 21 para 20.
 - **Testes:** site 31 → 34, API 13 → 15 (`npm.cmd test`: 44 → 49); retrain 57 → 59; raiz 40 (sem mudança).
 
+## IA dormindo e explicação do simulador (22/12/2026)
+- **Simulador:** "Explicar com IA" mostrava "indisponível" mesmo com resposta boa, desde 18/12/2026 (`8edddc91`): chamava `renderTextoIa`,
+  declarada dentro de `renderResposta`. A chamada ainda gastava a cota do dia. O desenho da resposta e as citações agora ficam em `js/ia.js`,
+  usados pelo assistente e pelo simulador.
+- **IA dormindo:** o Space gratuito dorme depois de 48 h sem visita. `GET /api/health?ia=1` faz uma visita leve (sem GPU nem cota) e devolve
+  `ia: pronta | ligando | desligada`. Depois de `upstream_failed`, `perguntarIa` consulta a cada 8 s por até 3 min, avisa "está ligando" e
+  pergunta de novo uma única vez. Recusa, limite e cota não repetem. `api/_lib/prontidao.js` é cópia do LLMs (o teste de lá compara as duas).
+- **Verificação diária:** `saude-ecossistema.yml` faz a mesma visita, o que mantém o Space acordado e avisa se ele cair.
+- **Conferido** no Chrome real, com a API simulada: aviso, espera, resposta e citação, no assistente e no simulador.
+
 ## Pendências
 - Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`),
   inclusive "O que é a cesta básica nacional?" e "Qual a pena para sonegação?".

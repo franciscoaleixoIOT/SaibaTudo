@@ -108,3 +108,24 @@ test('L2/L3 (Onda 2C): modo didático enviado na API e tokenizador offline deter
   assert.equal(res.modo, 'matematico');
   assert.equal(corpoRecebido.modo, 'matematico');
 });
+
+test('esperarPronta: espera a IA ligar, avisa uma vez, desiste no prazo e não manda nada da pessoa', async () => {
+  const rodar = async (respostas, op = {}) => {
+    let t = 0; let avisos = 0; const pedidos = [];
+    const nuvem = new NuvemExplica({ installId: () => IID, fetch: async (u, init) => { pedidos.push([u, init?.method ?? 'GET', init?.body]); const x = respostas[Math.min(pedidos.length - 1, respostas.length - 1)]; if (x instanceof Error) throw x; return new Response(JSON.stringify(x)); } });
+    const r = await nuvem.esperarPronta({ now: () => t, dormir: async (ms) => { t += ms; }, aoEsperar: () => { avisos += 1; }, ...op });
+    return { r, avisos, pedidos, t };
+  };
+  const acordou = await rodar([{ ia: 'ligando' }, { ia: 'ligando' }, { ia: 'pronta' }]);
+  assert.deepEqual([acordou.r, acordou.avisos, acordou.t], [{ pronta: true, dormia: true }, 1, 16_000]);
+  for (const p of acordou.pedidos) assert.deepEqual(p, ['/llms/api/health?ia=1', 'GET', undefined]);
+  assert.deepEqual((await rodar([{ ia: 'pronta' }])).r, { pronta: true, dormia: false });
+  const nunca = await rodar([{ ia: 'ligando' }]);
+  assert.equal(nunca.r.pronta, false);
+  assert.ok(nunca.t <= 180_000 && nunca.pedidos.length <= 24, `${nunca.t} ms, ${nunca.pedidos.length} pedidos`);
+  for (const sem of [{ ia: 'desligada' }, { ok: true }, new TypeError('rede')]) {
+    const x = await rodar([sem]);
+    assert.deepEqual([x.r.pronta, x.avisos, x.pedidos.length], [false, 0, 1]);
+  }
+  assert.equal((await rodar([{ ia: 'ligando' }], { continuar: () => false })).pedidos.length, 0, 'a pessoa saiu da resposta');
+});

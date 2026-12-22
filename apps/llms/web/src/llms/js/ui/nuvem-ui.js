@@ -89,13 +89,21 @@ export function iniciarNuvemUI({ fetch = undefined } = {}) {
       botao.replaceChildren(h('span', { class: 'spinner peq', 'aria-hidden': 'true' }), ' ', t('ui.nuvem.consultando'));
       aviso.hidden = true;
       const idioma = idiomaAtual();
-      const r = await nuvem.perguntar({
+      const pedido = {
         q: ultima.pergunta,
         idioma,
         modo: modoAtual,
         contexto: contextoDoEstado(estado, vetores, idioma),
         trechos: trechosDaPergunta(ultima.parsed, idioma, lexico(idioma)),
-      });
+      };
+      let r = await nuvem.perguntar(pedido);
+      // demorou ou falhou: se a IA estava dormindo, avisa, espera ela ligar e pergunta mais uma vez (a mesma pergunta, já consentida)
+      if (!r.ok && (r.motivo === 'timeout' || r.motivo === 'rede')) {
+        const aoEsperar = () => { aviso.replaceChildren(icon('info', 14), ' ', t('ui.nuvem.acordando')); aviso.hidden = false; };
+        const { pronta, dormia } = await nuvem.esperarPronta({ continuar: () => botao.isConnected, aoEsperar });
+        if (pronta && (dormia || r.motivo === 'timeout')) r = await nuvem.perguntar(pedido);
+        aviso.hidden = true;
+      }
       ocupado = false;
       atualizarPills();
       if (r.ok) {

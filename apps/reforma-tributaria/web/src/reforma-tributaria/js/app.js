@@ -2,6 +2,7 @@
 // tema Claro/Escuro/Auto com color-scheme sincronizado, escala de fonte, histórico local e IA verificada).
 import { responderLocal, selecionarTrechosAsk } from './answers.js';
 import { htmlBuscaVazia, htmlCarregando, htmlErroCarga } from './estados.js';
+import { htmlRespostaIa, ligarCitacoes, perguntarIa } from './ia.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { motivoSemIa } from './nlu.js';
 import { PERFIS } from './perfis.js';
@@ -391,41 +392,6 @@ function renderResposta(r) {
   // Consulta de código (NCM, NBS, CST, cClassTrib), simulação, anexo e busca de produto: a resposta é o registro da
   // tabela oficial ou a conta do simulador, que a IA da nuvem não recebe — sem "Explicar com IA" (a API recusa do mesmo
   // jeito) e com uma frase que diz por quê. Copiar e relatar continuam.
-function formatarInlineIa(linha, trechosMapa) {
-  let html = esc(linha).replace(/\*\*([^*\n]{1,160})\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\[([A-Za-z0-9._-]{3,80})\]/g, (m, id) => (
-    trechosMapa.has(id)
-      ? `<button type="button" class="ia-citacao-chip" data-trecho-id="${esc(id)}" aria-expanded="false">[${esc(id)}]</button>`
-      : m
-  ));
-  return html;
-}
-
-function renderTextoIa(texto, trechosMapa) {
-  const linhas = String(texto || '').replace(/\r\n?/g, '\n').split('\n');
-  const out = [];
-  let listaTipo = null;
-  const fecharLista = () => { if (listaTipo) { out.push(`</${listaTipo}>`); listaTipo = null; } };
-  for (const bruta of linhas) {
-    const l = bruta.trim();
-    if (!l) { fecharLista(); continue; }
-    const mUl = l.match(/^(?:[-•*])\s+(.+)$/);
-    const mOl = l.match(/^\d+[.)]\s+(.+)$/);
-    if (mUl) {
-      if (listaTipo !== 'ul') { fecharLista(); out.push('<ul>'); listaTipo = 'ul'; }
-      out.push(`<li>${formatarInlineIa(mUl[1], trechosMapa)}</li>`);
-    } else if (mOl) {
-      if (listaTipo !== 'ol') { fecharLista(); out.push('<ol>'); listaTipo = 'ol'; }
-      out.push(`<li>${formatarInlineIa(mOl[1], trechosMapa)}</li>`);
-    } else {
-      fecharLista();
-      out.push(`<p>${formatarInlineIa(l, trechosMapa)}</p>`);
-    }
-  }
-  fecharLista();
-  return out.join('');
-}
-
   const comIa = !motivoSemIa(r.pergunta, r.intent);
   const modosBar = comIa
     ? `<div class="ia-modos-bar" role="group" aria-label="${esc(c.iaModos.titulo)}">
@@ -498,31 +464,16 @@ function renderTextoIa(texto, trechosMapa) {
       const trechosMapa = new Map((dados.textos || []).map((t) => [String(t.id), t]));
       for (const t of trechos) if (!trechosMapa.has(String(t.id))) trechosMapa.set(String(t.id), { id: t.id, titulo: t.id, textoPt: t.texto });
       const anterior = consultaAnterior && consultaAnterior.q !== r.pergunta ? consultaAnterior : undefined;
-      const resp = await fetch('/reforma-tributaria/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q: r.pergunta, trechoIds, idioma: idiomaAtual(), modo: modoIaAtual, perfil: perfilAtual, anterior, v: 1 }),
+      const { ok, d } = await perguntarIa({ q: r.pergunta, trechoIds, idioma: idiomaAtual(), modo: modoIaAtual, perfil: perfilAtual, anterior, v: 1 }, {
+        continuar: () => seq === iaReqSeq,
+        aoEsperar: () => { if (seq === iaReqSeq) area.innerHTML = `<div class="bloco-aviso" role="status">${esc(c.iaAcordando)}</div>`; },
       });
-      const d = await resp.json().catch(() => null);
       if (seq !== iaReqSeq) return;
-      if (resp.ok && d?.ok && d.answer) {
+      if (ok) {
         iaJaGerada = true;
         consultaAnterior = { q: r.pergunta.slice(0, 200), trechoIds: trechoIds.slice(0, 3) };
-        const rotModo = c.iaModos?.[d.modo || modoIaAtual] || '';
-        area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">${esc(d.model || 'SaibaTudo IA')}${rotModo ? ` · ${esc(rotModo)}` : ''}</div><div class="ia-box-corpo">${renderTextoIa(d.answer, trechosMapa)}</div><div id="ia-trecho-detalhe"></div><small>${esc(c.iaAviso)}</small></div>`;
-        area.querySelector('.ia-box-corpo')?.addEventListener('click', (ev) => {
-          const chip = ev.target.closest('button[data-trecho-id]');
-          if (!chip) return;
-          const tid = chip.dataset.trechoId;
-          const tObj = trechosMapa.get(tid);
-          const det = area.querySelector('#ia-trecho-detalhe');
-          if (!tObj || !det) return;
-          const aberto = chip.getAttribute('aria-expanded') === 'true';
-          area.querySelectorAll('button[data-trecho-id]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
-          if (aberto) { det.innerHTML = ''; return; }
-          chip.setAttribute('aria-expanded', 'true');
-          det.innerHTML = `<div class="ia-trecho-expandido"><strong>${esc(tObj.titulo || tid)}${tObj.referenciaLegal ? ` (${esc(tObj.referenciaLegal)})` : ''}</strong><p>${esc(tObj.textoPt || tObj.texto || '')}</p></div>`;
-        });
+        area.innerHTML = htmlRespostaIa(d, { rotModo: c.iaModos?.[d.modo || modoIaAtual], aviso: c.iaAviso, trechosMapa });
+        ligarCitacoes(area, trechosMapa);
       } else {
         area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
       }
@@ -788,18 +739,16 @@ function renderSimulador() {
     const area = $('area-sim-ia');
     try {
       const qSim = `Explique esta simulação de ${fmtMoeda(s.base, id)} em ${s.ano} (${rotRegime[s.regime] || s.regime})`;
-      const resp = await fetch('/reforma-tributaria/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ v: 1, tipo: 'simulacao', q: qSim, simulacao: params, idioma: id, modo: modoIaAtual, perfil: perfilAtual }),
+      const { ok, d } = await perguntarIa({ v: 1, tipo: 'simulacao', q: qSim, simulacao: params, idioma: id, modo: modoIaAtual, perfil: perfilAtual }, {
+        continuar: () => seq === simIaReq,
+        aoEsperar: () => { if (seq === simIaReq) area.innerHTML = `<div class="bloco-aviso" role="status">${esc(c.iaAcordando)}</div>`; },
       });
-      const d = await resp.json().catch(() => null);
       if (seq !== simIaReq) return;
-      if (resp.ok && d?.ok && d.answer) {
+      if (ok) {
         simIaGerada = true;
         const mapa = new Map([['calculo-simulador-oficial', { id: 'calculo-simulador-oficial', titulo: c.sim.resTitulo, textoPt: `${s.notaAno} ${s.notaRegime}` }]]);
-        const rotModo = c.iaModos?.[d.modo || modoIaAtual] || '';
-        area.innerHTML = `<div class="ia-box"><div class="ia-box-titulo">${esc(d.model || 'SaibaTudo IA')}${rotModo ? ` · ${esc(rotModo)}` : ''}</div><div class="ia-box-corpo">${renderTextoIa(d.answer, mapa)}</div><small>${esc(c.iaAviso)}</small></div>`;
+        area.innerHTML = htmlRespostaIa(d, { rotModo: c.iaModos?.[d.modo || modoIaAtual], aviso: c.iaAviso, trechosMapa: mapa });
+        ligarCitacoes(area, mapa);
       } else {
         area.innerHTML = `<div class="bloco-aviso">${esc(c.iaIndisponivel)}</div>`;
       }

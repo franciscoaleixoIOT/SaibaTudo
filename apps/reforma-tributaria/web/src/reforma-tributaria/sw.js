@@ -11,6 +11,7 @@ const PRECACHE = [
   '/reforma-tributaria/js/app.js',
   '/reforma-tributaria/js/answers.js',
   '/reforma-tributaria/js/estados.js',
+  '/reforma-tributaria/js/ia.js',
   '/reforma-tributaria/js/i18n.js',
   '/reforma-tributaria/js/nlu.js',
   '/reforma-tributaria/js/perfis.js',

@@ -77,6 +77,7 @@ export default {
       verNoGrafico: 'Ver no gráfico 3D:',
       consentimento: 'Enviar esta pergunta à IA na nuvem? Vão ao nosso servidor o texto da pergunta, o idioma, um resumo do gráfico atual e trechos das seções, mais um código aleatório desta instalação. Nada é guardado com a pergunta. A resposta é gerada por um modelo (hoje Qwen3-4B), rotulada e verificada: números fora do que foi enviado são rejeitados.',
       confirmar: 'Enviar', cancelar: 'Agora não', lembrar: 'Não perguntar de novo (modo automático; pode desligar em Configurações)',
+      acordando: 'A IA estava parada e está ligando. Pode levar uns 2 minutos; tento de novo sozinho.',
       falha: { desligada: 'A IA na nuvem está desligada nesta versão. A resposta acima foi montada no aparelho.', cota: 'A IA na nuvem atingiu o limite de uso por agora. Tente mais tarde.', timeout: 'A IA na nuvem demorou demais e a chamada foi cancelada.', rejeitada: 'A IA na nuvem respondeu, mas o texto não passou na verificação (número ou idioma fora do esperado) e foi descartado.', dadopessoal: 'A pergunta parece conter dado pessoal e não foi enviada à nuvem.', rede: 'Não foi possível falar com a IA na nuvem (sem rede ou serviço fora do ar).' }
     },
     tokenizador: {

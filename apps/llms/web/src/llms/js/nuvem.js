@@ -7,6 +7,9 @@ import { projetar } from './projecao.js';
 
 export const ENDPOINT_NUVEM = '/llms/api/ask';
 export const TIMEOUT_NUVEM_MS = 40_000;
+export const ENDPOINT_SAUDE = '/llms/api/health?ia=1';
+/** Quanto esperar a IA acordar: pergunta a cada 8 s, por até 3 minutos. */
+export const ACORDAR = Object.freeze({ cadaMs: 8000, ateMs: 180_000 });
 export const MAX_CONTEXTO = 1500;
 export const MODOS_LLMS = Object.freeze(['intuitivo', 'passo_a_passo', 'matematico']);
 const MAX_TRECHOS = 3;
@@ -147,6 +150,25 @@ export class NuvemExplica {
    * @param {{ q: string, idioma: string, contexto: string, trechos: {id, texto}[], modo?: string, sinal?: AbortSignal }} o
    * @returns {Promise<{ ok: true, answer: string, model: string, modo: string } | { ok: false, motivo: 'desligada'|'cota'|'timeout'|'rejeitada'|'dadopessoal'|'rede' }>}
    */
+  /** A IA dorme quando ninguém a usa. Pergunta ao nosso servidor (nada da pessoa vai junto) até ela responder.
+   *  @returns {Promise<{ pronta: boolean, dormia: boolean }>} `aoEsperar` roda uma vez, quando ela diz que está ligando. */
+  async esperarPronta({ cadaMs = ACORDAR.cadaMs, ateMs = ACORDAR.ateMs, dormir = (ms) => new Promise((ok) => setTimeout(ok, ms)), now = () => Date.now(), continuar = () => true, aoEsperar = () => {} } = {}) {
+    const fim = now() + ateMs;
+    let dormia = false;
+    while (continuar()) {
+      try {
+        const r = await this.fetch(ENDPOINT_SAUDE, { headers: { Accept: 'application/json' } });
+        const ia = (await r.json())?.ia;
+        if (ia === 'pronta') return { pronta: true, dormia };
+        if (ia !== 'ligando') return { pronta: false, dormia }; // desligada, ou servidor sem este recurso: não há o que esperar
+      } catch { return { pronta: false, dormia }; }
+      if (!dormia) { dormia = true; aoEsperar(); }
+      if (now() + cadaMs > fim) break;
+      await dormir(cadaMs);
+    }
+    return { pronta: false, dormia };
+  }
+
   async perguntar({ q, idioma, contexto, trechos, modo = 'intuitivo', sinal = null }) {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), this.timeoutMs);

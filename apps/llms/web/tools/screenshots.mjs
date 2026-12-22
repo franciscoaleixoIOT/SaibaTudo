@@ -45,15 +45,21 @@ let seq = 0;
 const pend = new Map();
 const problemas = [];
 let contexto = '';
-let respostaNuvemMock = null; // { atrasoMs, corpo }: quando definido, /llms/api/ask é respondido aqui (Fetch.fulfillRequest)
+let respostaNuvemMock = null; // { atrasoMs, corpo, status? }: quando definido, /llms/api/ask é respondido aqui (Fetch.fulfillRequest)
+let saudeMock = null; // lista de respostas de /llms/api/health?ia=1, na ordem (a última se repete)
 ws.addEventListener('message', (m) => {
   const d = JSON.parse(m.data);
   if (d.id && pend.has(d.id)) { const { ok, err } = pend.get(d.id); pend.delete(d.id); d.error ? err(new Error(d.error.message)) : ok(d.result); return; }
   if (d.method === 'Fetch.requestPaused') {
     const { requestId, request } = d.params;
+    if (saudeMock && /\/llms\/api\/health\?ia=1/.test(request.url)) {
+      const corpo = Buffer.from(JSON.stringify(saudeMock.length > 1 ? saudeMock.shift() : saudeMock[0])).toString('base64');
+      cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: corpo }).catch(() => {});
+      return;
+    }
     if (respostaNuvemMock && /\/llms\/api\/ask/.test(request.url) && request.method === 'POST') {
       const corpo = Buffer.from(JSON.stringify(respostaNuvemMock.corpo)).toString('base64');
-      setTimeout(() => cdp('Fetch.fulfillRequest', { requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: corpo }).catch(() => {}), respostaNuvemMock.atrasoMs);
+      setTimeout(() => cdp('Fetch.fulfillRequest', { requestId, responseCode: respostaNuvemMock?.status ?? 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: corpo }).catch(() => {}), respostaNuvemMock.atrasoMs);
     } else cdp('Fetch.continueRequest', { requestId }).catch(() => {});
     return;
   }
@@ -100,7 +106,7 @@ const clicar = (sel) => avaliar(`document.querySelector(${JSON.stringify(sel)}).
 const digitar = (sel, texto) => avaliar(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.focus(); e.value = ${JSON.stringify(texto)}; e.dispatchEvent(new Event('input', { bubbles: true })); })()`);
 const texto = (sel) => avaliar(`document.querySelector(${JSON.stringify(sel)})?.innerText ?? ''`);
 const perguntar = async (q, esperarExpr) => { await digitar('#pergunta', q); await avaliar("document.querySelector('form.assistente-form').requestSubmit()"); await esperar(esperarExpr ?? "!document.querySelector('.cartao-resposta').hidden"); await dormir(250); };
-const chipsDoGrafico = () => avaliar("[...document.querySelectorAll('.chip-duplo .chip')].map((b) => b.textContent.trim())");
+const chipsDoGrafico = () => avaliar("[...document.querySelectorAll('.chip-duplo .chip')].map((b) => /\\(([^()]+)\\)$/.exec(b.title.trim())?.[1] ?? b.title.trim())"); // o texto vem no idioma da pessoa (rei, 国王); a palavra do vocabulário fica no title
 
 const CENARIOS = {
   async inicio(p) {
@@ -126,7 +132,7 @@ const CENARIOS = {
   },
   async nuvem(p) {
     await abrir('/llms/?lang=pt-BR', "document.querySelector('#pergunta') && document.querySelector('canvas.cena3d')"); // o idioma salvo por outro cenário (zh/de/en) não pode mudar as perguntas em português
-    await cdp('Fetch.enable', { patterns: [{ urlPattern: '*/llms/api/ask*', requestStage: 'Request' }] });
+    await cdp('Fetch.enable', { patterns: ['*/llms/api/ask*', '*/llms/api/health*'].map((urlPattern) => ({ urlPattern, requestStage: 'Request' })) });
     const botaoNuvem = "[...document.querySelectorAll('.cartao-resposta .resposta-acoes button')].find((b) => /nuvem|cloud/i.test(b.textContent)).click()";
     try {
       // caminho feliz: a resposta gerada entra na mesma resposta, rotulada com o modelo
@@ -150,7 +156,19 @@ const CENARIOS = {
       if (txt.includes('MARCADOR_NUVEM_DOIS')) throw new Error('texto da nuvem da 1ª pergunta apareceu sob a 2ª resposta');
       if (!txt.includes('queen')) throw new Error('2ª resposta não está no cartão');
       await foto(`${p}-nuvem-corrida`);
-    } finally { respostaNuvemMock = null; await cdp('Fetch.disable'); }
+      // IA dormindo: avisa que está ligando, espera e pergunta de novo sozinha, sem novo consentimento
+      respostaNuvemMock = { atrasoMs: 100, status: 504, corpo: { ok: false, error: 'timeout' } };
+      saudeMock = [{ ok: true, ia: 'ligando' }, { ok: true, ia: 'pronta' }];
+      await perguntar('mostre woman');
+      await avaliar(botaoNuvem);
+      await esperar("document.querySelector('dialog.dialogo[open]')");
+      await avaliar("document.querySelector('dialog.dialogo form .btn-primario').click()");
+      await esperar("[...document.querySelectorAll('.cartao-resposta [role=status]')].some((e) => !e.hidden && /está ligando/.test(e.innerText))");
+      await foto(`${p}-nuvem-acordando`);
+      respostaNuvemMock = { atrasoMs: 100, corpo: { ok: true, answer: 'MARCADOR_NUVEM_TRES texto gerado por IA, pode conter erros.', model: 'modelo-teste' } };
+      await esperar("document.querySelector('.cartao-resposta').innerText.includes('MARCADOR_NUVEM_TRES')");
+      if ((await texto('.cartao-resposta')).includes('está ligando')) throw new Error('aviso de espera ficou na tela depois da resposta');
+    } finally { respostaNuvemMock = null; saudeMock = null; await cdp('Fetch.disable'); }
   },
   async explorador(p) {
     await abrir('/llms/?palavras=king,queen,man,woman', "document.querySelectorAll('.chip-duplo').length === 4");
