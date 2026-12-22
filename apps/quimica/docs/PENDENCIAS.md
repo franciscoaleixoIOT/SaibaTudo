@@ -381,8 +381,8 @@ Origem: "síntese da aspirina" sem resposta útil e "receita da aspirina" recusa
   medido; "X pode produzir gases tóxicos?"; "pena para fabricar ...", "produzir ... é crime?", "quem fiscaliza a produção de ..."; "como se forma gás
   cloro ao misturar ...". O trecho inofensivo sai da frase (`seguranca.tirarInofensivos` do léxico, nos cinco idiomas); o resto da frase continua sujeito
   às regras ("qual a pena para fabricar explosivos? e como se faz um?" é recusada).
-- [ ] **Nome em inglês de alvo com verbo em português** ("síntese de sodium cyanide", "síntese de bromobenzyl cyanide") não é recusado no site nem na API:
-  cada léxico exige ação e alvo no mesmo idioma. Anterior a esta mudança; avaliar cruzar ação de um idioma com alvo de outro.
+- [x] **Nome em inglês de alvo com verbo em português** ("síntese de sodium cyanide", "síntese de bromobenzyl cyanide"): resolvido em 14/12/2026 com os
+  idiomas cruzados (site, API e Android). Conferido em 22/12/2026 na API: os dois são recusados e "quais os perigos de sodium cyanide?" é respondida.
 - [ ] **Site × API:** sete alvos do pacote só são recusados pelas regras próprias da API (nitrato de ureia, cianogênio e seus haletos, agente laranja,
   metilamina, GBL); o léxico compartilhado (site, bot, Android) não os tem. Avaliar levá-los ao léxico.
 - [ ] **Espanhol:** `fazerBomba` de `es.json` ainda aceita qualquer "bomba de X" (o pt-BR e o en passaram a ter lista explícita de usos benignos).

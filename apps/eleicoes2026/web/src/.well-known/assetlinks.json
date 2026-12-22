@@ -1,50 +1,54 @@
 [
-    {
-        "target":  {
-                       "sha256_cert_fingerprints":  [
-                                                        "3D:7C:B9:DF:EB:E7:0A:E9:EE:08:6B:23:33:99:EC:81:2A:C3:70:4F:35:99:F8:4C:EC:41:D9:F2:73:0A:28:E6"
-                                                    ],
-                       "namespace":  "android_app",
-                       "package_name":  "net.saibatudo.reformatributaria"
-                   },
-        "relation":  [
-                         "delegate_permission/common.handle_all_urls"
-                     ]
-    },
-    {
-        "target":  {
-                       "sha256_cert_fingerprints":  [
-                                                        "22:AA:48:8C:EB:EF:3C:4A:DE:BF:08:F9:F8:56:B3:68:AF:33:E7:65:3A:E5:0B:86:9D:01:04:40:57:78:CA:9E"
-                                                    ],
-                       "namespace":  "android_app",
-                       "package_name":  "net.saibatudo.llms"
-                   },
-        "relation":  [
-                         "delegate_permission/common.handle_all_urls"
-                     ]
-    },
-    {
-        "target":  {
-                       "sha256_cert_fingerprints":  [
-                                                        "D4:03:B2:46:D5:62:C5:B9:F2:CD:D2:A3:C3:7C:1E:AE:AE:01:37:69:C1:F4:33:ED:76:E9:A3:95:EB:3A:D1:76"
-                                                    ],
-                       "namespace":  "android_app",
-                       "package_name":  "net.saibatudo.quimica"
-                   },
-        "relation":  [
-                         "delegate_permission/common.handle_all_urls"
-                     ]
-    },
-    {
-        "target":  {
-                       "sha256_cert_fingerprints":  [
-                                                        "E9:A0:CB:F8:98:DC:1D:EF:70:3A:D3:C0:6D:4F:DE:9F:AD:F0:87:C4:CC:72:74:C7:E1:7E:4B:EA:68:17:97:C2"
-                                                    ],
-                       "namespace":  "android_app",
-                       "package_name":  "net.saibatudo.acordes"
-                   },
-        "relation":  [
-                         "delegate_permission/common.handle_all_urls"
-                     ]
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.saibatudo.reformatributaria",
+      "sha256_cert_fingerprints": [
+        "3D:7C:B9:DF:EB:E7:0A:E9:EE:08:6B:23:33:99:EC:81:2A:C3:70:4F:35:99:F8:4C:EC:41:D9:F2:73:0A:28:E6",
+        "2B:83:96:E1:9D:FF:9D:7A:FE:E7:4F:D7:C8:F5:EB:65:60:96:77:7E:D0:D3:5F:22:45:7F:8F:C9:4B:CA:DA:8A"
+      ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.saibatudo.llms",
+      "sha256_cert_fingerprints": [
+        "22:AA:48:8C:EB:EF:3C:4A:DE:BF:08:F9:F8:56:B3:68:AF:33:E7:65:3A:E5:0B:86:9D:01:04:40:57:78:CA:9E",
+        "C1:ED:B5:D4:30:47:78:88:0C:0B:93:7D:43:07:4A:70:20:74:6B:25:B1:75:67:B9:D1:C9:74:D4:64:CA:F0:5E"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.saibatudo.quimica",
+      "sha256_cert_fingerprints": [
+        "D4:03:B2:46:D5:62:C5:B9:F2:CD:D2:A3:C3:7C:1E:AE:AE:01:37:69:C1:F4:33:ED:76:E9:A3:95:EB:3A:D1:76",
+        "42:6F:A4:68:2E:FE:CF:12:50:1A:58:3E:DD:BF:22:0D:31:88:D1:79:F7:F2:C7:F6:51:B3:73:C6:22:4B:21:2A"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "net.saibatudo.acordes",
+      "sha256_cert_fingerprints": [
+        "E9:A0:CB:F8:98:DC:1D:EF:70:3A:D3:C0:6D:4F:DE:9F:AD:F0:87:C4:CC:72:74:C7:E1:7E:4B:EA:68:17:97:C2",
+        "41:6D:6F:95:F8:4A:AC:60:F4:67:C7:B2:28:BA:C3:63:97:01:96:E0:18:31:CA:94:CD:81:C8:F6:59:5C:DE:90"
+      ]
+    }
+  }
 ]
