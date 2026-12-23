@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-22T09:08:32Z",
-  "duracaoSegundos": 80.54,
+  "geradoEm": "2026-12-23T09:08:23Z",
+  "duracaoSegundos": 53.4,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -72,7 +72,7 @@
       "tipo": "Notícia",
       "url": "https://www.cgibs.gov.br/noticias-menu",
       "itens": 10,
-      "situacao": "cache-antigo"
+      "situacao": "rede"
     },
     {
       "id": "rfb-reforma",

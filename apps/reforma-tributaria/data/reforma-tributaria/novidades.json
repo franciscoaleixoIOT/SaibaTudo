@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-22T09:08:32Z",
+  "atualizadoEm": "2026-12-23T09:08:23Z",
   "normasPrincipais": [
     {
       "id": "senado-40180341",
@@ -256,6 +256,17 @@
   ],
   "atos": [
     {
+      "id": "cgibs-noticias-97a06bfe9d",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Notícia",
+      "titulo": "Comitê Gestor do IBS publica portaria e instala Comissão de Ética formada por Conselheiros e Servidores",
+      "resumo": "Membros exercerão funções consultivas, preventivas, educativas, orientadoras e de instrução ética dentro da entidade, sem prejuízo da competência deliberativa do Conselho Superior",
+      "data": "2026-12-22",
+      "url": "https://www.cgibs.gov.br/comite-gestor-do-ibs-publica-portaria-e-instala-comissao-de-etica-formada-por-conselheiros",
+      "fonteId": "cgibs-noticias",
+      "fonteUrl": "https://www.cgibs.gov.br/noticias-menu"
+    },
+    {
       "id": "cgibs-noticias-823a19975e",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Notícia",
@@ -308,6 +319,61 @@
       "data": "2026-12-18",
       "url": "https://www.cgibs.gov.br/upload/arquivos/202612/18123400-sei-mgi-66617137-portaria-conjunta.zip",
       "fonteId": "cgibs-portarias-conjuntas",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-conjuntos-a19f237259",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Conjunto RFB/CGIBS",
+      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 21, DE 18 DE DEZEMBRO DE 2026",
+      "resumo": "Dispõe sobre o procedimento de recálculo da Contribuição Social sobre Bens e Serviços – CBS e do Imposto sobre Bens e Serviços – IBS incidentes sobre as alienações de unidades imobiliárias resultantes de incorporação imobiliária ou de parcelamento do solo, nas hipóteses em que tenha sido utilizado valor estimado para compor o redutor de ajuste no início das vendas.",
+      "data": "2026-12-18",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/22064508-ato-conjunto-rfb-cgibs-21-18-12-dou-1.pdf",
+      "fonteId": "cgibs-atos-conjuntos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-conjuntos-650ed0ec3e",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Conjunto RFB/CGIBS",
+      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 20, DE 18 DE DEZEMBRO DE 2026",
+      "resumo": "Dispõe sobre a alocação de créditos da Contribuição Social sobre Bens e Serviços – CBS e do Imposto sobre Bens e Serviços – IBS no âmbito da incorporação imobiliária e do parcelamento do solo, bem como sobre a vedação de apropriação de créditos relativos às contrapartidas que integram o redutor de ajuste.",
+      "data": "2026-12-18",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/22064508-ato-conjunto-rfb-cgibs-20-18-12-dou-1.pdf",
+      "fonteId": "cgibs-atos-conjuntos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-conjuntos-63ca8f3c9f",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Conjunto RFB/CGIBS",
+      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 23, DE 18 DE DEZEMBRO DE 2026",
+      "resumo": "Dispõe sobre os critérios para determinação da base de cálculo da Contribuição Social sobre Bens e Serviços – CBS e do Imposto sobre Bens e Serviços – IBS, nas operações de seguros de ramos elementares e de pessoas sem cobertura por sobrevivência, na hipótese prevista nos arts. 319, § 5º, inciso I, do Decreto nº 12.955, de 29 de abril de 2026, e da Resolução CGIBS nº 6, de 30 de abril de 2026.",
+      "data": "2026-12-18",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/22064510-ato-conjunto-rfb-cgibs-23-18-12-dou-1.pdf",
+      "fonteId": "cgibs-atos-conjuntos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-conjuntos-57f2e812e2",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Conjunto RFB/CGIBS",
+      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 22, DE 18 DE DEZEMBRO DE 2026",
+      "resumo": "Dispõe sobre o laudo de avaliação para comprovação da deficiência e da condição de pessoa com transtorno do espectro autista e sobre o reconhecimento do direito às reduções a zero das alíquotas da Contribuição Social sobre Bens e Serviços – CBS e do Imposto sobre Bens e Serviços – IBS na aquisição de automóveis.",
+      "data": "2026-12-18",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/22064509-ato-conjunto-rfb-cgibs-22-18-12-dou-1.pdf",
+      "fonteId": "cgibs-atos-conjuntos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-conjuntos-0c1784be72",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Conjunto RFB/CGIBS",
+      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 19, DE 18 DE DEZEMBRO DE 2026",
+      "resumo": "Especifica componentes da base de cálculo da Contribuição Social sobre Bens e Serviços e do Imposto sobre Bens e Serviços incidentes na importação de bens materiais, para fins dos arts. 80, caput, inciso XIII, do Decreto nº 12.955, de 29 de abril de 2026, e da Resolução CGIBS nº 6, de 30 de abril de 2026.",
+      "data": "2026-12-18",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/22064506-ato-conjunto-rfb-cgibs-19-18-12-dou-1.pdf",
+      "fonteId": "cgibs-atos-conjuntos",
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
@@ -487,17 +553,6 @@
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
-      "id": "cgibs-atos-conjuntos-384d526235",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Conjunto RFB/CGIBS",
-      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 11, DE 9 DE DEZEMBRO DE 2026",
-      "resumo": "Ato Conjunto RFB CGIBS 11 (09 12 2026) DOU (1) (.pdf 657,15 KBytes) Dispõe sobre o procedimento específico para estimar o valor de mercado do bem imóvel na hipótese prevista nos arts. 375, § 2º, do Decreto nº 12.955, de 29 de abril de 2026, e da Resolução CGIBS nº 6, de 30 de abril de 2026.",
-      "data": "2026-12-09",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/11072133-ato-conjunto-rfb-cgibs-11-09-12-2026-dou-1.pdf",
-      "fonteId": "cgibs-atos-conjuntos",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
       "id": "cgibs-noticias-f0c7ba2dac",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Notícia",
@@ -516,28 +571,6 @@
       "resumo": "Prorrogação até 15 de dezembro de 2026 amplia o prazo para que as cooperativas realizem os procedimentos necessários à opção pelo regime aplicável em 2027. Mais de 5 mil opções já foram registradas.",
       "data": "2026-12-04",
       "url": "https://www.cgibs.gov.br/rfb-e-cgibs-prorrogam-ate-15-de-dezembro-prazo-para-opcao-de-cooperativas-pelo-regime-especifico-do-i",
-      "fonteId": "cgibs-noticias",
-      "fonteUrl": "https://www.cgibs.gov.br/noticias-menu"
-    },
-    {
-      "id": "cgibs-atos-conjuntos-5ed165f336",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Conjunto RFB/CGIBS",
-      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 10, DE 4 DE DEZEMBRO DE 2026.",
-      "resumo": "Dispõe sobre a postergação do pagamento da Contribuição Social sobre Bens e Serviços – CBS e do Imposto sobre Bens e Serviços – IBS devidos na importação de bens materiais em remessas internacionais em que seja aplicado o Regime de Tributação Simplificada – RTS.",
-      "data": "2026-12-04",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/08111234-ato-conjunto-rfb-cgibs-10-4-12-dou-261208-111217.pdf",
-      "fonteId": "cgibs-atos-conjuntos",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-noticias-f373be84a0",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Notícia",
-      "titulo": "Comitê Gestor do IBS e Receita Federal publicam a versão 1.4.0 da documentação técnica da DeRE",
-      "resumo": "Nova versão relaciona os códigos de tributação às bases de cálculo e cria o evento de ajuste de crédito (D-1122), conforme o Ato Técnico Conjunto RFB/SUFIS/CGIBS/Diretoria-Executiva nº 13",
-      "data": "2026-12-03",
-      "url": "https://www.cgibs.gov.br/cgibs-e-receita-federal-publicam-a-versao-1-4-0-da-documentacao-tecnica-da-dere",
       "fonteId": "cgibs-noticias",
       "fonteUrl": "https://www.cgibs.gov.br/noticias-menu"
     },
@@ -597,17 +630,6 @@
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
-      "id": "cgibs-atos-conjuntos-8776eef424",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Conjunto RFB/CGIBS",
-      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 9, DE 1º DE DEZEMBRO DE 2026.",
-      "resumo": "Regulamenta o Programa Nacional de Conformidade Tributária – PNCT, aplicável ao período de transição do Imposto sobre Bens e Serviços – IBS e da Contribuição Social sobre Bens e Serviços – CBS no exercício de 2027, e estabelece diretrizes para prevenção de litígios, harmonização interpretativa, autorregularização e assistência técnica à conformidade fiscal.",
-      "data": "2026-12-01",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/01174348-ato-conjunto-rfb-cgibs-9-01-12-docx.pdf",
-      "fonteId": "cgibs-atos-conjuntos",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
       "id": "cgibs-resolucoes-e4550a9a2b",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Resolução",
@@ -652,17 +674,6 @@
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
-      "id": "cgibs-atos-conjuntos-9a58c3f2fc",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Conjunto RFB/CGIBS",
-      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 8, DE 13 DE NOVEMBRO DE 2026",
-      "resumo": "Ato Conjunto n 8 2026 Dispensa CNPJ PF 2028 e TAC assinado (1) (.pdf 224,72 KBytes) Dispõe sobre a dispensa temporária da obrigatoriedade de inscrição no cadastro com identificação única, mediante inscrição no Cadastro Nacional da Pessoa Jurídica – CNPJ, para o produtor rural pessoa física e para o transportador autônomo de carga, não contribuintes do Imposto sobre Bens e Serviços – IBS e da Contribuição Social sobre Bens e Serviços – CBS.",
-      "data": "2026-11-13",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/18223257-ato-conjunto-n-8-2026-dispensa-cnpj-pf-2028-e-tac-assinado-1.pdf",
-      "fonteId": "cgibs-atos-conjuntos",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
       "id": "cgibs-resolucoes-61c6683572",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Resolução",
@@ -671,17 +682,6 @@
       "data": "2026-11-12",
       "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12101846-resolucao-cgibs-n-19-de-12-de-novembro-de-2026.pdf",
       "fonteId": "cgibs-resolucoes",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-atos-conjuntos-c35b9f3bd5",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Conjunto RFB/CGIBS",
-      "titulo": "ATO CONJUNTO RFB/CGIBS Nº 7, DE 11 DE NOVEMBRO DE 2026",
-      "resumo": "Altera o Ato Conjunto RFB/CGIBS nº 4, de 30 de julho de 2026, que estabelece as datas de início da obrigatoriedade de emissão dos documentos fiscais eletrônicos de que trata o art. 112 dos regulamentos do Imposto sobre Bens e Serviços – IBS e da Contribuição Social sobre Bens e Serviços – CBS.",
-      "data": "2026-11-11",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/13061456-ato-conjunto-7-rfb-cgibs-alteracao-ato-4.pdf",
-      "fonteId": "cgibs-atos-conjuntos",
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
