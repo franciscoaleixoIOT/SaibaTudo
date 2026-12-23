@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 """Publica o Space do explicador do SaibaTudo LLMs no Hugging Face (privado, ZeroGPU) e, com --teste, espera RUNNING e faz chamadas de teste.
 
-    python backend/hf_space_llms/publicar.py --space franciscoaleixo/saibatudo-llms [--hardware zero-a10g] [--teste]
+    python backend/hf_space_llms/publicar.py --adapter-dir backend/treino/output/llms-lora-v3 --teste   # envia a versão nova e liga no Space
+    python backend/hf_space_llms/publicar.py --adapter-revision <SHA> --teste                          # volta a uma versão já enviada
 
 Token de ESCRITA: secrets/hf_token_write.txt na raiz do repositório (ignorado pelo Git) ou o login da CLI (hf auth login). Nunca no Git nem no chat.
 O que envia: app.py, ask_core.py, carga.py, requirements.txt e README.md desta pasta. Variáveis gravadas no Space: ASK_MODEL_ID, ASK_MODEL_LABEL.
 
-`--adapter-dir` grava LORA_MODEL_ID SEM revisão fixa. O Space já aceita ASK_ADAPTER_ID + ASK_ADAPTER_REVISION (carga.py), mas nenhum
-script os grava ainda: levar este app ao ciclo unificado (ia/treino/publicar_explica.py, revisão imutável + model card) está pendente.
+O Space carrega o adaptador pela REVISÃO (SHA do commit): um envio novo ao repositório não muda o que está no ar, e voltar é apontar para o SHA
+anterior. A v1 (05/12/2026) é e379e30421c73e311f38b8108f2c8820e032f6a4. LORA_MODEL_ID (sem revisão, de 05/12) é apagada na primeira troca.
 """
 from __future__ import annotations
 
@@ -69,6 +70,7 @@ def main(argv=None) -> int:
     ap.add_argument("--space", default="franciscoaleixo/saibatudo-llms")
     ap.add_argument("--lora-repo", default="franciscoaleixo/saibatudo-llms-lora")
     ap.add_argument("--adapter-dir", type=Path, default=None, help="se informado, publica adaptador LoRA privado em --lora-repo e liga no Space")
+    ap.add_argument("--adapter-revision", default="", help="SHA já enviado a --lora-repo: liga essa versão no Space, sem enviar adaptador")
     ap.add_argument("--token-file", default=str(RAIZ_REPO / "secrets" / "hf_token_write.txt"))
     ap.add_argument("--read-token-file", default=str(RAIZ_REPO / "apps" / "llms" / "secrets" / "hf_token.txt"))
     ap.add_argument("--hardware", default="zero-a10g")
@@ -77,6 +79,10 @@ def main(argv=None) -> int:
     ap.add_argument("--teste", action="store_true", help="espera RUNNING e faz chamadas de teste em pt e zh (gasta ZeroGPU)")
     ap.add_argument("--espera", type=int, default=1500)
     a = ap.parse_args(argv)
+    if a.adapter_dir and a.adapter_revision:
+        ap.error("use --adapter-dir (versão nova) ou --adapter-revision (versão já enviada), não os dois")
+    if a.adapter_dir and not (a.adapter_dir / "adapter_model.safetensors").is_file():
+        ap.error(f"sem adapter_model.safetensors em {a.adapter_dir}")
 
     from huggingface_hub import HfApi
 
@@ -85,30 +91,37 @@ def main(argv=None) -> int:
     read_token = read_path.read_text(encoding="utf-8").strip() if read_path.exists() else token
     api = HfApi(token=token)
 
+    revisao = a.adapter_revision
+    if revisao:
+        api.model_info(a.lora_repo, revision=revisao)  # existe? falha aqui, antes de mexer no Space
     if a.adapter_dir:
         print(f"Publicando adaptador LoRA privado em {a.lora_repo}...", flush=True)
         api.create_repo(a.lora_repo, repo_type="model", private=True, exist_ok=True)
-        api.upload_folder(
+        revisao = api.upload_folder(
             folder_path=str(a.adapter_dir),
             repo_id=a.lora_repo,
             repo_type="model",
             ignore_patterns=["checkpoints/**"],
             commit_message=f"Upload SaibaTudo LLMs specialized LoRA ({a.adapter_dir.name})",
-        )
+        ).oid
+        print(f"  revisão {revisao}", flush=True)
 
     api.create_repo(a.space, repo_type="space", space_sdk="gradio", private=True, exist_ok=True, space_hardware=a.hardware)
     for nome in ARQUIVOS:
         api.upload_file(path_or_fileobj=str(AQUI / nome), path_in_repo=nome, repo_id=a.space, repo_type="space", commit_message=f"S4: {nome}")
     api.add_space_variable(a.space, "ASK_MODEL_ID", a.modelo)
     api.add_space_variable(a.space, "ASK_MODEL_LABEL", a.rotulo)
-    if a.adapter_dir:
-        api.add_space_variable(a.space, "LORA_MODEL_ID", a.lora_repo)
+    if revisao:
+        api.add_space_variable(a.space, "ASK_ADAPTER_ID", a.lora_repo)
+        api.add_space_variable(a.space, "ASK_ADAPTER_REVISION", revisao)
+        if "LORA_MODEL_ID" in api.get_space_variables(a.space):
+            api.delete_space_variable(a.space, "LORA_MODEL_ID")
         api.add_space_secret(a.space, "HF_TOKEN", read_token)
     try:
         api.request_space_hardware(a.space, a.hardware)
     except Exception as e:  # noqa: BLE001
         print(f"  hardware: {e}")
-    if a.adapter_dir:
+    if revisao:
         try:
             api.restart_space(a.space, factory_reboot=True)
             print("  Space reiniciado (factory_reboot=True) para carregar o adaptador LoRA.", flush=True)

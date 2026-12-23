@@ -5,11 +5,10 @@ Guia do app: `../CLAUDE.md`. Plano e spec do S1 na raiz do repositório (`docs/s
 
 ## Atualização de 22/12/2026
 
-- **No ar: v1** (`llms-lora-v1-20261205`, health conferido). A v2 está treinada e passou no gate, mas **não foi publicada**: falta autorização do
-  mantenedor. A v3 (v2 + perguntas informais) está em treino. Números e comandos em `docs/OPERACAO.md`.
+- **No ar: v3** (`llms-lora-v3-20261222`: v2 + perguntas informais), publicada em 22/12 com autorização do mantenedor. Números, comandos e como voltar para
+  a v1 em `docs/OPERACAO.md`.
 - **Lição:** a taxa do verificador não mede qualidade. A v1 tinha 99,3% e só trazia o dado pedido em 21% das perguntas. Comparar também se a
   resposta contém o dado esperado, e ler uma amostra informal que não esteja no corpus.
-- Mudanças de código sem commit: `corpus_informal.py`, `train_qlora.py`, `avaliar_gate.py`, sinal no `fidelidade.js`, pistas de seção no `nuvem.js`.
 
 ## Atualização de 10/12/2026
 

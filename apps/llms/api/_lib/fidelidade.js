@@ -9,7 +9,8 @@
 //       ou 5+ letras de uma escrita que nenhum dos seis idiomas usa (cirílico, árabe, kana, hangul…);
 //   (d) tem o corpo claramente em OUTRO idioma latino (ex.: pedido em pt-BR, corpo em inglês, rodapé certo): motivo "idioma";
 //   (e) contém dado pessoal aparente (e-mail, telefone, documento, URL…);
-//   (f) passa de MAX_RESPOSTA caracteres.
+//   (f) passa de MAX_RESPOSTA caracteres;
+//   (g) cita nome próprio que não está na pergunta, no contexto nem nos trechos (nomeSemFonte): modelo pequeno inventa autores e empresas.
 // Falha segura: reprovou ⇒ o cliente continua exibindo a resposta montada localmente, sem o texto gerado. Nada é "corrigido".
 //
 // CRITÉRIOS DAS TRÊS REGRAS DE 10/12/2026 (cada uma é conservadora de propósito: um falso positivo esconde um texto legítimo, e um
@@ -444,10 +445,38 @@ function sinalTrocado(corpo, fontes) {
   return decimaisComSinal(corpo).some(({ v, neg }) => sinais.has(v) && !sinais.get(v).has(neg));
 }
 
+const semAcento = (s) => String(s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// Empresas, instituições e pesquisadores que um modelo costuma citar de memória: um só já reprova, se ninguém o enviou.
+const NOMES_CITADOS = new Set(('openai google microsoft stanford facebook meta anthropic deepmind nvidia amazon apple ibm mit berkeley toronto princeton harvard '
+  + 'oxford cambridge pennington socher manning mikolov vaswani hinton lecun bengio altman turing pearson hotelling goldberg shazeer bert claude gemini llama mistral '
+  + 'deepseek qwen').split(' '));
+
+/**
+ * Nome próprio fora das fontes ("Yoav Goldberg", "Microsoft"). Reprova duas palavras latinas seguidas com maiúscula, no meio da frase, que
+ * ninguém enviou, ou uma só da lista NOMES_CITADOS. Uma palavra solta com maiúscula passa: pode ser tradução ("España" para spain) ou
+ * substantivo alemão. Nome escrito em chinês não é visto. Medição (22/12/2026): 0 reprovação nas 2 842 respostas certas do corpus.
+ */
+export function nomeSemFonte(corpo, fontes) {
+  const conhecidos = new Set(['saibatudo', 'llm', 'llms', 'glove', ...(semAcento(fontes).match(/[\p{L}\p{N}]+/gu) ?? [])]);
+  for (const frase of String(corpo).split(/(?<=[.!?:;…。！？：；])\s*|\n+|[«»"“”„]/)) {
+    let fimAnterior = -1; // onde acabou a última palavra desconhecida com maiúscula
+    let primeira = true;
+    for (const m of frase.matchAll(/\p{Script=Latin}[\p{Script=Latin}\p{M}\p{N}]*(?:[-'’][\p{Script=Latin}\p{M}\p{N}]+)*/gu)) {
+      const partes = semAcento(m[0]).split(/[-'’]/);
+      if (partes.some((p) => NOMES_CITADOS.has(p) && !conhecidos.has(p)) && /\p{Lu}/u.test(m[0])) return true;
+      const desconhecida = !primeira && m[0].length > 1 && /^\p{Lu}/u.test(m[0]) && !/^\p{Lu}+$/u.test(m[0]) && !partes.some((p) => conhecidos.has(p));
+      if (desconhecida && fimAnterior >= 0 && /^ +$/.test(frase.slice(fimAnterior, m.index))) return true;
+      fimAnterior = desconhecida ? m.index + m[0].length : -1;
+      primeira = false;
+    }
+  }
+  return false;
+}
+
 /**
  * @param {string} resposta texto gerado
  * @param {{ q: string, lang: string, context: string, trechos: {id, texto}[] }} dados o que foi enviado ao modelo
- * @returns {{ ok: true } | { ok: false, motivo: 'tamanho'|'rodape'|'escrita'|'idioma'|'dadopessoal'|'numero' }}
+ * @returns {{ ok: true } | { ok: false, motivo: 'tamanho'|'rodape'|'escrita'|'idioma'|'dadopessoal'|'numero'|'nome' }}
  */
 export function verificarFidelidade(resposta, dados) {
   const texto = String(resposta ?? '').trim();
@@ -481,5 +510,6 @@ export function verificarFidelidade(resposta, dados) {
   if (sinalTrocado(corpo, fontes)) return { ok: false, motivo: 'numero' };
   for (const d of digitosEmContexto(corpo)) if (!comDigitos.has(d)) return { ok: false, motivo: 'numero' };
   for (const it of numerosPorExtenso(corpo, lang)) if (exigeFonte(it) && !comDigitos.has(chave(it.v))) return { ok: false, motivo: 'numero' };
+  if (nomeSemFonte(corpo, [fontes, ...(dados.trechos ?? []).map((t) => t.id)].join(' '))) return { ok: false, motivo: 'nome' };
   return { ok: true };
 }

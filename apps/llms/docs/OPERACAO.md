@@ -1,14 +1,26 @@
 # Operação — SaibaTudo LLMs
 
-## Atualização de 22/12/2026: v2 treinada, gate rodado, v3 em treino
+## Atualização de 22/12/2026: v2 e v3 treinadas, v3 escolhida
 
-**No ar (conferido em 22/12 em `/llms/api/health`):** `llms-lora-v1-20261205`. Nada desta seção foi publicado.
+**No ar desde 22/12/2026:** `llms-lora-v3-20261222`, adaptador na revisão `7c7771f45bbc11670e02a8c8d9ca5199829f7921`. Conferida no Space real com 9 perguntas
+da prova: 9 aprovadas, 6 idênticas às da prova local.
 
 | | perguntas de prova (152) aprovadas no verificador | respostas com todos os números e eixos esperados (72 que pedem dado) | informais (24), aprovadas no verificador | informais que responderam certo (leitura) |
 |---|---|---|---|---|
 | modelo base | 142 (93,4%) | 45 (63%) | 23 | não lido |
-| v1 (no ar) | 151 (99,3%) | 15 (21%) | 23 | 8 |
+| v1 (no ar até 22/12) | 151 (99,3%) | 15 (21%) | 23 | 8 |
 | **v2** | **152 (100%)** | **72 (100%)** | 22 | 17 |
+| **v3** (escolhida) | ver abaixo | ver abaixo | 24 (23 com a regra de nomes) | 20 |
+
+**v2 × v3 na prova nova** (272 perguntas: as 152 antigas e 120 informais; respostas em `output/gate/`):
+
+| | aprovadas no verificador | trazem o número principal (120 do gráfico) | armadilhas de nome, data e preço (29) |
+|---|---|---|---|
+| v2 | 270 | 97 | 29 |
+| **v3** | **271** | **120** | **29** |
+
+A v3 erra em três pontos conhecidos: inventou autores numa das 24 informais ("quem criou o glove e em que universidade?", agora barrada), leu ao
+contrário uma pergunta de direção, e em 9 das 29 armadilhas manda procurar no app uma informação que não está lá (a v2, em nenhuma). Os três ficam para o próximo corpus.
 
 O verificador só diz que a resposta não inventa número; a v1 passa nele recitando a seção em vez de responder. Por isso a coluna do meio e a
 leitura contam mais. A última coluna é leitura de uma pessoa ou agente só, sobre 24 perguntas: serve para achar defeito, não como medida fina.
@@ -23,10 +35,14 @@ explicou softmax errado (barrado), não respondeu "quanto se perde nesse desenho
   quinta casa, 3,0 s em vez de 4,0 s por exemplo e 5,9 GB reservados em vez de 8,1 GB (o jeito antigo passava da memória da placa).
 - **Gate:** `python backend/treino/avaliar_gate.py --com_base --adapter_dir <v1> --adapter_dir <v2> --eval_file <arquivo>` compara vários modelos numa
   carga só, grava as respostas em `output/gate/` e exige 95% do último. **Ler as respostas** continua obrigatório: a taxa sozinha não separou v1 de v2.
+- **Verificador, nomes:** pessoa ou empresa que não está na pergunta, no contexto nem nos trechos é reprovada (motivo `nome`): duas palavras seguidas com
+  maiúscula, ou uma de `NOMES_CITADOS`. 0 reprovação nas 2 842 respostas do corpus. Nome escrito em chinês não é visto.
 - **Verificador:** decimal com o sinal trocado ("−0.37" quando o contexto diz 0.37) agora é reprovado. A v1 errou assim numa das 24 informais.
 - **Site:** `nuvem.js` escolhe a seção também por pistas do dia a dia ("inventa", "letras", "consertar"). Nas 156 perguntas informais de conceito, a
   seção certa ia em 83; agora vai em todas. As pistas foram escritas olhando essas perguntas: o acerto com perguntas reais será menor.
-- **Para publicar uma versão:** `backend/hf_space_llms/publicar.py --adapter-dir <pasta>` (repositório privado do Hugging Face). Guardar a v1 para voltar atrás.
+- **Para publicar uma versão:** `backend/hf_space_llms/publicar.py --adapter-dir <pasta> --teste` (repositório privado do Hugging Face). O Space fica preso no
+  SHA enviado. **Voltar para a v1:** `publicar.py --adapter-revision e379e30421c73e311f38b8108f2c8820e032f6a4 --teste`. Nos dois casos, trocar também
+  `ASK_MODEL_VERSION` na Vercel e republicar o site: ela é o nome no `/api/health` e entra na chave do cache.
 
 ## Atualização de 10/12/2026
 
@@ -134,7 +150,7 @@ verificador NÃO vai à reserva (mesmo modelo, mesmo risco). O bot do Telegram u
 
 ### Space: adaptador por revisão
 `backend/hf_space_llms/carga.py` resolve o que carregar: `ASK_ADAPTER_ID` + `ASK_ADAPTER_REVISION` (novo, revisão fixa) ou `LORA_MODEL_ID`
-(o que `publicar.py --adapter-dir` grava hoje, sem revisão). `app.py` passou a usá-lo; **precisa republicar o Space para valer** (não feito).
+(legado de 05/12, sem revisão; `publicar.py` a apaga na primeira troca). No ar desde 22/12/2026.
 O ciclo unificado (`ia/treino/publicar_explica.py`, etiqueta `vX.Y-AAAAMMDD` + model card Apache 2.0) **não foi estendido ao LLMs**: pendente.
 
 ### Corpus do explicador (v2)

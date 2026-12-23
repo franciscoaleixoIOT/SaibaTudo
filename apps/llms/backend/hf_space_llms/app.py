@@ -3,8 +3,8 @@
 
 Modelo: Qwen3-4B-Instruct-2507 (base) e, opcionalmente, o adaptador LoRA do explicador treinado (S4), fundido na carga. Quem decide são as
 "Variables" do Space, lidas por `carga.py` (sem mexer no código): ASK_MODEL_ID / ASK_MODEL_REVISION (base), ASK_ADAPTER_ID /
-ASK_ADAPTER_REVISION (adaptador na revisão fixa, o contrato do ciclo unificado dos outros apps; LORA_MODEL_ID é o nome que `publicar.py
---adapter-dir` grava hoje, sem revisão) e ASK_MODEL_LABEL (o rótulo que os apps mostram).
+ASK_ADAPTER_REVISION (adaptador na revisão fixa, gravada por `publicar.py`; LORA_MODEL_ID é o nome
+legado, sem revisão) e ASK_MODEL_LABEL (o rótulo que os apps mostram).
 
 API (Gradio, api_name="ask"): entradas [pergunta, idioma, contexto, trechos (texto JSON: [{"id": "...", "texto": "..."}])];
 saída {ok, answer, model, gpu_s} (ou {ok: false, error}). Não registra pergunta nem resposta. A verificação da resposta é feita na Vercel.

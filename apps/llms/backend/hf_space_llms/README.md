@@ -23,6 +23,6 @@ Variáveis do Space (lidas por `carga.py`): `ASK_MODEL_ID` (padrão `Qwen/Qwen3-
 adaptador, sem revisão) e `ASK_MODEL_LABEL` (o rótulo que o app mostra: "Texto gerado por IA (…)").
 
 Publicar só o código: `python backend/hf_space_llms/publicar.py --space franciscoaleixo/saibatudo-llms --teste` (token de escrita em
-`secrets/hf_token_write.txt` da raiz do repositório ou `hf auth login`). Publicar um adaptador: `--adapter-dir <pasta>` (grava `LORA_MODEL_ID`,
-sem revisão fixa). O ciclo unificado (`ia/treino/publicar_explica.py`, revisão imutável + model card) ainda NÃO atende este app: pendente.
+`secrets/hf_token_write.txt` da raiz do repositório ou `hf auth login`). Publicar um adaptador: `--adapter-dir <pasta>` (o Space
+fica preso no SHA enviado). Voltar a uma versão já enviada: `--adapter-revision <SHA>`.
 Testes locais: `python -m unittest discover -s backend/hf_space_llms -p "test_*.py"`.

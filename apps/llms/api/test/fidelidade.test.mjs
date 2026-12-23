@@ -219,3 +219,16 @@ test('sinal: decimal do contexto com o sinal trocado é reprovado; o sinal certo
   assert.equal(v('basketball的第三个数字是-1.08，在d6轴上。', 'zh').ok, true);
   assert.deepEqual(v('basketball的第三个数字是1.08，在d6轴上。', 'zh'), { ok: false, motivo: 'numero' });
 });
+
+test('nome próprio fora das fontes é reprovado; o que foi enviado, começo de frase e substantivo alemão passam', () => {
+  const v = (corpo, lang = 'pt-BR', q = 'quem criou o glove?') => verificarFidelidade(`${corpo} ${RODAPES[lang]}.`, { q, lang, context: 'palavras (2): king, queen', trechos: [{ id: `${lang}:embeddings`, texto: 'Os vetores do GloVe vêm da Wikipédia.' }] });
+  const NOME = { ok: false, motivo: 'nome' };
+  assert.deepEqual(v('Não invento nomes. Os autores são os da publicação: Nitish Shah, Richard Socher e Yoav Goldberg.'), NOME);
+  assert.deepEqual(v('O GloVe foi criado pela Microsoft.'), NOME);
+  assert.deepEqual(v('GloVe was created at Stanford by a team.', 'en', 'who created glove?'), NOME);
+  assert.deepEqual(v('Entwickelt wurde es von Jeffrey Pennington.', 'de', 'wer hat glove entwickelt?'), NOME);
+  assert.deepEqual(v('GloVe由OpenAI创建。', 'zh', 'GloVe是谁创建的？'), NOME);
+  assert.equal(v('O app não traz esse nome. O GloVe usa a Wikipédia, e o SaibaTudo LLMs mostra King e queen.').ok, true);
+  assert.equal(v('O ChatGPT não aparece nas seções.', 'pt-BR', 'quem fez o chatgpt?').ok, true, 'nome que veio na pergunta');
+  assert.equal(v('Das Wort steht im Text, und die Zahlen im Diagramm kommen aus der App.', 'de', 'was ist das?').ok, true);
+});
