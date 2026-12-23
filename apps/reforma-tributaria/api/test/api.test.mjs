@@ -863,6 +863,9 @@ test('resposta cortada no limite: sai a frase pela metade e o título vazio; res
   for (const fim of ['Fim.', '- **Total:** R$ 68,00', 'Ver fonte [t-1]', '- alíquota de 8%']) assert.equal(semFraseCortada(`${corpo}\n${fim}`), `${corpo}\n${fim}`);
   // número cortado no meio ("R$ 4" de "R$ 4.173,75") não é item inteiro: a linha sai
   assert.equal(semFraseCortada(`${corpo}\n- **CBS:** R$ 880,00\n- **Simples híbrido:** crédito de R$ 4`), `${corpo}\n- **CBS:** R$ 880,00`);
+  // abreviação no fim não é ponto final: a citação ficou pela metade
+  assert.equal(semFraseCortada(`${corpo}\n\n**Base legal**\n- LC 214/2025, arts.`), corpo);
+  assert.equal(semFraseCortada(`${corpo}\nA CBS vale em 2033. Ver o art. 12 e a`), `${corpo}\nA CBS vale em 2033.`);
   assert.equal(semFraseCortada(`${corpo}\n- Vigência plena em 2033`), `${corpo}\n- Vigência plena em 2033`);
   assert.equal(semFraseCortada('Resposta curta sem ponto'), 'Resposta curta sem ponto');
 });

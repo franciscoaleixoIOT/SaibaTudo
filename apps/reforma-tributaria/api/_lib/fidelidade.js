@@ -92,8 +92,9 @@ export function semFraseCortada(resposta) {
   const ultima = linhas.at(-1).trim();
   const item = /^(?:[-•*]|\d+[.)])\s/.test(ultima);
   const negritoAberto = (ultima.match(/\*\*/g) || []).length % 2 === 1;
-  if (!negritoAberto && (/[.!?…)\]"»%*]$/.test(ultima) || (item && /(?:R\$ ?[\d.]+,\d{2}|\b20\d{2})$/.test(ultima)))) return texto;
-  const inteira = ultima.match(/^.*[.!?\]](?=\s)/)?.[0] ?? '';
+  const abreviada = /(?:^|[\s(])(?:arts?|incs?|al|p|n|nº|§)\.?$/i.test(ultima); // "…LC 214/2025, arts." parou no meio da citação
+  if (!negritoAberto && !abreviada && (/[.!?…)\]"»%*]$/.test(ultima) || (item && /(?:R\$ ?[\d.]+,\d{2}|\b20\d{2})$/.test(ultima)))) return texto;
+  const inteira = ultima.match(/^.*(?<!\b(?:arts?|incs?|al|p|n))[.!?\]](?=\s)/i)?.[0] ?? '';
   linhas[linhas.length - 1] = (inteira.match(/\*\*/g) || []).length % 2 === 0 ? inteira : '';
   while (linhas.length > 1 && /^(?:\*\*[^*]+\*\*:?|.*:|#+ .*)?$/.test(linhas.at(-1).trim())) linhas.pop();
   return linhas.join('\n').trim();
