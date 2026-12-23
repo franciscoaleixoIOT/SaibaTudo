@@ -110,6 +110,10 @@ cuja resposta já sai inteira do pacote assinado ou do simulador.
 - **Simulador:** "Explicar com IA" mostrava "indisponível" mesmo com resposta boa, desde 18/12/2026 (`8edddc91`): chamava `renderTextoIa`,
   declarada dentro de `renderResposta`. A chamada ainda gastava a cota do dia. O desenho da resposta e as citações agora ficam em `js/ia.js`,
   usados pelo assistente e pelo simulador.
+- **Simulação recusada pela conferência:** o modelo escreve a conta certa, mas troca o nome da fonte (o treino nunca teve `calculo-simulador-oficial`).
+  Com um trecho só, `citarFonteUnica` põe o nome certo; valores, percentuais, anos e artigos continuam conferidos. A lista "arts. 12 e 126–146" da
+  fonte agora vale inteira, e `semFraseCortada` tira a frase cortada no limite de 750 tokens. IA real: 7 de 7 simulações aceitas; o gate segue 20/20.
+  No próximo treino, incluir exemplos de simulação e de código.
 - **IA dormindo:** o Space gratuito dorme depois de 48 h sem visita. `GET /api/health?ia=1` faz uma visita leve (sem GPU nem cota) e devolve
   `ia: pronta | ligando | desligada`. Depois de `upstream_failed`, `perguntarIa` consulta a cada 8 s por até 3 min, avisa "está ligando" e
   pergunta de novo uma única vez. Recusa, limite e cota não repetem. `api/_lib/prontidao.js` é cópia do LLMs (o teste de lá compara as duas).

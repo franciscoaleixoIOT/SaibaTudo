@@ -22,6 +22,8 @@ const RE_NCM_PONTUADO = /(?<![\d.])200[1-9]\.\d{2}(?:\.\d{2})?(?!\.?\d)/g;
 const RE_COLCHETES = /\[([^\]]+)\]/g;
 const RE_ID_TOKEN = /[a-z0-9][a-z0-9._-]{2,60}/gi;
 const RE_ART = /\b(?:arts?\.?|artigos?)\s*(\d+[a-z-]*)\b/gi;
+// "arts. 12 e 126–146, 149": a lista inteira. Só para a FONTE (o que ela cita está nela); a resposta segue conferida número a número.
+const RE_ART_LISTA = /\b(?:arts?\.?|artigos?)\s*(\d+(?:\s*(?:,|e|a|–|-)\s*\d+)+)/gi;
 const RE_ART_RANGE = /\b(?:arts?\.?|artigos?)\s*(\d+)\s*(?:a|e|–|-)\s*(\d+)\b/gi;
 
 function extrairSet(texto, rx) {
@@ -79,6 +81,36 @@ function extrairArtigos(texto) {
   return set;
 }
 
+/** Resposta longa cortada no limite de tamanho: tira a frase pela metade e o título que ficou sem conteúdo. Resposta curta não muda. */
+export function semFraseCortada(resposta) {
+  const texto = String(resposta || '').trim();
+  if (texto.length < 600) return texto; // o limite é de 750 tokens, e cada algarismo gasta um: resposta cheia de valores acaba perto de 1000 letras
+  const linhas = texto.split('\n');
+  const ultima = linhas.at(-1).trim();
+  const item = /^(?:[-•*]|\d+[.)])\s/.test(ultima);
+  const negritoAberto = (ultima.match(/\*\*/g) || []).length % 2 === 1;
+  if (!negritoAberto && (/[.!?…)\]"»%*]$/.test(ultima) || (item && /\d$/.test(ultima)))) return texto;
+  const inteira = ultima.match(/^.*[.!?\]](?=\s)/)?.[0] ?? '';
+  linhas[linhas.length - 1] = (inteira.match(/\*\*/g) || []).length % 2 === 0 ? inteira : '';
+  while (linhas.length > 1 && /^(?:\*\*[^*]+\*\*:?|.*:|#+ .*)?$/.test(linhas.at(-1).trim())) linhas.pop();
+  return linhas.join('\n').trim();
+}
+
+/**
+ * Com UM trecho só, toda citação aponta para ele: o modelo às vezes troca o nome da fonte ("oficial-calcular-tributos-2033" no lugar de
+ * "calculo-simulador-oficial"), e a resposta certa era recusada. Troca o nome errado pelo certo e não mexe em mais nada: valores,
+ * percentuais, anos e artigos continuam conferidos contra esse trecho. Com dois ou mais, nome errado segue recusado.
+ */
+export function citarFonteUnica(resposta, trechos = []) {
+  const id = trechos.length === 1 ? String(trechos[0]?.id || '') : '';
+  if (!id) return resposta;
+  return String(resposta).replace(RE_COLCHETES, (todo, dentro) => {
+    const nomes = [...dentro.matchAll(RE_ID_TOKEN)].map((t) => t[0]).filter((t) => /[-._]/.test(t));
+    const soNomes = dentro.split(/[\s,;]+/).filter(Boolean).every((t) => /[-._]/.test(t)); // frase entre colchetes não é citação
+    return nomes.length && soNomes && nomes.some((n) => n.toLowerCase() !== id.toLowerCase()) ? `[${id}]` : todo;
+  });
+}
+
 export function verificarFidelidade({ pergunta = '', contexto = '', trechos = [], resposta = '', idioma = '' }) {
   const r = String(resposta || '').trim();
   if (!r || r.length < 12) return { ok: false, motivo: 'resposta_vazia' };
@@ -103,6 +135,10 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
   }
 
   const artsFonte = extrairArtigos(corpusFonte);
+  for (const m of corpusFonte.matchAll(RE_ART_LISTA)) {
+    for (const n of m[1].matchAll(/\d+/g)) artsFonte.add(n[0]);
+    for (const f of m[1].matchAll(/(\d+)\s*(?:a|–|-)\s*(\d+)/g)) if (f[2] - f[1] <= 40) for (let k = Number(f[1]); k <= Number(f[2]); k++) artsFonte.add(String(k));
+  }
   for (const art of extrairArtigos(r)) {
     if (!artsFonte.has(art)) return { ok: false, motivo: 'artigo_sem_fonte', detalhe: `art. ${art}` };
   }

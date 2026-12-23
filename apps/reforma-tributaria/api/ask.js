@@ -8,7 +8,7 @@ import { ehConsultaDeCodigo, motivoSemIa } from '../web/src/reforma-tributaria/j
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
 import { compararRegimes, memoriaCalculo, simularOperacao } from '../web/src/reforma-tributaria/js/simulador.js';
 import { createSharedLimiter, orcamentoComCompartilhado } from './_lib/compartilhado.js';
-import { verificarFidelidade } from './_lib/fidelidade.js';
+import { citarFonteUnica, semFraseCortada, verificarFidelidade } from './_lib/fidelidade.js';
 import { createDailyBudget, createSlidingWindow, JANELAS } from './_lib/ratelimit.js';
 
 const PACOTE_URL = new URL('../data/reforma-tributaria/', import.meta.url);
@@ -415,13 +415,14 @@ async function atender(req, res, estado) {
       try {
         const out = await t.fn();
         if (!out || out.ok !== true || typeof out.answer !== 'string') continue;
-        const ver = verificarFidelidade({ pergunta: q, contexto: contextoFidelidade, trechos, resposta: out.answer, idioma });
+        const answer = citarFonteUnica(semFraseCortada(out.answer), trechos);
+        const ver = verificarFidelidade({ pergunta: q, contexto: contextoFidelidade, trechos, resposta: answer, idioma });
         if (ver.ok) {
           return {
             status: 200,
             corpo: {
               ok: true,
-              answer: out.answer.trim(),
+              answer,
               model: out.model || process.env.ASK_MODEL_VERSION || 'Qwen3-30B-A3B-Instruct-2507',
               provider: t.nome,
               modo,

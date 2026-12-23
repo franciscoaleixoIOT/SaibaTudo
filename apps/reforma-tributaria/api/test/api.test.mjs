@@ -813,3 +813,52 @@ test('simulador: em todo regime e ano a alíquota mostrada × base bate com o va
     }
   }
 });
+
+test('fonte única: nome de fonte trocado vira o certo; número inventado e segunda fonte continuam barrados', async () => {
+  const { citarFonteUnica } = await import('../_lib/fidelidade.js');
+  const um = [{ id: 'calculo-simulador-oficial', texto: 'CBS (8.8%): R$ 880,00' }];
+  assert.equal(citarFonteUnica('CBS de R$ 880,00. [oficial-calcular-tributos-2033]', um), 'CBS de R$ 880,00. [calculo-simulador-oficial]');
+  assert.equal(citarFonteUnica('[a-1, b-2] [calculo-simulador-oficial] [CBS] [1] [veja a-1 aqui]', um), '[calculo-simulador-oficial] [calculo-simulador-oficial] [CBS] [1] [veja a-1 aqui]');
+  const dois = [...um, { id: 'oficial-ibs-001', texto: 'IBS' }];
+  assert.equal(citarFonteUnica('x [inventado-9]', dois), 'x [inventado-9]');
+
+  const pedir = async (resposta) => {
+    const antes = { fetch: globalThis.fetch, ...Object.fromEntries(['ASK_ENABLED', 'HF_ASK_SPACE_URL', 'HF_TOKEN', 'MODAL_ASK_URL'].map((k) => [k, process.env[k]])) };
+    Object.assign(process.env, { ASK_ENABLED: '1', HF_ASK_SPACE_URL: 'https://x.hf.space', HF_TOKEN: 'hf_x' }); delete process.env.MODAL_ASK_URL;
+    globalThis.fetch = async (_u, init) => (init?.method === 'POST'
+      ? new Response(JSON.stringify({ event_id: 'e1' }))
+      : new Response(`event: complete\ndata: ${JSON.stringify([{ ok: true, answer: resposta, model: 'm' }])}\n\n`));
+    const res = fakeRes();
+    try {
+      await askHandler({ method: 'POST', body: { v: 1, tipo: 'simulacao', q: 'Explique esta simulação de R$ 10.000,00 em 2033', simulacao: { valor: '10000', ano: '2033', cbsRefPct: '8.8', ibsRefPct: '17.7' }, idioma: 'pt-BR' } }, res);
+    } finally {
+      globalThis.fetch = antes.fetch;
+      for (const k of ['ASK_ENABLED', 'HF_ASK_SPACE_URL', 'HF_TOKEN', 'MODAL_ASK_URL']) { if (antes[k] === undefined) delete process.env[k]; else process.env[k] = antes[k]; }
+    }
+    return res;
+  };
+  const boa = await pedir('Em 2033 a CBS é de R$ 880,00 e o IBS é de R$ 1.770,00 para esta operação. [oficial-calcular-tributos-2033]');
+  assert.equal(boa.statusCode, 200);
+  assert.ok(boa.body.answer.endsWith('[calculo-simulador-oficial]'));
+  assert.deepEqual(boa.body.fontes, ['calculo-simulador-oficial']);
+  const ruim = await pedir('Em 2033 a CBS é de R$ 990,00 para esta operação. [oficial-calcular-tributos-2033]');
+  assert.deepEqual([ruim.statusCode, ruim.body.motivo], [422, 'valor_sem_fonte']);
+});
+
+test('lista de artigos da fonte vale inteira; artigo fora dela segue barrado', () => {
+  const trechos = [{ id: 't-1', texto: 'LC 214/2025, arts. 12 e 126–146.' }];
+  const v = (resposta) => verificarFidelidade({ trechos, resposta }).ok;
+  assert.equal(v('A base está no art. 12 e no art. 130 da LC 214/2025. [t-1]'), true);
+  assert.equal(v('A base está no art. 126 da LC 214/2025. [t-1]'), true);
+  assert.equal(v('A base está no art. 60 da LC 214/2025. [t-1]'), false, '12 e 126 não é intervalo');
+  assert.equal(v('A base está no art. 147 da LC 214/2025. [t-1]'), false);
+});
+
+test('resposta cortada no limite: sai a frase pela metade e o título vazio; resposta inteira ou curta não muda', async () => {
+  const { semFraseCortada } = await import('../_lib/fidelidade.js');
+  const corpo = `${'Frase inteira de teste sobre a CBS. '.repeat(40).trim()}`;
+  assert.equal(semFraseCortada(`${corpo}\nO IBS vale agora. O IBS tem alíquota integral de`), `${corpo}\nO IBS vale agora.`);
+  assert.equal(semFraseCortada(`${corpo}\n\n**Base legal**\n- **Art. 12 e art. 126–146 da LC`), corpo);
+  for (const fim of ['Fim.', '- **Total:** R$ 68,00', 'Ver fonte [t-1]', '- alíquota de 8%']) assert.equal(semFraseCortada(`${corpo}\n${fim}`), `${corpo}\n${fim}`);
+  assert.equal(semFraseCortada('Resposta curta sem ponto'), 'Resposta curta sem ponto');
+});
