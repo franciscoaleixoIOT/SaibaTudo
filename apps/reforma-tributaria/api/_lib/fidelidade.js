@@ -81,7 +81,10 @@ function extrairArtigos(texto) {
   return set;
 }
 
-/** Resposta longa cortada no limite de tamanho: tira a frase pela metade e o título que ficou sem conteúdo. Resposta curta não muda. */
+/**
+ * Resposta longa cortada no limite de tamanho: tira a frase pela metade e o título que ficou sem conteúdo. Resposta curta não muda.
+ * Item de lista que acaba em algarismo só está inteiro se for valor com centavos ou ano: "R$ 4" pode ser o começo de "R$ 4.173,75".
+ */
 export function semFraseCortada(resposta) {
   const texto = String(resposta || '').trim();
   if (texto.length < 600) return texto; // o limite é de 750 tokens, e cada algarismo gasta um: resposta cheia de valores acaba perto de 1000 letras
@@ -89,7 +92,7 @@ export function semFraseCortada(resposta) {
   const ultima = linhas.at(-1).trim();
   const item = /^(?:[-•*]|\d+[.)])\s/.test(ultima);
   const negritoAberto = (ultima.match(/\*\*/g) || []).length % 2 === 1;
-  if (!negritoAberto && (/[.!?…)\]"»%*]$/.test(ultima) || (item && /\d$/.test(ultima)))) return texto;
+  if (!negritoAberto && (/[.!?…)\]"»%*]$/.test(ultima) || (item && /(?:R\$ ?[\d.]+,\d{2}|\b20\d{2})$/.test(ultima)))) return texto;
   const inteira = ultima.match(/^.*[.!?\]](?=\s)/)?.[0] ?? '';
   linhas[linhas.length - 1] = (inteira.match(/\*\*/g) || []).length % 2 === 0 ? inteira : '';
   while (linhas.length > 1 && /^(?:\*\*[^*]+\*\*:?|.*:|#+ .*)?$/.test(linhas.at(-1).trim())) linhas.pop();

@@ -183,6 +183,8 @@ export function simularOperacao({
   const pctDaBase = (v) => (base > 0 ? (v / base) * 100 : 0);
   const cbsEf = noDas ? pctDaBase(valorCBS) : cbsAliq;
   const ibsEf = noDas ? pctDaBase(valorIBS) : ibsAliq;
+  // Parte do estado e do município em reais, pela proporção exata (as alíquotas do retorno já vêm arredondadas). A soma fecha com o IBS.
+  const valorIBSUf = r2(valorIBS * (!noDas && (anoVal === 2027 || anoVal === 2028) ? 0.5 : 0.6));
 
   return {
     base,
@@ -199,6 +201,8 @@ export function simularOperacao({
     baseIbsCbs,
     valorCBS,
     valorIBS,
+    valorIBSUf,
+    valorIBSMun: r2(valorIBS - valorIBSUf),
     valorIS,
     valorLegadoRemanescente,
     creditoInsumosB2B,

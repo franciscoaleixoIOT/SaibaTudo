@@ -63,7 +63,7 @@ const fmtBr = (n) => `R$ ${Number(n || 0).toLocaleString('pt-BR', { minimumFract
 
 const REGIMES_SIMULACAO = new Set(['regular', 'simples', 'simples_hibrido']);
 
-function sintetizarTrechoSimulacao(params) {
+export function sintetizarTrechoSimulacao(params) {
   const bruto = params && typeof params === 'object' ? params : {};
   const limpo = {
     ...bruto,
@@ -71,18 +71,19 @@ function sintetizarTrechoSimulacao(params) {
   };
   const s = simularOperacao(limpo);
   const passos = memoriaCalculo(s);
-  const regs = compararRegimes(limpo);
+  const regs = compararRegimes(limpo).filter((x) => x.regime !== s.regime); // o regime da simulação já está nos totais
+  // UF e Mun vão também em reais: o modelo escreve esses valores, e sem eles aqui a conferência recusava a conta certa.
   const linhas = [
     `Simulação determinística oficial (${s.ano}, regime ${s.regime}, redução legal ${s.reducaoPct}%):`,
     `Base de cálculo: ${fmtBr(s.base)} | Base IBS/CBS: ${fmtBr(s.baseIbsCbs)}`,
-    `CBS (${s.cbsAliqEfetiva}%): ${fmtBr(s.valorCBS)} | IBS (${s.ibsAliqEfetiva}% — UF ${s.ibsUfAliqEfetiva}% + Mun ${s.ibsMunAliqEfetiva}%): ${fmtBr(s.valorIBS)}`,
+    `CBS (${s.cbsAliqEfetiva}%): ${fmtBr(s.valorCBS)} | IBS (${s.ibsAliqEfetiva}%): ${fmtBr(s.valorIBS)}, sendo UF ${s.ibsUfAliqEfetiva}% = ${fmtBr(s.valorIBSUf)} e Mun ${s.ibsMunAliqEfetiva}% = ${fmtBr(s.valorIBSMun)}`,
     s.valorIS > 0 ? `Imposto Seletivo (${s.isAliq}%): ${fmtBr(s.valorIS)} (integra base IBS/CBS — LC 214/2025, art. 12)` : null,
     s.valorLegadoRemanescente > 0 ? `Tributos legados remanescentes: ${fmtBr(s.valorLegadoRemanescente)}` : null,
     s.creditoInsumosB2B > 0 ? `Crédito pleno B2B sobre insumos: ${fmtBr(s.creditoInsumosB2B)}` : null,
     `Total de tributos bruto (${s.aliquotaTotalEfetiva}%): ${fmtBr(s.totalTributos)} | Carga líquida: ${fmtBr(s.totalTributosLiquido)} | Total da operação: ${fmtBr(s.totalComTributos)}`,
     `Crédito transferido ao comprador B2B: ${fmtBr(s.creditoTransferidoComprador)}`,
     s.cashbackTotal > 0 ? `Cashback CadÚnico (LC 214/2025, arts. 112–123): CBS ${fmtBr(s.cashbackCBS)} + IBS ${fmtBr(s.cashbackIBS)} = ${fmtBr(s.cashbackTotal)}` : null,
-    `Comparativo de regimes no mesmo ano: ${regs.map((x) => `${x.regime}: líquido ${fmtBr(x.totalTributosLiquido)}, crédito comprador B2B ${fmtBr(x.creditoTransferidoComprador)}`).join(' | ')}`,
+    `Outros regimes no mesmo ano: ${regs.map((x) => `${x.regime}: líquido ${fmtBr(x.totalTributosLiquido)}, crédito comprador B2B ${fmtBr(x.creditoTransferidoComprador)}`).join(' | ')}`,
     `Memória legal: ${passos.map((p) => `${p.baseLegal}: ${p.formula}`).join('; ')}`,
     s.notaAno,
     s.notaRegime,

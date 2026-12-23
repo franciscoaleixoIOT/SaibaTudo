@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { verificarFidelidade } from '../_lib/fidelidade.js';
 import healthHandler from '../health.js';
 import askPublicado, { chamarModal, chamarSpace, criarAskHandler, criarEstadoAsk } from '../ask.js';
+import { simularOperacao } from '../../web/src/reforma-tributaria/js/simulador.js';
 
 // Estado novo por chamada: limite, orçamento e cache têm teste próprio no fim do arquivo.
 const askHandler = (req, res) => criarAskHandler()(req, res);
@@ -860,5 +861,25 @@ test('resposta cortada no limite: sai a frase pela metade e o título vazio; res
   assert.equal(semFraseCortada(`${corpo}\nO IBS vale agora. O IBS tem alíquota integral de`), `${corpo}\nO IBS vale agora.`);
   assert.equal(semFraseCortada(`${corpo}\n\n**Base legal**\n- **Art. 12 e art. 126–146 da LC`), corpo);
   for (const fim of ['Fim.', '- **Total:** R$ 68,00', 'Ver fonte [t-1]', '- alíquota de 8%']) assert.equal(semFraseCortada(`${corpo}\n${fim}`), `${corpo}\n${fim}`);
+  // número cortado no meio ("R$ 4" de "R$ 4.173,75") não é item inteiro: a linha sai
+  assert.equal(semFraseCortada(`${corpo}\n- **CBS:** R$ 880,00\n- **Simples híbrido:** crédito de R$ 4`), `${corpo}\n- **CBS:** R$ 880,00`);
+  assert.equal(semFraseCortada(`${corpo}\n- Vigência plena em 2033`), `${corpo}\n- Vigência plena em 2033`);
   assert.equal(semFraseCortada('Resposta curta sem ponto'), 'Resposta curta sem ponto');
+});
+
+test('simulação: o cálculo enviado à IA traz o IBS do estado e do município em reais, e a soma fecha', async () => {
+  const { sintetizarTrechoSimulacao } = await import('../ask.js');
+  const base = { valor: '10000', reducaoPct: '0', cbsRefPct: '8.8', ibsRefPct: '17.7' };
+  const { id, texto } = sintetizarTrechoSimulacao({ ...base, ano: '2033', regime: 'regular' });
+  assert.match(texto, /IBS \(17\.7%\): R\$ 1\.770,00, sendo UF 10\.62% = R\$ 1\.062,00 e Mun 7\.08% = R\$ 708,00/);
+  assert.doesNotMatch(texto, /\| regular:/, 'o regime da simulação não se repete na comparação');
+  const resposta = '- **IBS:** R$ 1.770,00\n  - UF: R$ 10.000,00 × 10,62% = R$ 1.062,00\n  - Mun: R$ 708,00 [calculo-simulador-oficial]';
+  assert.equal(verificarFidelidade({ pergunta: 'Explique esta simulação', contexto: '', trechos: [{ id, texto }], resposta, idioma: 'pt-BR' }).ok, true);
+  assert.equal(verificarFidelidade({ pergunta: 'Explique esta simulação', contexto: '', trechos: [{ id, texto }], resposta: resposta.replace('1.062,00', '1.063,00'), idioma: 'pt-BR' }).motivo, 'valor_sem_fonte');
+  // alíquota pequena: a porcentagem sai arredondada, a divisão em reais não
+  assert.match(sintetizarTrechoSimulacao({ ...base, valor: '1234567.89', reducaoPct: '60', ano: '2026', regime: 'regular' }).texto, /R\$ 493,83, sendo UF 0\.02% = R\$ 296,30 e Mun 0\.02% = R\$ 197,53/);
+  for (const ano of ['2026', '2027', '2029', '2033']) for (const regime of ['regular', 'simples', 'simples_hibrido']) for (const valor of ['0.01', '99.99', '10000', '1234567.89']) {
+    const s = simularOperacao({ ...base, ano, regime, valor });
+    assert.equal(Math.round((s.valorIBSUf + s.valorIBSMun) * 100), Math.round(s.valorIBS * 100), `${ano} ${regime} ${valor}`);
+  }
 });

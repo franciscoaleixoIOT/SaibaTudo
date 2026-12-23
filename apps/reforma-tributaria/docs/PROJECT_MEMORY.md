@@ -112,7 +112,10 @@ cuja resposta já sai inteira do pacote assinado ou do simulador.
   usados pelo assistente e pelo simulador.
 - **Simulação recusada pela conferência:** o modelo escreve a conta certa, mas troca o nome da fonte (o treino nunca teve `calculo-simulador-oficial`).
   Com um trecho só, `citarFonteUnica` põe o nome certo; valores, percentuais, anos e artigos continuam conferidos. A lista "arts. 12 e 126–146" da
-  fonte agora vale inteira, e `semFraseCortada` tira a frase cortada no limite de 750 tokens. IA real: 7 de 7 simulações aceitas; o gate segue 20/20.
+  fonte agora vale inteira, e `semFraseCortada` tira a frase cortada no limite de 750 tokens. O gate segue 20/20.
+  Depois de publicado, o modo detalhado ainda era recusado: o modelo separa o IBS em UF e município em reais, e o cálculo enviado só tinha as
+  porcentagens. Agora vão `valorIBSUf` e `valorIBSMun`, e número cortado no fim ("R$ 4") derruba a linha. IA real com a correção: 10 de 11
+  simulações aceitas (3 modos, 3 regimes, 2026 a 2033); a outra passou dos 24 s do Space, que às vezes demora na primeira chamada e cai na reserva.
   No próximo treino, incluir exemplos de simulação e de código.
 - **IA dormindo:** o Space gratuito dorme depois de 48 h sem visita. `GET /api/health?ia=1` faz uma visita leve (sem GPU nem cota) e devolve
   `ia: pronta | ligando | desligada`. Depois de `upstream_failed`, `perguntarIa` consulta a cada 8 s por até 3 min, avisa "está ligando" e
