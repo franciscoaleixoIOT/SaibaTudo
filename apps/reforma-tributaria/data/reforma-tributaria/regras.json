@@ -1,6 +1,6 @@
 {
   "versao": 1,
-  "atualizadoEm": "2026-12-23",
+  "atualizadoEm": "2026-12-24",
   "marcosLegais": [
     {
       "id": "ec-132-2023",
@@ -29,6 +29,13 @@
       "data": "2026-04-29",
       "resumo": "Regulamenta a Contribuição sobre Bens e Serviços (CBS), apuração assistida, créditos e obrigações acessórias federais.",
       "url": "https://legis.senado.leg.br/norma/43106091"
+    },
+    {
+      "id": "resolucao-senado-61-2026",
+      "titulo": "Resolução do Senado Federal nº 61/2026",
+      "data": "2026-12-10",
+      "resumo": "Fixa em 10,5% a alíquota de referência da CBS para 2027 e em 39,7% o redutor da CBS nas compras da administração pública.",
+      "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html"
     },
     {
       "id": "portaria-cotec-342-2026",
@@ -126,19 +133,28 @@
     }
   ],
   "aliquotaReferenciaEstimada": {
-    "nota": "As alíquotas de referência definitivas serão fixadas por resolução do Senado Federal (EC 132/2023 e LC 214/2025, teto/trava de 26,5%). Para cenários didáticos, o simulador usa o padrão editável (CBS 8,8% + IBS 17,7% = 26,5%) e informa o cálculo técnico entregue pelo TCU ao Senado para a CBS 2027 (11,3%), sempre permitindo ajuste livre pelo usuário.",
+    "nota": "A alíquota de referência da CBS para 2027 já foi fixada em 10,5% (Resolução do Senado Federal nº 61/2026); aplicada a redução de 0,1 ponto percentual do art. 347 da LC 214/2025, a CBS de 2027 é de 10,4%. As dos demais anos ainda serão fixadas por resolução do Senado (EC 132/2023 e LC 214/2025). Para a vigência plena, o simulador usa uma estimativa editável (CBS 8,8% + IBS 17,7% = 26,5%, a trava da lei).",
+    "cbsFixadas": [
+      {
+        "ano": 2027,
+        "valorPct": 10.5,
+        "efetivaPct": 10.4,
+        "ato": "Resolução do Senado nº 61/2026",
+        "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html"
+      }
+    ],
     "cbsPadraoPct": 8.8,
     "ibsPadraoPct": 17.7,
     "totalTravaPct": 26.5,
-    "statusFixacao": "estimativa_editavel_aguardando_resolucao_senado",
+    "statusFixacao": "cbs_2027_fixada_demais_anos_aguardando_resolucao_senado",
     "estimativasOficiais": [
       {
-        "orgao": "TCU (Acórdão entregue ao Senado)",
+        "orgao": "Senado Federal (Resolução nº 61/2026)",
         "tributo": "CBS",
         "competencia": 2027,
-        "valorPct": 11.3,
-        "status": "calculo_referencia_tcu",
-        "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html"
+        "valorPct": 10.5,
+        "status": "aliquota_referencia_fixada",
+        "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html"
       },
       {
         "orgao": "Ministério da Fazenda / LC 214 (trava legal)",

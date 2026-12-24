@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-23T09:08:23Z",
-  "duracaoSegundos": 53.4,
+  "geradoEm": "2026-12-24T04:19:19Z",
+  "duracaoSegundos": 31.39,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -64,7 +64,7 @@
       "tipo": "Portaria Conjunta",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 4,
-      "situacao": "cache-antigo"
+      "situacao": "rede"
     },
     {
       "id": "cgibs-noticias",
@@ -79,7 +79,7 @@
       "orgao": "Receita Federal",
       "tipo": "Publicação",
       "url": "https://www.gov.br/receitafederal/pt-br",
-      "itens": 7,
+      "itens": 6,
       "situacao": "rede"
     },
     {
@@ -87,16 +87,16 @@
       "orgao": "Portal Nacional da NF-e",
       "tipo": "Nota Técnica",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
-      "itens": 0,
-      "situacao": "robots"
+      "itens": 12,
+      "situacao": "rede"
     },
     {
       "id": "nfe-informes-tecnicos",
       "orgao": "Portal Nacional da NF-e",
       "tipo": "Informe Técnico",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
-      "itens": 0,
-      "situacao": "robots"
+      "itens": 9,
+      "situacao": "rede"
     }
   ],
   "contagens": {
