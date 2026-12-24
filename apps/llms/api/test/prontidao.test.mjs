@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { criarProntidao } from '../_lib/prontidao.js';
+import { ESPERA_MS, criarProntidao } from '../_lib/prontidao.js';
 import { handleHealth } from '../health.js';
 import { mkRequest } from './_helpers.mjs';
 
@@ -44,6 +44,11 @@ test('health só visita a IA com ?ia=1 e nunca mostra a credencial', async () =>
   assert.equal(chamadas.length, 1);
   assert.equal((await ler('?ia=1', { ...env, ASK_ENABLED: '' })).ia, 'desligada');
   assert.equal(chamadas.length, 1, 'desligada não visita');
+});
+
+test('a visita termina antes do limite da função, senão "ligando" nunca chega ao site', async () => {
+  const { config } = await import('../health.js');
+  assert.ok(ESPERA_MS <= (config.maxDuration - 1) * 1000, `${ESPERA_MS} ms para ${config.maxDuration} s`);
 });
 
 test('a cópia da Reforma é igual (só muda a linha que diz de onde veio)', async () => {

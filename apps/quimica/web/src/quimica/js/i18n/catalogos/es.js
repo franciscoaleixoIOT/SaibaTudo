@@ -118,6 +118,7 @@ export default {
       quisDizer: 'No encontré ese compuesto en los datos. ¿Quisiste decir:',
       botaoExplicar: 'Explicar con IA',
       consultandoExplicar: 'Generando explicación con IA…',
+      acordando: 'La IA estaba en reposo y se está encendiendo. Puede tardar unos 2 minutos; vuelvo a intentarlo solo.',
       tituloExplicacao: 'Explicación generada por IA ({modelo})',
       avisoIa: 'Texto generado por IA a partir de los datos y fragmentos licenciados de la app; puede contener errores y no sustituye la ficha oficial.',
       erroExplicar: 'No se pudo generar la explicación ahora. La respuesta local de arriba sigue siendo válida.',

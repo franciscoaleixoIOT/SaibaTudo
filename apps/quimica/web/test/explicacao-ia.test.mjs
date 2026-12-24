@@ -20,7 +20,7 @@ class Node {
   get firstChild() { return this.childNodes[0] ?? null; }
   get textContent() { return this.childNodes.map((c) => c.textContent).join(''); }
   set textContent(v) { this.replaceChildren(...(v === '' ? [] : [new Texto(String(v))])); }
-  get isConnected() { return false; }
+  get isConnected() { let n = this; while (n.parentNode) n = n.parentNode; return n === documento.body; }
 }
 class Texto extends Node { constructor(t) { super(); this.t = t; } get textContent() { return this.t; } set textContent(v) { this.t = String(v); } }
 class Fragmento extends Node {}
@@ -84,6 +84,7 @@ function acharTodos(raiz, pred, out = []) {
 
 globalThis.Node = Node;
 globalThis.document = documento;
+globalThis.getComputedStyle = () => ({ lineHeight: '20px', paddingTop: '0px', paddingBottom: '0px', borderTopWidth: '0px', borderBottomWidth: '0px' });
 const memoria = new Map();
 globalThis.localStorage = {
   getItem: (k) => (memoria.has(k) ? memoria.get(k) : null),
@@ -352,6 +353,43 @@ test('i18n: todos os 5 idiomas trazem as novas chaves de nível, modos, citaçõ
   }
 });
 
+
+test('IA dormindo: avisa, libera o campo durante a espera e mostra a explicação quando ela liga; nova pergunta encerra a espera', async (ctx) => {
+  memoria.clear(); limparUltimaResposta(); definirIdioma('pt-BR');
+  ctx.mock.timers.enable({ apis: ['setTimeout'] });
+  const andar = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
+  const fetchOriginal = globalThis.fetch;
+  try {
+    for (const sair of [false, true]) {
+      let ia = 'ligando'; const idas = [];
+      globalThis.fetch = async (url, init) => {
+        idas.push(url);
+        if (url === '/quimica/api/health?ia=1') { assert.equal(init.body, undefined); return { ok: true, status: 200, json: async () => ({ ok: true, ia }) }; }
+        return ia === 'pronta' ? { ok: true, status: 200, json: async () => ({ ok: true, answer: 'Explicação depois da espera.', model: 'SaibaTudo IA', fontes: [] }) } : { ok: false, status: 504, json: async () => ({ ok: false, error: 'timeout' }) };
+      };
+      const engine = { store: { async textos() { return []; } }, nuvem: { installId: () => '3f2b8c1e-6a4d-4c3b-9e1f-0a1b2c3d4e5f' }, limparContexto() {},
+        responder: async (q) => ({ intent: 'MASSA_MOLAR', resolvida: true, titulo: `Resposta: ${q}`, directAnswer: '18,015 g/mol', pergunta: q, blocos: [], fontes: [], sugestoes: [] }) };
+      const { node } = viewInicio({ engine, query: new URLSearchParams() });
+      documento.body.replaceChildren(node);
+      const campo = achar(node, (e) => e.id === 'pergunta'); const form = achar(node, (e) => e.tagName === 'FORM');
+      const enviar = achar(form, (e) => e.getAttribute('type') === 'submit');
+      const perguntar = async (q) => { campo.value = q; campo.dispatch('input'); form.dispatch('submit'); await andar(); };
+      await perguntar('massa molar da água');
+      achar(node, (e) => e.tagName === 'BUTTON' && e.classList.contains('btn-primario')).click();
+      await andar();
+      assert.ok(node.textContent.includes(t('ui.nuvem.acordando')), 'aviso na tela');
+      campo.value = 'outra'; campo.dispatch('input');
+      assert.equal(enviar.disabled, false, 'dá para perguntar outra coisa enquanto espera');
+      if (sair) await perguntar('massa molar do sal');
+      ia = 'pronta';
+      ctx.mock.timers.tick(8000); await andar();
+      assert.equal(idas.filter((u) => u === '/quimica/api/ask').length, sair ? 1 : 2);
+      assert.equal(node.textContent.includes('Explicação depois da espera.'), !sair);
+      assert.equal(node.textContent.includes(t('ui.nuvem.acordando')), false);
+      if (sair) assert.ok(node.textContent.includes('Resposta: massa molar do sal'));
+    }
+  } finally { globalThis.fetch = fetchOriginal; documento.body.replaceChildren(); limparUltimaResposta(); }
+});
 
 test('Q2/Q3 (Onda 2B): RAG híbrido prioriza idioma/fonte didática/título e pedirExplicacaoIa envia anterior', async () => {
   const { selecionarTrechosDetalhadosAsk } = await import('../src/quimica/js/nuvem.js');

@@ -120,6 +120,7 @@ export default {
       quisDizer: 'Je n’ai pas trouvé ce composé dans les données. Vouliez-vous dire :',
       botaoExplicar: 'Expliquer avec l’IA',
       consultandoExplicar: 'Génération de l’explication par l’IA…',
+      acordando: 'L’IA était en veille et démarre. Cela peut prendre environ 2 minutes ; je réessaie tout seul.',
       tituloExplicacao: 'Explication générée par IA ({modelo})',
       avisoIa: 'Texte généré par IA à partir des données et extraits sous licence de l’app ; peut contenir des erreurs et ne remplace pas la fiche officielle.',
       erroExplicar: 'Impossible de générer l’explication pour le moment. La réponse locale ci-dessus reste valable.',

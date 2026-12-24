@@ -119,6 +119,7 @@ export default {
       quisDizer: 'Diese Verbindung habe ich in den Daten nicht gefunden. Meinten Sie:',
       botaoExplicar: 'Mit KI erklären',
       consultandoExplicar: 'KI-Erklärung wird erstellt…',
+      acordando: 'Die KI war im Ruhezustand und startet gerade. Das kann etwa 2 Minuten dauern; ich versuche es von selbst noch einmal.',
       tituloExplicacao: 'KI-generierte Erklärung ({modelo})',
       avisoIa: 'KI-generierter Text auf Basis der App-Daten und lizenzierten Auszüge; kann Fehler enthalten und ersetzt kein offizielles Datenblatt.',
       erroExplicar: 'Die Erklärung konnte gerade nicht erstellt werden. Die lokale Antwort oben gilt weiterhin.',

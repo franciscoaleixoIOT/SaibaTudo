@@ -8,6 +8,7 @@
 // Regra em `ehContinuacao`; objeto em `contextoParaNuvem`; paridade com o Android em ai/nlu/CloudNlu.kt (ContextoNuvem).
 import { INTENTS, cargaDepoisDa, extrairEquacao, lerUnidade, limparConceito, parse } from './nlu.js';
 import { idiomaAtual, normalizarIdioma } from './i18n/index.js';
+import { pedirComEspera } from './espera-ia.js';
 import { urlSegura } from './perigos.js';
 import { carregar } from './prefs.js';
 import { normalizar } from './texto.js';
@@ -16,6 +17,8 @@ import { normalizar } from './texto.js';
 export const ENDPOINT_NUVEM = '/quimica/api/nlu';
 /** Proxy serverless de explicação gerada por IA (ancorada nos trechos licenciados e nos dados exibidos pelo app). */
 export const ENDPOINT_ASK = '/quimica/api/ask';
+/** Diz se a IA está pronta ou ligando (visita leve, sem nada da pessoa): usada só depois de um pedido que demorou ou falhou. */
+export const ENDPOINT_SAUDE_IA = '/quimica/api/health?ia=1';
 /** Modo automático: o serviço quente responde em 2–5 s; a partida a frio mediu 16,7 s em 20/10/2026. Até 20 s (era 14 s: a primeira pergunta do dia caía fora do prazo). */
 export const TIMEOUT_NUVEM_MS = 20_000;
 /** Pedido explícito: a pessoa escolheu esperar (partida a frio do modelo + função da Vercel: a primeira chamada ao vivo passou de 25 s em 14/10/2026; a função tem maxDuration 50 desde 20/10). */
@@ -593,10 +596,18 @@ export async function pedirExplicacaoIa({
       const reason = typeof dados?.reason === 'string' ? dados.reason : (dados?.error === 'seguranca' ? 'seguranca' : null);
       return { ok: false, motivo: 'rejeitada', reason };
     }
-    return { ok: false, motivo: 'erro', reason: null };
-  } catch {
-    return { ok: false, motivo: 'erro', reason: null };
+    // 504 = a IA não respondeu no prazo; 502 = falhou. Cota (503/429) e pedido inválido não são passageiros: não adianta esperar por eles.
+    const passageira = r.status === 504 ? 'tempo' : r.status === 502 ? 'rede' : null;
+    return { ok: false, motivo: 'erro', reason: null, ...(passageira ? { passageira } : {}) };
+  } catch (e) {
+    return { ok: false, motivo: 'erro', reason: null, passageira: e?.name === 'AbortError' ? 'tempo' : 'rede' };
   } finally {
     if (timer) clearTimeout(timer);
   }
 }
+
+/** pedirExplicacaoIa que não desiste quando a IA está dormindo: avisa (`aoEsperar`), espera ela ligar e pede mais uma vez (espera-ia.js). */
+export const pedirExplicacaoComEspera = (pedido, { aoEsperar, continuar, ...resto } = {}) => pedirComEspera({
+  pedir: () => pedirExplicacaoIa(pedido), falha: (r) => (r.ok ? null : r.passageira ?? null), saude: ENDPOINT_SAUDE_IA,
+  fetchFn: pedido.fetchFn ?? ((...a) => globalThis.fetch(...a)), aoEsperar, continuar, ...resto,
+});

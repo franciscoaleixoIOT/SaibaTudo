@@ -1,5 +1,6 @@
 // GET /api/health — verificação de saúde (sem segredos e sem chamar o Modal nem o Hugging Face: não gera custo).
 //   Saída: { ok:true, version, model, nlu:"on"|"off", ask:"on"|"off", melhoria:"on"|"off", shared:"on"|"off", data:{version, generatedAt, packageAgeDays}|null, time }
+// Com ?ia=1, também ia:"pronta"|"ligando"|"desligada": uma visita leve ao Space, sem GPU nem cota, que o acorda se estiver dormindo.
 // "melhoria":"on" = captura opt-in das perguntas não entendidas ligada (MELHORIA_ENABLED=1 E Redis; _lib/melhoria-handler.js).
 // "nlu":"off" / "ask":"off" indicam o kill switch ativo (os clientes usam só o NLU local e as respostas montadas dos dados).
 // `data` descreve o PACOTE DE DADOS publicado: lido de data/quimica/manifest.json quando o arquivo vai junto da função (vercel.json
@@ -7,12 +8,14 @@
 // (nunca derruba o health). O alerta de frescor olha `packageAgeDays`.
 
 import { readFile } from 'node:fs/promises';
-import { askAtivo, nluAtivo, readConfig } from './_lib/config.js';
+import { askAtivo, askTemHf, nluAtivo, readConfig } from './_lib/config.js';
 import { lerConfigCompartilhado } from './_lib/compartilhado.js';
 import { melhoriaAtiva } from './_lib/melhoria-handler.js';
 import { json, origemPermitida, toNodeHandler } from './_lib/http.js';
+import { criarProntidao } from './_lib/prontidao.js';
 
 const TIMEOUT_DADOS_MS = 2000;
+const prontidaoPadrao = criarProntidao();
 const MANIFESTO_LOCAL = new URL('../data/quimica/manifest.json', import.meta.url);
 const CAMINHO_PUBLICO = '/quimica/data/manifest.json';
 
@@ -62,7 +65,11 @@ export async function handleHealth(request, env = process.env, deps = {}) {
     return json(405, { ok: false, error: 'method_not_allowed' }, { Allow: 'GET, HEAD' });
   }
   const cfg = readConfig(env);
-  const data = deps.semDados ? null : await lerDadosPublicados(request, cfg, deps);
+  const querIa = new URL(request.url, 'http://x').searchParams.get('ia') === '1';
+  const [data, ia] = await Promise.all([
+    deps.semDados ? null : lerDadosPublicados(request, cfg, deps),
+    querIa ? (askAtivo(cfg) && askTemHf(cfg) ? (deps.prontidao ?? prontidaoPadrao)(cfg.hfAskUrl, cfg.hfToken) : 'desligada') : undefined,
+  ]);
   return json(200, {
     ok: true,
     version: cfg.version,
@@ -71,6 +78,7 @@ export async function handleHealth(request, env = process.env, deps = {}) {
     ask: askAtivo(cfg) ? 'on' : 'off',
     melhoria: melhoriaAtiva(cfg, env) ? 'on' : 'off',
     shared: lerConfigCompartilhado(env).ativo ? 'on' : 'off', // contadores globais de limite entre instâncias (Redis opcional)
+    ...(ia ? { ia } : {}),
     data,
     time: new Date().toISOString(),
   });

@@ -1,7 +1,7 @@
 name: Ecossistema — Saúde diária dos apps ativos
 
 # Monitora diariamente às 06:30 BRT (09:30 UTC) todos os apps ativos publicados em saibatudo.net
-# (Portal, Química, Reforma Tributária, LLMs e Acordes; Eleições 2026 excluído por estar pausado).
+# (Portal, Química, Reforma Tributária, LLMs e Acordes; Eleições 2026 excluído por estar pausado) e as IAs que dormem sem uso.
 # Em caso de falha, abre ou atualiza uma única issue; quando tudo recupera, fecha a issue automaticamente.
 on:
   schedule:
@@ -19,7 +19,7 @@ permissions:
 jobs:
   verificar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Verificar endpoints públicos de produção
         id: checar
@@ -74,8 +74,15 @@ jobs:
             echo "IA de $nome: $ia"
             if [ "$ia" = "ligando" ] || [ "$ia" = "erro" ]; then FALHAS="${FALHAS}- **IA de ${nome}**: não respondeu em 4 minutos (${ia})\n"; fi
           }
+          # acorda todas ao mesmo tempo, para uma parada não atrasar a conferência das outras
+          for app in llms reforma-tributaria quimica achavagaia; do
+            curl -sS -o /dev/null -m 20 "https://saibatudo.net/$app/api/health?ia=1" 2>/dev/null &
+          done
+          wait
           checar_ia "LLMs" "https://saibatudo.net/llms/api/health"
           checar_ia "Reforma Tributária" "https://saibatudo.net/reforma-tributaria/api/health"
+          checar_ia "Química" "https://saibatudo.net/quimica/api/health"
+          checar_ia "AchaVagaAI" "https://saibatudo.net/achavagaia/api/health"
 
           if [ -n "$FALHAS" ]; then
             echo "status=falha" >> "$GITHUB_OUTPUT"

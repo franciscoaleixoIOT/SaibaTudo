@@ -118,6 +118,7 @@ export default {
       quisDizer: 'I could not find that compound in the data. Did you mean:',
       botaoExplicar: 'Explain with AI',
       consultandoExplicar: 'Generating AI explanation…',
+      acordando: 'The AI was asleep and is starting up. It can take about 2 minutes; I will try again on my own.',
       tituloExplicacao: 'AI-generated explanation ({modelo})',
       avisoIa: 'AI-generated text grounded in the app data and licensed excerpts; may contain errors and does not replace the official sheet.',
       erroExplicar: 'Could not generate an AI explanation right now. The local answer above still stands.',

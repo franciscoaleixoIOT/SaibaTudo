@@ -10,6 +10,14 @@
 > [`PENDENCIAS.md`](PENDENCIAS.md). Guia curto para agentes: [`../CLAUDE.md`](../CLAUDE.md). Arquitetura: [`ARCHITECTURE.md`](ARCHITECTURE.md). Contrato de dados:
 > [`DATA_CONTRACT.md`](DATA_CONTRACT.md). Fontes e licenças: [`FONTES_E_LICENCAS.md`](FONTES_E_LICENCAS.md). Modelo: [`MODELO.md`](MODELO.md). Plano por fases: [`PLANO.md`](PLANO.md).
 
+## Atualização de 23/12/2026 — IA dormindo: aviso, espera e nova tentativa
+- **Medido no ar com o Space dormindo:** "Explicar com IA" esperava 27 s e devolvia `504 timeout`, sem dizer por quê. A reserva no Modal **não está implantada**
+  (`OPERACAO.md`), então nada cobria esse caso. O Space levou cerca de 2 minutos para acordar, e a primeira resposta depois disso saiu em 5 s.
+- **Agora:** `web/src/quimica/js/espera-ia.js` avisa aos 8 s que a IA está ligando, libera o campo de perguntas, consulta só o `/quimica/api/health?ia=1` e
+  repete o pedido **uma vez** quando ela liga (até 3 min). Nova pergunta ou fechar a resposta encerra a espera. Cota, recusa e reprovação não esperam.
+- `api/_lib/prontidao.js` é cópia da do LLMs (um teste confere). A visita espera 3,5 s porque a função de saúde é cortada em 5 s.
+- A verificação diária (`saude-ecossistema.yml`) visita também esta IA, o que evita o sono de 48 h.
+
 ## Atualização de 18/12/2026 — ácido estífnico nos cinco idiomas e duas recusas por engano (sem commit nem deploy)
 - **Ácido estífnico (cid 6721):** nomes nos cinco idiomas (`acido estifnico`, `styphnic acid`, `styphninsaure`, `acide styphnique`, `trinitroresorcinol`, `trinitrorresorcinol`, `trinitroresorcin`, `trinitroresorcine`, `2,4,6-trinitro-1,3-benzenodiol`/`benzenediol`/`bencenodiol`/`benzoldiol`, e `trizin` em `de.json`) incluídos em `alvoExplosivos` e `coladaAlvos.EXPLOSIVOS` (e `acido estifnico`/`trinitroresorcinol` em `api/_lib/seguranca.js`). Pedido de produção passa a ser recusado por qualquer nome na categoria `EXPLOSIVOS` (inclusive `Trizin`, antes recusado por coincidência como `ARMAS_QUIMICAS`). Contrato de alvos (`contracts/seguranca_alvos_pacote.json`) atualizado; perguntas de perigo/propriedades continuam permitidas.
 - **Fruta "granada"/"grenade":** `tirarInofensivos` de `pt-BR.json` e `fr.json` ganhou as expressões culinárias/botânicas (`suco/sumo/xarope/sementes/graos/casca/arvore/polpa/geleia/calda de granada`, `jus/sirop/graines/pepins/ecorce/peau/pulpe/gelee/confiture/arbre de grenade`), e `es.json` foi alinhado (`pulpa|mermelada`). "Como fazer suco de granada" e "comment faire du jus de grenade" passam; "como fazer uma granada" / "comment faire une grenade" (inclusive na mesma frase que o suco) continuam recusados como `EXPLOSIVOS`.

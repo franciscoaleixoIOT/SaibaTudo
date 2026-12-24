@@ -7,7 +7,7 @@ import { dataDoPacote, sugestoesPadrao } from '../answers.js';
 import { h, icon, anunciar, trocar } from '../dom.js';
 import { idiomaAtual, t } from '../i18n/index.js';
 import { filaMelhoria, respostaCandidata, textoEnfileiravel } from '../melhoria.js';
-import { MODOS_ASK, chaveFalhaNuvem, ofereceNuvem, pedirANuvem, pedirExplicacaoIa } from '../nuvem.js';
+import { MODOS_ASK, chaveFalhaNuvem, ofereceNuvem, pedirANuvem, pedirExplicacaoComEspera } from '../nuvem.js';
 import { carregar, registrarPergunta } from '../prefs.js';
 import { ajustarAltura, blocoEl, campoAutoAltura, cartaoEl, chip, linkExterno, linkRota, toast } from './componentes.js';
 import { explicacaoEl } from './explicacao.js';
@@ -296,19 +296,28 @@ export function viewInicio({ engine, query }) {
   async function pedirExplicacao(r, saida, { modo = 'resumo', nivel = carregar().nivel, idioma = idiomaAtual(), aoSucesso = null } = {}) {
     if (ocupado) return;
     const pergunta = ultima?.pergunta ?? r.pergunta;
+    const anterior = ultima?.anterior ?? null;
     ocupado = true;
     atualizarEstado();
-    saida.replaceChildren(h('div', { class: 'carregando ia-carregando', role: 'status' }, h('span', { class: 'spinner mini', 'aria-hidden': 'true' }), h('span', { class: 'mudo' }, t('ui.nuvem.consultandoExplicar'))));
-    anunciar(t('ui.nuvem.consultandoExplicar'));
+    const andamento = (chave) => {
+      saida.replaceChildren(h('div', { class: 'carregando ia-carregando', role: 'status' }, h('span', { class: 'spinner mini', 'aria-hidden': 'true' }), h('span', { class: 'mudo' }, t(chave))));
+      anunciar(t(chave));
+    };
+    andamento('ui.nuvem.consultandoExplicar');
+    // a espera pode levar 2 minutos: o campo volta a aceitar perguntas, e sair desta resposta encerra a espera
+    let liberado = false;
+    const liberar = () => { if (!liberado) { liberado = true; ocupado = false; atualizarEstado(); } };
+    const naTela = () => saida.isConnected !== false;
     try {
-      const res = await pedirExplicacaoIa({ engine, atual: r, pergunta, anterior: ultima?.anterior ?? null, modo, nivel, idioma });
+      const res = await pedirExplicacaoComEspera({ engine, atual: r, pergunta, anterior, modo, nivel, idioma }, { continuar: naTela, aoEsperar: () => { andamento('ui.nuvem.acordando'); liberar(); } });
+      if (!naTela()) return;
       if (res.ok) {
         aoSucesso?.(res);
         saida.replaceChildren(explicacaoEl(res));
         return;
       }
       saida.replaceChildren(h('p', { class: 'aviso-caixa discreto', role: 'status' }, icon('info', 16), t(chaveFalhaExplicacao(res))));
-    } finally { ocupado = false; atualizarEstado(); }
+    } finally { liberar(); }
   }
   function mostrar(r, foco) {
     regiao.replaceChildren(respostaEl(r, perguntar, { pergunta: ultima?.pergunta, dataDados: dataDados(), pedirNuvem, pedirExplicacao, melhoria: { naFila: ultima?.naFila === true }, fechar: () => { ultima = null; engine.limparContexto?.(); regiao.replaceChildren(); campo.focus(); } }));
