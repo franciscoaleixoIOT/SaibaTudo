@@ -227,7 +227,7 @@ export function parsePergunta(pergunta) {
   }
   if (tem(/\b(transicao|cronograma|transition|transicion|ubergang\w*|zeitplan|calendrier|calendario|schedule|quando\s+comeca|quando\s+entra|comeca\s+a\s+valer|o\s+que\s+muda|what\s+changes|que\s+cambia|was\s+andert|qu\s*est-ce\s+qui\s+change|abolished|phase[- ]?out)\b/)
     || ent.ano
-    || (tem(/\b(pis|cofins|icms|iss|ipi)\b/) && tem(/\b(acaba\w*|extint\w*|extincao|fim|quando|termina\w*|when)\b/))) {
+    || (tem(/\b(pis|cofins|icms|iss|ipi)\b/) && tem(/\b(acaba\w*|extint\w*|extincao|fim|quando|termina\w*|when|ends?|abolish\w*|disappears?|cuando|desaparec\w*|elimina\w*|extingu\w*|wann|endet|enden|abgeschafft|abschaffung|entfall\w*|entfallt|quand|fin|supprime\w*|suppression|disparai\w*)\b/))) {
     return { ...base, intent: 'CRONOGRAMA_TRANSICAO' };
   }
   if (tem(/\b(ibs|cbs|iva(\s+dual)?|vat|nao\s+cumulatividade|credito\s+financeiro|creditos?|cobranca\s+no\s+destino|principio\s+do\s+destino|por\s+fora|imposto\s+sobre\s+bens|contribuicao\s+sobre\s+bens|reforma\s+tributaria\s+do\s+consumo)\b/)) {

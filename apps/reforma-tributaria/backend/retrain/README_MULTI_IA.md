@@ -22,6 +22,9 @@ Nada é instalado: dataset e gate usam só a biblioteca padrão; o treino local 
 
 ```bash
 $PY -I backend/retrain/gerar_dataset.py            # out/{train,eval,dpo_pairs,perguntas,fora}.jsonl + out/meta.json
+#   --pares ../../ia/professores/out/completo/reforma.pares.jsonl   reaproveita as respostas da bancada, reconferidas com os textos de hoje
+#   --simulacoes 260                                                exemplos do botão "Explicar esta simulação com IA" (0: nenhum)
+#   fato novo que muda uma resposta (lei, resolução do Senado): escreva a resposta certa em respostas_revisadas.py
 ```
 
 - Perguntas: `conceito`, `cronograma` (pt-BR, do pacote assinado); `sugestao` e `relacionada` (5 idiomas: tela inicial e botões
@@ -44,7 +47,7 @@ $PY -I backend/retrain/gerar_dataset.py            # out/{train,eval,dpo_pairs,p
 - Um alvo só entra se passar em `fidelidade.js`, citar um trecho enviado e estar no idioma pedido. O que saiu, e por quê, fica em
   `out/fora.jsonl` e em `out/meta.json`. Pergunta sem alvo válido fica em `out/perguntas.jsonl` (os professores escrevem a resposta).
 - Destilado com pergunta em outro idioma que o declarado é reclassificado para o idioma da pergunta; alvo no idioma errado não treina.
-- As 20 perguntas do gate nunca entram (comparação sem acento, pontuação e ordem das palavras).
+- As 20 perguntas do gate e as 30 da prova de sentido nunca entram (comparação sem acento, pontuação e ordem das palavras).
 - `--hoje AAAA-MM-DD` fixa a data que o site usa (fase da transição e botões); o padrão é hoje.
 - `--modo professor` (API externa, opcional): o professor escreve a pergunta sobre um texto oficial e responde recebendo as mensagens
   de produção; os pares vão para `out/destilado_origem.jsonl` e passam pelo mesmo funil. Para destilar com vários professores por
@@ -84,6 +87,13 @@ espelho parcial em Python (percentual, ano, artigo; `tests/test_espelho_producao
 Recusa = `gerar_dataset.eh_recusa` (formas de recusa em primeira pessoa nos cinco idiomas). O relatório traz o placar por idioma.
 `--respostas` aceita `{caso_id, resposta}` (o id do gate ou o da bancada para a mesma pergunta) ou `{q, idioma, resposta}`; caso sem
 resposta reprova.
+
+### Prova de sentido (rode junto com o gate)
+O gate confere se o número existe no trecho, não se foi usado do jeito certo. `prova_sentido.py` tem 30 perguntas sobre a transição e um juiz de regras:
+```bash
+$PY -I backend/retrain/prova_sentido.py --adapter ai_model/output/reforma-4b-v3/final --salvar respostas_sentido.jsonl
+```
+Não tem limiar automático: compare com a versão no ar e **leia as respostas** antes de publicar.
 
 ## 4. Publicar o aluno no Space (Hugging Face) — só com o gate aprovado
 

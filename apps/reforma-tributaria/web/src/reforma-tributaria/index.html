@@ -158,6 +158,10 @@
                 <option value="simples_hibrido" id="opt-simples-hibrido"></option>
               </select>
             </label>
+            <label id="campo-anexo" hidden><span id="lbl-anexo"></span>
+              <select id="sim-anexo"></select>
+            </label>
+            <label id="campo-receita" hidden><span id="lbl-receita"></span><input id="sim-receita" type="number" step="1000" min="1" max="3600000" value="180000"></label>
             <label><span id="lbl-cbs"></span><input id="sim-cbs" type="number" step="0.1" min="0" max="50" value="8.8"></label>
             <label><span id="lbl-ibs"></span><input id="sim-ibs" type="number" step="0.1" min="0" max="50" value="17.7"></label>
             <label><span id="lbl-is"></span><input id="sim-is" type="number" step="0.1" min="0" max="100" value="0"></label>
@@ -177,7 +181,7 @@
               <span id="lbl-cadunico"></span>
             </label>
             <div class="sim-presets">
-              <button type="button" id="btn-preset-tcu" class="btn btn-contorno peq">TCU 2027 (CBS 11,3%)</button>
+              <button type="button" id="btn-preset-senado" class="btn btn-contorno peq">Senado 2027 (CBS 10,5%)</button>
               <button type="button" id="btn-preset-trava" class="btn btn-contorno peq">Trava 26,5%</button>
               <button type="submit" id="btn-simular" class="btn btn-primario"></button>
             </div>

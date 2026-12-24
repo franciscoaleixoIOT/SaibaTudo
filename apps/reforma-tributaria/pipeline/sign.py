@@ -14,7 +14,7 @@ def assinar(manifest_path: Path, key_path: Path) -> Path:
     dados = manifest_path.read_bytes()
     sig = sk.sign_deterministic(dados, hashfunc=hashlib.sha256, sigencode=sigencode_der)
     sig_path = manifest_path.with_suffix(".sig")
-    sig_path.write_text(base64.b64encode(sig).decode("ascii") + "\n", encoding="utf-8")
+    sig_path.write_text(base64.b64encode(sig).decode("ascii") + "\n", encoding="utf-8", newline="\n")
     return sig_path
 
 

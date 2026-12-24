@@ -61,7 +61,7 @@ test('simulador determinístico: 2026 teste, 2033 pleno, reduções 60%/100%, IS
   assert.equal(zeroRef.valorCBS, 0);
   assert.equal(zeroRef.valorIBS, 0);
 
-  // Regressão P0: 2027-2028 redução transitória -0.1 p.p. na CBS (LC 214 art. 346)
+  // Regressão P0: 2027-2028 redução transitória -0.1 p.p. na CBS (LC 214 art. 347)
   const s27 = simularOperacao({ valor: 1000, ano: 2027, cbsRefPct: 8.8, ibsRefPct: 17.7 });
   assert.equal(s27.cbsAliqEfetiva, 8.7);
   assert.equal(s27.ibsAliqEfetiva, 0.1);
@@ -74,15 +74,15 @@ test('simulador determinístico: 2026 teste, 2033 pleno, reduções 60%/100%, IS
   assert.equal(cb27.cashbackIBS, 0);
 
   // Regressão P0: Simples Nacional (DAS) vs Simples Híbrido + B2B + transição 2026-2033
-  const das = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples', aliquotaDasSimplesPct: 6 });
-  assert.equal(das.dasIntegradoEstimado, 60);
-  assert.equal(das.totalTributos, 60);
+  const das = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples' });
+  assert.equal(das.das.total, 40);
+  assert.equal(das.totalTributos, 40);
   assert.ok(das.creditoTransferidoComprador > 0);
   const das26 = simularOperacao({ valor: 1000, ano: 2026, regime: 'simples', reducaoPct: 100 });
   assert.equal(das26.valorCBS, 0);
   assert.equal(das26.valorIBS, 0);
   assert.equal(das26.creditoTransferidoComprador, 0);
-  const hib = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples_hibrido', aliquotaDasSimplesPct: 6, percentualInsumosB2B: 40 });
+  const hib = simularOperacao({ valor: 1000, ano: 2033, regime: 'simples_hibrido', percentualInsumosB2B: 40 });
   assert.ok(hib.valorCBS > 0 && hib.creditoInsumosB2B > 0);
   assert.equal(compararTransicao({ valor: 1000 }).length, 8);
   assert.ok(porDentroParaPorFora(20) > 20);
@@ -476,4 +476,64 @@ test('simulador: compararRegimes e memoriaCalculo geram os 3 regimes e passos an
     assert.ok(c.perfis?.contador && c.perfis?.consumidor, `${idioma}: perfis`);
     assert.ok(c.sim?.memoriaTitulo && c.sim?.compRegimesTitulo && c.sim?.colCreditoComprador, `${idioma}: sim comparador`);
   }
+});
+
+test('CBS de referência: 10,5% em 2027 (Senado), a informada vence, e o número do código é o do pacote assinado', async () => {
+  const { CBS_REFERENCIA_FIXADA, cbsReferenciaDoAno } = await import('../src/reforma-tributaria/js/simulador.js');
+  const s = simularOperacao({ valor: 1000, ano: 2027 });
+  assert.deepEqual([s.cbsAliqEfetiva, s.valorCBS, s.valorIBS, s.totalTributos], [10.4, 104, 1, 105]);
+  assert.match(s.notaAno, /arts\. 344 e 347.*10,5% \(Resolução do Senado nº 61\/2026\)/);
+  assert.equal(simularOperacao({ valor: 1000, ano: 2027, cbsRefPct: '9.1' }).cbsAliqEfetiva, 9);
+  assert.match(simularOperacao({ valor: 1000, ano: 2027, cbsRefPct: '9.1' }).notaAno, /9,1% \(informada; a fixada é 10,5%\)/);
+  assert.deepEqual([2026, 2028, 2029, 2033].map(cbsReferenciaDoAno), [8.8, 10.5, 8.8, 8.8]);
+  assert.deepEqual(dados.regras.aliquotaReferenciaEstimada.cbsFixadas.map((x) => [x.ano, x.valorPct, x.ato]), Object.entries(CBS_REFERENCIA_FIXADA).map(([a, x]) => [Number(a), x.pct, x.ato]));
+});
+
+test('IBS de 2026 é só do estado (LC 214, art. 343); em 2027 e 2028 é metade para cada um (art. 344)', () => {
+  const s26 = simularOperacao({ valor: 10000, ano: 2026 });
+  assert.deepEqual([s26.valorIBSUf, s26.valorIBSMun, s26.ibsUfAliqEfetiva, s26.ibsMunAliqEfetiva], [10, 0, 0.1, 0]);
+  const s28 = simularOperacao({ valor: 10000, ano: 2028 });
+  assert.deepEqual([s28.valorIBSUf, s28.valorIBSMun], [5, 5]);
+});
+
+test('Simples Nacional: DAS e partilha saem das tabelas da lei (LC 123, Anexos I a V, na redação da LC 214)', async () => {
+  const { ANEXOS_SIMPLES, calcularDas } = await import('../src/reforma-tributaria/js/simples.js');
+  // conferidos à mão na tabela oficial: Anexo I, 1ª faixa, 2027 = CBS 15,33% e IBS 0,17% do DAS; 2033 = 15,5% e 34%
+  assert.deepEqual(calcularDas({ valor: 10000, ano: 2027 }), { anexo: 'I', faixa: 1, receita12m: 180000, acimaDoLimite: false, efetivaPct: 4, total: 400, valorCBS: 61.32, valorIBS: 0.68, restante: 338 });
+  assert.deepEqual([2028, 2033].map((ano) => { const d = calcularDas({ valor: 10000, ano }); return [d.valorCBS, d.valorIBS]; }), [[61.32, 0.68], [62, 136]]);
+  // alíquota efetiva da 2ª faixa: (360.000 × 7,3% − 5.940) ÷ 360.000 = 5,65%
+  assert.deepEqual([calcularDas({ valor: 10000, ano: 2027, receita12m: 360000 }).faixa, calcularDas({ valor: 10000, ano: 2027, receita12m: 360000 }).total], [2, 565]);
+  // teto do ISS na 5ª faixa do Anexo III: (17,51% − 4,5%) × 22,33% de CBS e × 4,8% de IBS em 2029
+  const teto = calcularDas({ valor: 10000, ano: 2029, anexo: 'III', receita12m: 3600000 });
+  assert.deepEqual([teto.total, teto.valorCBS, teto.valorIBS], [1751, 290.51, 62.45]);
+  assert.equal(calcularDas({ valor: 10000, ano: 2027, receita12m: 9e6 }).acimaDoLimite, true);
+  assert.deepEqual([calcularDas({ valor: 1, ano: 2027, anexo: 'constructor', receita12m: 'x' }).anexo, calcularDas({ valor: 1, ano: 2027, receita12m: -5 }).receita12m], ['I', 180000]);
+  for (const [id, a] of Object.entries(ANEXOS_SIMPLES)) {
+    for (const [ano, f] of [[2029, 0.1], [2030, 0.2], [2031, 0.3], [2032, 0.4]]) a.ibs[ano].forEach((x, i) => assert.ok(Math.abs(x - a.ibs[2033][i] * f) < 0.006, `${id} ${ano} faixa ${i + 1}`));
+    for (let ano = 2026; ano <= 2033; ano++) for (const receita12m of [1, 180000, 180001, 700000, 1800000, 3600000]) {
+      const d = calcularDas({ valor: 100000, ano, anexo: id, receita12m });
+      assert.ok(d.efetivaPct > 0 && d.valorCBS + d.valorIBS < d.total && Math.abs(d.valorCBS + d.valorIBS + d.restante - d.total) < 0.01, `${id} ${ano} ${receita12m}`);
+      assert.equal(ano === 2026, d.valorCBS === 0);
+    }
+  }
+});
+
+test('Simples híbrido: soma o DAS que resta ao IBS/CBS por fora; em 2026 não há alíquota-teste para optante', () => {
+  const h = simularOperacao({ valor: 10000, ano: 2027, regime: 'simples_hibrido', aliquotaIcmsIssLegadoPct: 18 });
+  assert.deepEqual([h.valorCBS, h.valorIBS, h.das.restante, h.totalTributos, h.valorLegadoRemanescente, h.creditoTransferidoComprador], [1040, 10, 338, 1388, 0, 1050]);
+  for (const regime of ['simples', 'simples_hibrido']) {
+    const s = simularOperacao({ valor: 10000, ano: 2026, regime });
+    assert.deepEqual([s.valorCBS, s.valorIBS, s.totalTributos, s.creditoTransferidoComprador], [0, 0, 400, 0], regime);
+    assert.match(s.notaRegime, /não se aplicam a optantes/);
+  }
+  const is = simularOperacao({ valor: 1000, ano: 2027, regime: 'simples', isPct: 10 });
+  assert.deepEqual([is.valorIS, is.das.total, is.totalTributos, is.totalComTributos, is.baseIbsCbs], [100, 40, 140, 1100, 1000], 'o IS fica fora do DAS e da base dele');
+  assert.doesNotMatch(is.notaAno, /10,5%/);
+  const leg = simularOperacao({ valor: 100, ano: 2027, aliquotaIcmsIssLegadoPct: 18 });
+  assert.deepEqual([leg.totalTributos, leg.aliquotaTotalEfetiva], [28.5, 28.5], 'a porcentagem do total inclui o ICMS/ISS que ficou');
+});
+
+test('"quando acaba o ICMS/ISS" é pergunta de cronograma nos cinco idiomas (e leva o trecho da transição à IA)', () => {
+  for (const q of ['Quando o ISS acaba?', 'When does ISS end?', '¿Cuándo se elimina el ISS?', '¿El ICMS desaparece?', 'Wann endet die ISS?', 'Wird die ICMS abgeschafft?',
+    'Quand l’ISS prend-il fin ?', 'L’ICMS est-il supprimé ?', 'Quand l’ICMS disparaît-il ?']) assert.equal(parsePergunta(q).intent, 'CRONOGRAMA_TRANSICAO', q);
 });

@@ -7,7 +7,7 @@ import { catalogo, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { parsePergunta } from './nlu.js';
 import { gerarRelacionadas, temasDaNovidade } from './relacionadas.js';
 import { normalizar, temaIlicitoFiscal } from './seguranca.js';
-import { compararTransicao, simularOperacao } from './simulador.js';
+import { CBS_REFERENCIA_FIXADA, compararTransicao, simularOperacao } from './simulador.js';
 
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 // Palavras que não distinguem tema nenhum na busca livre ("qual o imposto da carne na reforma?").
@@ -235,8 +235,8 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   const anoReal = hoje.getUTCFullYear();
   const anoHoje = Math.min(2033, Math.max(2026, anoReal));
   const refAliq = regras.aliquotaReferenciaEstimada || {};
+  // A CBS não entra aqui: o simulador usa a do ano (fixada pelo Senado em 2027; estimativa editável nos anos sem resolução).
   const refs = {
-    ...(Number.isFinite(refAliq.cbsPadraoPct) ? { cbsRefPct: refAliq.cbsPadraoPct } : {}),
     ...(Number.isFinite(refAliq.ibsPadraoPct) ? { ibsRefPct: refAliq.ibsPadraoPct } : {}),
   };
   const calculos = [];
@@ -264,7 +264,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     return sim;
   };
   const notaReferencia = () => (Number.isFinite(refAliq.cbsPadraoPct)
-    ? `Cálculo do simulador determinístico com as alíquotas de referência estimadas do pacote (CBS ${fmtPct(refAliq.cbsPadraoPct, idioma)} + IBS ${fmtPct(refAliq.ibsPadraoPct, idioma)} = ${fmtPct(refAliq.totalTravaPct, idioma)}); são editáveis na aba Simulador e ainda dependem de fixação oficial.`
+    ? `Cálculo do simulador determinístico com as alíquotas de referência estimadas do pacote (CBS ${fmtPct(refAliq.cbsPadraoPct, idioma)} + IBS ${fmtPct(refAliq.ibsPadraoPct, idioma)} = ${fmtPct(refAliq.totalTravaPct, idioma)}); são editáveis na aba Simulador e ainda dependem de fixação oficial. Para 2027 a CBS de referência já foi fixada em ${fmtPct(CBS_REFERENCIA_FIXADA[2027].pct, idioma)} (${CBS_REFERENCIA_FIXADA[2027].ato}).`
     : 'Cálculo do simulador determinístico com as alíquotas de referência padrão, editáveis na aba Simulador.');
   /** Exemplo numérico: uma linha por cenário, sempre calculada pelo simulador. */
   const blocoExemplo = (cenarios, { cashback = false } = {}) => {
@@ -397,7 +397,8 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
             { rotulo: 'Redução legal aplicada', valor: fmtPct(sim.reducaoPct, idioma) },
             { rotulo: `CBS (${fmtPct(sim.cbsAliqEfetiva, idioma)})`, valor: fmtMoeda(sim.valorCBS, idioma) },
             { rotulo: `IBS (${fmtPct(sim.ibsAliqEfetiva, idioma)})`, valor: fmtMoeda(sim.valorIBS, idioma) },
-            { rotulo: `Total IBS + CBS (${fmtPct(sim.aliquotaIbsCbsEfetiva, idioma)})`, valor: fmtMoeda(sim.totalTributos, idioma), destaque: true },
+            { rotulo: `Total IBS + CBS (${fmtPct(sim.aliquotaIbsCbsEfetiva, idioma)})`, valor: fmtMoeda(sim.valorCBS + sim.valorIBS, idioma), destaque: true },
+            ...(sim.das ? [{ rotulo: `${sim.regime === 'simples' ? 'DAS' : 'DAS sem CBS e IBS'} (Anexo ${sim.das.anexo}, ${sim.das.faixa}ª faixa; outros anexos e receitas na aba Simulador)`, valor: fmtMoeda(sim.regime === 'simples' ? sim.das.total : sim.das.restante, idioma) }] : []),
             { rotulo: 'Valor total com tributos (por fora)', valor: fmtMoeda(sim.totalComTributos, idioma), destaque: true },
           ],
         },
@@ -829,7 +830,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
         if (Number.isFinite(refAliq.cbsPadraoPct)) {
           principais.push({
             tipo: 'kv',
-            titulo: 'Alíquotas de referência usadas pelo simulador (estimativa)',
+            titulo: 'Alíquotas de referência usadas pelo simulador para a vigência plena (estimativa)',
             itens: [
               { rotulo: 'CBS (federal)', valor: fmtPct(refAliq.cbsPadraoPct, idioma) },
               { rotulo: 'IBS (estados e municípios)', valor: fmtPct(refAliq.ibsPadraoPct, idioma) },
@@ -879,14 +880,16 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   if (p.intent === 'ALIQUOTA_REFERENCIA' && Number.isFinite(refAliq.cbsPadraoPct)) {
     const ests = refAliq.estimativasOficiais || [];
     const atual = fase(anoHoje);
+    texto('oficial-transicao-2026-2033-001'); // ancora a explicação por IA no trecho que traz a alíquota fixada, em qualquer idioma
     return montar({
       titulo: 'Alíquota de referência do IBS e da CBS',
       blocos: [
         {
           tipo: 'kv',
           itens: [
-            { rotulo: 'CBS (padrão do simulador)', valor: fmtPct(refAliq.cbsPadraoPct, idioma) },
-            { rotulo: 'IBS (padrão do simulador)', valor: fmtPct(refAliq.ibsPadraoPct, idioma) },
+            { rotulo: `CBS 2027 (${CBS_REFERENCIA_FIXADA[2027].ato})`, valor: fmtPct(CBS_REFERENCIA_FIXADA[2027].pct, idioma), destaque: true },
+            { rotulo: 'CBS (estimativa do simulador para a vigência plena)', valor: fmtPct(refAliq.cbsPadraoPct, idioma) },
+            { rotulo: 'IBS (estimativa do simulador para a vigência plena)', valor: fmtPct(refAliq.ibsPadraoPct, idioma) },
             { rotulo: 'Total (trava legal)', valor: fmtPct(refAliq.totalTravaPct, idioma), destaque: true },
             ...ests.map((e) => ({ rotulo: `${e.orgao} — ${e.tributo} ${e.competencia}`, valor: fmtPct(e.valorPct, idioma) })),
           ],

@@ -12,10 +12,16 @@ Perguntas:
   sugestao, relacionada   5 idiomas: sugestões da tela inicial e botões "Você também pode perguntar" (relacionadas.js)
   recusa                  fraude fiscal: MSG_RECUSA, byte a byte (a regra do app recusa antes do modelo)
   destilado               pares já destilados (out/destilado_origem.jsonl); alvo em idioma errado ou reprovado sai
+  revisada                respostas escritas à mão para fatos que mudaram depois da bancada (respostas_revisadas.py) e a queda do ICMS e do ISS
+                          ano a ano (transicao_treino.py); valem antes das outras
+  simulacao               botão "Explicar esta simulação com IA": corpo do handler real, alvo escrito com os números do cálculo enviado
+                          (simulacoes_treino.mjs; 5 idiomas, 3 modos, perfis, 3 regimes, 2026 a 2033)
+Com --pares, a resposta escolhida pela bancada de professores (ia/professores) é a primeira candidata da mesma pergunta; se ela não passar
+na conferência com os textos de hoje, vale a candidata seguinte (destilada ou determinística).
 Consulta de código (NCM, NBS, CST, cClassTrib) NÃO entra: a API responde 422 `consulta_codigo` antes de chamar qualquer modelo (o registro
 do código está nas tabelas do pacote, não nos textos enviados), então o modelo nunca recebe esse tipo de pergunta. O gerador não cria
 essas perguntas, e a que chegar por outro caminho (botão relacionado, par destilado) vai para out/fora.jsonl com o motivo `consulta_codigo`.
-Resposta exata (simulação, pergunta com valor em reais, anexo da LC 214/2025, busca de produto pelo nome) também NÃO entra: a API responde
+Resposta exata (pedido de simulação em texto livre, pergunta com valor em reais, anexo da LC 214/2025, busca de produto pelo nome) também NÃO entra: a API responde
 422 `resposta_exata` antes do modelo (a conta do simulador e o registro da tabela já estão na resposta local do app). As que o gerador
 encontra (sugestões da tela inicial, botões relacionados, o texto da Cesta Básica, pares destilados) vão para out/fora.jsonl com o motivo
 `resposta_exata`. Quem decide é o handler real (api/ask.js, motivoSemIa em nlu.js): MOTIVOS_SEM_IA só repete os códigos de erro dele.
@@ -43,6 +49,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 if str(AQUI) not in sys.path:  # com `python -I` a pasta do script não entra no sys.path
     sys.path.insert(0, str(AQUI))
+from respostas_revisadas import REVISADAS  # noqa: E402
 from prompt_producao import MAX_NEW_TOKENS, SYSTEM_PROMPT, montar_mensagens  # noqa: E402,F401  (SYSTEM_PROMPT: o de produção)
 
 RAIZ = AQUI.parent.parent
@@ -329,10 +336,11 @@ def verificar_producao(itens: list) -> list:
 
 
 def chaves_do_gate() -> set:
-    """Perguntas do gate (benchmark_fidelidade.py), que nunca podem treinar."""
-    import benchmark_fidelidade as bf  # importado aqui: o benchmark importa este módulo
+    """Perguntas do gate (benchmark_fidelidade.py) e da prova de sentido (prova_sentido.py), que nunca podem treinar."""
+    import benchmark_fidelidade as bf  # importados aqui: os dois importam este módulo
+    import prova_sentido as ps
 
-    return {chave_saco(c["q"]) for c in bf.montar_casos()}
+    return {chave_saco(c["q"]) for c in bf.montar_casos()} | {chave_saco(q) for qs in ps.PERGUNTAS.values() for _, _, q in qs}
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -341,6 +349,7 @@ def chaves_do_gate() -> set:
 PROFUNDIDADE = 2            # quantos cliques em "Você também pode perguntar" a partir das sementes
 REPETICOES_RECUSA = 6       # cada recusa entra 6 vezes no treino (peso), como no gerador anterior
 EVAL_PCT = 15
+N_SIMULACOES = 260          # exemplos do botão "Explicar esta simulação com IA"
 TID_TRANSICAO = "oficial-transicao-2026-2033-001"
 TIPOS_QUE_EXPANDEM = ("conceito", "cronograma", "sugestao", "relacionada")
 # Recusas da API antes de qualquer modelo (api/ask.js, HTTP 422): {código de erro: o que é}. Pergunta assim nunca chega ao explicador em
@@ -472,9 +481,60 @@ def alvo_deterministico(c: dict, p: dict, textos: dict) -> tuple:
 
 
 # ---------------------------------------------------------------------------------------------------------
+# Respostas da bancada de professores e explicação de simulação
+# ---------------------------------------------------------------------------------------------------------
+def pares_de_professores(caminho) -> list:
+    """[{idioma, q, alvo}] do arquivo de pares da bancada (ia/professores/selecionar.py), sem as recusas (que têm texto próprio)."""
+    saida = []
+    for p in ler_jsonl(caminho) if caminho else []:
+        if p.get("tipo") != "recusa" and not p.get("protegido") and str(p.get("resposta") or "").strip():
+            saida.append({"idioma": p["idioma"], "q": str(p["pergunta"]).strip(), "alvo": p["resposta"].strip()})
+    return saida
+
+
+RX_NEGA = re.compile(r"não (?:informa|especifica|indica|traz|detalha|menciona|cont[ée]m|permite)|(?:do|does|did) not (?:specify|provide|state|give|contain|include|indicate)|"
+                     r"no (?:especific|indica|informa|proporcion|contien|menciona|detalla)|ne (?:précis|donn|contien|mentionn|fourni|permet)|n[’']indiqu|"
+                     r"nicht (?:angegeben|genannt|enthalten)|(?:nennen|nennt|enthalten|enthält)\b[^.]{0,40}\bkein", re.I)
+RX_TAXA = re.compile(r"al[ií]quota|percentua|porcentaje|\brates?\b|\btasas?\b|\btaux\b|s[aä]tz", re.I)
+
+
+def nega_a_evidencia(alvo: str, trechos: list) -> bool:
+    """A resposta diz que o material não informa a alíquota da CBS, e um dos trechos enviados hoje informa (10,5% em 2027). Resposta escrita antes
+    da Resolução do Senado nº 61/2026: treinar com ela ensinaria a negar o que está na evidência."""
+    if not any("10,5%" in str(t.get("texto") or "") for t in trechos or []):
+        return False
+    return any(RX_NEGA.search(f) and RX_TAXA.search(f) and "CBS" in f for f in re.split(r"(?<=[.!?])\s+|\n", alvo))
+
+
+def troca_de_sentido(alvo: str) -> list:
+    """Percentual da transição usado no sentido errado ("ICMS reduzido em 90%"): o verificador aprova, porque o número está no trecho. Juiz da
+    prova de sentido; as respostas revisadas à mão não passam por aqui."""
+    import prova_sentido as ps
+
+    if not re.search(r"\b(?:ICMS|ISS)\b", alvo):
+        return []
+    return [e for a in ps.VALE if str(a) in alvo for e in ps.julgar("queda", a, alvo) if not e.startswith("não diz")]
+
+
+def exemplos_de_simulacao(n: int) -> list:
+    """Registros do botão "Explicar esta simulação com IA" (mesmo formato dos de gerar_corpus), com o alvo já escrito e ainda não conferido."""
+    saida = []
+    for x in rodar_node("simulacoes_treino.mjs", None, ["--n", str(n)]) if n else []:
+        env = x["enviado"]
+        mensagens, _ = montar_mensagens(env)
+        chave = json.dumps([x["idioma"], x["modo"], x["perfil"], x["simulacao"]], sort_keys=True)
+        saida.append(({"id": f"simulacao:{x['idioma']}:{sha(chave, 10)}", "tipo": "simulacao", "idioma": x["idioma"], "q": env["q"], "chave_divisao": chave,
+                       "origem": f"app.js: Explicar esta simulação com IA ({x['modo']}, {x['perfil']})", "intent": "SIMULACAO", "messages": mensagens,
+                       "verificacao": {"q": env["q"], "context": env["context"], "trechos": env["trechos"]}, "ids_trechos": [t["id"] for t in env["trechos"]],
+                       "trechoIds_cliente": [], "regra_recusou": False, "protegido": False, "alvo": None, "alvo_origem": None, "alvo_fora": None}, x["alvo"]))
+    return saida
+
+
+# ---------------------------------------------------------------------------------------------------------
 # Corpus
 # ---------------------------------------------------------------------------------------------------------
-def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_destilado: bool = True, out_dir: Path = OUT_PADRAO) -> dict:
+def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_destilado: bool = True, out_dir: Path = OUT_PADRAO, professores: list | None = None,
+                 simulacoes: int = 0) -> dict:
     """{registros, fora (perguntas que não entram), alvos_removidos (resposta reprovada: a pergunta fica, sem alvo), meta}. Cada registro: {id, tipo, idioma, q, origem, intent, messages [system, user] de produção,
     verificacao {q, context, trechos}, ids_trechos, regra_recusou, protegido, alvo (ou None), alvo_origem, alvo_fora (por que não há alvo)}."""
     textos = {t["id"]: t for t in _json("textos/oficial/lote-001.json")}
@@ -487,7 +547,7 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
         if chave_saco(c["q"]) in gate:
             if (c["idioma"], chave_saco(c["q"])) not in do_gate:
                 do_gate.add((c["idioma"], chave_saco(c["q"])))
-                fora.append({**resumo, "motivo": "pergunta_do_gate", "detalhe": "benchmark_fidelidade.py: nunca treina"})
+                fora.append({**resumo, "motivo": "pergunta_do_gate", "detalhe": "benchmark_fidelidade.py ou prova_sentido.py: nunca treina"})
             return False
         if not 3 <= len(c["q"]) <= 300:
             fora.append({**resumo, "motivo": "pergunta_fora_do_limite", "detalhe": "o proxy aceita de 3 a 300 caracteres"})
@@ -505,6 +565,11 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
     sementes += [{"tipo": "sugestao", "idioma": idi, "q": q, "origem": "i18n.js: sugestoes da tela inicial"} for idi, qs in sugestoes.items() for q in qs]
     if com_destilado:
         sementes += perguntas_destiladas(out_dir)
+    sementes += [{"tipo": "revisada", "idioma": r["idioma"], "q": r["q"], "origem": "respostas_revisadas.py"} for r in REVISADAS]
+    do_professor = {(p["idioma"], normalizar(p["q"])): p["alvo"] for p in professores or []}
+    revisadas = {(r["idioma"], normalizar(r["q"])): r["alvo"] for r in REVISADAS}
+    # pergunta que só existe na bancada (o botão que a criou mudou de texto): entra como par destilado
+    da_bancada = [{"tipo": "destilado", "idioma": p["idioma"], "q": p["q"], "origem": "bancada de professores (ia/professores)"} for p in professores or []]
 
     pendentes, candidatos, montados, hoje_usado = [c for c in sementes if admitir(c)], [], {}, hoje
     for nivel in range(profundidade + 1):
@@ -523,6 +588,10 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
                         novos.append(n)
         candidatos += pendentes
         pendentes = novos
+    extras = [c for c in da_bancada if admitir(c)]  # depois das do app: a mesma pergunta fica com o tipo e a origem do app
+    if extras:
+        montados.update({i["id"]: i for i in montar_producao(extras, hoje)["itens"]})
+        candidatos += extras
 
     registros, a_verificar = [], []
     for c in candidatos:
@@ -559,31 +628,48 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
                 reg["bad"] = c.get("bad")
             else:
                 (candidato, motivo), origem_alvo = alvo_deterministico(c, p, textos), "deterministico"
-            if candidato:
-                reg["alvo_origem"] = origem_alvo
-                a_verificar.append((reg, candidato))
-            else:
+            revisada = revisadas.get((c["idioma"], normalizar(c["q"])))
+            if revisada:
+                a_verificar.append((reg, revisada, "revisada"))
+            professor = do_professor.get((c["idioma"], normalizar(c["q"])))
+            if professor:
+                a_verificar.append((reg, professor, "professor"))
+            if candidato and candidato != professor:
+                a_verificar.append((reg, candidato, origem_alvo))
+            if not (revisada or professor or candidato):
                 reg["alvo_fora"] = {"motivo": "sem_alvo", "detalhe": motivo}
         registros.append(reg)
+    for reg, candidato in exemplos_de_simulacao(simulacoes):
+        registros.append(reg)
+        a_verificar.append((reg, candidato, "simulador"))
 
-    vereditos = {v["chave"]: v for v in verificar_producao([{"chave": r["id"], **r["verificacao"], "idioma": r["idioma"], "resposta": a} for r, a in a_verificar])}
-    for reg, candidato in a_verificar:
-        v, detectado = vereditos[reg["id"]], idioma_de(candidato)
+    vereditos = verificar_producao([{"chave": r["id"], **r["verificacao"], "idioma": r["idioma"], "resposta": a} for r, a, _ in a_verificar])
+    reprovados = []
+    for (reg, candidato, origem_alvo), v in zip(a_verificar, vereditos, strict=True):
+        if reg["alvo"]:  # a candidata anterior (professor) já passou
+            continue
+        detectado, reg["alvo_fora"] = idioma_de(candidato), None
         if detectado and detectado != reg["idioma"]:
             reg["alvo_fora"] = {"motivo": "alvo_idioma_errado", "detalhe": f"pedido {reg['idioma']}, escrito em {detectado}"}
         elif not v["ok"]:
             reg["alvo_fora"] = {"motivo": v["motivo"], "detalhe": v["detalhe"]}
+        elif nega_a_evidencia(candidato, reg["verificacao"]["trechos"]):
+            reg["alvo_fora"] = {"motivo": "nega_a_evidencia", "detalhe": "diz que o material não informa a alíquota da CBS, e o trecho enviado informa"}
+        elif origem_alvo in ("professor", "destilado") and troca_de_sentido(candidato):
+            reg["alvo_fora"] = {"motivo": "troca_de_sentido", "detalhe": troca_de_sentido(candidato)[0]}
         elif not v["fontes"]:
             reg["alvo_fora"] = {"motivo": "sem_citacao", "detalhe": "não cita nenhum trecho enviado"}
         else:
-            reg["alvo"] = candidato
+            reg["alvo"], reg["alvo_origem"] = candidato, origem_alvo
         if reg["alvo"] is None:
-            reg["alvo_origem_reprovada"], reg["alvo_origem"] = reg["alvo_origem"], None
+            reg["alvo_origem_reprovada"] = origem_alvo
+            reprovados.append((reg, candidato, origem_alvo, reg["alvo_fora"]))
 
     def tabela(itens, chave):
         t = Counter(chave(i) for i in itens)
         return {" | ".join(map(str, k)): t[k] for k in sorted(t)}
 
+    aprovados = sum(1 for r in registros if r["alvo"] and not r["protegido"])
     dest = [r for r in registros if r["tipo"] == "destilado"]
     meta = {
         "hoje": hoje_usado, "profundidade": profundidade,
@@ -592,7 +678,8 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
         "recusas_que_a_regra_do_app_nao_barra": [r["q"] for r in registros if r["protegido"] and not r["regra_recusou"]],
         "perguntas_por_tipo_idioma": tabela(registros, lambda r: (r["tipo"], r["idioma"])),
         "com_alvo_por_tipo_idioma": tabela([r for r in registros if r["alvo"]], lambda r: (r["tipo"], r["idioma"])),
-        "alvos_verificados": len(a_verificar), "alvos_aprovados": sum(1 for r, _ in a_verificar if r["alvo"]),
+        "alvos_verificados": aprovados + len(reprovados), "alvos_aprovados": aprovados,
+        "com_alvo_por_origem": tabela([r for r in registros if r["alvo"]], lambda r: (r["alvo_origem"],)),
         "alvos_fora_por_motivo": tabela([r for r in registros if r["alvo_fora"]], lambda r: (r.get("alvo_origem_reprovada") or "sem candidato", r["alvo_fora"]["motivo"])),
         "destilado": {"pares_guardados": len(ler_jsonl(caminho_destilado(out_dir))) if com_destilado else 0, "perguntas_no_corpus": len(dest),
                       "com_alvo": sum(1 for r in dest if r["alvo"]),
@@ -600,14 +687,14 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
                       "alvo_idioma_errado": tabela([r for r in dest if (r["alvo_fora"] or {}).get("motivo") == "alvo_idioma_errado"], lambda r: (r["idioma"],))},
         "perguntas_fora_por_motivo": tabela(fora, lambda f: (f["motivo"],)), "perguntas_repetidas_descartadas": cont["repetidas"],
     }
-    removidos = [{"id": r["id"], "tipo": r["tipo"], "idioma": r["idioma"], "q": r["q"], "origem": r["origem"], "motivo": "alvo:" + r["alvo_fora"]["motivo"],
-                  "detalhe": r["alvo_fora"]["detalhe"], "alvo_origem": r["alvo_origem_reprovada"], "alvo": a} for r, a in a_verificar if r["alvo"] is None]
+    removidos = [{"id": r["id"], "tipo": r["tipo"], "idioma": r["idioma"], "q": r["q"], "origem": r["origem"], "motivo": "alvo:" + fora_por["motivo"],
+                  "detalhe": fora_por["detalhe"], "alvo_origem": o, "alvo": a} for r, a, o, fora_por in reprovados]
     return {"registros": registros, "fora": fora, "alvos_removidos": removidos, "meta": meta}
 
 
 def eh_eval(reg: dict, pct: int = EVAL_PCT) -> bool:
     """Divisão treino/avaliação estável por hash da pergunta (a mesma pergunta cai sempre do mesmo lado)."""
-    return int(sha(reg["idioma"] + "|" + reg["q"], 8), 16) % 100 < pct
+    return int(sha(reg["idioma"] + "|" + (reg.get("chave_divisao") or reg["q"]), 8), 16) % 100 < pct
 
 
 def linha_de_treino(reg: dict) -> dict:
@@ -706,6 +793,8 @@ def main(argv=None):
     ap.add_argument("--modo", choices=["local", "professor"], default="local", help="professor: antes de gerar, destila mais pares por API (chamada externa)")
     ap.add_argument("--hoje", default=None, help="AAAA-MM-DD usado pelo site para a fase da transição e os botões relacionados (padrão: a data de hoje)")
     ap.add_argument("--profundidade", type=int, default=PROFUNDIDADE, help="cliques em 'Você também pode perguntar' a partir das sementes")
+    ap.add_argument("--pares", type=Path, default=None, help="pares da bancada de professores (ia/professores/out/<rotulo>/reforma.pares.jsonl)")
+    ap.add_argument("--simulacoes", type=int, default=N_SIMULACOES, help="exemplos do botão 'Explicar esta simulação com IA' (0: nenhum)")
     ap.add_argument("--sem-destilado", action="store_true", help="ignora out/destilado_origem.jsonl")
     ap.add_argument("--teacher-provider", choices=list(PROVIDER_URLS) + ["custom"], default=os.environ.get("TEACHER_PROVIDER", "qwen_cloud"))
     ap.add_argument("--teacher-base-url", default=os.environ.get("TEACHER_BASE_URL", ""))
@@ -728,7 +817,7 @@ def main(argv=None):
     if args.modo == "professor":
         destilar(args, args.out_dir)
 
-    corpus = gerar_corpus(args.hoje, args.profundidade, not args.sem_destilado, args.out_dir)
+    corpus = gerar_corpus(args.hoje, args.profundidade, not args.sem_destilado, args.out_dir, pares_de_professores(args.pares), args.simulacoes)
     registros, meta = corpus["registros"], corpus["meta"]
     treino, avaliacao = linhas_de_treino(registros)
     dpo = pares_dpo(registros)

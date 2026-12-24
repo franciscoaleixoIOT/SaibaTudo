@@ -846,6 +846,33 @@ test('fonte única: nome de fonte trocado vira o certo; número inventado e segu
   assert.deepEqual([ruim.statusCode, ruim.body.motivo], [422, 'valor_sem_fonte']);
 });
 
+test('nome da fonte com erro de digitação é consertado; outra fonte, outro número ou empate não', async () => {
+  const { corrigirNomeDaFonte } = await import('../_lib/fidelidade.js');
+  const t = ['oficial-transicao-2026-2033-001', 'oficial-simples-nacional-mei-001'].map((id) => ({ id, texto: 'x' }));
+  assert.equal(corrigirNomeDaFonte('Só o DAS. [oficial-simples-national-mei-001]', t), 'Só o DAS. [oficial-simples-nacional-mei-001]');
+  for (const igual of ['[oficial-simples-nacional-mei-001]', '[oficial-simples-nacional-mei-002]', '[oficial-transicao-2026-2032-001]', '[oficial-split-payment-001]', '[CBS] [1]', 'oficial-simples-national-mei-001']) {
+    assert.equal(corrigirNomeDaFonte(igual, t), igual);
+  }
+  const gemeas = ['oficial-regra-casa-001', 'oficial-regra-capa-001'].map((id) => ({ id, texto: 'x' }));
+  assert.equal(corrigirNomeDaFonte('[oficial-regra-cata-001]', gemeas), '[oficial-regra-cata-001]');
+});
+
+test('pontos percentuais: "um ponto" onde a fonte diz 0,1 é recusado nos cinco idiomas; o valor certo passa', () => {
+  const trechos = [{ id: 'oficial-transicao-2026-2033-001', texto: 'Em 2027 a CBS é de 10,5% com redução de 0,1 ponto percentual: 10,4%.' }];
+  const conferir = (resposta, idioma, fonte = trechos) => verificarFidelidade({ pergunta: 'CBS', contexto: '', trechos: fonte, resposta, idioma });
+  const frases = { 'pt-BR': ['A CBS cai um ponto percentual e fica em 10,4%.', 'A CBS cai 0,1 ponto percentual e fica em 10,4%.'],
+    en: ['The CBS rate drops by one percentage point to 10.4%.', 'The CBS rate drops by 0.1 percentage points to 10.4%.'],
+    es: ['La CBS baja un punto porcentual: queda en el 10,4%.', 'La CBS baja 0,1 puntos porcentuales: queda en el 10,4%.'],
+    de: ['Die CBS sinkt um einen Prozentpunkt auf 10,4 %.', 'Die CBS sinkt um 0,1 Prozentpunkte auf 10,4 %.'],
+    fr: ['La CBS baisse d’un point de pourcentage, à 10,4 %.', 'La CBS baisse de 0,1 point de pourcentage, à 10,4 %.'] };
+  for (const [idioma, [errada, certa]] of Object.entries(frases)) {
+    assert.deepEqual(conferir(errada, idioma), { ok: false, motivo: 'percentual_sem_fonte', detalhe: '1 p.p.' }, errada);
+    assert.equal(conferir(certa, idioma).ok, true, certa);
+  }
+  // fonte que não fala em pontos percentuais: a regra não opina
+  assert.equal(conferir('O ICMS cai um ponto percentual em relação a 90%.', 'pt-BR', [{ id: 'a-1', texto: 'ICMS a 90%.' }]).ok, true);
+});
+
 test('lista de artigos da fonte vale inteira; artigo fora dela segue barrado', () => {
   const trechos = [{ id: 't-1', texto: 'LC 214/2025, arts. 12 e 126–146.' }];
   const v = (resposta) => verificarFidelidade({ trechos, resposta }).ok;
@@ -874,15 +901,27 @@ test('simulação: o cálculo enviado à IA traz o IBS do estado e do município
   const { sintetizarTrechoSimulacao } = await import('../ask.js');
   const base = { valor: '10000', reducaoPct: '0', cbsRefPct: '8.8', ibsRefPct: '17.7' };
   const { id, texto } = sintetizarTrechoSimulacao({ ...base, ano: '2033', regime: 'regular' });
-  assert.match(texto, /IBS \(17\.7%\): R\$ 1\.770,00, sendo UF 10\.62% = R\$ 1\.062,00 e Mun 7\.08% = R\$ 708,00/);
+  assert.match(texto, /IBS \(17\.7%\): R\$ 1\.770,00, sendo UF 10\.62% = R\$ 1\.062,00 e Mun 7\.08% = R\$ 708,00 \(divisão indicativa\)/);
   assert.doesNotMatch(texto, /\| regular:/, 'o regime da simulação não se repete na comparação');
   const resposta = '- **IBS:** R$ 1.770,00\n  - UF: R$ 10.000,00 × 10,62% = R$ 1.062,00\n  - Mun: R$ 708,00 [calculo-simulador-oficial]';
   assert.equal(verificarFidelidade({ pergunta: 'Explique esta simulação', contexto: '', trechos: [{ id, texto }], resposta, idioma: 'pt-BR' }).ok, true);
   assert.equal(verificarFidelidade({ pergunta: 'Explique esta simulação', contexto: '', trechos: [{ id, texto }], resposta: resposta.replace('1.062,00', '1.063,00'), idioma: 'pt-BR' }).motivo, 'valor_sem_fonte');
   // alíquota pequena: a porcentagem sai arredondada, a divisão em reais não
-  assert.match(sintetizarTrechoSimulacao({ ...base, valor: '1234567.89', reducaoPct: '60', ano: '2026', regime: 'regular' }).texto, /R\$ 493,83, sendo UF 0\.02% = R\$ 296,30 e Mun 0\.02% = R\$ 197,53/);
+  assert.match(sintetizarTrechoSimulacao({ ...base, valor: '1234567.89', reducaoPct: '60', ano: '2027', regime: 'regular' }).texto, /R\$ 493,83, sendo UF 0\.02% = R\$ 246,92 e Mun 0\.02% = R\$ 246,91/);
+  assert.match(sintetizarTrechoSimulacao({ ...base, ano: '2026', regime: 'regular' }).texto, /IBS \(0\.1%\): R\$ 10,00, todo do estado \(UF\)/);
+  const sn = sintetizarTrechoSimulacao({ ...base, cbsRefPct: '', ano: '2027', regime: 'simples', anexoSimples: 'III', receita12m: '360000' }).texto;
+  assert.match(sn, /DAS \(Anexo III, 2ª faixa, receita de 12 meses R\$ 360\.000,00\): alíquota efetiva 8\.6% = R\$ 860,00/);
+  assert.match(sn, /\(ambos dentro do DAS\)/);
   for (const ano of ['2026', '2027', '2029', '2033']) for (const regime of ['regular', 'simples', 'simples_hibrido']) for (const valor of ['0.01', '99.99', '10000', '1234567.89']) {
     const s = simularOperacao({ ...base, ano, regime, valor });
     assert.equal(Math.round((s.valorIBSUf + s.valorIBSMun) * 100), Math.round(s.valorIBS * 100), `${ano} ${regime} ${valor}`);
+  }
+});
+
+test('simulação: o cálculo enviado à IA cabe no trecho de 1.200 caracteres sem frase cortada', async () => {
+  const { sintetizarTrechoSimulacao } = await import('../ask.js');
+  for (let ano = 2026; ano <= 2033; ano++) for (const regime of ['regular', 'simples', 'simples_hibrido']) for (const valor of ['100', '1234567.89']) for (const isPct of ['0', '10']) for (const percentualInsumosB2B of ['0', '40']) for (const cadUnico of [false, true]) {
+    const { texto } = sintetizarTrechoSimulacao({ valor, ano: String(ano), regime, isPct, percentualInsumosB2B, cadUnico, categoriaCashback: 'gas', aliquotaIcmsIssLegadoPct: '18', anexoSimples: 'V', receita12m: '1500000' });
+    assert.ok(texto.length <= 1200 && /[.)]$/.test(texto), `${ano} ${regime} ${valor}: ${texto.length} ${texto.slice(-60)}`);
   }
 });

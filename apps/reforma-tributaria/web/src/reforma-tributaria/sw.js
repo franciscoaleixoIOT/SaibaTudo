@@ -17,6 +17,7 @@ const PRECACHE = [
   '/reforma-tributaria/js/perfis.js',
   '/reforma-tributaria/js/relacionadas.js',
   '/reforma-tributaria/js/seguranca.js',
+  '/reforma-tributaria/js/simples.js',
   '/reforma-tributaria/js/simulador.js',
   '/reforma-tributaria/fonts/poppins-semibold.woff',
   '/reforma-tributaria/brand/reforma-tributaria-icon.svg',

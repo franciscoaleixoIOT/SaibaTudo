@@ -1,6 +1,6 @@
 // A IA está pronta ou ainda ligando? O Space gratuito dorme depois de 48 h sem visita e leva uns 2 minutos para voltar; qualquer visita o
 // acorda. A pergunta aqui é um GET leve, que não usa GPU nem cota e não leva nada da pessoa. Cópia de apps/llms/api/_lib/prontidao.js.
-export const ESPERA_MS = 5000;
+export const ESPERA_MS = 3500; // menor que o maxDuration da função (5 s): dormindo, o Hugging Face segura a conexão em vez de responder
 const VALE_MS = { pronta: 60_000, ligando: 5_000 }; // evita uma visita ao Space por visitante
 
 export function criarProntidao({ now = () => Date.now(), doFetch = (...a) => globalThis.fetch(...a), esperaMs = ESPERA_MS } = {}) {

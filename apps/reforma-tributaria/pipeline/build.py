@@ -38,7 +38,7 @@ def escrever_json(root: Path, rel: str, obj, indent=None) -> str:
     p = root / rel
     p.parent.mkdir(parents=True, exist_ok=True)
     txt = json.dumps(obj, ensure_ascii=False, indent=indent, separators=(",", ":") if indent is None else None) + "\n"
-    p.write_text(txt, encoding="utf-8")
+    p.write_text(txt, encoding="utf-8", newline="\n")  # mesmos bytes no Windows e no GitHub
     return rel
 
 

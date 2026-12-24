@@ -8,7 +8,7 @@ import { ehConsultaDeCodigo, motivoSemIa } from '../web/src/reforma-tributaria/j
 import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
 import { compararRegimes, memoriaCalculo, simularOperacao } from '../web/src/reforma-tributaria/js/simulador.js';
 import { createSharedLimiter, orcamentoComCompartilhado } from './_lib/compartilhado.js';
-import { citarFonteUnica, semFraseCortada, verificarFidelidade } from './_lib/fidelidade.js';
+import { citarFonteUnica, corrigirNomeDaFonte, semFraseCortada, verificarFidelidade } from './_lib/fidelidade.js';
 import { createDailyBudget, createSlidingWindow, JANELAS } from './_lib/ratelimit.js';
 
 const PACOTE_URL = new URL('../data/reforma-tributaria/', import.meta.url);
@@ -63,6 +63,13 @@ const fmtBr = (n) => `R$ ${Number(n || 0).toLocaleString('pt-BR', { minimumFract
 
 const REGIMES_SIMULACAO = new Set(['regular', 'simples', 'simples_hibrido']);
 
+/** Parte do estado e do município no IBS; de 2029 em diante a divisão é indicativa (as alíquotas de cada um ainda não foram fixadas). */
+function divisaoIbs(s) {
+  if (!(s.valorIBS > 0) || s.regime === 'simples') return ''; // a tabela do DAS não separa estado e município
+  if (s.ano === 2026) return ', todo do estado (UF)';
+  return `, sendo UF ${s.ibsUfAliqEfetiva}% = ${fmtBr(s.valorIBSUf)} e Mun ${s.ibsMunAliqEfetiva}% = ${fmtBr(s.valorIBSMun)}${s.ano >= 2029 ? ' (divisão indicativa)' : ''}`;
+}
+
 export function sintetizarTrechoSimulacao(params) {
   const bruto = params && typeof params === 'object' ? params : {};
   const limpo = {
@@ -70,25 +77,31 @@ export function sintetizarTrechoSimulacao(params) {
     regime: REGIMES_SIMULACAO.has(String(bruto.regime || '').toLowerCase()) ? String(bruto.regime).toLowerCase() : 'regular',
   };
   const s = simularOperacao(limpo);
-  const passos = memoriaCalculo(s);
+  // só a lei: os valores da memória já estão nas linhas abaixo, e o serviço corta o trecho em 1.200 caracteres
+  const leis = [...new Set(memoriaCalculo(s).map((p) => p.baseLegal))];
+  const bases = [...leis.filter((l) => !l.startsWith('LC 214/2025')), ...leis.filter((l) => l.startsWith('LC 214/2025')).map((l, i) => (i ? l.replace('LC 214/2025, ', '') : l))].join('; ');
   const regs = compararRegimes(limpo).filter((x) => x.regime !== s.regime); // o regime da simulação já está nos totais
   // UF e Mun vão também em reais: o modelo escreve esses valores, e sem eles aqui a conferência recusava a conta certa.
+  const outros = `Outros regimes no mesmo ano: ${regs.map((x) => `${x.regime}${x.regime === 'regular' ? ' (sem IRPJ, CSLL e folha)' : ''}: líquido ${fmtBr(x.totalTributosLiquido)}, crédito do comprador ${fmtBr(x.creditoTransferidoComprador)}`).join(' | ')}`;
   const linhas = [
     `Simulação determinística oficial (${s.ano}, regime ${s.regime}, redução legal ${s.reducaoPct}%):`,
-    `Base de cálculo: ${fmtBr(s.base)} | Base IBS/CBS: ${fmtBr(s.baseIbsCbs)}`,
-    `CBS (${s.cbsAliqEfetiva}%): ${fmtBr(s.valorCBS)} | IBS (${s.ibsAliqEfetiva}%): ${fmtBr(s.valorIBS)}, sendo UF ${s.ibsUfAliqEfetiva}% = ${fmtBr(s.valorIBSUf)} e Mun ${s.ibsMunAliqEfetiva}% = ${fmtBr(s.valorIBSMun)}`,
-    s.valorIS > 0 ? `Imposto Seletivo (${s.isAliq}%): ${fmtBr(s.valorIS)} (integra base IBS/CBS — LC 214/2025, art. 12)` : null,
+    `Base de cálculo: ${fmtBr(s.base)}${s.baseIbsCbs !== s.base ? ` | Base IBS/CBS: ${fmtBr(s.baseIbsCbs)}` : ''}`,
+    `CBS (${s.cbsAliqEfetiva}%): ${fmtBr(s.valorCBS)} | IBS (${s.ibsAliqEfetiva}%): ${fmtBr(s.valorIBS)}${divisaoIbs(s)}${s.regime === 'simples' && s.ano > 2026 ? ' (ambos dentro do DAS)' : ''}`,
+    s.das ? `DAS (Anexo ${s.das.anexo}, ${s.das.faixa}ª faixa, receita de 12 meses ${fmtBr(s.das.receita12m)}): alíquota efetiva ${s.das.efetivaPct}% = ${fmtBr(s.das.total)}${s.regime === 'simples_hibrido' && s.ano > 2026 ? `; sem CBS e IBS, restam ${fmtBr(s.das.restante)}` : ''}` : null,
+    s.valorIS > 0 ? `Imposto Seletivo (${s.isAliq}%): ${fmtBr(s.valorIS)}${s.regime === 'simples' ? ' (fora do DAS)' : ' (integra a base de IBS/CBS)'}` : null,
     s.valorLegadoRemanescente > 0 ? `Tributos legados remanescentes: ${fmtBr(s.valorLegadoRemanescente)}` : null,
     s.creditoInsumosB2B > 0 ? `Crédito pleno B2B sobre insumos: ${fmtBr(s.creditoInsumosB2B)}` : null,
-    `Total de tributos bruto (${s.aliquotaTotalEfetiva}%): ${fmtBr(s.totalTributos)} | Carga líquida: ${fmtBr(s.totalTributosLiquido)} | Total da operação: ${fmtBr(s.totalComTributos)}`,
+    `Total de tributos bruto (${s.aliquotaTotalEfetiva}%): ${fmtBr(s.totalTributos)}${s.totalTributosLiquido !== s.totalTributos ? ` | Carga líquida: ${fmtBr(s.totalTributosLiquido)}` : ''} | Total da operação: ${fmtBr(s.totalComTributos)}`,
     `Crédito transferido ao comprador B2B: ${fmtBr(s.creditoTransferidoComprador)}`,
-    s.cashbackTotal > 0 ? `Cashback CadÚnico (LC 214/2025, arts. 112–123): CBS ${fmtBr(s.cashbackCBS)} + IBS ${fmtBr(s.cashbackIBS)} = ${fmtBr(s.cashbackTotal)}` : null,
-    `Outros regimes no mesmo ano: ${regs.map((x) => `${x.regime}: líquido ${fmtBr(x.totalTributosLiquido)}, crédito comprador B2B ${fmtBr(x.creditoTransferidoComprador)}`).join(' | ')}`,
-    `Memória legal: ${passos.map((p) => `${p.baseLegal}: ${p.formula}`).join('; ')}`,
+    s.cashbackTotal > 0 ? `Cashback CadÚnico: CBS ${fmtBr(s.cashbackCBS)} + IBS ${fmtBr(s.cashbackIBS)} = ${fmtBr(s.cashbackTotal)}` : null,
+    outros,
+    `Base legal: ${bases}`,
     s.notaAno,
     s.notaRegime,
   ].filter(Boolean);
-  return { id: 'calculo-simulador-oficial', texto: linhas.join('\n').slice(0, 1200) };
+  // Só com quase todos os campos preenchidos passa do limite: sai a comparação inteira, nunca uma frase pela metade.
+  const texto = linhas.join('\n').length > 1200 ? linhas.filter((l) => l !== outros).join('\n') : linhas.join('\n');
+  return { id: 'calculo-simulador-oficial', texto: texto.slice(0, 1200) };
 }
 
 async function sintetizarTrechoCodigo(codigo) {
@@ -416,7 +429,7 @@ async function atender(req, res, estado) {
       try {
         const out = await t.fn();
         if (!out || out.ok !== true || typeof out.answer !== 'string') continue;
-        const answer = citarFonteUnica(semFraseCortada(out.answer), trechos);
+        const answer = corrigirNomeDaFonte(citarFonteUnica(semFraseCortada(out.answer), trechos), trechos);
         const ver = verificarFidelidade({ pergunta: q, contexto: contextoFidelidade, trechos, resposta: answer, idioma });
         if (ver.ok) {
           return {

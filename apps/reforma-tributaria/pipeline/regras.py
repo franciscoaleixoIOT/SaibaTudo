@@ -37,6 +37,13 @@ def montar_regras(hoje: str) -> dict:
                 "url": "https://legis.senado.leg.br/norma/43106091",
             },
             {
+                "id": "resolucao-senado-61-2026",
+                "titulo": "Resolução do Senado Federal nº 61/2026",
+                "data": "2026-12-10",
+                "resumo": "Fixa em 10,5% a alíquota de referência da CBS para 2027 e em 39,7% o redutor da CBS nas compras da administração pública.",
+                "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
+            },
+            {
                 "id": "portaria-cotec-342-2026",
                 "titulo": "Portaria COTEC/RFB nº 342/2026",
                 "data": "2026-11-12",
@@ -132,19 +139,22 @@ def montar_regras(hoje: str) -> dict:
             },
         ],
         "aliquotaReferenciaEstimada": {
-            "nota": "As alíquotas de referência definitivas serão fixadas por resolução do Senado Federal (EC 132/2023 e LC 214/2025, teto/trava de 26,5%). Para cenários didáticos, o simulador usa o padrão editável (CBS 8,8% + IBS 17,7% = 26,5%) e informa o cálculo técnico entregue pelo TCU ao Senado para a CBS 2027 (11,3%), sempre permitindo ajuste livre pelo usuário.",
+            "nota": "A alíquota de referência da CBS para 2027 já foi fixada em 10,5% (Resolução do Senado Federal nº 61/2026); aplicada a redução de 0,1 ponto percentual do art. 347 da LC 214/2025, a CBS de 2027 é de 10,4%. As dos demais anos ainda serão fixadas por resolução do Senado (EC 132/2023 e LC 214/2025). Para a vigência plena, o simulador usa uma estimativa editável (CBS 8,8% + IBS 17,7% = 26,5%, a trava da lei).",
+            "cbsFixadas": [
+                {"ano": 2027, "valorPct": 10.5, "efetivaPct": 10.4, "ato": "Resolução do Senado nº 61/2026", "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html"},
+            ],
             "cbsPadraoPct": 8.8,
             "ibsPadraoPct": 17.7,
             "totalTravaPct": 26.5,
-            "statusFixacao": "estimativa_editavel_aguardando_resolucao_senado",
+            "statusFixacao": "cbs_2027_fixada_demais_anos_aguardando_resolucao_senado",
             "estimativasOficiais": [
                 {
-                    "orgao": "TCU (Acórdão entregue ao Senado)",
+                    "orgao": "Senado Federal (Resolução nº 61/2026)",
                     "tributo": "CBS",
                     "competencia": 2027,
-                    "valorPct": 11.3,
-                    "status": "calculo_referencia_tcu",
-                    "url": "https://sites.tcu.gov.br/reforma-tributaria/visao-cbs-2027.html",
+                    "valorPct": 10.5,
+                    "status": "aliquota_referencia_fixada",
+                    "url": "https://www2.camara.leg.br/legin/fed/ressen/2026/resolucao-61-10-dezembro-2026-800467-publicacaooriginal-182479-pl.html",
                 },
                 {
                     "orgao": "Ministério da Fazenda / LC 214 (trava legal)",
@@ -233,9 +243,9 @@ def montar_textos_oficiais(hoje: str) -> list:
             "simples-nacional-mei",
             "Simples Nacional e MEI na Reforma Tributária",
             ["simples nacional", "mei", "microempresa", "epp", "regime hibrido", "credito simples"],
-            "O Simples Nacional e o MEI continuam existindo na Reforma Tributária (EC 132/2023 e LC 214/2025). Empresas optantes pelo Simples Nacional podem escolher entre: (1) permanecer recolhendo IBS e CBS dentro da guia única (DAS), hipótese em que transferem ao cliente adquirente crédito correspondente apenas ao montante efetivamente pago no DAS; ou (2) optar pelo regime regular ('por fora') especificamente para IBS e CBS, recolhendo esses dois tributos separadamente e permitindo a transferência integral de créditos aos clientes B2B (mantendo IRPJ, CSLL, CPP etc. no Simples). O MEI mantém o recolhimento mensal fixo simplificado.",
+            "O Simples Nacional e o MEI continuam existindo na Reforma Tributária (EC 132/2023 e LC 214/2025). Empresas optantes pelo Simples Nacional podem escolher entre: (1) permanecer recolhendo IBS e CBS dentro da guia única (DAS), hipótese em que transferem ao cliente adquirente crédito correspondente apenas ao montante efetivamente pago no DAS; ou (2) optar pelo regime regular ('por fora') especificamente para IBS e CBS, recolhendo esses dois tributos separadamente e permitindo a transferência integral de créditos aos clientes B2B (mantendo IRPJ, CSLL, CPP etc. no Simples). A parte do IBS e da CBS dentro do DAS segue as tabelas da LC 123/2006 na redação da LC 214/2025: no comércio (Anexo I, 1ª faixa), em 2027 e 2028 a CBS é 15,33% do DAS e o IBS 0,17%; em 2033 a CBS é 15,5% e o IBS 34%. Em 2026 as alíquotas-teste não se aplicam a optantes do Simples (LC 214/2025, art. 348). O MEI mantém o recolhimento mensal fixo simplificado.",
             base_url_214,
-            "LC 214/2025, art. 41 e LC 123/2006",
+            "LC 214/2025, arts. 41 e 348; LC 123/2006, art. 18 e Anexos I a V",
         ),
         (
             "comite-gestor-ibs-itcmd",
@@ -249,7 +259,7 @@ def montar_textos_oficiais(hoje: str) -> list:
             "transicao-2026-2033",
             "Cronograma de Transição da Reforma Tributária (2026 a 2033)",
             ["transicao", "cronograma", "2026", "2027", "2029", "2033", "quando comeca", "aliquota teste"],
-            "A transição para o novo modelo ocorre entre 2026 e 2033 (EC 132/2023 e LC 214/2025): em 2026 vigora o ano-teste com 0,9% de CBS e 0,1% de IBS (compensáveis com PIS/Cofins ou dispensados de recolhimento para quem cumprir as obrigações acessórias nos documentos fiscais eletrônicos). Em 2027, PIS e Cofins são extintos, entram em vigor a CBS integral e o Imposto Seletivo (IS), e o IPI tem alíquota zerada fora da Zona Franca de Manaus. Entre 2029 e 2032, ICMS e ISS são reduzidos progressivamente (90%, 80%, 70% e 60%) enquanto o IBS sobe na mesma proporção (10%, 20%, 30% e 40%). Em 1º de janeiro de 2033, ICMS e ISS são extintos definitivamente e o IVA Dual passa a vigorar integralmente.",
+            "A transição vai de 2026 a 2033: em 2026 vigora o ano-teste com 0,9% de CBS e 0,1% de IBS (compensáveis com PIS/Cofins ou dispensados para quem cumprir as obrigações acessórias dos documentos fiscais eletrônicos). Em 2027, PIS e Cofins são extintos, entram em vigor a CBS integral e o Imposto Seletivo (IS), e o IPI tem alíquota zerada fora da Zona Franca de Manaus. A alíquota de referência da CBS para 2027 é de 10,5% (Resolução do Senado nº 61/2026), aplicada com redução de 0,1 ponto percentual: 10,4%. Em 2027 e 2028 o IBS é de 0,1% (LC 214/2025, arts. 344 e 347). As alíquotas de referência dos anos seguintes ainda serão fixadas pelo Senado. De 2029 a 2032, cobra-se só parte do ICMS e do ISS, calculada sobre as alíquotas de 31/12/2028, não sobre as do ano anterior (LC 214/2025, arts. 501 e 508), e o IBS sobe aos poucos, em partes da alíquota cheia: em 2029, ICMS e ISS a 90% e IBS a 10%; em 2030, ICMS e ISS a 80% e IBS a 20%; em 2031, ICMS e ISS a 70% e IBS a 30%; em 2032, ICMS e ISS a 60% e IBS a 40%. Em 1º de janeiro de 2033, ICMS e ISS são extintos e o IVA Dual passa a vigorar integralmente.",
             base_url_132,
             "EC 132/2023; LC 214/2025",
         ),

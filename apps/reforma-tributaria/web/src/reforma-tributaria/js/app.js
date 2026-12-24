@@ -7,7 +7,7 @@ import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from 
 import { motivoSemIa } from './nlu.js';
 import { PERFIS } from './perfis.js';
 import { contemDadoPessoal, normalizar } from './seguranca.js';
-import { compararRegimes, compararTransicao, memoriaCalculo, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
+import { cbsReferenciaDoAno, compararRegimes, compararTransicao, memoriaCalculo, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
 
 const BASE = '/reforma-tributaria/data';
 const CHAVE_PREFS = 'strt:prefs';
@@ -297,6 +297,9 @@ function aplicarIdioma() {
   $('opt-regular').textContent = c.sim.regular;
   $('opt-simples').textContent = c.sim.simples;
   $('opt-simples-hibrido').textContent = c.sim.simplesHibrido;
+  $('lbl-anexo').textContent = c.sim.anexo;
+  $('sim-anexo').innerHTML = Object.entries(c.sim.anexos).map(([k, rot]) => `<option value="${k}"${k === ($('sim-anexo').value || 'I') ? ' selected' : ''}>${k} — ${esc(rot)}</option>`).join('');
+  $('lbl-receita').textContent = c.sim.receita12m;
   $('lbl-cbs').textContent = c.sim.cbsRef;
   $('lbl-ibs').textContent = c.sim.ibsRef;
   $('lbl-is').textContent = c.sim.isPct;
@@ -642,21 +645,28 @@ function renderTabelas() {
   $('btn-mais-tabelas')?.addEventListener('click', () => { limiteTabela += 40; renderTabelas(); });
 }
 
+let cbsEditada = false; // sem edição, a CBS de referência acompanha o ano (10,5% em 2027, fixada pelo Senado; estimativa nos demais)
+
 function renderSimulador() {
   const c = catalogo();
   const id = idiomaAtual();
+  const noSimples = $('sim-regime').value !== 'regular';
+  $('campo-anexo').hidden = !noSimples;
+  $('campo-receita').hidden = !noSimples;
+  if (!cbsEditada) $('sim-cbs').value = String(cbsReferenciaDoAno($('sim-ano').value));
   const params = {
     valor: $('sim-valor').value,
     ano: $('sim-ano').value,
     reducaoPct: $('sim-reducao').value,
     regime: $('sim-regime').value,
-    cbsRefPct: $('sim-cbs').value,
+    cbsRefPct: cbsEditada ? $('sim-cbs').value : '',
     ibsRefPct: $('sim-ibs').value,
     isPct: $('sim-is').value,
     percentualInsumosB2B: $('sim-insumos').value,
     aliquotaIcmsIssLegadoPct: $('sim-legado').value,
     cadUnico: $('sim-cadunico').checked,
     categoriaCashback: $('sim-cat-cashback').value,
+    ...(noSimples ? { anexoSimples: $('sim-anexo').value, receita12m: $('sim-receita').value } : {}),
   };
   const s = simularOperacao(params);
   const serie = compararTransicao(params);
@@ -679,7 +689,8 @@ function renderSimulador() {
         <div class="kv"><span class="rot">${esc(c.sim.base)}</span><span class="val">${fmtMoeda(s.base, id)}</span></div>
         ${s.valorIS > 0 ? `<div class="kv"><span class="rot">IS (${fmtPct(s.isAliq, id)})</span><span class="val">${fmtMoeda(s.valorIS, id)}</span></div>` : ''}
         <div class="kv"><span class="rot">CBS (${fmtPct(s.cbsAliqEfetiva, id)})</span><span class="val">${fmtMoeda(s.valorCBS, id)}</span></div>
-        <div class="kv"><span class="rot">IBS (${fmtPct(s.ibsAliqEfetiva, id)} · UF ${fmtPct(s.ibsUfAliqEfetiva, id)} + Mun ${fmtPct(s.ibsMunAliqEfetiva, id)})</span><span class="val">${fmtMoeda(s.valorIBS, id)}</span></div>
+        <div class="kv"><span class="rot">IBS (${fmtPct(s.ibsAliqEfetiva, id)}${s.regime === 'simples' ? '' : ` · UF ${fmtPct(s.ibsUfAliqEfetiva, id)} + Mun ${fmtPct(s.ibsMunAliqEfetiva, id)}`})</span><span class="val">${fmtMoeda(s.valorIBS, id)}</span></div>
+        ${s.das ? `<div class="kv"><span class="rot">${esc(s.regime === 'simples' || s.ano === 2026 ? c.sim.das : c.sim.dasRestante)} (${esc(c.sim.anexo.replace(/ .*/, ''))} ${s.das.anexo} · ${s.das.faixa}ª · ${fmtPct(s.das.efetivaPct, id)})</span><span class="val">${fmtMoeda(s.regime === 'simples' ? s.das.total : s.das.restante, id)}</span></div>` : ''}
         ${s.valorLegadoRemanescente > 0 ? `<div class="kv"><span class="rot">${esc(c.sim.legado)}</span><span class="val">${fmtMoeda(s.valorLegadoRemanescente, id)}</span></div>` : ''}
         ${s.creditoInsumosB2B > 0 ? `<div class="kv"><span class="rot">${esc(c.sim.creditoB2B)}</span><span class="val">-${fmtMoeda(s.creditoInsumosB2B, id)}</span></div>` : ''}
         <div class="kv destaque"><span class="rot">${esc(c.sim.totalBruto)} (${fmtPct(s.aliquotaTotalEfetiva, id)})</span><span class="val">${fmtMoeda(s.totalTributos, id)}</span></div>
@@ -710,6 +721,7 @@ function renderSimulador() {
           </tbody>
         </table>
       </div>
+      <p class="sim-nota">${esc(c.sim.notaComparacao)}</p>
       <div class="tabela-rolagem">
         <table class="comparativo-tabela">
           <caption>${esc(c.sim.compTitulo)}</caption>
@@ -964,14 +976,15 @@ function ligarEventos() {
     if (btnFav) { toggleFavorito(btnFav.dataset.favKey, btnFav.dataset.favTitle, btnFav.dataset.favRed); }
   });
 
-  $('btn-preset-tcu')?.addEventListener('click', () => {
+  $('sim-cbs').addEventListener('input', () => { cbsEditada = true; });
+  $('btn-preset-senado')?.addEventListener('click', () => {
     $('sim-ano').value = '2027';
-    $('sim-cbs').value = '11.3';
+    cbsEditada = false;
     renderSimulador();
   });
   $('btn-preset-trava')?.addEventListener('click', () => {
     $('sim-ano').value = '2033';
-    $('sim-cbs').value = '8.8';
+    cbsEditada = false;
     $('sim-ibs').value = '17.7';
     renderSimulador();
   });

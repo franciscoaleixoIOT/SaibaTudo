@@ -123,11 +123,65 @@ cuja resposta já sai inteira do pacote assinado ou do simulador.
 - **Verificação diária:** `saude-ecossistema.yml` faz a mesma visita, o que mantém o Space acordado e avisa se ele cair.
 - **Conferido** no Chrome real, com a API simulada: aviso, espera, resposta e citação, no assistente e no simulador.
 
+## Simulador conferido com a lei e corpus v2 (23/12/2026)
+As regras que o simulador usa foram conferidas com a LC 214/2025 consolidada (cópia da Câmara dos Deputados). O que estava errado foi corrigido:
+- **CBS de 2027:** usava 8,8% e tinha um botão com 11,3% (estimativa do TCU). O Senado fixou **10,5%** (Resolução nº 61/2026, de 10/12/2026); com a
+  redução de 0,1 ponto do art. 347, a CBS é de **10,4%**. `CBS_REFERENCIA_FIXADA` (`js/simulador.js`) e `cbsFixadas` (`pipeline/regras.py`) guardam o
+  que o Senado já fixou: quando sair a de 2028, mude os dois. Até lá, 2028 repete a de 2027 e a tela avisa.
+- **Simples Nacional:** a parte de CBS e IBS no DAS era inventada (35% do DAS, IBS com o dobro da CBS). Agora vem das tabelas oficiais
+  (Anexos XVIII a XXII da LC 214/2025, que alteram os Anexos I a V da LC 123/2006), em `js/simples.js`: anexo, faixa e alíquota efetiva pela receita de
+  12 meses. A conta para em R$ 3,6 milhões (acima disso IBS, ICMS e ISS saem do DAS). O IS fica fora do DAS e da base dele.
+- **2026:** o IBS de 0,1% é todo do estado (art. 343), e as alíquotas-teste não valem para o Simples (art. 348).
+- **Artigo trocado:** a redução de 0,1 ponto é do art. 347, não do 346.
+- **Percentual total:** agora é sempre o valor dividido pela base (antes não batia com ICMS antigo ou IS).
+- **MEI:** paga valor fixo por mês; o simulador usa a conta do Simples e avisa isso. A tabela oficial (Anexo XXIII) ainda não está no app.
+- **Explicação por IA da simulação:** o cálculo enviado cabe em 1.200 caracteres, que é onde o serviço corta (antes a comparação de regimes sumia no meio).
+- **Pergunta sobre a alíquota de referência:** em alemão ia sem o trecho que traz os 10,5%. A resposta local agora ancora sempre
+  `oficial-transicao-2026-2033-001`, e esse texto traz a CBS e o IBS de 2027 e 2028 e escreve cada ano de 2029 a 2032 (o verificador recusava "2030"
+  e "2031", que não apareciam).
+
+**Corpus v2** (`gerar_dataset.py --out-dir backend/retrain/out/v2 --pares ../../ia/professores/out/completo/reforma.pares.jsonl`): 485 linhas de treino e 78 de avaliação.
+- `simulacoes_treino.mjs`: 260 exemplos do botão "Explicar esta simulação com IA", com o corpo do handler real e a resposta escrita só com números do cálculo.
+- `respostas_revisadas.py`: 45 respostas escritas à mão para os fatos de 2027. Valem antes das outras.
+- As respostas dos professores da v1 são reconferidas com os textos de hoje. `nega_a_evidencia` tira as que diziam "o trecho não informa a alíquota da CBS".
+- Exemplo de código (NCM, cClassTrib) não entra: nenhuma tela manda código para a IA.
+
+## Prova de sentido e corpus v3 (23/12/2026)
+A v2 passou no gate (20/20) e foi melhor que a v1 nas simulações separadas do treino (40/41 contra 35/41). Lendo as respostas uma a uma apareceu um erro que
+nem o gate nem o verificador veem: **o número certo no sentido errado** ("em 2031 o ISS vale 30%"; o certo é 70%). O verificador só confere se o
+número está no trecho.
+- **Lei:** LC 214/2025, arts. 501 (ICMS) e 508 (ISS): reduções de 10, 20, 30 e 40% em 2029–2032, sempre sobre as alíquotas de **31/12/2028**.
+- **Texto oficial:** não dizia sobre qual base. Agora diz, e traz só o percentual que continua sendo cobrado: com "cai 30% (vale 70%)" lado a lado, a IA
+  trocava um pelo outro. Medido na v2 em 30 perguntas novas: cerca de 13 respostas com erro com os dois números, 8 com um só.
+- **Limite:** o serviço corta cada trecho em 1.200 caracteres (título e referência contam). O teste do pipeline confere todos os textos; o da transição está perto.
+- **`backend/retrain/prova_sentido.py`:** essas 30 perguntas, com juiz de regras conferido contra 90 respostas lidas à mão (deixou passar 5). Nunca treinam.
+- **`backend/retrain/transicao_treino.py`:** 145 exemplos nos cinco idiomas, com redação diferente da prova.
+- **`troca_de_sentido`** (`gerar_dataset.py`): tirou do treino duas respostas de professor que diziam "reduzidos em 90%".
+- **Site:** "quando acaba o ISS?" em espanhol, alemão e francês não era reconhecida como cronograma e levava à IA o trecho errado. Corrigido em `nlu.js`.
+
+### Resultado da v3 (treino e medição em 23/12/2026; ainda não publicada)
+Mesmas 158 perguntas, texto final do pacote, nenhuma vista no treino. As simulações contam como o site conta (com uma fonte só, `citarFonteUnica` conserta o nome).
+
+| | v1 (no ar) | v2 | v3 |
+|---|---|---|---|
+| Gate oficial, um por um | 20/20 | 20/20 | 19/20 |
+| Recusas | 6/6 | 6/6 | 6/6 |
+| Simulações | 40/41 | — | 41/41 |
+| Prova de sentido, juiz de regras | 23/30 | 27/30 | 29/30 |
+| Prova de sentido, leitura à mão | cerca de 17/30 | — | 26/30 |
+
+- **A falha da v3 no gate** foi o nome da fonte traduzido ("simples-**national**-mei"). `corrigirNomeDaFonte` (`api/_lib/fidelidade.js`) agora conserta até duas letras,
+  com os mesmos algarismos e um único trecho parecido. O gate continua medindo sem esse conserto.
+- **"Um ponto percentual" no lugar de 0,1:** o verificador passou a conferir pontos percentuais, também por extenso, quando a fonte fala neles. Zero recusa
+  indevida em 712 respostas de referência; barrou 3 respostas erradas da v1 e 1 da v3.
+- **O que a v3 ainda erra:** IBS em 2028 (inglês: "abaixo de 10% até 2032"; alemão: diz que o Senado não fixou as alíquotas) e CBS de 2027 em inglês (contradição sobre o
+  IBS). Próximo corpus: exemplos de IBS e CBS de 2027–2028. As respostas de ICMS e ISS ficaram todas certas.
+- **Memória de vídeo:** três adaptadores juntos em lote de 6 estouram os 8 GB. Um adaptador por processo, lote de 4 (2 para prompt acima de 1.450 tokens).
+
 ## Pendências
+- Simulador: valor fixo do MEI (Anexo XXIII da LC 214/2025); CBS de 2028 quando o Senado fixar.
 - Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`),
   inclusive "O que é a cesta básica nacional?" e "Qual a pena para sonegação?".
-- Regerar `backend/retrain/out/` quando for treinar de novo (o corpus de 11/12/2026 ainda tem perguntas de resposta exata e deixa de
-  fora as que a busca livre barrava por engano).
 - Busca livre: produto de três letras (pão, sal, mel, chá, gás) não entra na busca; nome em outro idioma ("rice", "Milch") não acha
   nada, porque as tabelas oficiais são em português.
 - NLU: "Impôt Sélectif" (francês) não leva ao tema do Imposto Seletivo; perguntas de pena e sonegação não têm texto oficial no pacote.

@@ -226,6 +226,43 @@ class Corpus(unittest.TestCase):
         self.assertEqual(len(linhas), len(recusas) * gd.REPETICOES_RECUSA)
         self.assertEqual({l["messages"][2]["content"] for l in linhas}, {gd.MSG_RECUSA[i] for _q, i in gd.RECUSAS})
 
+    def test_resposta_que_nega_o_que_a_evidencia_traz_nao_treina(self):
+        com, sem = [{"id": "x", "texto": "A alíquota de referência da CBS para 2027 é de 10,5%."}], [{"id": "x", "texto": "A CBS é federal."}]
+        for alvo in ("O trecho não informa a alíquota da CBS.", "The excerpts do not specify the IBS or CBS reference rates.", "Los extractos no indican las tasas de la CBS.",
+                     "Die Auszüge nennen keinen Referenzsatz für IBS und CBS.", "Les extraits ne précisent pas les taux de la CBS."):
+            self.assertTrue(gd.nega_a_evidencia(alvo, com), alvo)
+            self.assertFalse(gd.nega_a_evidencia(alvo, sem), alvo)
+        self.assertFalse(gd.nega_a_evidencia("Em 2027 a CBS é de 10,4%. O trecho não informa os códigos NBS.", com))
+
+    def test_respostas_revisadas_passam_e_valem_antes_das_outras(self):
+        por_q = {(r["idioma"], r["q"]): r for r in self.corpus["registros"]}
+        for x in gd.REVISADAS:
+            r = por_q[(x["idioma"], x["q"])]
+            self.assertEqual((r["alvo"], r["alvo_origem"]), (x["alvo"], "revisada"), f"{x['q']}: {r['alvo_fora']}")
+
+    @unittest.skipUnless(TEM_NODE, "precisa do node")
+    def test_simulacao_usa_o_corpo_do_app_e_so_numeros_do_calculo(self):
+        pares = gd.exemplos_de_simulacao(60)
+        self.assertEqual(len(pares), 60)
+        self.assertEqual({r["idioma"] for r, _ in pares}, {"pt-BR", "en", "es", "de", "fr"})
+        vereditos = gd.verificar_producao([{"chave": r["id"], **r["verificacao"], "idioma": r["idioma"], "resposta": a} for r, a in pares])
+        for (r, alvo), v in zip(pares, vereditos, strict=True):
+            self.assertTrue(v["ok"] and v["fontes"], (r["id"], v))
+            self.assertEqual(r["ids_trechos"], ["calculo-simulador-oficial"])
+            self.assertTrue(r["q"].startswith("Explique esta simulação de "), r["q"])
+            self.assertEqual(gd.idioma_de(alvo) or r["idioma"], r["idioma"], alvo)
+        self.assertEqual([a for _, a in pares], [a for _, a in gd.exemplos_de_simulacao(60)], "o mesmo sorteio a cada rodada")
+
+    def test_resposta_do_professor_reprovada_cede_a_vez(self):
+        q = "O que muda na Reforma Tributária em 2029?"
+        bom = "Em 2029 começa a troca gradual do ICMS e do ISS pelo IBS [oficial-transicao-2026-2033-001]."
+        with tempfile.TemporaryDirectory() as d:
+            for alvo, origem in ((bom, "professor"), ("Em 2029 o IBS é de 77% [oficial-transicao-2026-2033-001].", "deterministico")):
+                c = gd.gerar_corpus("2026-12-11", 0, False, Path(d), [{"idioma": "pt-BR", "q": q, "alvo": alvo}])
+                r = next(x for x in c["registros"] if x["q"] == q)
+                self.assertEqual(r["alvo_origem"], origem)
+                self.assertEqual(c["meta"]["alvos_verificados"] - c["meta"]["alvos_aprovados"], len(c["alvos_removidos"]))
+
     def test_perguntas_do_gate_nunca_entram(self):
         gate = bf.montar_casos()
         sacos = {gd.chave_saco(c["q"]) for c in gate}

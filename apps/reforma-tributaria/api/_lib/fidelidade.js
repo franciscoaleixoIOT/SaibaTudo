@@ -7,6 +7,8 @@ import { conferirIdioma } from './idioma.js';
 
 const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por\s+cento|percent\b)/gi;
 const RE_MOEDA = /(?:R\$|BRL)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!(?:[.,]\d|\d))/gi;
+// "um ponto percentual", "0,1 p.p.", "one percentage point": a fonte diz 0,1 e a IA às vezes escreve "um ponto", dez vezes mais.
+const RE_PONTOS = /(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?|um|one|un|einen|einem|ein)[\s-]*(?:pontos?\s+percentua(?:l|is)|p\.\s?p\.|percentage[\s-]points?|puntos?\s+porcentual(?:es)?|prozentpunkte?n?|points?\s+de\s+pourcentage)(?!\p{L})/giu;
 const RE_ANO = /\b(20\d{2})\b/g;
 // Código NCM do capítulo 20 (posições 2001 a 2009: preparações de hortícolas e frutas, sucos) tem a forma de um ano.
 // Sai do texto antes de procurar anos, na fonte e na resposta: "NCM 2009.11.00" não é o ano 2009 (a resposta fiel era
@@ -42,6 +44,10 @@ function extrairPct(texto) {
     if (Number.isFinite(v)) set.add(Math.round(v * 1000) / 1000);
   }
   return set;
+}
+
+function extrairPontos(texto) {
+  return new Set([...String(texto || '').matchAll(RE_PONTOS)].map((m) => (/^\d/.test(m[1]) ? parseFloat(m[1].replace(',', '.')) : 1)));
 }
 
 function parseNumeroMonetario(bruto) {
@@ -115,6 +121,33 @@ export function citarFonteUnica(resposta, trechos = []) {
   });
 }
 
+/** Quantas letras trocar, pôr ou tirar para ir de `a` a `b`; passou de `max`, devolve max + 1. */
+function distancia(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let linha = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const nova = [i];
+    for (let j = 1; j <= b.length; j++) nova[j] = Math.min(linha[j] + 1, nova[j - 1] + 1, linha[j - 1] + (a[i - 1] !== b[j - 1]));
+    linha = nova;
+  }
+  return Math.min(linha[b.length], max + 1);
+}
+
+/**
+ * Com vários trechos, conserta só erro de digitação no nome da fonte ("oficial-simples-national-mei-001"): até duas letras de diferença, os mesmos
+ * algarismos e um único trecho enviado parecido. Nome de outra fonte, número diferente ou empate continuam recusados pelo verificador.
+ */
+export function corrigirNomeDaFonte(resposta, trechos = []) {
+  const ids = trechos.map((t) => String(t?.id || '').toLowerCase()).filter(Boolean);
+  const algarismos = (s) => s.replace(/\D/g, '');
+  return String(resposta).replace(RE_COLCHETES, (todo) => todo.replace(RE_ID_TOKEN, (nome) => {
+    const n = nome.toLowerCase();
+    if (n.length < 12 || !/[-._]/.test(n) || ids.includes(n)) return nome;
+    const perto = ids.filter((id) => algarismos(id) === algarismos(n) && distancia(n, id, 2) <= 2);
+    return perto.length === 1 ? perto[0] : nome;
+  }));
+}
+
 export function verificarFidelidade({ pergunta = '', contexto = '', trechos = [], resposta = '', idioma = '' }) {
   const r = String(resposta || '').trim();
   if (!r || r.length < 12) return { ok: false, motivo: 'resposta_vazia' };
@@ -131,6 +164,12 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
   const pctsFonte = extrairPct(corpusFonte);
   for (const p of extrairPct(r)) {
     if (!pctsFonte.has(p)) return { ok: false, motivo: 'percentual_sem_fonte', detalhe: `${p}%` };
+  }
+
+  // Só confere quando a fonte fala em pontos percentuais: aí o tamanho tem de ser o dela.
+  const pontosFonte = extrairPontos(corpusFonte);
+  if (pontosFonte.size) for (const p of extrairPontos(r)) {
+    if (!pontosFonte.has(p)) return { ok: false, motivo: 'percentual_sem_fonte', detalhe: `${p} p.p.` };
   }
 
   const anosFonte = extrairAnos(corpusFonte);

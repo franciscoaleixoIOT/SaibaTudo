@@ -1,7 +1,22 @@
 // Motor determinístico da Reforma Tributária (EC 132/2023, LC 214/2025 e LC 227/2026).
-// Inclui: transição anual 2026–2033 (com -0,1 p.p. na CBS em 2027–2028 conforme LC 214 art. 346),
-// separação IBS-UF / IBS-Mun, Simples Nacional integrado vs híbrido, créditos B2B,
+// Inclui: transição anual 2026–2033 (com -0,1 p.p. na CBS em 2027–2028 conforme LC 214 art. 347),
+// separação IBS-UF / IBS-Mun, Simples Nacional integrado vs híbrido (tabelas oficiais em simples.js), créditos B2B,
 // comparativo Antes × Depois (por dentro ↔ por fora) e Cashback CadÚnico (CBS 2027+, IBS 2029+).
+
+import { calcularDas } from './simples.js';
+
+/** Alíquotas de referência da CBS já fixadas pelo Senado; nos outros anos o simulador usa a estimativa editável. */
+export const CBS_REFERENCIA_FIXADA = {
+  2027: { pct: 10.5, ato: 'Resolução do Senado nº 61/2026' },
+};
+export const CBS_ESTIMADA_PCT = 8.8;
+export const IBS_ESTIMADA_PCT = 17.7;
+
+/** CBS de referência usada quando a pessoa não informa outra. 2028 ainda não foi fixada: segue a de 2027, último valor oficial. */
+export function cbsReferenciaDoAno(ano) {
+  const a = Number(ano);
+  return CBS_REFERENCIA_FIXADA[a]?.pct ?? (a === 2028 ? CBS_REFERENCIA_FIXADA[2027].pct : CBS_ESTIMADA_PCT);
+}
 
 export const FATOR_IBS_ANO = {
   2026: 0.0,
@@ -27,6 +42,7 @@ export const FATOR_LEGADO_ICMS_ISS_ANO = {
 
 export const ANOS_VALIDOS = Object.keys(FATOR_IBS_ANO).map(Number);
 
+const pctBr = (n) => `${String(n).replace('.', ',')}%`;
 const r2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
 function numSeguro(val, padrao, min = 0, max = 1e12) {
@@ -51,8 +67,8 @@ export function porForaParaPorDentro(aliqPorForaPct) {
 export function simularOperacao({
   valor = 1000,
   ano = 2033,
-  cbsRefPct = 8.8,
-  ibsRefPct = 17.7,
+  cbsRefPct = '', // vazio: a do ano (fixada pelo Senado ou estimativa)
+  ibsRefPct = IBS_ESTIMADA_PCT,
   reducaoPct = 0,
   isPct = 0,
   regime = 'regular',
@@ -60,14 +76,14 @@ export function simularOperacao({
   categoriaCashback = 'geral', // 'gas' | 'energia_agua' | 'geral'
   aliquotaIcmsIssLegadoPct = 0, // opcional para comparativo Antes x Depois
   aliquotaPisCofinsLegadoPct = 0, // opcional para comparativo Antes x Depois (extintos em 2027)
-  aliquotaDasSimplesPct = 8.0, // faixa estimada do DAS quando regime === 'simples'
-  parcelaIbsCbsNoDasPct = 35.0, // % do DAS correspondente a ICMS/ISS/PIS/COFINS (estimativa)
+  anexoSimples = 'I', // anexo da LC 123/2006 (I a V), só nos regimes do Simples
+  receita12m = 180000, // receita bruta dos 12 meses anteriores (R$), só nos regimes do Simples
   percentualInsumosB2B = 0, // % do valor gasto em insumos com crédito pleno B2B
 } = {}) {
   const base = numSeguro(valor, 0, 0);
   const anoVal = ANOS_VALIDOS.includes(Number(ano)) ? Number(ano) : 2033;
-  const cbsRef = numSeguro(cbsRefPct, 8.8, 0, 60);
-  const ibsRef = numSeguro(ibsRefPct, 17.7, 0, 60);
+  const cbsRef = numSeguro(cbsRefPct, cbsReferenciaDoAno(anoVal), 0, 60);
+  const ibsRef = numSeguro(ibsRefPct, IBS_ESTIMADA_PCT, 0, 60);
   const red = numSeguro(reducaoPct, 0, 0, 100);
   const fatorRed = 1 - red / 100;
   const isAliq = anoVal >= 2027 ? numSeguro(isPct, 0, 0, 200) : 0;
@@ -82,12 +98,14 @@ export function simularOperacao({
   if (anoVal === 2026) {
     cbsAliq = 0.9 * fatorRed;
     ibsAliq = 0.1 * fatorRed;
-    notaAno = '2026 (ano-teste, LC 214 art. 343–348): destaque de 0,9% CBS + 0,1% IBS compensável com PIS/COFINS ou dispensado mediante cumprimento das obrigações acessórias.';
+    notaAno = '2026 (ano-teste, LC 214 arts. 343 a 348): destaque de 0,9% CBS + 0,1% IBS (só estadual), compensável com PIS/COFINS ou dispensado mediante cumprimento das obrigações acessórias.';
   } else if (anoVal === 2027 || anoVal === 2028) {
-    // LC 214/2025 art. 346: em 2027 e 2028 a alíquota da CBS é reduzida em 0,1 p.p. para compensar o IBS estadual (0,05%) + municipal (0,05%).
+    // LC 214/2025 art. 347: em 2027 e 2028 a alíquota da CBS é reduzida em 0,1 p.p.; o IBS é de 0,05% estadual + 0,05% municipal (art. 344).
+    const fixada = CBS_REFERENCIA_FIXADA[anoVal];
+    const origem = fixada?.pct === cbsRef ? fixada.ato : fixada ? `informada; a fixada é ${pctBr(fixada.pct)}` : 'ainda não fixada pelo Senado';
     cbsAliq = Math.max(0, cbsRef - 0.1) * fatorRed;
     ibsAliq = 0.1 * fatorRed;
-    notaAno = `${anoVal} (LC 214 art. 346): extinção de PIS/COFINS, entrada da CBS (referência menos 0,1 p.p.) + Imposto Seletivo + 0,1% IBS (0,05% UF + 0,05% Mun); ICMS e ISS seguem integrais (100%).`;
+    notaAno = `${anoVal} (LC 214 arts. 344 e 347): sem PIS/COFINS; CBS de referência ${pctBr(cbsRef)} (${origem}) menos 0,1 p.p.; IBS 0,1% (0,05% UF + 0,05% Mun); com Imposto Seletivo; ICMS e ISS integrais.`;
   } else if (anoVal >= 2029 && anoVal <= 2032) {
     const f = FATOR_IBS_ANO[anoVal];
     const icmsRem = Math.round(FATOR_LEGADO_ICMS_ISS_ANO[anoVal] * 100);
@@ -100,65 +118,58 @@ export function simularOperacao({
     notaAno = '2033 (vigência plena): extinção definitiva de ICMS e ISS; IBS (UF + Mun) e CBS em 100% da alíquota efetiva (por fora).';
   }
 
-  // Separação indicativa IBS-UF (aprox. 60%) e IBS-Mun (aprox. 40% em 2029+; em 2027–2028 é 0,05% + 0,05%)
-  const ibsUfAliq = anoVal === 2027 || anoVal === 2028 ? 0.05 * fatorRed : ibsAliq * 0.6;
-  const ibsMunAliq = anoVal === 2027 || anoVal === 2028 ? 0.05 * fatorRed : ibsAliq * 0.4;
+  // Parte do estado no IBS: 2026 é só estadual (art. 343); 2027–2028 é 0,05% + 0,05% (art. 344); de 2029 em diante a divisão é indicativa
+  // (aprox. 60% UF e 40% Mun), porque as alíquotas de referência de cada um ainda não foram fixadas.
+  const parteUf = anoVal === 2026 ? 1 : anoVal === 2027 || anoVal === 2028 ? 0.5 : 0.6;
 
   // LC 214/2025 art. 12: Imposto Seletivo integra a base de cálculo de IBS e CBS
   const valorIS = r2(base * (isAliq / 100));
-  const baseIbsCbs = r2(base + valorIS);
+  const noDas = regime === 'simples';
+  const baseIbsCbs = noDas ? base : r2(base + valorIS); // no Simples o IS não compõe a receita bruta sobre a qual o DAS é calculado
 
   // Regime Regular vs Simples Nacional Integrado vs Simples Híbrido
-  let valorCBS = r2(baseIbsCbs * (cbsAliq / 100));
-  let valorIBS = r2(baseIbsCbs * (ibsAliq / 100));
-  let dasIntegradoEstimado = 0;
-  let creditoTransferidoComprador = r2(valorCBS + valorIBS);
+  const hibrido = regime === 'simples_hibrido';
+  const das = noDas || hibrido ? calcularDas({ valor: base, ano: anoVal, anexo: anexoSimples, receita12m }) : null;
+  if (hibrido && anoVal === 2026) { cbsAliq = 0; ibsAliq = 0; } // LC 214/2025 art. 348, III, "c": alíquotas-teste não valem para optantes do Simples
+  const valorCBS = noDas ? das.valorCBS : r2(baseIbsCbs * (cbsAliq / 100));
+  const valorIBS = noDas ? das.valorIBS : r2(baseIbsCbs * (ibsAliq / 100));
+  const creditoTransferidoComprador = r2(valorCBS + valorIBS);
   let notaRegime = '';
-
-  if (regime === 'simples') {
-    const dasPct = numSeguro(aliquotaDasSimplesPct, 8.0, 0, 35);
-    const parcelaPct = numSeguro(parcelaIbsCbsNoDasPct, 35.0, 0, 100);
-    dasIntegradoEstimado = r2(base * (dasPct / 100));
-    if (anoVal === 2026 || red === 100) {
-      valorCBS = 0;
-      valorIBS = 0;
-      creditoTransferidoComprador = 0;
-      notaRegime = anoVal === 2026
-        ? `Simples Nacional em 2026 (LC 214 art. 348): optantes pelo Simples estão dispensados das alíquotas-teste de 0,9% CBS / 0,1% IBS; segue apenas o DAS estimado (${dasPct}% = R$ ${dasIntegradoEstimado.toFixed(2)}).`
-        : `Simples Nacional com redução de 100% (alíquota zero de IBS/CBS): parcela IBS/CBS zerada; demais tributos federais/previdenciários seguem no DAS (estimativa ${dasPct}%).`;
+  if (das) {
+    const limite = das.acimaDoLimite ? ' Conta limitada a R$ 3,6 milhões de receita: acima disso IBS, ICMS e ISS saem do DAS (LC 123, art. 13-A).' : '';
+    if (anoVal === 2026) {
+      notaAno = '2026 (ano-teste, LC 214 arts. 343 a 348): as alíquotas-teste (0,9% CBS + 0,1% IBS) valem para o regime regular.';
+      notaRegime = `Simples Nacional em 2026 (LC 214 art. 348): as alíquotas-teste de CBS e IBS não se aplicam a optantes; segue apenas o DAS.${limite}`;
+    } else if (noDas) {
+      notaAno = `${anoVal}: a CBS e o IBS são pagos dentro do DAS, pelas tabelas da LC 123/2006 (redação da LC 214/2025); a alíquota de referência não se aplica.`;
+      notaRegime = `Simples Nacional (tudo no DAS): o comprador B2B só aproveita o IBS e a CBS pagos no DAS; para crédito integral, há o Regime Híbrido (LC 214 art. 41).${red > 0 ? ' As tabelas do DAS não mudam com a redução legal do item.' : ''}${limite}`;
     } else {
-      const parcelaConsumoNoDas = r2(dasIntegradoEstimado * (parcelaPct / 100) * fatorRed);
-      valorCBS = r2(parcelaConsumoNoDas * 0.35);
-      valorIBS = r2(parcelaConsumoNoDas * 0.65);
-      creditoTransferidoComprador = parcelaConsumoNoDas;
-      notaRegime = `Simples Nacional (recolhimento integrado no DAS — alíquota estimada ${dasPct}% = R$ ${dasIntegradoEstimado.toFixed(2)}): IBS/CBS estimados no DAS (${parcelaConsumoNoDas.toFixed(2)}) limitam o crédito transferido ao comprador B2B. Para transferir crédito integral, é possível optar pelo Regime Híbrido (LC 214 art. 41).`;
+      notaRegime = `Simples Nacional Híbrido (LC 214 art. 41): IBS e CBS por fora, com crédito integral para clientes B2B; os demais tributos ficam no DAS.${limite}`;
     }
-  } else if (regime === 'simples_hibrido') {
-    notaRegime = 'Simples Nacional Híbrido (LC 214 art. 41): IBS e CBS são apurados por fora no regime regular (gerando crédito integral para clientes B2B), enquanto IRPJ, CSLL, CPP e IPI permanecem no DAS.';
   } else {
-    notaRegime = 'Regime Regular (Lucro Real / Presumido): IBS e CBS são calculados por fora com não cumulatividade plena (crédito financeiro amplo nas aquisições B2B).';
+    notaRegime = 'Regime Regular (Lucro Real / Presumido): IBS e CBS por fora, com crédito amplo nas compras B2B. IRPJ, CSLL e folha não entram nesta conta.';
   }
 
   // Tributos legados remanescentes no ano da transição (quando informados para comparativo Antes x Depois)
   const fatorLegadoIcms = FATOR_LEGADO_ICMS_ISS_ANO[anoVal];
   const fatorLegadoPis = anoVal === 2026 ? 1.0 : 0.0;
   const valorLegadoRemanescente =
-    regime === 'simples'
+    das // no Simples, ICMS e ISS já estão dentro do DAS
       ? 0
       : r2(base * ((icmsIssLegado * fatorLegadoIcms + pisCofinsLegado * fatorLegadoPis) / 100));
 
   // Crédito B2B sobre insumos (não cumulatividade plena no regime regular/híbrido)
   const creditoInsumosB2B =
-    regime === 'simples' || insumosPct <= 0
+    noDas || insumosPct <= 0
       ? 0
       : r2(base * (insumosPct / 100) * ((cbsAliq + ibsAliq) / 100));
 
   const totalIbsCbs = r2(valorCBS + valorIBS);
-  const totalTributosBruto = regime === 'simples'
-    ? r2(dasIntegradoEstimado + valorIS)
-    : r2(totalIbsCbs + valorIS + valorLegadoRemanescente);
+  const totalTributosBruto = noDas
+    ? r2(das.total + valorIS)
+    : r2(totalIbsCbs + valorIS + valorLegadoRemanescente + (das?.restante || 0));
   const totalTributosLiquido = r2(Math.max(0, totalTributosBruto - creditoInsumosB2B));
-  const totalComTributos = regime === 'simples' ? base : r2(base + totalIbsCbs + valorIS);
+  const totalComTributos = noDas ? r2(base + valorIS) : r2(base + totalIbsCbs + valorIS);
 
   // Cashback CadÚnico (LC 214/2025 arts. 112–123): CBS começa em jan/2027; IBS começa em jan/2029!
   let cashbackCBS = 0;
@@ -179,12 +190,11 @@ export function simularOperacao({
 
   // No Simples o recolhimento é dentro do DAS: a alíquota efetiva é valor ÷ base. Mostrar a de referência ao lado do valor do DAS
   // (ex.: "CBS 8,7%: R$ 9,80" sobre R$ 1.000) contradizia o próprio cálculo, na tela e na evidência enviada à IA.
-  const noDas = regime === 'simples';
   const pctDaBase = (v) => (base > 0 ? (v / base) * 100 : 0);
   const cbsEf = noDas ? pctDaBase(valorCBS) : cbsAliq;
   const ibsEf = noDas ? pctDaBase(valorIBS) : ibsAliq;
   // Parte do estado e do município em reais, pela proporção exata (as alíquotas do retorno já vêm arredondadas). A soma fecha com o IBS.
-  const valorIBSUf = r2(valorIBS * (!noDas && (anoVal === 2027 || anoVal === 2028) ? 0.5 : 0.6));
+  const valorIBSUf = r2(valorIBS * parteUf);
 
   return {
     base,
@@ -193,10 +203,10 @@ export function simularOperacao({
     reducaoPct: red,
     cbsAliqEfetiva: r2(cbsEf),
     ibsAliqEfetiva: r2(ibsEf),
-    ibsUfAliqEfetiva: r2(noDas ? ibsEf * 0.6 : ibsUfAliq),
-    ibsMunAliqEfetiva: r2(noDas ? ibsEf * 0.4 : ibsMunAliq),
+    ibsUfAliqEfetiva: r2(ibsEf * parteUf),
+    ibsMunAliqEfetiva: r2(ibsEf * (1 - parteUf)),
     aliquotaIbsCbsEfetiva: r2(cbsEf + ibsEf),
-    aliquotaTotalEfetiva: r2(noDas ? pctDaBase(totalTributosBruto) : cbsAliq + ibsAliq + isAliq),
+    aliquotaTotalEfetiva: r2(base > 0 ? pctDaBase(totalTributosBruto) : cbsAliq + ibsAliq + isAliq), // valor ÷ base: com IS ou ICMS/ISS antigo, somar alíquotas não bate com o total
     isAliq,
     baseIbsCbs,
     valorCBS,
@@ -206,7 +216,7 @@ export function simularOperacao({
     valorIS,
     valorLegadoRemanescente,
     creditoInsumosB2B,
-    dasIntegradoEstimado,
+    das,
     creditoTransferidoComprador,
     totalTributos: totalTributosBruto,
     totalTributosLiquido,
@@ -229,6 +239,9 @@ export function compararRegimes(params = {}) {
   return ['simples', 'simples_hibrido', 'regular'].map((regime) => simularOperacao({ ...params, regime }));
 }
 
+const formulaDas = ({ base, das }) => `DAS = ${base.toFixed(2)} × ${das.efetivaPct}% (Anexo ${das.anexo}, ${das.faixa}ª faixa) = ${das.total.toFixed(2)}`;
+const baseLegalDas = ({ ano, das }) => (ano === 2026 ? 'LC 214/2025, art. 348' : `LC 123/2006, art. 18 e Anexo ${das.anexo}`);
+
 /** Gera memória de cálculo determinística passo a passo a partir de um resultado de simularOperacao(). */
 export function memoriaCalculo(s) {
   if (!s || typeof s !== 'object') return [];
@@ -236,7 +249,7 @@ export function memoriaCalculo(s) {
   if (s.valorIS > 0) {
     passos.push({
       id: 'is',
-      formula: `${s.base.toFixed(2)} × ${s.isAliq}% = ${s.valorIS.toFixed(2)} → base IBS/CBS = ${s.baseIbsCbs.toFixed(2)}`,
+      formula: `${s.base.toFixed(2)} × ${s.isAliq}% = ${s.valorIS.toFixed(2)}${s.regime === 'simples' ? '' : ` → base IBS/CBS = ${s.baseIbsCbs.toFixed(2)}`}`,
       baseLegal: 'LC 214/2025, art. 12',
     });
   } else {
@@ -246,23 +259,23 @@ export function memoriaCalculo(s) {
       baseLegal: 'LC 214/2025, arts. 12 e 126–146',
     });
   }
-  if (s.regime === 'simples') {
+  if (s.regime === 'simples' || (s.das && s.ano === 2026)) {
     passos.push({
       id: 'simples',
-      formula: `DAS estimado = ${s.dasIntegradoEstimado.toFixed(2)} · CBS/IBS no DAS ≈ ${(s.valorCBS + s.valorIBS).toFixed(2)} · crédito B2B transferível = ${s.creditoTransferidoComprador.toFixed(2)}`,
-      baseLegal: s.ano === 2026 ? 'LC 214/2025, art. 348' : 'LC 214/2025, art. 41',
+      formula: `${formulaDas(s)}${s.ano === 2026 ? '' : ` · CBS no DAS = ${s.valorCBS.toFixed(2)} · IBS no DAS = ${s.valorIBS.toFixed(2)} · crédito do comprador B2B = ${s.creditoTransferidoComprador.toFixed(2)}`}`,
+      baseLegal: baseLegalDas(s),
     });
   } else {
     passos.push({
       id: 'cbs_ibs',
       formula: `CBS ${s.cbsAliqEfetiva}% = ${s.valorCBS.toFixed(2)} · IBS ${s.ibsAliqEfetiva}% (UF ${s.ibsUfAliqEfetiva}% + Mun ${s.ibsMunAliqEfetiva}%) = ${s.valorIBS.toFixed(2)}`,
-      baseLegal: s.ano === 2027 || s.ano === 2028 ? 'LC 214/2025, art. 346 (-0,1 p.p. CBS)' : s.ano === 2026 ? 'LC 214/2025, arts. 343–348' : 'EC 132/2023 e LC 214/2025',
+      baseLegal: s.ano === 2027 || s.ano === 2028 ? 'LC 214/2025, arts. 344 e 347 (-0,1 p.p. CBS)' : s.ano === 2026 ? 'LC 214/2025, arts. 343–348' : 'EC 132/2023 e LC 214/2025',
     });
     if (s.regime === 'simples_hibrido') {
       passos.push({
         id: 'hibrido',
-        formula: `Crédito integral transferido ao comprador B2B = ${s.creditoTransferidoComprador.toFixed(2)}`,
-        baseLegal: 'LC 214/2025, art. 41',
+        formula: `${formulaDas(s)}, menos CBS e IBS do DAS = ${s.das.restante.toFixed(2)}`,
+        baseLegal: baseLegalDas(s),
       });
     }
   }

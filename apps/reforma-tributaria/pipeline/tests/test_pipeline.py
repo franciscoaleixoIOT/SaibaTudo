@@ -21,6 +21,20 @@ class PipelineReformaTest(unittest.TestCase):
         self.assertGreaterEqual(len(textos), 10)
         self.assertTrue(all(t["licenca"] == "domínio público" for t in textos))
 
+    def test_trecho_oficial_cabe_inteiro_no_servico_de_ia(self):
+        """O serviço da IA corta cada trecho em 1.200 caracteres (montar_mensagens): texto maior chega sem o fim, sem ninguém perceber."""
+        for t in R.montar_textos_oficiais("2026-12-07"):
+            trecho = f"{t['titulo']} ({t.get('referenciaLegal') or ''}): {t['textoPt']}"
+            self.assertLessEqual(len(trecho), 1200, t["id"])
+
+    def test_queda_do_icms_e_do_iss_diz_sobre_qual_aliquota(self):
+        """LC 214/2025, arts. 501 e 508: a redução é sobre as alíquotas de 31/12/2028, não sobre as do ano anterior. O texto traz só o
+        percentual que continua cobrado: com "cai 30% (vale 70%)" lado a lado, a IA trocava um pelo outro (medido em 23/12/2026)."""
+        t = next(x for x in R.montar_textos_oficiais("2026-12-07") if x["id"] == "oficial-transicao-2026-2033-001")["textoPt"]
+        self.assertIn("31/12/2028, não sobre as do ano anterior (LC 214/2025, arts. 501 e 508)", t)
+        for ano, vale, ibs in ((2029, 90, 10), (2030, 80, 20), (2031, 70, 30), (2032, 60, 40)):
+            self.assertIn(f"em {ano}, ICMS e ISS a {vale}% e IBS a {ibs}%", t)
+
     def test_pacote_assinado_se_presente(self):
         if not (B.OUT_PADRAO / "manifest.json").exists():
             self.skipTest("pacote ainda não gerado")
