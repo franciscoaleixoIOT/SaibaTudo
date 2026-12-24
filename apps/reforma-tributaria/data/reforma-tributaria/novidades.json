@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-24T04:19:19Z",
+  "atualizadoEm": "2026-12-24T09:08:23Z",
   "normasPrincipais": [
     {
       "id": "senado-40180341",
@@ -256,28 +256,6 @@
   ],
   "atos": [
     {
-      "id": "nfe-notas-tecnicas-0c70de4691",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Nota Técnica",
-      "titulo": "Nota Técnica 2026.007 v1.12",
-      "resumo": "Regras de validação e atualiza regras existentes da NF-e/NFC-e para verificação dos cadastros na Lista Centralizada de Contribuintes da RFB (LCC-RFB) e no Cadastro Centralizado de Contribuintes (CCC).",
-      "data": "2026-12-23",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=nr7t7tVofDY=",
-      "fonteId": "nfe-notas-tecnicas",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
-    },
-    {
-      "id": "nfe-informes-tecnicos-32fa1fbbac",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Informe Técnico",
-      "titulo": "Informe Técnico 2025.002 v1.80",
-      "resumo": "Divulga tabela classificação tributária, indicadores de CST e crédito presumido do IBS e da CBS.",
-      "data": "2026-12-23",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=RdNyv0aHySw=",
-      "fonteId": "nfe-informes-tecnicos",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
-    },
-    {
       "id": "cgibs-noticias-a90f7015d9",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Notícia",
@@ -375,28 +353,6 @@
       "url": "https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/cartilhas-e-folhetos/cartilhas-da-reforma-tributaria-do-consumo/cartilha_receita_federal_cashback.pdf/view",
       "fonteId": "rfb-reforma",
       "fonteUrl": "https://www.gov.br/receitafederal/pt-br"
-    },
-    {
-      "id": "nfe-notas-tecnicas-238347df24",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Nota Técnica",
-      "titulo": "Nota Técnica 2026.013 v.1.00",
-      "resumo": "Nota técnica de adequação dos leiautes da NF-e e da NFC-e para inclusão dos campos e das regras de validação referentes ao Imposto Seletivo",
-      "data": "2026-12-18",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=BEIigWk%20JUg=",
-      "fonteId": "nfe-notas-tecnicas",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
-    },
-    {
-      "id": "nfe-informes-tecnicos-f23bfb841d",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Informe Técnico",
-      "titulo": "Informe Técnico 2026.004 v1.00",
-      "resumo": "Divulga tabela classificação tributária e indicadores de CST do Imposto Seletivo",
-      "data": "2026-12-18",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=7/pL4JcNqWM=",
-      "fonteId": "nfe-informes-tecnicos",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
     },
     {
       "id": "cgibs-portarias-conjuntas-e62867a63a",
@@ -586,17 +542,6 @@
       "fonteUrl": "https://www.cgibs.gov.br/noticias-menu"
     },
     {
-      "id": "nfe-notas-tecnicas-d3be7568f4",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Nota Técnica",
-      "titulo": "Nota Técnica 2025.002 v.1.61",
-      "resumo": "Nota técnica de adequação dos leiautes da NF-e e da NFC-e para inclusão dos campos e das regras de validação referentes à Reforma Tributária do Consumo - RTC",
-      "data": "2026-12-09",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=YtdheW9Fohk=",
-      "fonteId": "nfe-notas-tecnicas",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
-    },
-    {
       "id": "cgibs-atos-tecnicos-7a09da612c",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Ato Técnico Conjunto RFB/CGIBS",
@@ -617,39 +562,6 @@
       "url": "https://www.cgibs.gov.br/cgibs-debate-contencioso-do-ibs-e-cbs-durante-7-edicao-da-aconcarf-itinerante",
       "fonteId": "cgibs-noticias",
       "fonteUrl": "https://www.cgibs.gov.br/noticias-menu"
-    },
-    {
-      "id": "nfe-notas-tecnicas-b76dbf7521",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Nota Técnica",
-      "titulo": "Nota Técnica 2026.011 v.1.00",
-      "resumo": "Divulga os eventos da Reforma Tributária do Consumo para NF-e/NFC-e",
-      "data": "2026-12-07",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=lCYgbVn2A/A=",
-      "fonteId": "nfe-notas-tecnicas",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
-    },
-    {
-      "id": "nfe-notas-tecnicas-73efa8080d",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Nota Técnica",
-      "titulo": "Nota Técnica 2026.010 v.1.10",
-      "resumo": "Divulga modelo do Danfe(modelo 55) pra RTC",
-      "data": "2026-12-07",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=bKlqICSxX2g=",
-      "fonteId": "nfe-notas-tecnicas",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
-    },
-    {
-      "id": "nfe-notas-tecnicas-5375972ea9",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Nota Técnica",
-      "titulo": "Nota Técnica 2025.002 v.1.60",
-      "resumo": "Nota técnica de adequação dos leiautes da NF-e e da NFC-e para inclusão dos campos e das regras de validação referentes à Reforma Tributária do Consumo - RTC",
-      "data": "2026-12-04",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=t%20PfSKHC1jQ=",
-      "fonteId": "nfe-notas-tecnicas",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
     },
     {
       "id": "cgibs-noticias-cd687555c2",
@@ -685,15 +597,103 @@
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
-      "id": "nfe-notas-tecnicas-521042f19e",
-      "orgao": "Portal Nacional da NF-e",
-      "tipo": "Nota Técnica",
-      "titulo": "Nota Técnica 2026.006 v1.02",
-      "resumo": "Divulga especificação técnica para vinculação entre NF-e e transação financeira sujeita ao split payment",
+      "id": "cgibs-resolucoes-39a879e61f",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 23, DE 02 DE DEZEMBRO DE 2026",
+      "resumo": "Altera a Resolução CGIBS nº 6, de 30 de abril de 2026, que regulamenta o Imposto sobre Bens e Serviços (IBS) e dá outras providências.",
       "data": "2026-12-02",
-      "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=G/xTZsy3NEA=",
-      "fonteId": "nfe-notas-tecnicas",
-      "fonteUrl": "https://www.nfe.fazenda.gov.br/portal/"
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/02165956-resolucao-cgibs-n-23-2026.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-resolucoes-1c030f00e9",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 24, DE 02 DE DEZEMBRO DE 2026",
+      "resumo": "Resolucao CGIBS n 24 2026 (.pdf 502,80 KBytes) Dispõe sobre o procedimento das licitações e contratações do Comitê Gestor do Imposto sobre Bens e Serviços, autoriza a delegação de competência para a ordenação de despesas, e dá outras providências.",
+      "data": "2026-12-02",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/02165955-resolucao-cgibs-n-24-2026.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-resolucoes-e4550a9a2b",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 22, DE 30 DE NOVEMBRO DE 2026",
+      "resumo": "Dispõe, em caráter provisório, sobre a competência para autorização de alterações orçamentárias e abertura de créditos suplementares no âmbito do Comitê Gestor do Imposto sobre Bens e Serviços – CGIBS, e disciplina os procedimentos de formalização, execução e publicidade dos respectivos atos, enquanto não aprovado o Regimento Estrutural Interno.",
+      "data": "2026-11-30",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/30153545-resolucao-22-2026-cgibs-alteracoes-orcamentarias-v2.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-resolucoes-0f92226462",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 21, DE 30 DE NOVEMBRO DE 2026",
+      "resumo": "Altera o Regimento Interno Procedimental do Comitê Gestor do Imposto sobre Bens e Serviços – CGIBS, institui a Comissão de Ética, estabelece regras provisórias para seu funcionamento e define sua missão inaugural.",
+      "data": "2026-11-30",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/30153546-resolucao-21-2026-cgibs-comissao-de-etica.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-tecnicos-0cea81071a",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
+      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUFIS/CGIBS/DIRETORIA-EXECUTIVA Nº 13, DE 30 DE NOVEMBRO DE 2026",
+      "resumo": "Dispõe sobre a aprovação, pela Secretaria Especial da Receita Federal do Brasil e pelo Comitê Gestor do Imposto sobre Bens e Serviços, da documentação técnica dos documentos fiscais eletrônicos que especifica.",
+      "data": "2026-11-30",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/01174325-ato-tecnico-conjunto-13-2026-dfes-nfse-dere.pdf",
+      "fonteId": "cgibs-atos-tecnicos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-resolucoes-fe6c540f61",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 20, DE 17 DE NOVEMBRO DE 2026",
+      "resumo": "Dispõe sobre a tipologia, a finalidade, a competência, a elaboração, a aprovação, a expedição, o registro e a publicidade dos atos e instrumentos formais no âmbito do Comitê Gestor do Imposto sobre Bens e Serviços – CGIBS",
+      "data": "2026-11-17",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/17165820-resoluc-a-o-cgibs-n-20-de-17-de-novembro-de-2026.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-resolucoes-61c6683572",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 19, DE 12 DE NOVEMBRO DE 2026",
+      "resumo": "Dispõe, em caráter provisório, sobre a ordenação das despesas decorrentes das contratações e a delegação de competência para o seu exercício, e sobre o procedimento das licitações e contratações do Comitê Gestor do Imposto sobre Bens e Serviços.",
+      "data": "2026-11-12",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12101846-resolucao-cgibs-n-19-de-12-de-novembro-de-2026.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-tecnicos-2067491417",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
+      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUANA/CGIBS/DIRETORIA-EXECUTIVA Nº 12, DE 10 DE NOVEMBRO DE 2026",
+      "resumo": "Ato Tecnico Conjunto 12 DIR (.pdf 455,83 KBytes) Dispõe sobre a aprovação conjunta da Secretaria Especial da Receita Federal do Brasil e do Comitê Gestor do Imposto sobre Bens e Serviços da documentação técnica da Declaração de Importação de Remessa.",
+      "data": "2026-11-10",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12154837-ato-tecnico-conjunto-12-dir.pdf",
+      "fonteId": "cgibs-atos-tecnicos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-atos-tecnicos-06c81c2e83",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
+      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUANA/CGIBS/DIRETORIA-EXECUTIVA Nº 11, DE 10 DE NOVEMBRO DE 2026",
+      "resumo": "Ato Tecnico Conjunto 11 Duimp (.pdf 456,42 KBytes) Dispõe sobre a aprovação conjunta da Secretaria Especial da Receita Federal do Brasil e do Comitê Gestor do Imposto sobre Bens e Serviços da documentação técnica da Declaração Única de Importação.",
+      "data": "2026-11-10",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12145422-ato-tecnico-conjunto-11-duimp.pdf",
+      "fonteId": "cgibs-atos-tecnicos",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     }
   ],
   "fontesAtos": [
@@ -744,14 +744,14 @@
       "orgao": "Portal Nacional da NF-e",
       "tipo": "Nota Técnica",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
-      "itens": 12
+      "itens": 0
     },
     {
       "id": "nfe-informes-tecnicos",
       "orgao": "Portal Nacional da NF-e",
       "tipo": "Informe Técnico",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
-      "itens": 9
+      "itens": 0
     }
   ]
 }

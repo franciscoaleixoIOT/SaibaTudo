@@ -1,6 +1,6 @@
 {
-  "version": "20261224T041919Z-71529afccbc4",
-  "generatedAt": "2026-12-24T04:19:19Z",
+  "version": "20261224T090823Z-c788ad3f3277",
+  "generatedAt": "2026-12-24T09:08:23Z",
   "schemaVersion": 1,
   "idiomas": [
     "pt-BR",
@@ -36,8 +36,8 @@
       "sha256": "c75a3d7c38c6ed5a6385c7fd096169ff25f0c7376cef3132a4c5d4054af40a78"
     },
     "novidades.json": {
-      "bytes": 45073,
-      "sha256": "6c5680861cf81b8b76cf482beed024be70a3b307a374ecedb5eda50d1aa5da66"
+      "bytes": 46762,
+      "sha256": "f73cdb851b2d54c3974e99c26a086e69fd2be6f04f8ad1686ab8d27a0688c791"
     },
     "regras.json": {
       "bytes": 9057,
@@ -88,8 +88,8 @@
       "sha256": "36c35b950860a80a24ca0ae24777d9dc5c7c2f54a5eff5819c2ef8e7430187fc"
     },
     "textos/index.json": {
-      "bytes": 10065,
-      "sha256": "8201d75b83ae215dccf456afae67a6528bd2ecbfb80b5a743bda07ffbda3a19c"
+      "bytes": 10251,
+      "sha256": "51413b87911b2490bc8802fbdc575c7df59898279341d5a959a8f07aae7f8b3e"
     },
     "textos/oficial/lote-001.json": {
       "bytes": 25384,
@@ -100,12 +100,12 @@
       "sha256": "ca5f1e88b4dc59cd5d34b2293487b72d2877aad0aac692a36664399d0c177862"
     },
     "textos/oficial/lote-003-atos.json": {
-      "bytes": 17524,
-      "sha256": "a83edf000a017464db432da708c7661a58b44e6248a7293b989629d5018f6e6c"
+      "bytes": 18891,
+      "sha256": "40cf42dceaa4f9336a3d9fb02e7bfcccca5319a42ff1f95e2e1bc22f5e1c8e16"
     },
     "diff.json": {
       "bytes": 1134,
-      "sha256": "d1c6b4db345bd8b189887b1dfafae2fe94b1f4c41e91cf6c8cb612b8b1ac7c6f"
+      "sha256": "5bc044c23e0ad210c065b75dc17a33ce71fb121779693d074465cbfffbc625bc"
     }
   },
   "sources": [
