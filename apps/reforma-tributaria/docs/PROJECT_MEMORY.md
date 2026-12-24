@@ -159,10 +159,10 @@ número está no trecho.
 - **`troca_de_sentido`** (`gerar_dataset.py`): tirou do treino duas respostas de professor que diziam "reduzidos em 90%".
 - **Site:** "quando acaba o ISS?" em espanhol, alemão e francês não era reconhecida como cronograma e levava à IA o trecho errado. Corrigido em `nlu.js`.
 
-### Resultado da v3 (treino e medição em 23/12/2026; ainda não publicada)
+### Resultado da v3 (treino e medição em 23/12/2026; no ar desde 24/12/2026)
 Mesmas 158 perguntas, texto final do pacote, nenhuma vista no treino. As simulações contam como o site conta (com uma fonte só, `citarFonteUnica` conserta o nome).
 
-| | v1 (no ar) | v2 | v3 |
+| | v1 | v2 | v3 (no ar) |
 |---|---|---|---|
 | Gate oficial, um por um | 20/20 | 20/20 | 19/20 |
 | Recusas | 6/6 | 6/6 | 6/6 |
@@ -176,6 +176,11 @@ Mesmas 158 perguntas, texto final do pacote, nenhuma vista no treino. As simula�
   indevida em 712 respostas de referência; barrou 3 respostas erradas da v1 e 1 da v3.
 - **O que a v3 ainda erra:** IBS em 2028 (inglês: "abaixo de 10% até 2032"; alemão: diz que o Senado não fixou as alíquotas) e CBS de 2027 em inglês (contradição sobre o
   IBS). Próximo corpus: exemplos de IBS e CBS de 2027–2028. As respostas de ICMS e ISS ficaram todas certas.
+- **Publicação (24/12/2026):** Space preso na revisão `10cbec1a26bec142afe59a187312a393a38f8ae8`; `ASK_MODEL_VERSION` da Vercel trocada para a v3 (só vale depois de um
+  deploy). Para voltar à v1: revisão `094ac6f5429ebdb950d1b6311d2e8fefb14623fc` em `LORA_MODEL_REVISION` do Space, rótulo antigo e novo deploy.
+- **Conferência ao vivo, dez respostas lidas:** CBS de 2027 (10,4%), queda do ICMS, cashback e recusa fora do tema certos. Duas simulações trouxeram uma frase errada que o
+  verificador não pega, porque os números existem na fonte: em alemão (2029), a carga de 26,77% saiu como parte do total de R$ 11.057,00, e ela é sobre R$ 10.000,00; em
+  francês (2027), "o novo sistema do ICMS e do ISS está em vigor", e o certo é que os dois continuam integrais. Vão para o próximo corpus.
 - **Memória de vídeo:** três adaptadores juntos em lote de 6 estouram os 8 GB. Um adaptador por processo, lote de 4 (2 para prompt acima de 1.450 tokens).
 
 ## Pendências
