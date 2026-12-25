@@ -138,6 +138,19 @@ def _item_sort_key(item_str):
     return parts
 
 
+def grupo_da_ncm(ncm: str, descricoes: dict) -> str | None:
+    """Descrição da posição de 4 dígitos para o código cuja descrição não se entende sozinha ("- Outros", "-- Outras, congeladas").
+    Sem ela, quem busca "óleo de soja" não acha a 1507.90, que na tabela oficial se chama só "- Outros"."""
+    codigo = re.sub(r"\D", "", str(ncm or ""))
+    propria = re.sub(r"<[^>]+>", "", descricoes.get(ncm) or "").strip()
+    if len(codigo) <= 4 or not re.match(r"-|outr[oa]s?\b", propria, re.I):
+        return None
+    grupo = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", descricoes.get(codigo[:4]) or "")).strip().rstrip(".:")
+    if len(grupo) > 160:
+        grupo = grupo[:160].rsplit(" ", 1)[0].rstrip(",;") + "…"
+    return grupo or None
+
+
 def extrair_tabelas(con) -> dict:
     """Extrai tabelas enxutas e auditáveis para o pacote assinado do SaibaTudo Reforma Tributária."""
     versoes = _rows(con, "SELECT VRBD_VERSAO_BASE_DADO AS versao, VRBD_DATA AS data, VRBD_DESCRICAO AS descricao FROM VERSAO_BASE_DADO ORDER BY VRBD_ID DESC LIMIT 5")
@@ -253,9 +266,13 @@ def extrair_tabelas(con) -> dict:
             "reducao": cl["reducao"],
             "anexo": anx["numero"] if anx else None,
             "anexoDescricao": anx["descricao"] if anx else None,
+            **({"itemAnexo": str(anx["item"])} if anx and anx["item"] else {}),
             "inicioVigencia": r.get("inicio"),
             "fimVigencia": r.get("fim"),
         }
+        grupo = grupo_da_ncm(r["ncm"], ncm_desc)
+        if grupo:
+            item_ncm["grupo"] = grupo
         if exs:
             item_ncm["excecoes"] = exs
         vistos_ncm[chave] = item_ncm
@@ -285,6 +302,9 @@ def extrair_tabelas(con) -> dict:
             "cClassTrib": cl_by_id[r["cl_id"]]["codigo"] if r["cl_id"] in cl_by_id else None,
             "inicioVigencia": r.get("inicio"),
         }
+        grupo = grupo_da_ncm(r["ncm"], ncm_desc)
+        if grupo:
+            item_is["grupo"] = grupo
         exs_is = sorted(set(exc_is_por_aavp.get(r["aavp_id"], [])))
         if exs_is:
             item_is["excecoes"] = exs_is

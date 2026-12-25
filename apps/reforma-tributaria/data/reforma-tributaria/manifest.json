@@ -1,6 +1,6 @@
 {
-  "version": "20261225T161952Z-3fc996f44f12",
-  "generatedAt": "2026-12-25T16:19:52Z",
+  "version": "20261225T175729Z-c98e67d34b38",
+  "generatedAt": "2026-12-25T17:57:29Z",
   "schemaVersion": 1,
   "idiomas": [
     "pt-BR",
@@ -37,7 +37,7 @@
     },
     "novidades.json": {
       "bytes": 44260,
-      "sha256": "8cd812323ad2de2606d05c42389c7bfcf6f17e94a9cb5c2a8cf438a3e3f020a4"
+      "sha256": "d8fc43bd75bb87d42e72fd66830131a0324b6d08c9c2ae8f3b60043fafd679b3"
     },
     "regras.json": {
       "bytes": 10185,
@@ -72,16 +72,16 @@
       "sha256": "3f3ab77178b2a30ed7363884f4b90e9135e32f1b4b909dccd1ef37f350c4bd0e"
     },
     "tabelas/imposto_seletivo_ncm.json": {
-      "bytes": 44348,
-      "sha256": "a4cd5f49fb44870c1da7895cbbc738130edf0d647863d1dffccefa0d3e7cc26b"
+      "bytes": 71094,
+      "sha256": "4f2cceff3abb40d27f8616600ea9e40889f6bfbd293dc9abacac48f7e594c473"
     },
     "tabelas/nbs_servicos.json": {
       "bytes": 210972,
       "sha256": "1aec47deef8179815ee2232a3c4635d8329c2633916645752d179a50d0e59158"
     },
     "tabelas/ncm_beneficios.json": {
-      "bytes": 433511,
-      "sha256": "5b166d15984dead42e8e8e61567d5149376b5e01e2a1f40d11fb4310f6e54047"
+      "bytes": 507105,
+      "sha256": "43f2c3adbffa8b9da8005675066e102bd248f9b9c8ceaaff1e644ad4522a53b8"
     },
     "tabelas/simples_nacional.json": {
       "bytes": 6200,
@@ -104,8 +104,8 @@
       "sha256": "179d37918d1bf8f154cb18c98b0cf7544fbd767741766badd72a46eb063ffd06"
     },
     "diff.json": {
-      "bytes": 1153,
-      "sha256": "c26305e5d3656426e2efe53026c745f4e662b8820c404d10abd28e6deaf6eebd"
+      "bytes": 1134,
+      "sha256": "b766e493adaceafc70291b7bfa8b57b81a4e3cd8af14921f7ff2ef8fb2504012"
     }
   },
   "sources": [

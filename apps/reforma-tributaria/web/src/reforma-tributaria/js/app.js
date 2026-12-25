@@ -1,6 +1,6 @@
 // Interface principal do SaibaTudo Reforma Tributária (design oficial SaibaTudo, 5 idiomas completos,
 // tema Claro/Escuro/Auto com color-scheme sincronizado, escala de fonte, histórico local e IA verificada).
-import { responderLocal, selecionarTrechosAsk } from './answers.js';
+import { nomeNcm, responderLocal, selecionarTrechosAsk } from './answers.js';
 import { htmlBuscaVazia, htmlCarregando, htmlErroCarga } from './estados.js';
 import { htmlRespostaIa, ligarCitacoes, perguntarIa } from './ia.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
@@ -587,7 +587,7 @@ function renderTabelas() {
   };
 
   if (subTabela === 'ncm') {
-    const lista = dados.ncmBeneficios.filter((b) => !q || normalizar(`${b.ncm} ${b.descricao} ${b.tratamento} ${b.cClassTrib} anexo ${b.anexo || ''}`).includes(q));
+    const lista = dados.ncmBeneficios.filter((b) => !q || normalizar(`${b.ncm} ${b.grupo || ''} ${b.descricao} ${b.tratamento} ${b.cClassTrib} anexo ${b.anexo || ''}`).includes(q));
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((b) => {
       const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
@@ -595,7 +595,7 @@ function renderTabelas() {
       const excHtml = b.excecoes?.length
         ? `<p class="alerta-exc"><strong>Exceções RFB (não se aplica a):</strong> ${esc(b.excecoes.slice(0, 8).join(', '))}${b.excecoes.length > 8 ? ` (+${b.excecoes.length - 8})` : ''}</p>`
         : '';
-      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NCM ${esc(b.ncm)}</span><span class="tag tag-verde">cClassTrib ${esc(b.cClassTrib)}</span>${b.anexo ? `<span class="tag tag-ouro">Anexo ${esc(b.anexo)}</span>` : ''}${b.excecoes?.length ? `<span class="tag tag-no">${b.excecoes.length} exceção(ões)</span>` : ''}</div><h3>${esc(b.descricao || b.tratamento)}</h3><p>${esc(b.tratamento)}${reds ? ` — <strong>${esc(reds)}</strong>` : ''}</p>${excHtml}${btnAcoes(`NCM ${b.ncm} (${b.cClassTrib})`, b.descricao || b.tratamento, redNum)}</article>`;
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NCM ${esc(b.ncm)}</span><span class="tag tag-verde">cClassTrib ${esc(b.cClassTrib)}</span>${b.anexo ? `<span class="tag tag-ouro">Anexo ${esc(b.anexo)}</span>` : ''}${b.excecoes?.length ? `<span class="tag tag-no">${b.excecoes.length} exceção(ões)</span>` : ''}</div><h3>${esc(nomeNcm(b) || b.tratamento)}</h3><p>${esc(b.tratamento)}${reds ? ` — <strong>${esc(reds)}</strong>` : ''}</p>${excHtml}${btnAcoes(`NCM ${b.ncm} (${b.cClassTrib})`, b.descricao || b.tratamento, redNum)}</article>`;
     }).join('');
   } else if (subTabela === 'cclasstrib') {
     const lista = dados.cClassTrib.filter((x) => !q || normalizar(`${x.codigo} ${x.cst} ${x.descricao}`).includes(q));
@@ -627,9 +627,9 @@ function renderTabelas() {
       ? lista.map((f) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">${esc(f.chave)}</span></div><h3>${esc(f.titulo)}</h3>${btnAcoes(f.chave, f.titulo, f.redPct)}</article>`).join('')
       : `<article class="card"><p class="mudo">Nenhum código favoritado ainda. Use "Favoritar" nos cartões de NCM, cClassTrib ou NBS para salvar localmente no seu aparelho.</p></article>`;
   } else {
-    const lista = dados.impostoSeletivoNcm.filter((x) => !q || normalizar(`${x.ncm} ${x.descricao}`).includes(q));
+    const lista = dados.impostoSeletivoNcm.filter((x) => !q || normalizar(`${x.ncm} ${x.grupo || ''} ${x.descricao}`).includes(q));
     total = lista.length;
-    cards = lista.slice(0, limiteTabela).map((x) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">NCM ${esc(x.ncm)}</span></div><h3>${esc(x.descricao || 'IS NCM')}</h3><p class="mudo">cClassTrib: ${esc(x.cClassTrib || '—')}</p></article>`).join('');
+    cards = lista.slice(0, limiteTabela).map((x) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">NCM ${esc(x.ncm)}</span></div><h3>${esc(nomeNcm(x) || 'IS NCM')}</h3><p class="mudo">cClassTrib: ${esc(x.cClassTrib || '—')}</p></article>`).join('');
   }
 
   if (!total && q) {

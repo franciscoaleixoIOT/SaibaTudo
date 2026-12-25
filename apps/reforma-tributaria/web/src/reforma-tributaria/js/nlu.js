@@ -221,7 +221,10 @@ export function parsePergunta(pergunta) {
   }
   // "Médico tem desconto?" é a profissão (serviço de saúde, 60%); "dispositivo médico", "gel de uso médico" é produto e segue na busca
   const pessoaDaSaude = tem(/(?<!\b(dispositivos?|equipamentos?|aparelhos?|artigos?|instrumentos?|materia(l|is)|produtos?|servicos?|usos?)\s(de\s(uso\s)?)?)\b(medic[oa]s?|dentistas?|psicolog[oa]s?|fisioterapeutas?|enfermeir[oa]s?)\b/) && !tem(/\bveterinari/) && !/^\s*servicos?\b/.test(n);
-  const profissaoComDesconto = tem(/\b(descontos?|reducao|reduzid[oa]s?|abatimento|menos\s+imposto)\b/) && tem(/\b(advogad[oa]s?|engenheir[oa]s?|arquitet[oa]s?|economistas?|contador(a|es|as)?|administrador(a|es|as)?|veterinari[oa]s?)\b/);
+  // nos cinco idiomas: "¿Los contadores tienen reducción?" é a profissão, não o contador de gás da NCM
+  const profissaoComDesconto = tem(/\b(descontos?|reducao|reduzid[oa]s?|abatimento|menos\s+imposto|descuentos?|reduccion|menos\s+impuestos?|discounts?|reduction|reduced|less\s+tax|ermassigung|nachlass|weniger\s+steuern?|remise|moins\s+d\s*.?\s*impots?)\b/)
+    && tem(/\b(advogad[oa]s?|engenheir[oa]s?|arquitet[oa]s?|economistas?|contador(a|es|as)?|administrador(a|es|as)?|veterinari[oa]s?|abogad[oa]s?|ingenier[oa]s?|arquitect[oa]s?|lawyers?|engineers?|architects?|accountants?|economists?|veterinarians?|anwalte?n?|ingenieure?n?|architekten?|buchhaltern?|tierarzte?n?|avocat(e|s|es)?|ingenieurs|architectes?|comptables?|veterinaires?)\b/)
+    && !tem(/\bcontador(es)?\s+(de|del|para)\s+(gas|agua|energia|electricidad|liquidos?|consumo)\b/);
   if (pessoaDaSaude || profissaoComDesconto || tem(/\b(remedios?|medicamentos?|saude|educacao|escolas?|mensalidades?|faculdades?|profiss(ao|oes)|regimes?\s+diferenciados?|higiene|transporte\s+(publico|coletivo)|reduc(ao|oes)\s+de\s+(aliquota|imposto|30|60)|(30|60)\s*%?\s*(ou|or|o|oder|e|and|y|und|et)\s*(30|60)\s*%?|reduced\s+rates?|tasas?\s+reducidas?|ermassigte[nr]?\s+s(a|ae)tze?|taux\s+reduits?|healthcare|education)\b/)) {
     const saude = pessoaDaSaude || tem(/\b(remedios?|medicamentos?|saude|healthcare)\b/);
     return { ...base, intent: 'REDUCOES', ...(saude ? { sub: 'saude' } : {}) };

@@ -126,8 +126,16 @@ const SINONIMOS_PRODUTO = Object.freeze({
  * listados em PRODUTOS_3_LETRAS (pão, sal, mel, ovo, uva, gás...) e equivalentes comuns nos outros quatro idiomas
  * (SINONIMOS_PRODUTO), sem pontuação nas pontas, sem número e fora de NAO_PRODUTO.
  */
+// Nome de uso comum em duas palavras -> palavra que a NCM usa ("aparelho auditivo" casava com aparelho telefônico)
+const NOMES_COMPOSTOS = [
+  [/\b(?:cremes? dent(?:al|ais)|pastas? de dentes?|toothpaste|pasta dental|zahnpasta|dentifrice)\b/g, 'dentifricio'],
+  [/\b(?:aparelhos? auditivos?|aparelhos? de surdez|hearing aids?|audifonos?|horgerate?|appareils? auditifs?)\b/g, 'audicao'],
+  [/\bcarros?\b(?!-| de| forte| blindad)/g, 'automovel'],
+  [/\bcarv(?:ao|oes) minera(?:l|is)\b/g, 'hulha'], // não é o carvão vegetal da tabela
+];
+
 export function termosDeProduto(pergunta) {
-  const palavras = normalizar(pergunta).split(' ').map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
+  const palavras = NOMES_COMPOSTOS.reduce((t, [rx, nome]) => t.replace(rx, nome), normalizar(pergunta)).split(' ').map((w) => w.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''))
     .filter((w) => w.length >= 3 && !/^[\d.,/%-]+$/.test(w));
   const saida = [];
   for (const w of palavras) {
@@ -148,10 +156,18 @@ export function termosDeProduto(pergunta) {
  * uva, gás...) exige a palavra exata ou plural simples (-s/-es), sem casar dentro de composto com hífen ("bananas-pão")
  * nem outras palavras ("saldo"). Para 4+ letras aceita flexão de até duas letras ("carne"→"carnes", "computador"→"computadores").
  */
+const cacheDeTermos = new Map(); // a mesma expressão é testada em mais de mil descrições por pergunta
 export function termoCasaDescricao(descricao, termo) {
-  const esc = termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  if (termo.length <= 3) return new RegExp(`(?<![a-z0-9-])${esc}(?:e?s)?(?![a-z0-9-])`).test(descricao);
-  return new RegExp(`(?<![a-z0-9-])${esc}[a-z0-9]{0,2}(?![a-z0-9])`).test(descricao);
+  let rx = cacheDeTermos.get(termo);
+  if (!rx) {
+    const esc = termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // "mineral" → "minerais", "automóvel" → "automóveis"
+    const plural = termo.endsWith('l') ? `|${esc.slice(0, -1)}is` : '';
+    rx = termo.length <= 3 ? new RegExp(`(?<![a-z0-9-])${esc}(?:e?s)?(?![a-z0-9-])`) : new RegExp(`(?<![a-z0-9-])(?:${esc}[a-z0-9]{0,2}${plural})(?![a-z0-9])`);
+    if (cacheDeTermos.size > 500) cacheDeTermos.clear();
+    cacheDeTermos.set(termo, rx);
+  }
+  return rx.test(descricao);
 }
 
 /**
@@ -217,6 +233,28 @@ const soDigitos = (s) => String(s || '').replace(/\D/g, '');
 const simNao = (v) => (v ? 'Sim' : 'Não');
 // As descrições oficiais da NCM trazem marcação (<i>…</i>) e hífens de nível: saem na exibição.
 const limpo = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/^[-\s]+/, '').trim();
+/** Nome do item: "- Outros" sozinho não diz nada; com o grupo vira "Óleo de soja e respectivas frações… — Outros". */
+const RX_CODIGOS_DA_LEI = /\s*(?:,?\s*(?:de formato|em conformidade|classificad|enquadrad|ressalvad|relacionad|ambos|todos)|\(?\s*exceto|\sd[aoe]s?\s+(?:seguintes|c[óo]digos?|subposi|posi[çc]|cap[íi]tulo|NCM)).*$/is;
+/** Como a lei chama o item do anexo, sem os códigos: "Pão comumente denominado pão francês", para a NCM 1905.90.90 ("Outros"). */
+export function itemDaLei(anexos, b) {
+  if (!b?.anexo || !b.itemAnexo) return '';
+  const texto = (anexos || []).find((a) => a.numero === b.anexo)?.itens.find((i) => String(i.item) === b.itemAnexo)?.texto || '';
+  return limpo(texto).replace(RX_CODIGOS_DA_LEI, '').replace(/[,;:.\s]+$/, '');
+}
+export const nomeNcm = (b) => (b?.grupo ? `${b.grupo} — ${limpo(b.descricao)}` : limpo(b?.descricao));
+
+// Os textos de busca de cada registro são montados uma vez: são mais de mil registros por pergunta
+const cacheDeBusca = new WeakMap();
+function textosDeBusca(anexos, b) {
+  let t = cacheDeBusca.get(b);
+  if (!t) {
+    const grupo = b.grupo ? b.grupo.replace(/[,(]?\s*(?:exceto|excluíd|com exclusão|mas não).*$/i, '') : '';
+    const propria = normalizar(limpo(b.descricao)), nome = normalizar(`${grupo} ${limpo(b.descricao)}`).trim(), lei = normalizar(itemDaLei(anexos, b));
+    t = { propria, nome, tudo: `${nome} ${lei}`, inicios: [nome, lei, propria].map((x) => x.split(' ')[0]) };
+    cacheDeBusca.set(b, t);
+  }
+  return t;
+}
 
 /** Maior redução do registro, e a frase que a descreve (os três componentes quase sempre são iguais). */
 function reducaoDe(redObj) {
@@ -357,7 +395,9 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   };
   const linhaBeneficio = (b) => {
     const excTxt = b.excecoes?.length ? ` [Exceções RFB: ${b.excecoes.slice(0, 4).join(', ')}]` : '';
-    return `NCM ${b.ncm} — ${limpo(b.descricao)} | cClassTrib ${b.cClassTrib} (CST ${b.cst}): ${b.tratamento} — ${fraseReducao(b.reducao, idioma)}${b.anexo ? ` (Anexo ${b.anexo})` : ''}${excTxt}`;
+    const lei = itemDaLei(dados.anexos, b);
+    const nomeLei = lei ? ` (item ${b.itemAnexo} do Anexo ${b.anexo}: ${lei.length > 130 ? `${lei.slice(0, 130).replace(/\s+\S*$/, '')}…` : lei})` : '';
+    return `NCM ${b.ncm} — ${nomeNcm(b)}${nomeLei} | cClassTrib ${b.cClassTrib} (CST ${b.cst}): ${b.tratamento} — ${fraseReducao(b.reducao, idioma)}${b.anexo ? ` (Anexo ${b.anexo})` : ''}${excTxt}`;
   };
   /** Contexto comum a uma resposta sobre um item com benefício (consulta por código ou busca por nome). */
   const contextoBeneficio = (b) => {
@@ -479,7 +519,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
       if (isMatch.length) {
         blocos.push({
           tipo: 'aviso',
-          texto: `Imposto Seletivo (IS): encontrado(s) ${isMatch.length} registro(s) aplicáveis a ${cod} — ex.: NCM ${isMatch[0].ncm} (${limpo(isMatch[0].descricao) || 'produto sujeito ao IS'}).`,
+          texto: `Imposto Seletivo (IS): encontrado(s) ${isMatch.length} registro(s) aplicáveis a ${cod} — ex.: NCM ${isMatch[0].ncm} (${nomeNcm(isMatch[0]) || 'produto sujeito ao IS'}).`,
         });
       }
       let red = 0;
@@ -550,7 +590,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
               ...(cst ? [`CST ${cst.codigo}: ${cst.descricao}`] : []),
               ...todos.slice(1, 4).map((x) => `Outra situação com o mesmo código: ${x.descricao}`),
               ncms.length
-                ? `${ncms.length} registro(s) de NCM usam este código na base da Receita Federal — ex.: ${ncms.slice(0, 3).map((b) => `NCM ${b.ncm} (${limpo(b.descricao)})`).join('; ')}`
+                ? `${ncms.length} registro(s) de NCM usam este código na base da Receita Federal — ex.: ${ncms.slice(0, 3).map((b) => `NCM ${b.ncm} (${nomeNcm(b)})`).join('; ')}`
                 : 'Nenhum NCM específico está vinculado a este código na base da Receita Federal (o enquadramento depende da operação, não do produto).',
             ],
           },
@@ -947,12 +987,19 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   const palavraBate = (alvo, w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(alvo);
   const termosProduto = temaIlicitoFiscal(p.textoOriginal) ? [] : termosDeProduto(p.textoOriginal);
   const pontuar = (desc) => termosProduto.filter((w) => termoCasaDescricao(desc, w)).length;
-  const pontuados = (lista) => (termosProduto.length ? (lista || []).map((b) => ({ b, pts: pontuar(normalizar(b.descricao)) })).filter((x) => x.pts > 0) : []);
+  // Além da descrição da NCM, a busca lê o grupo e o texto do item na lei, sem o que eles excluem ("Peixes frescos, exceto filés").
+  // Empate: primeiro o item que a lei ou a NCM chama pelo termo, depois o que casa na própria descrição.
+  // "óleo de soja" é o óleo (posição 1507), antes do bagaço "da extração do óleo de soja" (2304)
+  const pontuados = (lista) => (termosProduto.length ? (lista || []).map((b) => {
+    const t = textosDeBusca(dados.anexos, b);
+    const abre = t.inicios.some((x) => termoCasaDescricao(x, termosProduto[0])) ? 1 : 0;
+    return { b, pts: pontuar(t.tudo), abre, nome: pontuar(t.nome), propria: pontuar(t.propria) };
+  }).filter((x) => x.pts > 0) : []);
   const ncmPts = pontuados(dados.ncmBeneficios);
   const isPts = pontuados(dados.impostoSeletivoNcm);
   const cobre = coberturaDeProduto(Math.max(0, ...ncmPts.map((x) => x.pts), ...isPts.map((x) => x.pts)), termosProduto.length);
   const ncmMatch = cobre
-    ? ncmPts.sort((a, b) => b.pts - a.pts || soDigitos(a.b.ncm).length - soDigitos(b.b.ncm).length).map((x) => x.b)
+    ? ncmPts.sort((a, b) => b.pts - a.pts || b.abre - a.abre || b.nome - a.nome || b.propria - a.propria || soDigitos(a.b.ncm).length - soDigitos(b.b.ncm).length).map((x) => x.b)
     : [];
   const isMatch = cobre ? isPts.map((x) => x.b) : [];
   const nbsMatch = termosProduto.length && !ncmMatch.length ? (dados.nbsServicos || []).filter((x) => pontuar(normalizar(x.descricao)) === termosProduto.length).slice(0, 6) : [];
@@ -966,7 +1013,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
       blocos.push({ tipo: 'lista', titulo: `Itens correspondentes na base oficial MIT da Receita Federal (${ncmMatch.length} registro(s)):`, itens: unicos.map(linhaBeneficio) });
     }
     if (isMatch.length) {
-      blocos.push({ tipo: 'aviso', texto: `Imposto Seletivo (IS): ${isMatch.length} registro(s) com esse nome na lista da Receita Federal — ex.: NCM ${isMatch[0].ncm} (${limpo(isMatch[0].descricao)}).` });
+      blocos.push({ tipo: 'aviso', texto: `Imposto Seletivo (IS): ${isMatch.length} registro(s) com esse nome na lista da Receita Federal — ex.: NCM ${isMatch[0].ncm} (${nomeNcm(isMatch[0])}).` });
     }
     if (nbsMatch.length) {
       blocos.push({ tipo: 'lista', titulo: 'Serviços correspondentes na NBS:', itens: nbsMatch.map((n) => `NBS ${n.nbs} — ${n.descricao}`) });

@@ -250,9 +250,16 @@ pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E 
   (23 a 21). `fato_corrigido` em `gerar_dataset.py` tira os destilados com óleo de soja na cesta ou Anexo XIV vigente.
 - **Critério de publicação de modelo:** 50 perguntas novas, congeladas antes de escrever o corpus, lidas às cegas contra a versão no ar. Só publica com mais certas e menos erradas, no total e em português.
 
+## Busca de produto pelo nome da lei (25/12/2026)
+- **Um quarto da tabela de NCM (284 de 1.135 linhas) se chama só "- Outros".** Cada linha agora leva `grupo` (descrição da posição de 4 dígitos, quando a própria não se entende sozinha) e `itemAnexo` (item do anexo
+  da LC 214/2025). A busca lê a descrição, o grupo e o texto do item na lei, sem o que eles excluem ("exceto..."); a resposta mostra os três.
+- **Antes e depois, em 98 produtos comuns:** 22 mudaram o primeiro resultado. "Óleo de soja" achava o bagaço da soja, "açúcar" achava fruta congelada, "água mineral" achava hortaliça; "requeijão", "macarrão", "biscoito",
+  "sabão" e "creme dental" não achavam nada. Nas 2.637 perguntas guardadas, nenhuma de produto deixou de ser.
+- **Nomes compostos** (`NOMES_COMPOSTOS` em `answers.js`): "creme dental" é dentifrício, "aparelho auditivo" é de audição, "carro" é automóvel, "carvão mineral" não é o carvão vegetal da tabela.
+- Os textos de busca ficam prontos em memória (`textosDeBusca`): a resposta local leva metade do tempo de antes.
+
 ## Pendências
 - Simulador: valor fixo do MEI (já está na resposta local; falta na aba Simulador); CBS de 2028 quando o Senado fixar; lista nova de medicamentos (art. 146, § 3º).
-- Busca de produto: NCM com descrição "Outros" não leva o nome do grupo ("óleo de soja" acha o bagaço, 2304.00, e não o óleo, 1507.90; os dois têm 60%).
 - Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`),
   inclusive "O que é a cesta básica nacional?" e "Qual a pena para sonegação?".
 - Busca livre: produto de três letras (pão, sal, mel, chá, gás) não entra na busca; nome em outro idioma ("rice", "Milch") não acha

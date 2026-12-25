@@ -51,6 +51,16 @@ class PipelineReformaTest(unittest.TestCase):
             if "XIV" in texto:
                 self.assertIn("revogou", texto, i)
 
+    def test_descricao_generica_leva_o_nome_do_grupo(self):
+        """A tabela oficial chama a 1507.90 só de "- Outros"; quem busca "óleo de soja" precisa do nome da posição 1507."""
+        from coleta_rfb_mit import grupo_da_ncm
+        d = {"1507": "Óleo de soja e respectivas <i>frações</i>.", "150790": "- Outros", "15071000": "- Óleo em bruto", "15179010": "Misturas", "9999": "x " * 200, "99990000": "Outras"}
+        self.assertEqual(grupo_da_ncm("150790", d), "Óleo de soja e respectivas frações")
+        self.assertEqual(grupo_da_ncm("15071000", d), "Óleo de soja e respectivas frações")
+        self.assertIsNone(grupo_da_ncm("15179010", d))  # descrição que se entende sozinha
+        self.assertIsNone(grupo_da_ncm("1507", d))
+        self.assertLessEqual(len(grupo_da_ncm("99990000", d)), 161)
+
     def test_mei_soma_do_anexo_xxiii(self):
         """LC 214/2025, Anexo XXIII: total de cada linha da tabela oficial."""
         v = R.montar_regras("2026-12-07")["meiValoresFixos"]["valores"]
