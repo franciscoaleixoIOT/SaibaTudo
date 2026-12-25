@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-24T09:08:23Z",
+  "atualizadoEm": "2026-12-25T09:08:34Z",
   "normasPrincipais": [
     {
       "id": "senado-40180341",
@@ -255,6 +255,17 @@
     }
   ],
   "atos": [
+    {
+      "id": "rfb-reforma-63f8863b75",
+      "orgao": "Receita Federal",
+      "tipo": "Publicação",
+      "titulo": "COMUNICADO Conjunto Receita Federal do Brasil – RFB e Comitê Gestor do IBS – CGIBS",
+      "resumo": "",
+      "data": "2026-12-24",
+      "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/comunicado-conjunto-receita-federal-do-brasil-2013-rfb-e-comite-gestor-do-ibs-2013-cgibs",
+      "fonteId": "rfb-reforma",
+      "fonteUrl": "https://www.gov.br/receitafederal/pt-br"
+    },
     {
       "id": "cgibs-noticias-a90f7015d9",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
@@ -683,17 +694,6 @@
       "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12154837-ato-tecnico-conjunto-12-dir.pdf",
       "fonteId": "cgibs-atos-tecnicos",
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-atos-tecnicos-06c81c2e83",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
-      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUANA/CGIBS/DIRETORIA-EXECUTIVA Nº 11, DE 10 DE NOVEMBRO DE 2026",
-      "resumo": "Ato Tecnico Conjunto 11 Duimp (.pdf 456,42 KBytes) Dispõe sobre a aprovação conjunta da Secretaria Especial da Receita Federal do Brasil e do Comitê Gestor do Imposto sobre Bens e Serviços da documentação técnica da Declaração Única de Importação.",
-      "data": "2026-11-10",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12145422-ato-tecnico-conjunto-11-duimp.pdf",
-      "fonteId": "cgibs-atos-tecnicos",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     }
   ],
   "fontesAtos": [
@@ -737,7 +737,7 @@
       "orgao": "Receita Federal",
       "tipo": "Publicação",
       "url": "https://www.gov.br/receitafederal/pt-br",
-      "itens": 6
+      "itens": 7
     },
     {
       "id": "nfe-notas-tecnicas",
