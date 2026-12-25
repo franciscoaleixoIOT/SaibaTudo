@@ -192,6 +192,23 @@ Mesmas 158 perguntas, texto final do pacote, nenhuma vista no treino. As simula�
   continuam integrais em 2027 (`transicao_treino.py`), nos cinco idiomas.
 - **O que continua sem conferência automática:** frase errada sem número, como "o novo sistema do ICMS está em vigor". Só a leitura à mão pega.
 
+### Resultado da v4 (25/12/2026): não publicada
+Mesmas 158 perguntas da v3 e 10 novas, nenhuma no treino. Leitura à mão: todas as da v4 e as da v3 que diferem dela.
+
+| | v3 (no ar) | v4 |
+|---|---|---|
+| Gate oficial, um por um | 19/20 | 20/20 |
+| Simulações | 40/41 | 41/41 |
+| Prova de sentido, juiz de regras | 27/30 | 29/30 |
+| 10 perguntas novas (quase todas de 2027 e 2028), à mão | 4/10 | 9/10 |
+| Respostas com erro nas outras 158, à mão | cerca de 16 | cerca de 16 |
+
+- **Por que não foi ao ar:** as notas automáticas subiram, e a leitura mostra empate fora das perguntas novas, que têm a mesma forma dos exemplos do corpus v4 e o favorecem.
+  Em português, a v4 passou a errar perguntas comuns: "Quando o ICMS acaba?" ("por inteiro em 2029"), "o Simples será substituído gradualmente", "a alíquota fixada pelo SUSEP".
+- **`ano_trocado` (`api/_lib/transicao.js`):** o verificador confere a tabela ano × percentual da transição, nos cinco idiomas. Barra 9 respostas da v3 e 2 da v4, todas erradas; nenhuma
+  recusa indevida nas 109 respostas de cada versão com esse trecho nem nos 784 exemplos de treino e avaliação. Não vale nas simulações, que têm percentuais próprios.
+- **Próximo corpus (v5):** manter os exemplos de 2027 e 2028 e acrescentar os erros acima (fim do ICMS com os quatro anos, o Simples continua existindo, nome do Comitê Gestor, quem fixa a alíquota).
+
 ## Pendências
 - Simulador: valor fixo do MEI (Anexo XXIII da LC 214/2025); CBS de 2028 quando o Senado fixar.
 - Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`),

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { verificarFidelidade } from '../_lib/fidelidade.js';
 import healthHandler from '../health.js';
 import askPublicado, { chamarModal, chamarSpace, criarAskHandler, criarEstadoAsk } from '../ask.js';
@@ -949,4 +950,33 @@ test('"P% de R$ X": a base trocada é recusada nos cinco idiomas; a conta certa,
       assert.equal(verificarFidelidade({ trechos: [{ id, texto: lei }], resposta: `${limite} [${id}]` }).ok, true, `${id}: ${limite}`);
     }
   }
+});
+
+test('transição: percentual de um ano no ano errado é recusado nos cinco idiomas; a tabela certa, as listas e a data-base passam', () => {
+  const lote = JSON.parse(readFileSync(new URL('../../data/reforma-tributaria/textos/oficial/lote-001.json', import.meta.url), 'utf8'));
+  const texto = lote.find((t) => t.id === 'oficial-transicao-2026-2033-001');
+  assert.ok(texto, 'texto da transição no pacote');
+  const trechos = [{ id: texto.id, texto: `${texto.titulo}: ${texto.textoPt}` }];
+  const conferir = (r) => verificarFidelidade({ trechos, resposta: `${r} [${texto.id}]` });
+  for (const errada of [
+    'O ICMS cai progressivamente: continua por inteiro em 2029, 80% em 2030, 70% em 2031 e 60% em 2032.',
+    'In 2028, ISS drops by 10%: 90% of the rate in force on December 31, 2028 is still charged.',
+    'Im Jahr 2028 sinkt die ICMS um 20 %: Es werden noch 80 % des Satzes erhoben, der am 31. Dezember 2028 galt.',
+    'In 2027 and 2028 the IBS is 0.1%. It starts to rise in 2029. The CBS is 10.4% in those two years.',
+    'La CBS, elle, est déjà à son taux de référence de 10,4 % en 2028.',
+    'El ICMS baja al 70% en 2030.',
+    'The IBS rises in steps until it takes full effect in 2032.',
+    'The IBS is 0.1% in 2028 and 2029.',
+  ]) assert.equal(conferir(errada).motivo, 'ano_trocado', errada);
+  for (const certa of [
+    'Antes disso, ele cai progressivamente: 90% em 2029, 80% em 2030, 70% em 2031 e 60% em 2032. É o ICMS, que acaba em 2033.',
+    '- **2029:** ICMS e ISS a 90%, IBS a 10%\n- **2030:** ICMS e ISS a 80%, IBS a 20%',
+    'In 2031, ICMS drops by 30%: 70% of the rate in force on December 31, 2028 is still charged.',
+    'Em 2032, o ICMS e o ISS caem de 70% para 60% de suas alíquotas, enquanto o IBS sobe de 30% para 40%.',
+    'Im Jahr 2028 wird die ICMS in voller Höhe erhoben. Sie sinkt erst ab 2029, dann auf 90 % des Satzes vom 31. Dezember 2028.',
+    'Não. A CBS de 2028 ainda não foi fixada: os 10,4% valem só para 2027.',
+    'En 2027, la CBS est de 10,4 % et l’IBS de 0,1 %. En 2028, l’IBS reste à 0,1 %.',
+    'Em 2029 a CBS já vale por inteiro, e o IBS está em 10% da alíquota cheia.',
+    'La devolución del cashback es del 20% del IBS en 2029.',
+  ]) assert.deepEqual([conferir(certa).motivo, certa], [undefined, certa]);
 });
