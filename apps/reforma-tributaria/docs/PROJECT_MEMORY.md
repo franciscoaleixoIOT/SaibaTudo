@@ -183,6 +183,15 @@ Mesmas 158 perguntas, texto final do pacote, nenhuma vista no treino. As simula�
   francês (2027), "o novo sistema do ICMS e do ISS está em vigor", e o certo é que os dois continuam integrais. Vão para o próximo corpus.
 - **Memória de vídeo:** três adaptadores juntos em lote de 6 estouram os 8 GB. Um adaptador por processo, lote de 4 (2 para prompt acima de 1.450 tokens).
 
+## Conta conferida nas simulações e corpus v4 (24/12/2026)
+- **`conta_errada` (`api/_lib/fidelidade.js`):** com a conta do simulador entre os trechos, "P% de R$ X" só passa se o resultado for um valor da fonte (folga: o arredondamento do percentual).
+  Pega "26,77% do total de R$ 11.057,00", em que os dois números existem e a base é outra. Nos textos da lei a regra não vale, e valor que é limite ("renda de até R$ 810") fica de fora: a
+  primeira versão recusava essas frases. Medido: 1 erro real da v1 barrado; zero recusa indevida em 158 respostas da v3 e nos 772 exemplos do corpus v4.
+- **CBS de 2028 não foi fixada:** o Senado só fixou a de 2027. O juiz da prova deixava passar "10,4% em 2027 e 2028" e agora acusa. Com ele, sobre as mesmas respostas: v1 23/30, v2 26/30, v3 27/30.
+- **Corpus v4:** 649 exemplos de treino e 123 de avaliação. Entram IBS e CBS de 2027–2028, o ano em que o IBS sobe, a CBS de 2028 em aberto, os dois anos comparados e o ICMS/ISS que
+  continuam integrais em 2027 (`transicao_treino.py`), nos cinco idiomas.
+- **O que continua sem conferência automática:** frase errada sem número, como "o novo sistema do ICMS está em vigor". Só a leitura à mão pega.
+
 ## Pendências
 - Simulador: valor fixo do MEI (Anexo XXIII da LC 214/2025); CBS de 2028 quando o Senado fixar.
 - Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`),

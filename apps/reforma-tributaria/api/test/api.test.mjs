@@ -925,3 +925,28 @@ test('simulação: o cálculo enviado à IA cabe no trecho de 1.200 caracteres s
     assert.ok(texto.length <= 1200 && /[.)]$/.test(texto), `${ano} ${regime} ${valor}: ${texto.length} ${texto.slice(-60)}`);
   }
 });
+
+test('"P% de R$ X": a base trocada é recusada nos cinco idiomas; a conta certa, o arredondamento e os valores soltos passam', () => {
+  const texto = 'Base de cálculo: R$ 10.000,00\nCBS (8.8%): R$ 880,00 | IBS (1.77%): R$ 177,00\nTotal de tributos bruto (26.77%): R$ 2.677,00 | Total da operação: R$ 11.057,00\nImposto Seletivo (7.33%): R$ 733,33. 2029';
+  const conferir = (resposta) => verificarFidelidade({ trechos: [{ id: 'calculo-simulador-oficial', texto }], resposta: `${resposta} [calculo-simulador-oficial]` });
+  for (const [certa, errada] of [
+    ['Os tributos são 26,77% do valor de R$ 10.000,00.', 'Os tributos são 26,77% do total de R$ 11.057,00.'],
+    ['Taxes are 26.77% of the R$ 10,000.00 sale.', 'Taxes are 26.77% of the R$ 11,057.00 total.'],
+    ['Los tributos son el **26,77%** de los R$ 10.000,00.', 'Los tributos son el **26,77%** del total de R$ 11.057,00.'],
+    ['Die Steuern betragen 26,77 % von R$ 10.000,00.', 'Die Steuern betragen 26,77 % des Gesamtbetrags von R$ 11.057,00.'],
+    ['Les impôts représentent 26,77 % de R$ 10 000,00.', 'Les impôts représentent 26,77 % du total de R$ 11 057,00.'],
+  ]) {
+    assert.equal(conferir(certa).ok, true, certa);
+    assert.equal(conferir(errada).motivo, 'conta_errada', errada);
+  }
+  for (const solta of ['O Imposto Seletivo é 7,33% de R$ 10.000,00.', 'CBS de 8,8%: R$ 880,00.', 'O IBS é de 1,77%. A base de cálculo é de R$ 10.000,00 e o total, de R$ 11.057,00.', 'CBS (8,8%), ou R$ 880,00 da base de R$ 10.000,00.']) {
+    assert.equal(conferir(solta).ok, true, solta);
+  }
+  // valor que é limite, e não base de conta: vale dentro da simulação e nos textos da lei
+  const lei = 'Devolução de 20% da CBS a famílias com renda de até R$ 810,00. Limite de R$ 3,6 milhões; 50% dele. Redução de 60% em planos de até R$ 500,00.';
+  for (const id of ['calculo-simulador-oficial', 'oficial-lei-001']) {
+    for (const limite of ['Devolve 20% da CBS a famílias com renda de até R$ 810,00.', 'Vale até 50% do limite de R$ 3,6 milhões.', 'It refunds 20% of the CBS to households earning up to R$ 810.00.', 'Rückgabe von 20 % der CBS bis zu R$ 810,00.', 'Remboursement de 20 % de la CBS jusqu’à R$ 810,00.']) {
+      assert.equal(verificarFidelidade({ trechos: [{ id, texto: lei }], resposta: `${limite} [${id}]` }).ok, true, `${id}: ${limite}`);
+    }
+  }
+});

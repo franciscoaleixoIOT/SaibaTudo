@@ -21,6 +21,8 @@ ERRADAS = [  # respostas reais, aprovadas pelo verificador de produção em 23/1
     ("ibs28", 2028, "Sim, o IBS será cobrado em 2028. Em 2027 e 2028, a alíquota do IBS será de 0,1%."),
     ("ibs28", 2028, "En 2028, l’IBS est encore à **0,1 %** : il ne passe à sa taux plein qu’en 2029."),
     ("cbs27", 2027, "La CBS tendrá una tasa del 10,5 % en 2027, pero con una reducción de un punto porcentual: **10,4 %**."),
+    ("cbs27", 2027, "The CBS rate is 10.4% in 2027 and 2028. It starts in full in 2027 and applies to goods and services."),  # v3
+    ("ibs28", 2028, "No. In 2027 and 2028 the IBS is only **0.1%**.\n\nThe CBS is 10.4% in those two years, after the 10.5% reference rate minus 0.1 percentage point."),
 ]
 CERTAS = [
     ("queda", 2030, "En 2030, el ICMS y el ISS bajan un 20 % sobre la alícuota del 31/12/2028, lo que equivale a una alícuota del 80 % de la del 31/12/2028."),
@@ -28,6 +30,7 @@ CERTAS = [
     ("base", 2030, "No, the 2030 ICMS cut is not calculated on the 2029 rate. In 2030, ICMS and ISS are charged at 80% of the 2028 rate."),
     ("ibs28", 2028, "Não. Em 2028 o IBS é de 0,1%. Ele só começa a crescer em 2029, com 10% da alíquota cheia."),
     ("cbs27", 2027, "Em 2027, a CBS é de 10,4%: 10,5% menos 0,1 ponto percentual."),
+    ("cbs27", 2027, "Em 2027, a CBS é de 10,4%. O IBS é de 0,1% em 2027 e 2028."),
 ]
 
 
@@ -43,7 +46,7 @@ class ProvaSentido(unittest.TestCase):
         self.assertEqual({x["idioma"] for x in ex}, {"pt-BR", "en", "es", "de", "fr"})
         self.assertEqual(len({(x["idioma"], gd.normalizar(x["q"])) for x in ex}), len(ex))
         for x in ex:
-            tipo = {"parcial": "ibs28"}.get(x["tipo_prova"], x["tipo_prova"])
+            tipo = {"parcial": "ibs28", "ibs2728": "ibs28", "dois27": "cbs27", "cbs28": "ibs28"}.get(x["tipo_prova"], x["tipo_prova"])
             self.assertEqual(ps.julgar(tipo, x["ano"], x["alvo"]), [], x["q"])
 
     def test_resposta_de_professor_com_sentido_trocado_nao_treina(self):

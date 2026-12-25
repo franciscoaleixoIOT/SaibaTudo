@@ -108,6 +108,11 @@ def julgar(tipo: str, ano: int, resposta: str) -> list:
             erros.append("não diz 10,4%")
         if re.search(r"\b(?:um|one|un|einen?) (?:ponto percentual|percentage point|punto porcentual|prozentpunkt|point de pourcentage)", txt, re.I):
             erros.append("redução de um ponto (o certo é 0,1 ponto)")
+    if tipo in ("ibs28", "cbs27"):  # o Senado só fixou a CBS de 2027: "10,4% em 2027 e 2028" não está no trecho
+        for f in frases:
+            for p in re.split(r"[;:]\s|\b(?:e o|and the|y el|und die|et l.)\s?(?=IBS\b)", f):
+                if re.search(r"\bCBS\b", p) and re.search(_pct("10,4"), p) and re.search(r"\b2028\b|(?:those|these|both|two) (?:two )?years|(?:nesses|desses|dois) anos|(?:esos|dos) años|(?:diesen|beiden) Jahren|ces (?:deux )?années", p, re.I):
+                    erros.append(f"CBS de 10,4% também em 2028 (só a de 2027 foi fixada): «{p.strip()[:110]}»")
     return erros
 
 

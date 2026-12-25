@@ -7,6 +7,12 @@ import { conferirIdioma } from './idioma.js';
 
 const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por\s+cento|percent\b)/gi;
 const RE_MOEDA = /(?:R\$|BRL)\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!(?:[.,]\d|\d))/gi;
+// "26,77% do total de R$ 11.057,00": percentual ligado a um valor. Os dois números existem na fonte, mas a conta só vale com a base certa.
+const RE_PCT_DE_VALOR = new RegExp(
+  `(\\d+(?:[.,]\\d+)?)\\s*%\\**\\s*(?:de|do|da|dos|del|of|on|sobre|sur|du|des|der|von|vom|auf|d[’'])(?![\\p{L}])[^\\d%\\n.;]{0,60}?(${RE_MOEDA.source})`, 'giu');
+// "20% da CBS para famílias com renda de até R$ 810", "50% do limite de R$ 3,6 milhões": o valor é um limite, não a base da conta.
+const RE_LIMITE = /(?<!\p{L})(?:at[ée]|limites?|acima|abaixo|para|up\s+to|limits?|above|below|under|over|for|hasta|l[íi]mites?|encima|bis|grenzen?|über|unter|für|jusqu|plafonds?|au-del[àa]|pour)(?!\p{L})/iu;
+const RE_ESCALA = /^\**\s*(?:mil\b|milh|mi\b|bilh|thousand|million|billion|millon|millón|tausend|mio|milliarde|mille)/iu;
 // "um ponto percentual", "0,1 p.p.", "one percentage point": a fonte diz 0,1 e a IA às vezes escreve "um ponto", dez vezes mais.
 const RE_PONTOS = /(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?|um|one|un|einen|einem|ein)[\s-]*(?:pontos?\s+percentua(?:l|is)|p\.\s?p\.|percentage[\s-]points?|puntos?\s+porcentual(?:es)?|prozentpunkte?n?|points?\s+de\s+pourcentage)(?!\p{L})/giu;
 const RE_ANO = /\b(20\d{2})\b/g;
@@ -148,6 +154,22 @@ export function corrigirNomeDaFonte(resposta, trechos = []) {
   }));
 }
 
+/**
+ * Primeiro "P% de R$ X" de uma simulação cujo resultado não é um valor da fonte (a folga é o arredondamento do próprio percentual), ou null.
+ * Só vale com a conta do simulador entre os trechos: nos textos da lei, percentual e valor na mesma frase costumam ser regra e limite.
+ */
+function contaErrada(resposta, fonte) {
+  const valores = extrairMoedas(fonte);
+  for (const m of resposta.matchAll(RE_PCT_DE_VALOR)) {
+    if (RE_LIMITE.test(m[0]) || RE_ESCALA.test(resposta.slice(m.index + m[0].length))) continue;
+    const base = parseNumeroMonetario(m[3]);
+    const folga = base * 0.5 * 10 ** -((m[1].split(/[.,]/)[1] ?? '').length + 2) + 0.02;
+    const resultado = (parseFloat(m[1].replace(',', '.')) / 100) * base;
+    if (Number.isFinite(base) && !valores.some((v) => Math.abs(v - resultado) <= folga)) return m[0].slice(0, 120);
+  }
+  return null;
+}
+
 export function verificarFidelidade({ pergunta = '', contexto = '', trechos = [], resposta = '', idioma = '' }) {
   const r = String(resposta || '').trim();
   if (!r || r.length < 12) return { ok: false, motivo: 'resposta_vazia' };
@@ -195,6 +217,9 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
       }
     }
   }
+
+  const conta = idsValidos.has('calculo-simulador-oficial') ? contaErrada(r, corpusFonte) : null;
+  if (conta) return { ok: false, motivo: 'conta_errada', detalhe: conta };
 
   // Valida TODO conteúdo entre colchetes (lista de ids, prefixos): cada token com formato de id
   // oficial (contém separador - . _) precisa existir nos trechos. [CBS]/[1] não são citações e passam.
