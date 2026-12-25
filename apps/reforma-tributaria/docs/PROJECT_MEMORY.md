@@ -238,6 +238,18 @@ Os resumos de `pipeline/regras.py` são a fonte da resposta local e da IA. Confe
 Gate 20/20 e prova de sentido 30/30 (v3: 27/30), mas a leitura das 208 respostas mostra ganho em português e inglês e perda em espanhol: "No" no começo de resposta que é "sim" (ISS em 2031),
 pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E o corpus da v3, da v4 e da v5 tem os erros de lei acima (médicos com 30%, soja na cesta). A v6 treina com os textos corrigidos.
 
+## Verificador de sentido e corpus v6 (25/12/2026)
+- **`sentido_errado` (`api/_lib/sentido.js`):** recusa a resposta que usa números certos no sentido errado. Regras, cada uma tirada de uma resposta real da v3, da v4 ou da v5: "sim/não" trocado em "o ICMS/ISS existe
+  em 20XX?"; PIS e Cofins extintos fora de 2027, ICMS e ISS fora de 2033; serviço de saúde com 30%; 15,33% e 0,17% do DAS trocados entre CBS e IBS; IBS "parado" de 2029 a 2032.
+- **`idioma.js`:** resposta curta em outro idioma também cai (3 palavras de prova e nenhuma do idioma pedido). **`transicao.js`:** "in 2028 it is still 10.4%" cai mesmo sem repetir "CBS".
+- **Ano da pergunta depois de 2033** pode voltar na resposta ("Em 2035 o ICMS já não existe").
+- **Medição:** nas 2.387 respostas-alvo da v3 à v5, as únicas recusas (7 por corpus) são as que ensinavam médico com 30%. Regra nova? Repita essa medição e exija zero recusa indevida.
+- **Encaminhamento:** remédio, vacina, exame, cirurgia e profissional de saúde + palavra de imposto vão para o texto de saúde nos cinco idiomas ("Quels médicaments ont un taux zéro ?" respondia com a Cesta Básica;
+  "Cirurgia paga menos imposto?" virava busca de NCM). Produto ("luva de cirurgia") segue na busca. Varredura de 2.637 perguntas: 6 mudaram, nenhuma de produto.
+- **Corpus v6:** 858 de treino e 151 de avaliação. `fatos_da_lei_treino.py` traz saúde, MEI, nanoempreendedor e perguntas de sim ou não; o corpus tinha o dobro de "não" (23 a 12 por idioma) e agora está equilibrado
+  (23 a 21). `fato_corrigido` em `gerar_dataset.py` tira os destilados com óleo de soja na cesta ou Anexo XIV vigente.
+- **Critério de publicação de modelo:** 50 perguntas novas, congeladas antes de escrever o corpus, lidas às cegas contra a versão no ar. Só publica com mais certas e menos erradas, no total e em português.
+
 ## Pendências
 - Simulador: valor fixo do MEI (já está na resposta local; falta na aba Simulador); CBS de 2028 quando o Senado fixar; lista nova de medicamentos (art. 146, § 3º).
 - Busca de produto: NCM com descrição "Outros" não leva o nome do grupo ("óleo de soja" acha o bagaço, 2304.00, e não o óleo, 1507.90; os dois têm 60%).

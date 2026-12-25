@@ -193,6 +193,10 @@ const PERGUNTAS = {
     ["es", "¿En qué se convierten el PIS y la Cofins?"],
     ["de", "Was wird aus PIS und Cofins?"],
     ["fr", "Que deviennent PIS et Cofins ?"],
+    ["en", "Can a company deduct the tax it paid on purchases?"],
+    ["es", "¿La empresa puede descontar el impuesto que pagó en sus compras?"],
+    ["fr", "L’entreprise peut-elle déduire l’impôt payé sur ses achats ?"],
+    ["de", "Geht die neue Steuer an den Ort des Verbrauchs?"],
   ],
 };
 
@@ -220,8 +224,15 @@ test('médico, dentista e remédio respondem com o texto de saúde (60%), não c
     assert.equal(r.trechoIds[0], 'oficial-saude-medicamentos-001', q);
     assert.ok(motivoSemIa(q, r.intent) || enviados.includes('oficial-saude-medicamentos-001'), q);
   }
+  for (const [i, q] of [['fr', 'Les médicaments ont-ils un taux zéro ?'], ['pt-BR', 'Vacina paga imposto?'], ['de', 'Sind Medikamente steuerfrei?'], ['en', 'Are vaccines tax-free?'], ['es', '¿Las vacunas pagan impuesto?'],
+    ['pt-BR', 'Cirurgia paga menos imposto com a reforma?'], ['pt-BR', 'Exame de laboratório tem desconto no imposto?'], ['en', 'Is there a tax cut for medical exams?'], ['de', 'Werden Medikamente gegen Diabetes besteuert?'],
+    ['fr', 'Les médecins font-ils partie des professions à 30 % de réduction ?'], ['es', '¿Una cirugía paga menos impuesto con la reforma?']]) {
+    const { r, ids: enviados } = ids(q, i);
+    assert.equal(r.trechoIds[0], 'oficial-saude-medicamentos-001', q);
+    assert.ok(!motivoSemIa(q, r.intent) && enviados.includes('oficial-saude-medicamentos-001'), q);
+  }
   // serviço e produto médico seguem na busca das tabelas, que têm o registro exato
-  for (const q of ['Serviços de clínica médica', 'dispositivos médicos', 'Serviços odontológicos']) assert.notEqual(ids(q, 'pt-BR').r.trechoIds[0], 'oficial-saude-medicamentos-001', q);
+  for (const q of ['Serviços de clínica médica', 'dispositivos médicos', 'Serviços odontológicos', 'luva de cirurgia paga imposto?', 'cama hospitalar tem imposto?']) assert.notEqual(ids(q, 'pt-BR').r.trechoIds[0], 'oficial-saude-medicamentos-001', q);
   assert.match(ids('Anexo XIV da LC 214', 'pt-BR').r.titulo, /revogada pela LC 227\/2026/);
 });
 

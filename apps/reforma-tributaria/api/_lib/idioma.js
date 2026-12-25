@@ -63,6 +63,9 @@ const MIN_PONTOS = 5; // palavras exclusivas do outro idioma
 const MAX_PEDIDO = 2; // com mais do que isto no idioma pedido, a resposta é dele (ou mista): aceita
 const RAZAO = 4; // vezes as do idioma pedido
 const DENSIDADE = 0.06; // parte das palavras da resposta
+// Resposta curta (duas frases) não chega a 5 palavras de prova: bastam 3, se não houver nenhuma do idioma pedido e forem boa parte do texto
+const MIN_PONTOS_CURTA = 3;
+const DENSIDADE_CURTA = 0.12;
 
 const RE_URL = /\bhttps?:\/\/\S+|\b[\w-]+(?:\.[\w-]+)*\.(?:gov|com|org|net|br|leg|jus)\b(?:\.[a-z]{2})?\S*/gi;
 const RE_ENTRE = [
@@ -126,7 +129,8 @@ export function conferirIdioma(texto, pedido) {
   for (const outro of IDIOMAS_CONFERIDOS) {
     if (outro === pedido) continue;
     const { a, b } = compararPar(dados, pedido, outro);
-    const errado = a >= MIN_PONTOS && b <= MAX_PEDIDO && a >= RAZAO * b && a >= DENSIDADE * total;
+    const errado = (a >= MIN_PONTOS && b <= MAX_PEDIDO && a >= RAZAO * b && a >= DENSIDADE * total)
+      || (a >= MIN_PONTOS_CURTA && b === 0 && a >= DENSIDADE_CURTA * total);
     if (errado && (!pior || a > pior.pontos.outro)) pior = { detectado: outro, pontos: { outro: a, pedido: b, palavras: total } };
   }
   return pior ? { ok: false, ...pior } : { ok: true };

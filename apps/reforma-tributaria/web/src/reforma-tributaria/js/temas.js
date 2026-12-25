@@ -13,6 +13,7 @@ const QUEM = /\b(?:quem|who|quien(?:es)?|wer|qui|(?:qual|que) (?:orgao|entidade)
 const QUANDO = /\b(?:quando|when|cuando|wann|quand|anos?|years?|jahr|annees?|until|bis wann|jusqu|ultimo|last|letzte\w*|derniere?|hasta)\b/;
 const DINHEIRO = /\b(?:dinheiro|money|dinero|geld|argent)\b/;
 const PRECO = /\b(?:barat|billig|cheap|cher\b|chers\b|cheres?\b|caro|teur|expensiv|desconto|discount|descuento|remise|nachlass|reform)/;
+const DESCONTO = /\b(?:reduc|reduz|reduct|descont|descuent|discount|remise|nachlass|ermassig|rabatt|cuts?\b)/;
 const POUCA_RENDA = /\b(?:famil|household|haushalt|menages?\b|hogar|poor|pobre|arme[nrs]?\b|pauvre|carente|bedurftig|modeste|needy|necesitad|baixa renda|low.income|ganha pouco|geringverdien|geringe\w* einkommen|faibles? revenu|bajos? ingresos?|renta baja|bolsa familia|cadunico)/;
 const VOLTA = /\b(?:volta|vuelt|devol|devuel|recup|recover|back\b|refund|zuruck|erstatt|rembours|rendu)/;
 const UNE = /\b(?:substitu|sustitu|unific|unif|juntad|merg|combin|replac|ersetz|zusammen|fusion|remplac|reemplaz)/;
@@ -29,16 +30,18 @@ const TEMAS = [
     || (IMPOSTO.test(p) && /\b(?:cigar|zigarett|taba[ck]|fumo\b|alco(?:ol|hol)|alkohol|cerveja|cerveza|beer|bier\b|biere|vinhos?\b|vinos?\b|wines?\b|wein\b|vins?\b|bebidas? (?:alco|acuca|azuca)|refrigerante|refresco|soda\b|sugary|zuckerhaltig|boissons? (?:alco|sucr))/.test(p))],
   ['oficial-saldos-credores-legados-001', (p) => /\b(?:credit|guthaben|saldo|balance|gutschrift|solde)/.test(p) && /\b(?:icms|pis|cofins)\b/.test(p)],
   ['oficial-mei-nanoempreendedor-001', (p) => /\b(?:mei|microempreendedor|nano ?empreendedor\w*|nano.?entrepreneurs?)\b/.test(p)],
-  ['oficial-saude-medicamentos-001', (p) => (IMPOSTO.test(p) || PRECO.test(p))
-    && /\b(?:hospita|krankenha|hopita|saude|salud\b|health|gesundheit|sante\b|medic|medik|medizin|doctor|arzt|artze|remedio|dentist|zahnarzt|psicolog|psycholog|farmac|pharmac|apothek|vacin|vacun|vaccin|impfstoff|absorvente|tampon)/.test(p)],
-  ['oficial-reducoes-60-30-regimes-001', (p) => (IMPOSTO.test(p) || PRECO.test(p))
+  ['oficial-saude-medicamentos-001', (p) => (IMPOSTO.test(p) || PRECO.test(p) || DESCONTO.test(p))
+    && /\b(?:hospita|krankenha|hopita|saude|salud\b|health|gesundheit|sante\b|medic|medec|medik|infirm|enferm|nurses?\b|pflegekr|cirurg|cirug|surger|chirurg|medizin|doctor|arzt|artze|remedio|dentist|zahnarzt|psicolog|psycholog|farmac|pharmac|apothek|vacin|vacun|vaccin|impfstoff|absorvente|tampon)/.test(p)],
+  ['oficial-reducoes-60-30-regimes-001', (p) => (IMPOSTO.test(p) || PRECO.test(p) || DESCONTO.test(p))
     && /\b(?:escola|school|escuela|schule|ecole|educa|bildung|advogad|lawyer|abogad|anwalt|rechtsanwalt|avocat|engenheir|engineer|ingenier|ingenieur|contador|accountant|buchhalter|comptable|arquitet|architect|architekt|veterinar|tierarzt)/.test(p)],
   ['oficial-dfe-cst-cclasstrib-notas-tecnicas-001', (p) => /\b(?:notas? fisca(?:l|is)|facturas? electronicas?|(?:electronic )?invoices?|elektronische\w* rechnung\w*|e rechnung|factures? electroniques?)\b/.test(p)],
   // ICMS e ISS só saem de cena no cronograma, e "quando" sobre qualquer imposto é o cronograma que responde
   ['oficial-transicao-2026-2033-001', (p) => /\b(?:icms|iss)\b/.test(p) || (IMPOSTO.test(p) && QUANDO.test(p))
     || (/\b(?:quem|who|quien|wer|qui|senado?|senate?|bundessenat)\b/.test(p) && /\b(?:defin|decid|fix|sets?\b|fij|legt|festleg|entscheid|determin|estabelec|establec|bestimm)/.test(p)
       && /\b(?:aliquot|alicuot|rates?\b|satz|satze|taux|tasas?\b|cbs|ibs)/.test(p))],
-  ['oficial-ibs-cbs-iva-dual-001', (p) => /\b(?:iva dual|dual vat|tva duale?|duale? mehrwertsteuer)\b/.test(p) || (IMPOSTO.test(p) && UNE.test(p)) || (/\b(?:pis|cofins)\b/.test(p) && !/\b(?:credit|guthaben|saldo|solde)/.test(p))],
+  ['oficial-ibs-cbs-iva-dual-001', (p) => /\b(?:iva dual|dual vat|tva duale?|duale? mehrwertsteuer)\b/.test(p) || (IMPOSTO.test(p) && UNE.test(p))
+    || (IMPOSTO.test(p) && /\b(?:compras?|insumos?|purchases?|einkauf\w*|achats?)\b/.test(p) && /\b(?:credit|descont|descuent|deduct|deduz|deduc|deduir|abzieh|absetz|aprovech|aproveit|recup)/.test(p))
+    || (IMPOSTO.test(p) && /\b(?:destin|consum|consom|verbrauch)/.test(p) && /\b(?:onde|donde|lugar|cidade|where|place|city|ort\b|wohin|lieu|ou va|destin)/.test(p)) || (/\b(?:pis|cofins)\b/.test(p) && !/\b(?:credit|guthaben|saldo|solde)/.test(p))],
 ];
 
 /** Ids dos textos oficiais ligados ao tema da pergunta, na ordem de TEMAS (vazio quando nenhum tema casa). */

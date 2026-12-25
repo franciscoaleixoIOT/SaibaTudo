@@ -7,6 +7,7 @@ Só fatos dos textos oficiais do pacote. Nenhuma pergunta do gate, da prova de s
 """
 T = "[oficial-transicao-2026-2033-001]"
 S = "[oficial-simples-nacional-mei-001]"
+M = "[oficial-mei-nanoempreendedor-001]"
 G = "[oficial-comite-gestor-ibs-itcmd-001]"
 P = "[oficial-split-payment-001]"
 D = "[oficial-ibs-cbs-iva-dual-001]"
@@ -30,15 +31,15 @@ CONCEITOS = [
     },
     {
         "pt-BR": (["O que muda para o MEI?", "Sou MEI, vou pagar mais com a reforma?"],
-                  f"O MEI **mantém o recolhimento mensal fixo** e simplificado. {S}\n\nAs alíquotas-teste de 2026 não se aplicam a quem é do Simples Nacional. O texto não informa o valor novo da guia do MEI. {S}"),
+                  f"O MEI **continua existindo e mantém o recolhimento mensal fixo**. {M}\n\nMudam os tributos que estão dentro da guia: de 2029 a 2032, o ICMS e o ISS diminuem a cada ano e o IBS aumenta. A partir de 2033, são R$ 3,00 por mês: R$ 1,00 de CBS e R$ 2,00 de IBS. A contribuição ao INSS é cobrada à parte. {M}"),
         "en": (["What changes for the MEI?", "I am an MEI, will I pay more after the reform?"],
-               f"The MEI **keeps its fixed monthly payment**. {S}\n\nThe 2026 test rates do not apply to those in the Simples Nacional. The passage does not give a new amount for the MEI payment. {S}"),
+               f"The MEI **continues to exist and keeps its fixed monthly payment**. {M}\n\nWhat changes is the set of taxes inside it: from 2029 to 2032, ICMS and ISS shrink every year and the IBS grows. From 2033 on, it is R$ 3,00 a month: R$ 1,00 of CBS and R$ 2,00 of IBS. The INSS contribution is charged separately. {M}"),
         "es": (["¿Qué cambia para el MEI?", "Soy MEI, ¿pagaré más con la reforma?"],
-               f"El MEI **mantiene su pago mensual fijo** y simplificado. {S}\n\nLas alícuotas de prueba de 2026 no se aplican a quienes están en el Simples Nacional. El texto no indica un nuevo valor para el pago del MEI. {S}"),
+               f"El MEI **sigue existiendo y mantiene su pago mensual fijo**. {M}\n\nCambian los tributos que van dentro de la guía: de 2029 a 2032, el ICMS y el ISS bajan cada año y el IBS sube. A partir de 2033, son R$ 3,00 por mes: R$ 1,00 de CBS y R$ 2,00 de IBS. La contribución al INSS se cobra aparte. {M}"),
         "de": (["Was ändert sich für das MEI?", "Ich bin MEI, zahle ich nach der Reform mehr?"],
-               f"Das MEI **behält seine feste monatliche Zahlung**. {S}\n\nDie Testsätze von 2026 gelten nicht für Unternehmen im Simples Nacional. Einen neuen Betrag für die Zahlung des MEI nennt der Text nicht. {S}"),
+               f"Das MEI **bleibt bestehen und behält seine feste monatliche Zahlung**. {M}\n\nEs ändern sich die Steuern, die darin stecken: Von 2029 bis 2032 sinken ICMS und ISS jedes Jahr, und die IBS steigt. Ab 2033 sind es R$ 3,00 im Monat: R$ 1,00 CBS und R$ 2,00 IBS. Der Beitrag zur INSS wird getrennt erhoben. {M}"),
         "fr": (["Qu’est-ce qui change pour le MEI ?", "Je suis MEI, vais-je payer plus avec la réforme ?"],
-               f"Le MEI **garde son versement mensuel fixe** et simplifié. {S}\n\nLes taux d’essai de 2026 ne s’appliquent pas aux entreprises du Simples Nacional. Le texte ne donne pas de nouveau montant pour le versement du MEI. {S}"),
+               f"Le MEI **continue d’exister et garde son versement mensuel fixe**. {M}\n\nCe qui change, ce sont les impôts qu’il contient : de 2029 à 2032, l’ICMS et l’ISS diminuent chaque année et l’IBS augmente. À partir de 2033, c’est R$ 3,00 par mois : R$ 1,00 de CBS et R$ 2,00 d’IBS. La contribution à l’INSS est perçue à part. {M}"),
     },
     {
         "pt-BR": (["Estou no Simples e vendo para empresas: compensa pagar IBS e CBS por fora?", "Qual a diferença entre recolher IBS e CBS no DAS e por fora?"],

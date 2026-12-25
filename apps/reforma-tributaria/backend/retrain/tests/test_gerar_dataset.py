@@ -171,7 +171,11 @@ class Corpus(unittest.TestCase):
             self.assertNotIn(q, usuarios)
         self.assertEqual(self.corpus["meta"]["perguntas_fora_por_motivo"]["resposta_exata"], len([f for f in self.corpus["fora"] if f["motivo"] == "resposta_exata"]))
         # nenhum registro do corpus é de intenção de resposta exata, e nenhuma recusa da API fica escondida em outro motivo
-        self.assertFalse({"SIMULAR_CALCULO", "CONSULTA_ANEXO", "BUSCA_PRODUTO"} & {r["intent"] for r in self.regs})
+        self.assertFalse({"SIMULAR_CALCULO", "BUSCA_PRODUTO"} & {r["intent"] for r in self.regs})
+        # a de conceito sobre a Cesta Básica tem IA (`conceitual` em nlu.js), embora a resposta local seja o Anexo I; pedido de itens, não
+        self.assertEqual({r["q"] for r in self.regs if r["intent"] == "CONSULTA_ANEXO"}, {
+            "Como funciona a alíquota zero da Cesta Básica?", "How does the zero rate of the basic food basket work?", "¿Cómo funciona la alícuota cero de la canasta básica?",
+            "Wie funktioniert der Nullsatz des Grundwarenkorbs?", "Comment fonctionne le taux zéro du panier de base ?"})
         for f in self.corpus["fora"]:
             self.assertNotIn("resposta_exata", f["detalhe"] if f["motivo"] != "resposta_exata" else "")
         # conceito continua no corpus: cashback, split payment e Imposto Seletivo têm registro, com evidência enviada pelo proxy

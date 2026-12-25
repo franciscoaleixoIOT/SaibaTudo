@@ -5,6 +5,7 @@
 import { avaliarSegurancaFiscal } from '../../web/src/reforma-tributaria/js/seguranca.js';
 import { conferirIdioma } from './idioma.js';
 import { orgaoSemFonte } from './orgaos.js';
+import { sentidoErrado } from './sentido.js';
 import { ID_TRANSICAO, anoTrocado } from './transicao.js';
 
 const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por\s+cento|percent\b)/gi;
@@ -196,7 +197,8 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
     if (!pontosFonte.has(p)) return { ok: false, motivo: 'percentual_sem_fonte', detalhe: `${p} p.p.` };
   }
 
-  const anosFonte = extrairAnos(corpusFonte);
+  // Ano posterior à transição que a própria pessoa citou ("e em 2035?") pode voltar na resposta; percentual para ele continua exigindo fonte
+  const anosFonte = new Set([...extrairAnos(corpusFonte), ...[...extrairAnos(pergunta)].filter((a) => Number(a) > 2033)]);
   for (const a of extrairAnos(r)) {
     if (!anosFonte.has(a)) return { ok: false, motivo: 'ano_sem_fonte', detalhe: a };
   }
@@ -226,6 +228,9 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
   // As simulações têm percentuais próprios por ano; lá quem confere é a conta acima.
   const troca = idsValidos.has(ID_TRANSICAO) && !idsValidos.has('calculo-simulador-oficial') ? anoTrocado(r) : null;
   if (troca) return { ok: false, motivo: 'ano_trocado', detalhe: troca };
+
+  const sentido = sentidoErrado({ pergunta, resposta: r });
+  if (sentido) return { ok: false, motivo: 'sentido_errado', detalhe: sentido };
 
   // A pergunta conta aqui: quem pergunta do CARF pode ouvir "os textos não falam do CARF".
   const orgao = orgaoSemFonte(r, `${corpusFonte}\n${pergunta}`);

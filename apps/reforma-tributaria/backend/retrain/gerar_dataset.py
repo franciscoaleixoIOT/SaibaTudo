@@ -516,6 +516,15 @@ def troca_de_sentido(alvo: str) -> list:
     return [e for a in ps.VALE if str(a) in alvo for e in ps.julgar("queda", a, alvo) if not e.startswith("não diz")]
 
 
+RX_FATO_VELHO = re.compile(r"\b(?:XIV)\b|(?:soja|soy|soybean)\w*", re.I)
+
+
+def fato_corrigido(alvo: str) -> bool:
+    """Par destilado antes de 25/12/2026, quando os resumos punham o óleo de soja na Cesta Básica e os medicamentos no Anexo XIV (revogado pela
+    LC 227/2026). O verificador não vê o erro, porque as palavras continuam nos textos de hoje, em outro sentido."""
+    return bool(RX_FATO_VELHO.search(alvo)) and not re.search(r"revog|revoked|repeal|derog|aufgehoben|abrog", alvo, re.I)
+
+
 def exemplos_de_simulacao(n: int) -> list:
     """Registros do botão "Explicar esta simulação com IA" (mesmo formato dos de gerar_corpus), com o alvo já escrito e ainda não conferido."""
     saida = []
@@ -657,6 +666,8 @@ def gerar_corpus(hoje: str | None = None, profundidade: int = PROFUNDIDADE, com_
             reg["alvo_fora"] = {"motivo": "nega_a_evidencia", "detalhe": "diz que o material não informa a alíquota da CBS, e o trecho enviado informa"}
         elif origem_alvo in ("professor", "destilado") and troca_de_sentido(candidato):
             reg["alvo_fora"] = {"motivo": "troca_de_sentido", "detalhe": troca_de_sentido(candidato)[0]}
+        elif origem_alvo in ("professor", "destilado") and fato_corrigido(candidato):
+            reg["alvo_fora"] = {"motivo": "fato_corrigido", "detalhe": "cita o óleo de soja na cesta ou o Anexo XIV como a lei dizia antes"}
         elif not v["fontes"]:
             reg["alvo_fora"] = {"motivo": "sem_citacao", "detalhe": "não cita nenhum trecho enviado"}
         else:

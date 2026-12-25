@@ -200,6 +200,15 @@ export function parsePergunta(pergunta) {
   if (!cesta && comum && !tem(/\b(sonega\w*|fachada|em\s+nome\s+de)\b/)) {
     return { ...base, intent: 'CONSULTA_ANEXO', anexo: '15', categoriaInferida: comum[1] };
   }
+  // "Quels médicaments ont un taux zéro ?", "As vacinas vão ter imposto?": é o texto de saúde, não a Cesta Básica nem a busca de NCM
+  // "Cirurgia paga menos imposto?" é o serviço (60%); "luva de cirurgia" e "surgical gloves" são produto e seguem na busca
+  const falaDeImposto = tem(/\b(impostos?|tributos?|impuestos?|tax\w*|\w*steuer\w*|impots?|aliquotas?|alicuotas?|taux|zero|cero|null\w*|descontos?|reducao|reduccion|reduction|ermassigung|descuentos?|remise|discounts?)\b/);
+  const remedio = tem(/\b(remedios?|medicamentos?|medicaments?|medicines?|medications?|drugs|medikamenten?|arzneimitteln?|vacinas?|vacunas?|vaccines?|vaccins?|impfstoffen?)\b/);
+  const servicoDeSaude = tem(/(?<!\b(?<!\b(imposto|impuesto|desconto|descuento|reducao|reduccion)\s)(de|para|con|com|with)\s)\b(cirurgias?|cirugias?|surger(y|ies)|chirurgie|hospita(l|is|les|ls)|hopita(l|ux)|krankenhaus(er)?|exames?\s+(medicos?|clinicos?|de\s+(laboratorio|sangue|imagem))|examenes\s+medicos|medical\s+(exams?|care|visits?|consultations?)|examens\s+medicaux|arzttermine?n?|untersuchungen|doctors?|nurses?|psychologists?|dentists?|arzte|pflegekrafte|medecins?|infirmiers?|infirmieres?|enfermer[oa]s?|medical\s+services?)\b/)
+    && !tem(/\b(luvas?|mascaras?|kits?|aparelhos?|equipamentos?|dispositivos?|instrumentos?|materia(l|is|les)|moveis|camas?|gloves?|masks?|devices?|equipment|gerate?|handschuhe|masken|appareils?|dispositifs?|gants|masques|guantes|mascarillas|beds?|betten|lits?)\b/);
+  if (!cesta && (remedio || servicoDeSaude) && falaDeImposto) {
+    return { ...base, intent: 'REDUCOES', sub: 'saude' };
+  }
   if (cesta || tem(/\b(aliquota\s+zero|zero-rate|tasa\s+cero|taux\s+zero|nullsatz|arroz|feijao)\b/)) {
     const conceitual = RX_ABRE_CONCEITO.test(n) && !RX_PEDE_ITENS.test(n) && !tem(/\b(arroz|feijao)\b/);
     return { ...base, intent: 'CONSULTA_ANEXO', anexo: '1', ...(conceitual ? { conceitual: true } : {}) };

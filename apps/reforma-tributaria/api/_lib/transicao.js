@@ -67,7 +67,8 @@ export function anoTrocado(resposta) {
       // o Senado só fixou a CBS de 2027
       for (const pedaco of frase.split(/[;:]\s|,\s(?=(?:e\s+o|and\s+the|y\s+el|und\s+die|et\s+l.)\s*IBS)|(?:e\s+o|and\s+the|y\s+el|und\s+die|et\s+l.)\s?(?=IBS)/iu)) {
         const em2028 = /(?<!\d)2028(?!\d)/.test(pedaco) || (RE_ESSES_ANOS.test(pedaco) && citados.has(2028));
-        if (em2028 && RE_CBS.test(pedaco) && !RE_IBS.test(pedaco) && pcts(pedaco).includes(10.4) && !RE_NEGA.test(pedaco)) return falha();
+        const daCbs = RE_CBS.test(pedaco) || (assunto === 'CBS' && !RE_ANTIGO.test(pedaco)); // "in 2028 it is still 10.4%"
+        if (em2028 && daCbs && !RE_IBS.test(pedaco) && pcts(pedaco).includes(10.4) && !RE_NEGA.test(pedaco)) return falha();
       }
     }
     assunto = [...frase.matchAll(/(?<!\p{L})(ICMS|ISS|IBS|CBS)(?!\p{L})/gu)].at(-1)?.[1] ?? assunto;

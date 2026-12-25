@@ -7,6 +7,7 @@ Têm prioridade sobre a resposta do professor para a mesma pergunta e passam pel
 trechos oficiais do pacote; nenhuma pergunta do gate.
 """
 from conceitos_treino import exemplos as exemplos_de_conceitos
+from fatos_da_lei_treino import exemplos as exemplos_de_fatos_da_lei
 from transicao_treino import exemplos as exemplos_de_transicao
 
 T = "[oficial-transicao-2026-2033-001]"
@@ -88,3 +89,4 @@ _PERGUNTAS = [
 REVISADAS = [{"idioma": idi, "q": q, "alvo": alvos[idi]} for alvos, perguntas in _PERGUNTAS for idi, qs in perguntas.items() for q in qs]
 REVISADAS += [{k: x[k] for k in ("idioma", "q", "alvo")} for x in exemplos_de_transicao()]
 REVISADAS += exemplos_de_conceitos()
+REVISADAS += exemplos_de_fatos_da_lei()

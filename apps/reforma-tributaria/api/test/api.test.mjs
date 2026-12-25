@@ -992,3 +992,41 @@ test('órgão que não está nos textos é recusado; Senado, Comitê Gestor e ó
     'Die IBS nimmt das Verwaltungskomitee der IBS (CG-IBS) ein.', 'C’est le Comité de gestion de l’IBS (CG-IBS) qui le perçoit.', 'El IBS y la CBS van al CG-IBS y a la Unión.']) assert.deepEqual([conferir(certa).motivo, certa], [undefined, certa]);
   assert.equal(conferir('Os textos oficiais enviados não falam do CARF.', 'O CARF julga o IBS?').motivo, undefined);
 });
+
+test('fidelidade: resposta com o sentido trocado é recusada, mesmo com todos os números no trecho (frases das respostas da v3, da v4 e da v5)', () => {
+  const trechos = [{ id: ID_TRANSICAO, texto: 'art. 127, 130. 2026 2027 2028 2029 2030 2031 2032 2033 2034 2035: 0,1% 0,17% 10% 10,4% 10,5% 15,33% 30% 60% 70% 80% 90% 100% 31/12/2028' }];
+  const conferir = (pergunta, resposta) => verificarFidelidade({ pergunta, resposta: `${resposta} [${ID_TRANSICAO}]`, trechos });
+  for (const [pergunta, errada] of [
+    ['¿El ISS seguirá existiendo en 2031?', 'No. En 2031, el ISS solo será del 70% de la alícuota vigente el 31/12/2028. La extinción está prevista para 2033.'],
+    ['L’ISS existera-t-il encore en 2031 ?', 'Non. En 2033, l’ICMS et l’ISS seront définitivement supprimés.'],
+    ['O ICMS ainda existe em 2034?', 'Sim, o ICMS continua sendo cobrado normalmente.'],
+    ['x', 'La transición termina en 2033: en 2029 se extinguen PIS y Cofins, y en 2033 ICMS y ISS.'],
+    ['x', 'O ICMS e o ISS são extintos em 2032.'],
+    ['x', 'PIS e Cofins acabam em 2029.'],
+    ['x', 'Yes, there is a 30% reduction on the IBS and CBS rates for medical services.'],
+    ['x', 'La loi prévoit une réduction de 30 % pour les prestations de services de santé.'],
+    ['x', 'Médicos e dentistas têm redução de 30% nas alíquotas.'],
+    ['x', 'O art. 127 prevê redução de 30%. O trecho cita, como exemplos, advogados, médicos, engenheiros, contadores e arquitetos.'],
+    ['x', 'Im DAS stecken 15,33 % IBS und 0,17 % CBS.'],
+    ['x', 'L’IBS est de 0,1 %. Il commence à monter en 2029, à 10 % du taux plein, et reste à ce niveau jusqu’en 2032.'],
+  ]) assert.equal(conferir(pergunta, errada).motivo, 'sentido_errado', errada);
+  for (const [pergunta, certa] of [
+    ['¿El ISS seguirá existiendo en 2031?', 'Sí. En 2031 el ISS se cobra al 70% de la alícuota vigente el 31/12/2028 y se extingue en 2033.'],
+    ['O ICMS ainda existe em 2034?', 'Não. O ICMS foi extinto em 2033.'],
+    ['O ICMS muda em 2027?', 'Não. Em 2027 o ICMS continua sendo cobrado por inteiro.'],
+    ['x', 'A transição vai de 2026 a 2033: PIS e Cofins são extintos em 2027, enquanto ICMS e ISS são reduzidos a partir de 2029 e extintos em 1º de janeiro de 2033.'],
+    ['x', 'Em 2033, PIS e Cofins já estarão extintos há anos, e ICMS e ISS acabam.'],
+    ['x', 'Médicos têm redução de 60%; a de 30% vale para advogados e engenheiros.'],
+    ['x', 'Médicos veterinários têm redução de 30%.'],
+    ['x', 'A redução de 30% vale para advogados, médicos veterinários, engenheiros e contadores.'],
+    ['x', 'A redução de 30% não vale para médicos.'],
+    ['x', 'Im DAS stecken 15,33 % CBS und 0,17 % IBS.'],
+  ]) { const v = conferir(pergunta, certa); assert.ok(v.ok, `${certa} -> ${v.motivo}: ${v.detalhe}`); }
+});
+
+test('fidelidade: resposta curta em outro idioma também é recusada', () => {
+  const trechos = [{ id: ID_TRANSICAO, texto: '2027 2033: 0,1% 10,4% 10,5%, 0,1 ponto percentual' }];
+  const francesa = `En 2027, la CBS est de **10,4 %** (taux de référence de 10,5 % moins 0,1 point de pourcentage), et l’IBS reste à **0,1 %**. La transition vers le nouveau système se termine en 2033. [${ID_TRANSICAO}]`;
+  assert.equal(verificarFidelidade({ pergunta: 'x', trechos, resposta: francesa, idioma: 'es' }).motivo, 'idioma_errado');
+  assert.ok(verificarFidelidade({ pergunta: 'x', trechos, resposta: francesa, idioma: 'fr' }).ok);
+});
