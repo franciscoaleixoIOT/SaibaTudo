@@ -4,6 +4,7 @@
 // (4) resposta no idioma pedido (quando `idioma` é informado; conferência conservadora em idioma.js).
 import { avaliarSegurancaFiscal } from '../../web/src/reforma-tributaria/js/seguranca.js';
 import { conferirIdioma } from './idioma.js';
+import { orgaoSemFonte } from './orgaos.js';
 import { ID_TRANSICAO, anoTrocado } from './transicao.js';
 
 const RE_PCT = /(?<![a-z0-9])([+-]?\d+(?:[.,]\d+)?)\s*(?:%|por\s+cento|percent\b)/gi;
@@ -225,6 +226,10 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
   // As simulações têm percentuais próprios por ano; lá quem confere é a conta acima.
   const troca = idsValidos.has(ID_TRANSICAO) && !idsValidos.has('calculo-simulador-oficial') ? anoTrocado(r) : null;
   if (troca) return { ok: false, motivo: 'ano_trocado', detalhe: troca };
+
+  // A pergunta conta aqui: quem pergunta do CARF pode ouvir "os textos não falam do CARF".
+  const orgao = orgaoSemFonte(r, `${corpusFonte}\n${pergunta}`);
+  if (orgao) return { ok: false, motivo: 'orgao_sem_fonte', detalhe: orgao };
 
   // Valida TODO conteúdo entre colchetes (lista de ids, prefixos): cada token com formato de id
   // oficial (contém separador - . _) precisa existir nos trechos. [CBS]/[1] não são citações e passam.

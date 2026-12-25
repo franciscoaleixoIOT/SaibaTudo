@@ -209,8 +209,38 @@ Mesmas 158 perguntas da v3 e 10 novas, nenhuma no treino. Leitura à mão: todas
   recusa indevida nas 109 respostas de cada versão com esse trecho nem nos 784 exemplos de treino e avaliação. Não vale nas simulações, que têm percentuais próprios.
 - **Próximo corpus (v5):** manter os exemplos de 2027 e 2028 e acrescentar os erros acima (fim do ICMS com os quatro anos, o Simples continua existindo, nome do Comitê Gestor, quem fixa a alíquota).
 
+## Texto oficial certo para a pergunta e órgão sem fonte (25/12/2026)
+- **O problema:** o site escolhia os textos do modelo só por palavras em comum com textos em português. "Kann meine Familie Steuern zurückbekommen?" não tem nenhuma em comum com o texto do
+  cashback, e "Quem define a alíquota?" recebia o do IVA Dual, que não fala do Senado. O texto certo faltava em 25 de 386 perguntas (11 de 76 em francês).
+- **`js/temas.js` (`textosDoTema`):** liga o tema da pergunta ao texto oficial, nos cinco idiomas. `selecionarTrechosAsk` põe esse texto antes dos escolhidos por palavras; não tira os da
+  resposta local e continua no limite de quatro. Medido em 40 perguntas novas, testadas uma vez: as faltas caíram de 13 para 3, e os três casos foram cobertos depois. Pergunta fora do tema não muda.
+- **`orgao_sem_fonte` (`api/_lib/orgaos.js`):** recusa resposta que cita órgão ausente dos textos e da pergunta (lista fechada de siglas e nomes) ou que dá outro nome ao Comitê Gestor antes de "(CG-IBS)".
+  Nas respostas guardadas pegou 1 da v3 e 2 da v4, todas erradas; zero recusa indevida nelas e nos 2.387 exemplos de treino da v3, v4 e v5.
+- **Corpus v5:** 762 exemplos de treino e 141 de avaliação. Entram 130 escritos à mão (`conceitos_treino.py`: 13 temas, cinco idiomas, duas perguntas cada). Foi neles que o problema dos textos
+  apareceu: 20 dos 130 não passavam no verificador porque o site mandava o texto errado.
+
+## Textos conferidos na lei (25/12/2026)
+Os resumos de `pipeline/regras.py` são a fonte da resposta local e da IA. Conferidos no texto atualizado da LC 214/2025 (site da Câmara, `normaatualizada`), três estavam errados e no ar:
+
+| O resumo dizia | A lei diz |
+|---|---|
+| médicos têm redução de 30% | art. 127, XIII: médicos **veterinários**; serviço de saúde tem 60% (art. 130, Anexo III) |
+| medicamentos com alíquota zero no Anexo XIV | anexo **revogado** pela LC 227/2026; vale o art. 146, por finalidade, com lista em ato conjunto a cada 120 dias |
+| óleo de soja na Cesta Básica | Anexo I traz o de **babaçu**; soja está no Anexo VII (60%). Frutas, hortaliças e ovos são do Anexo XV |
+
+- **Dois textos novos:** `oficial-saude-medicamentos-001` e `oficial-mei-nanoempreendedor-001` (valores do Anexo XXIII em `regras.meiValoresFixos`; nanoempreendedor, art. 26). A resposta local usa o texto certo pelo
+  campo `sub` do NLU ("Médico tem desconto?" caía na busca de produto e mostrava aparelhos). Varredura de 2.637 perguntas: 5 mudaram de intenção, todas para melhor.
+- **A base da Receita ainda traz os 382 itens do Anexo XIV:** o site mostra a lista com o aviso "revogada". Quando o ato conjunto sair, trocar pela lista nova.
+- **Trecho tem limite de 1.200 caracteres** (teste em `test_pipeline.py`): fato novo vai para um texto novo e curto, não para o fim de um que já existe.
+- **Mexeu num resumo?** Confira na lei atualizada antes, e acrescente o fato ao teste `test_reducoes_conferidas_no_texto_da_lei`.
+
+### Resultado da v5 (25/12/2026): não publicada
+Gate 20/20 e prova de sentido 30/30 (v3: 27/30), mas a leitura das 208 respostas mostra ganho em português e inglês e perda em espanhol: "No" no começo de resposta que é "sim" (ISS em 2031),
+pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E o corpus da v3, da v4 e da v5 tem os erros de lei acima (médicos com 30%, soja na cesta). A v6 treina com os textos corrigidos.
+
 ## Pendências
-- Simulador: valor fixo do MEI (Anexo XXIII da LC 214/2025); CBS de 2028 quando o Senado fixar.
+- Simulador: valor fixo do MEI (já está na resposta local; falta na aba Simulador); CBS de 2028 quando o Senado fixar; lista nova de medicamentos (art. 146, § 3º).
+- Busca de produto: NCM com descrição "Outros" não leva o nome do grupo ("óleo de soja" acha o bagaço, 2304.00, e não o óleo, 1507.90; os dois têm 60%).
 - Publicar (deploy) e conferir em produção: `resposta_exata` nas perguntas bloqueadas, 200 nas de conceito (ver a nota do `vercel.json`),
   inclusive "O que é a cesta básica nacional?" e "Qual a pena para sonegação?".
 - Busca livre: produto de três letras (pão, sal, mel, chá, gás) não entra na busca; nome em outro idioma ("rice", "Milch") não acha

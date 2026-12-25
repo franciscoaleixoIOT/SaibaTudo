@@ -1,6 +1,6 @@
 {
-  "version": "20261225T090834Z-ce804d2fb72f",
-  "generatedAt": "2026-12-25T09:08:34Z",
+  "version": "20261225T161952Z-3fc996f44f12",
+  "generatedAt": "2026-12-25T16:19:52Z",
   "schemaVersion": 1,
   "idiomas": [
     "pt-BR",
@@ -28,7 +28,7 @@
     "atosOficiais": 40,
     "cnaeSecoes": 21,
     "estadosIbge": 27,
-    "textos": 51
+    "textos": 53
   },
   "files": {
     "fontes.json": {
@@ -36,20 +36,20 @@
       "sha256": "1d32ed0f79e73e562bbb6c44bab0f800e89cc312495ab70ede5258658683caa7"
     },
     "novidades.json": {
-      "bytes": 46521,
-      "sha256": "e982afe012469c0aca4aa2b5bf55c74a85f5d191251d397c077683d044baa3a1"
+      "bytes": 44260,
+      "sha256": "8cd812323ad2de2606d05c42389c7bfcf6f17e94a9cb5c2a8cf438a3e3f020a4"
     },
     "regras.json": {
-      "bytes": 9057,
-      "sha256": "3e4fde2d66b76fd2885b1058158e39dd3f8d71a8bf4820bef599e061570effb6"
+      "bytes": 10185,
+      "sha256": "8d7b529616d62227167cfb74ba57ffd62200c4ea046f4b70acdf8f3061d4bf09"
     },
     "tabelas/aliquotas_referencia.json": {
       "bytes": 220,
       "sha256": "367488d5d12c42a6c1b57e3800e5f1d5cbaa76dbffd6428b24997fa4816c6164"
     },
     "tabelas/anexos.json": {
-      "bytes": 63019,
-      "sha256": "6a0114c50ba198e36893b7ab93a668a4e57b351e6388ed0861f514ff34fa2dba"
+      "bytes": 63087,
+      "sha256": "c1857251bb856bbb0bd25f4e0497d3d91d0c8e165150d6bda78d64f9182de43a"
     },
     "tabelas/cclasstrib.json": {
       "bytes": 169785,
@@ -88,24 +88,24 @@
       "sha256": "36c35b950860a80a24ca0ae24777d9dc5c7c2f54a5eff5819c2ef8e7430187fc"
     },
     "textos/index.json": {
-      "bytes": 10214,
-      "sha256": "8bd42f3316ddf19bd5aa4ac057cab1ba153db3a0fcbd952b2c9abddeec8cb495"
+      "bytes": 10325,
+      "sha256": "213bceef29e0ad22f8a1c29a6a51dafdd12f89d78c2e431a3ccb6a9307d001fd"
     },
     "textos/oficial/lote-001.json": {
-      "bytes": 25384,
-      "sha256": "258791e1108fdd0108dced95d6cbda59c3ece18545fb8f33202ecfcc5eb915f0"
+      "bytes": 30432,
+      "sha256": "666012afc56f847715645d0318381279ba65c9f594a9c3e2c2a93d2799d142c5"
     },
     "textos/oficial/lote-002-anexos.json": {
-      "bytes": 11947,
-      "sha256": "1e5abd6932ad1eee83e4fc33754a9049f36e99297a02611c51042c1e42c335ac"
+      "bytes": 12015,
+      "sha256": "082804d0549b609067033b1e7c3ba358b533836fecfd698302391d3fc6a45c4d"
     },
     "textos/oficial/lote-003-atos.json": {
-      "bytes": 18648,
-      "sha256": "4adaedab2df53f3213983436e918d042a8b9863d7cd2ca1cf1303c7d6bbe2cc5"
+      "bytes": 15993,
+      "sha256": "179d37918d1bf8f154cb18c98b0cf7544fbd767741766badd72a46eb063ffd06"
     },
     "diff.json": {
-      "bytes": 1134,
-      "sha256": "17ceb3526c7ba49fc5acb8d1b324523308436c6228490f5f6cb01f71b1e52e13"
+      "bytes": 1153,
+      "sha256": "c26305e5d3656426e2efe53026c745f4e662b8820c404d10abd28e6deaf6eebd"
     }
   },
   "sources": [

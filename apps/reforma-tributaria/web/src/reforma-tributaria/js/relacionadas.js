@@ -157,7 +157,7 @@ export function gerarRelacionadas(resposta, dados, { idioma = 'pt-BR', hoje = ne
       B.aliquota(); B.sim(2033); B.cronograma(); B.cashback(); B.split(); B.reducoes();
       break;
     case 'REDUCOES':
-      B.anexo('II'); B.anexo('III'); B.anexo('XIV'); B.cesta(); B.simRed(60, 2033); B.cashback();
+      B.anexo('II'); B.anexo('III'); B.anexo('VII'); B.cesta(); B.simRed(60, 2033); B.cashback();
       break;
     case 'ALIQUOTA_REFERENCIA':
       B.sim(2033); B.ano(2027); B.cronograma(); B.ibscbs(); B.reducoes();

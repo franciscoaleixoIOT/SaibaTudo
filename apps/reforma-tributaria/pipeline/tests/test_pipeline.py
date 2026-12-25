@@ -35,6 +35,27 @@ class PipelineReformaTest(unittest.TestCase):
         for ano, vale, ibs in ((2029, 90, 10), (2030, 80, 20), (2031, 70, 30), (2032, 60, 40)):
             self.assertIn(f"em {ano}, ICMS e ISS a {vale}% e IBS a {ibs}%", t)
 
+    def test_reducoes_conferidas_no_texto_da_lei(self):
+        """Conferido em 25/12/2026 no texto atualizado da LC 214/2025 (site da Câmara). O resumo dizia "médicos" na redução de 30% (o art. 127, XIII,
+        é de médicos veterinários; serviço de saúde tem 60%, art. 130), óleo de soja na cesta básica (é o de babaçu; soja está no Anexo VII, 60%)
+        e medicamentos no Anexo XIV, revogado pela LC 227/2026."""
+        t = {x["id"]: x["textoPt"] for x in R.montar_textos_oficiais("2026-12-07")}
+        trinta = t["oficial-reducoes-60-30-regimes-001"].split("A redução de 30%")[1].split(" Há ainda")[0]
+        self.assertIn("médicos veterinários", trinta)
+        self.assertNotRegex(trinta, r"médicos(?! veterinários)|dentistas|psicólogos")
+        zero, sessenta = t["oficial-cesta-basica-aliquota-zero-001"].split("Já o Anexo VII")
+        self.assertNotIn("soja", zero)
+        self.assertIn("óleo de soja", sessenta)
+        self.assertIn("revogou a lista fixa do Anexo XIV", t["oficial-saude-medicamentos-001"])
+        for i, texto in t.items():
+            if "XIV" in texto:
+                self.assertIn("revogou", texto, i)
+
+    def test_mei_soma_do_anexo_xxiii(self):
+        """LC 214/2025, Anexo XXIII: total de cada linha da tabela oficial."""
+        v = R.montar_regras("2026-12-07")["meiValoresFixos"]["valores"]
+        self.assertEqual([round(x["icms"] + x["iss"] + x["cbs"] + x["ibs"], 2) for x in v], [7.0, 6.6, 6.2, 5.8, 5.4, 3.0])
+
     def test_pacote_assinado_se_presente(self):
         if not (B.OUT_PADRAO / "manifest.json").exists():
             self.skipTest("pacote ainda não gerado")

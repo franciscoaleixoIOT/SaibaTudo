@@ -8,6 +8,7 @@ import { parsePergunta } from './nlu.js';
 import { gerarRelacionadas, temasDaNovidade } from './relacionadas.js';
 import { normalizar, temaIlicitoFiscal } from './seguranca.js';
 import { CBS_REFERENCIA_FIXADA, compararTransicao, simularOperacao } from './simulador.js';
+import { textosDoTema } from './temas.js';
 
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 // Palavras que não distinguem tema nenhum na busca livre ("qual o imposto da carne na reforma?").
@@ -193,13 +194,18 @@ export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
     return { t, pts };
   }).filter((x) => x.pts > 0).sort((a, b) => b.pts - a.pts);
 
-  for (const { t } of pontuados.slice(0, 3)) {
+  // 2. Se o texto do tema da pergunta não está entre esses, ele entra antes deles (temas.js: perguntas em outro idioma ou com outras palavras)
+  const escolhidos = pontuados.slice(0, 3).map((x) => x.t);
+  const doTema = textosDoTema(pergunta).filter((id) => !vistos.has(id) && !escolhidos.some((t) => t.id === id))
+    .map((id) => (dados.textos || []).find((t) => t.id === id)).filter(Boolean);
+
+  for (const t of [...doTema, ...escolhidos]) {
     if (vistos.has(t.id)) continue;
     vistos.add(t.id);
     out.push({ id: t.id, texto: `${t.titulo} (${t.referenciaLegal || t.fonte}): ${t.textoPt || t.textoOriginal}`.slice(0, 1150) });
   }
 
-  // 2. No máximo 4; o servidor carrega o texto oficial pelo id, direto do pacote assinado
+  // 3. No máximo 4; o servidor carrega o texto oficial pelo id, direto do pacote assinado
   return out.slice(0, 4);
 }
 
@@ -601,7 +607,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
       for (const b of ncms) { const r = reducaoDe(b.reducao).max; cont.set(r, (cont.get(r) || 0) + 1); }
       const red = [...cont.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
       const ccts = [...new Set(ncms.map((b) => b.cClassTrib))];
-      const t = anx.numero === 'I' ? texto('oficial-cesta-basica-aliquota-zero-001') : texto('oficial-reducoes-60-30-regimes-001');
+      const t = texto(anx.numero === 'I' ? 'oficial-cesta-basica-aliquota-zero-001' : ['III', 'XIV'].includes(anx.numero) ? 'oficial-saude-medicamentos-001' : 'oficial-reducoes-60-30-regimes-001');
       const desc = anx.descricao && anx.descricao !== 'descrição' ? anx.descricao : 'LC 214/2025';
       const cl = (dados.cClassTrib || []).find((x) => x.codigo === ccts[0]);
       const fund = fundamentacaoDe(cl);
@@ -719,7 +725,8 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   };
   if (TEMAS[p.intent]) {
     const tema = TEMAS[p.intent];
-    const t = texto(tema.id);
+    const mei = p.sub === 'mei';
+    const t = texto(mei ? 'oficial-mei-nanoempreendedor-001' : p.sub === 'saude' ? 'oficial-saude-medicamentos-001' : tema.id) || texto(tema.id);
     if (t) {
       const principais = [{ tipo: 'texto', texto: t.textoPt }];
       const extrasVigencia = [];
@@ -752,7 +759,16 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
           { tipo: 'texto', secao: 'exemplo', texto: notaReferencia() },
         ];
       }
-      if (p.intent === 'SIMPLES_NACIONAL') {
+      if (mei && regras.meiValoresFixos) {
+        const v = regras.meiValoresFixos;
+        principais.push({
+          tipo: 'kv',
+          titulo: 'Impostos na guia mensal do MEI, sem o INSS (comércio e indústria · serviços)',
+          itens: v.valores.map((x) => ({ rotulo: x.anos.length > 1 ? `${x.anos[0]} e ${x.anos.at(-1)}` : x.anos[0] === 2033 ? 'A partir de 2033' : `${x.anos[0]}`, valor: `${fmtMoeda(x.icms + x.cbs + x.ibs, idioma)} · ${fmtMoeda(x.iss + x.cbs + x.ibs, idioma)}` })),
+        });
+        observacoes.push(v.nota);
+        tema.referencia = v.baseLegal;
+      } else if (p.intent === 'SIMPLES_NACIONAL') {
         const atividades = dados.simplesNacional?.atividades || [];
         if (atividades.length) {
           principais.push({

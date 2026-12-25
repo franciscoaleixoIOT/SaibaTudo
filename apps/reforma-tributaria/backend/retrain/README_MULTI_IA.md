@@ -10,7 +10,7 @@ Nada é instalado: dataset e gate usam só a biblioteca padrão; o treino local 
 
 | Etapa | Código vivo (nada é copiado) |
 | :-- | :-- |
-| quais trechos o site manda | `web/src/reforma-tributaria/js/answers.js`: `responderLocal` + `selecionarTrechosAsk` |
+| quais trechos o site manda | `web/src/reforma-tributaria/js/answers.js`: `responderLocal` + `selecionarTrechosAsk` (com o tema da pergunta de `js/temas.js`) |
 | regra de fraude, texto dos trechos, contexto | handler de `api/ask.js` (só resolve os textos oficiais de `data/…/textos/oficial/lote-001.json`) |
 | mensagens `system`/`user` | `montar_mensagens` — bloco `prompt-producao`, **idêntico byte a byte** em `backend/modal/ask_reforma_app.py` (produção, a referência), `backend/hf_space_reforma/app.py` e `prompt_producao.py` (Modal e Space sobem como arquivo único) |
 | verificador | `api/_lib/fidelidade.js`, com os argumentos de `api/ask.js`, inclusive o `idioma` (resposta em outro idioma: `idioma_errado`) |

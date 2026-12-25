@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-25T09:08:34Z",
-  "duracaoSegundos": 9.15,
+  "geradoEm": "2026-12-25T16:19:52Z",
+  "duracaoSegundos": 2.29,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -87,16 +87,16 @@
       "orgao": "Portal Nacional da NF-e",
       "tipo": "Nota Técnica",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
-      "itens": 0,
-      "situacao": "robots"
+      "itens": 12,
+      "situacao": "cache"
     },
     {
       "id": "nfe-informes-tecnicos",
       "orgao": "Portal Nacional da NF-e",
       "tipo": "Informe Técnico",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
-      "itens": 0,
-      "situacao": "robots"
+      "itens": 11,
+      "situacao": "cache"
     }
   ],
   "contagens": {
@@ -113,6 +113,6 @@
     "atosOficiais": 40,
     "cnaeSecoes": 21,
     "estadosIbge": 27,
-    "textos": 51
+    "textos": 53
   }
 }

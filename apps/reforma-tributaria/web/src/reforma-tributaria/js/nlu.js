@@ -207,11 +207,15 @@ export function parsePergunta(pergunta) {
   if (tem(/\b(imposto\s+seletivo|imposto\s+do\s+pecado|selective\s+tax|sin\s+tax|impuesto\s+selectivo|selektive[nr]?\s+steuer|taxe\s+selective|cervejas?|cigarros?|tabaco|bebidas?\s+(alcoolicas?|acucaradas?)|refrigerantes?)\b/)) {
     return { ...base, intent: 'IMPOSTO_SELETIVO' };
   }
-  if (tem(/\b(simples\s+nacional|simples|regime\s+hibrido|guia\s+das|(o|no|do|pelo)\s+das|recolhimento\s+no\s+das|dentro\s+do\s+das|mei|simei|fator\s+r|microempresas?|epp|small\s+business)\b/) && !tem(/\b(simples\s+assim|e\s+simples)\b/)) {
-    return { ...base, intent: 'SIMPLES_NACIONAL' };
+  if (tem(/\b(simples\s+nacional|simples|regime\s+hibrido|guia\s+das|(o|no|do|pelo)\s+das|recolhimento\s+no\s+das|dentro\s+do\s+das|mei|simei|nano\s?empreendedor(es|a|as)?|fator\s+r|microempresas?|epp|small\s+business)\b/) && !tem(/\b(simples\s+assim|e\s+simples)\b/)) {
+    return { ...base, intent: 'SIMPLES_NACIONAL', ...(tem(/\b(mei|simei|nano\s?empreendedor(es|a|as)?)\b/) && !tem(/\b(simples|das|epp|fator\s+r|regime\s+hibrido)\b/) ? { sub: 'mei' } : {}) };
   }
-  if (tem(/\b(remedios?|medicamentos?|saude|educacao|escolas?|mensalidades?|faculdades?|profiss(ao|oes)|regimes?\s+diferenciados?|higiene|transporte\s+(publico|coletivo)|reduc(ao|oes)\s+de\s+(aliquota|imposto|30|60)|(30|60)\s*%?\s*(ou|or|o|oder|e|and|y|und|et)\s*(30|60)\s*%?|reduced\s+rates?|tasas?\s+reducidas?|ermassigte[nr]?\s+s(a|ae)tze?|taux\s+reduits?|healthcare|education)\b/)) {
-    return { ...base, intent: 'REDUCOES' };
+  // "Médico tem desconto?" é a profissão (serviço de saúde, 60%); "dispositivo médico", "gel de uso médico" é produto e segue na busca
+  const pessoaDaSaude = tem(/(?<!\b(dispositivos?|equipamentos?|aparelhos?|artigos?|instrumentos?|materia(l|is)|produtos?|servicos?|usos?)\s(de\s(uso\s)?)?)\b(medic[oa]s?|dentistas?|psicolog[oa]s?|fisioterapeutas?|enfermeir[oa]s?)\b/) && !tem(/\bveterinari/) && !/^\s*servicos?\b/.test(n);
+  const profissaoComDesconto = tem(/\b(descontos?|reducao|reduzid[oa]s?|abatimento|menos\s+imposto)\b/) && tem(/\b(advogad[oa]s?|engenheir[oa]s?|arquitet[oa]s?|economistas?|contador(a|es|as)?|administrador(a|es|as)?|veterinari[oa]s?)\b/);
+  if (pessoaDaSaude || profissaoComDesconto || tem(/\b(remedios?|medicamentos?|saude|educacao|escolas?|mensalidades?|faculdades?|profiss(ao|oes)|regimes?\s+diferenciados?|higiene|transporte\s+(publico|coletivo)|reduc(ao|oes)\s+de\s+(aliquota|imposto|30|60)|(30|60)\s*%?\s*(ou|or|o|oder|e|and|y|und|et)\s*(30|60)\s*%?|reduced\s+rates?|tasas?\s+reducidas?|ermassigte[nr]?\s+s(a|ae)tze?|taux\s+reduits?|healthcare|education)\b/)) {
+    const saude = pessoaDaSaude || tem(/\b(remedios?|medicamentos?|saude|healthcare)\b/);
+    return { ...base, intent: 'REDUCOES', ...(saude ? { sub: 'saude' } : {}) };
   }
   if (tem(/\b(comite\s+gestor|cg-?ibs|cgibs|lc\s*227|plp\s*108|contencioso|management\s+committee|comite\s+de\s+gestion|verwaltungs(komitee|ausschuss))\b/)) {
     return { ...base, intent: 'COMITE_GESTOR' };

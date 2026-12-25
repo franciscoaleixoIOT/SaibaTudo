@@ -39,7 +39,8 @@ NOMES_ANEXO_LC214 = {
     "XI": "Bens e Serviços de Soberania e Segurança Nacional (Redução de 60%)",
     "XII": "Dispositivos Médicos (Alíquota Zero)",
     "XIII": "Dispositivos de Acessibilidade para PCD (Alíquota Zero)",
-    "XIV": "Medicamentos (Alíquota Zero)",
+    # A base da Receita ainda traz a lista original; a LC 227/2026 revogou o anexo e passou a alíquota zero para o art. 146
+    "XIV": "Medicamentos (lista original, revogada pela LC 227/2026: a alíquota zero agora segue o art. 146)",
     "XV": "Produtos Hortícolas, Frutas e Ovos (Alíquota Zero)",
 }
 

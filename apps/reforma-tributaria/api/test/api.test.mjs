@@ -980,3 +980,15 @@ test('transição: percentual de um ano no ano errado é recusado nos cinco idio
     'La devolución del cashback es del 20% del IBS en 2029.',
   ]) assert.deepEqual([conferir(certa).motivo, certa], [undefined, certa]);
 });
+
+test('órgão que não está nos textos é recusado; Senado, Comitê Gestor e órgão citado na pergunta passam', () => {
+  const lote = JSON.parse(readFileSync(new URL('../../data/reforma-tributaria/textos/oficial/lote-001.json', import.meta.url), 'utf8'));
+  const trechos = lote.filter((t) => /transicao|comite-gestor/.test(t.id)).map((t) => ({ id: t.id, texto: `${t.titulo}: ${t.textoPt}` }));
+  const g = 'oficial-comite-gestor-ibs-itcmd-001';
+  const conferir = (resposta, pergunta = 'Quem arrecada o IBS?') => verificarFidelidade({ pergunta, trechos, resposta: `${resposta} [${g}]` });
+  for (const errada of ['A alíquota de referência é fixada pelo SUSEP.', 'Quem arrecada é o Conselho Federal de IBS (CG-IBS).', 'Lo recauda el Fondo de los Estados y los Municipios (CG-IBS).',
+    'The rate is set by the Central Bank.']) assert.equal(conferir(errada).motivo, 'orgao_sem_fonte', errada);
+  for (const certa of ['A alíquota de referência é fixada pelo Senado Federal.', 'Quem arrecada é o **Comitê Gestor do IBS (CG-IBS)**.', 'It is collected by the IBS Management Committee (CG-IBS).',
+    'Die IBS nimmt das Verwaltungskomitee der IBS (CG-IBS) ein.', 'C’est le Comité de gestion de l’IBS (CG-IBS) qui le perçoit.', 'El IBS y la CBS van al CG-IBS y a la Unión.']) assert.deepEqual([conferir(certa).motivo, certa], [undefined, certa]);
+  assert.equal(conferir('Os textos oficiais enviados não falam do CARF.', 'O CARF julga o IBS?').motivo, undefined);
+});

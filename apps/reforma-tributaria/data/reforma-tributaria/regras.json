@@ -184,6 +184,67 @@
       }
     ]
   },
+  "meiValoresFixos": {
+    "baseLegal": "LC 214/2025, Anexo XXIII (Anexo VII da LC 123/2006)",
+    "nota": "Valores mensais em reais, fora a contribuição ao INSS. O ICMS só vale para comércio e indústria; o ISS, para serviços.",
+    "valores": [
+      {
+        "anos": [
+          2027,
+          2028
+        ],
+        "icms": 1.0,
+        "iss": 5.0,
+        "cbs": 0.994,
+        "ibs": 0.006
+      },
+      {
+        "anos": [
+          2029
+        ],
+        "icms": 0.9,
+        "iss": 4.5,
+        "cbs": 1.0,
+        "ibs": 0.2
+      },
+      {
+        "anos": [
+          2030
+        ],
+        "icms": 0.8,
+        "iss": 4.0,
+        "cbs": 1.0,
+        "ibs": 0.4
+      },
+      {
+        "anos": [
+          2031
+        ],
+        "icms": 0.7,
+        "iss": 3.5,
+        "cbs": 1.0,
+        "ibs": 0.6
+      },
+      {
+        "anos": [
+          2032
+        ],
+        "icms": 0.6,
+        "iss": 3.0,
+        "cbs": 1.0,
+        "ibs": 0.8
+      },
+      {
+        "anos": [
+          2033
+        ],
+        "icms": 0.0,
+        "iss": 0.0,
+        "cbs": 1.0,
+        "ibs": 2.0
+      }
+    ]
+  },
   "notasTecnicasDfe": [
     {
       "codigo": "NT 2025.002 v1.60",
