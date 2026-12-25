@@ -32,7 +32,8 @@ export default {
     abrirQuimica: 'Open the Chemistry app',
     abrirLLMs: 'Open the LLMs app',
     abrirAcordes: 'Open the Chords app',
-    abrirAchaVagaIA: 'Open AchaVagaAI'
+    abrirAchaVagaIA: 'Open AchaVagaAI',
+    abrirSaibaPreco: 'Open SaibaPreço'
   },
   apps: { titulo: 'Our apps' },
   reforma: {
@@ -107,6 +108,21 @@ export default {
     abrir: 'Open the Chords app',
     nota: 'Nothing leaves your device. Interface in five languages (Portuguese, English, Spanish, German and French); chord symbols use letters in all of them.'
   },
+  saibapreco: {
+    selo: 'Prices — what it cost, year by year',
+    emTeste: 'in testing',
+    apenasPortugues: 'Portuguese only',
+    nome: 'SaibaTudo — SaibaPreço',
+    descricao: 'See the price of a product over the years, with inflation and size changes already taken out, so you can tell whether the price went up or the package shrank.',
+    vantagens: [
+      'Fuel price history since 2001, from the surveys of ANP, the Brazilian fuel regulator',
+      'Estimates what a product cost each year from the official inflation for its category, always marked as an estimate',
+      'Compares prices you wrote down yourself, even for different sizes',
+      'No sign-up and no ads'
+    ],
+    abrir: 'Open SaibaPreço',
+    nota: 'Test version: the list of products with a price history is still short and will grow.'
+  },
   achavagaia: {
     selo: 'Careers — ATS résumé, official jobs and private AI',
     nome: 'AchaVagaAI',
@@ -135,7 +151,7 @@ export default {
     pilares: [
       { titulo: 'Official, open data', texto: 'Elections: the TSE’s open files. Chemistry: PubChem, Wikidata, CODATA and open texts. Every answer carries its source; nothing is simulated or made up.' },
       { titulo: 'Neutral, independent and safe', texto: 'No ties to the TSE, the government or any party: we do not endorse, compare or predict candidates. In chemistry, dangerous requests are refused.' },
-      { titulo: 'Open and ad-free', texto: 'Eleições 2026, Química and LLMs are open source under the MIT license, auditable by anyone; AchaVagaAI remains private for now. No ads and no sign-up required.' }
+      { titulo: 'Open and ad-free', texto: 'Eleições 2026, Química and LLMs are open source under the MIT license, auditable by anyone; AchaVagaAI and SaibaPreço remain private for now. No ads and no sign-up required.' }
     ]
   },
   instalar: {
@@ -177,7 +193,7 @@ export default {
     titulo: 'Public project',
     codigo: {
       titulo: 'Open source (MIT)',
-      texto: 'For Eleições 2026, Química and LLMs, all the code — website, web app, Android app, data pipeline and AI model — is public and auditable. AchaVagaAI keeps its repository private for now.'
+      texto: 'For Eleições 2026, Química and LLMs, all the code — website, web app, Android app, data pipeline and AI model — is public and auditable. AchaVagaAI and SaibaPreço keep their repositories private for now.'
     },
     fontes: {
       titulo: 'Official sources',
@@ -187,6 +203,7 @@ export default {
       llms: 'LLMs: GloVe 6B word vectors (Stanford University, PDDL 1.0 licence); lesson texts written by the project, with academic references.',
       acordes: 'Chords: fingerings, intervals and string tension computed deterministically on device; 25 public-domain songs.',
       achavaga: 'AchaVagaAI: official job feed (Adzuna Brazil) and direct links to official job boards, with local resume analysis.',
+      saibapreco: 'SaibaPreço: fuel prices from ANP and official inflation from IBGE (IPCA).',
       link: 'About the data: version, sources and limitations (in Portuguese)'
     },
     neutralidade: {

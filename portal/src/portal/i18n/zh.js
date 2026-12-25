@@ -33,7 +33,8 @@ export default {
     abrirQuimica: '打开 Química 应用',
     abrirLLMs: '打开 LLMs 应用',
     abrirAcordes: '打开 Acordes 应用',
-    abrirAchaVagaIA: '打开 AchaVagaAI'
+    abrirAchaVagaIA: '打开 AchaVagaAI',
+    abrirSaibaPreco: '打开 SaibaPreço'
   },
   apps: { titulo: '我们的应用' },
   reforma: {
@@ -108,6 +109,21 @@ export default {
     abrir: '打开 Acordes 应用',
     nota: '任何内容都不会离开您的设备。应用界面有五种语言（葡萄牙语、英语、西班牙语、德语和法语），暂无中文：此链接以英文打开。'
   },
+  saibapreco: {
+    selo: '价格——逐年查看过去卖多少钱',
+    emTeste: '测试中',
+    apenasPortugues: '仅葡萄牙语',
+    nome: 'SaibaTudo — SaibaPreço',
+    descricao: '查看商品多年来的价格，并已扣除通货膨胀和包装大小的变化：看清是价格上涨了，还是包装变小了。',
+    vantagens: [
+      '自 2001 年以来的燃油价格历史，数据来自巴西石油监管机构 ANP 的调查',
+      '根据该类商品的官方通胀估算每年的价格，并始终标明为估算',
+      '比较您自己记录的价格，即使规格不同',
+      '无需注册，无广告'
+    ],
+    abrir: '打开 SaibaPreço',
+    nota: '测试版：带有历史价格的商品目前还不多，将陆续增加。'
+  },
   achavagaia: {
     selo: '职业——ATS 简历、官方职位与私有 AI',
     nome: 'AchaVagaAI',
@@ -136,7 +152,7 @@ export default {
     pilares: [
       { titulo: '官方和开放的数据', texto: '选举：TSE 的开放文件。化学：PubChem、Wikidata、CODATA 和开放文本。LLMs：斯坦福的 GloVe。每个回答都注明来源；没有任何内容是模拟或编造的。' },
       { titulo: '中立、独立、安全', texto: '与 TSE、政府或政党没有任何关联：我们不推荐、不比较、不预测候选人。在化学中，危险请求会被拒绝。' },
-      { titulo: '开放且无广告', texto: 'Eleições 2026、Química 和 LLMs 以 MIT 许可开源，任何人都可以审计；AchaVagaAI 目前保持私有代码。无广告，查询无需注册。' }
+      { titulo: '开放且无广告', texto: 'Eleições 2026、Química 和 LLMs 以 MIT 许可开源，任何人都可以审计；AchaVagaAI 和 SaibaPreço 目前保持私有代码。无广告，查询无需注册。' }
     ]
   },
   instalar: {
@@ -178,7 +194,7 @@ export default {
     titulo: '公开项目',
     codigo: {
       titulo: '开源（MIT）',
-      texto: '在 Eleições 2026、Química 和 LLMs 中，所有代码——网站、网页应用、Android 应用、数据管道和 AI 模型——都是公开且可审计的。AchaVagaAI 仓库目前保持私有。'
+      texto: '在 Eleições 2026、Química 和 LLMs 中，所有代码——网站、网页应用、Android 应用、数据管道和 AI 模型——都是公开且可审计的。AchaVagaAI 和 SaibaPreço 的仓库目前保持私有。'
     },
     fontes: {
       titulo: '官方来源',
@@ -188,6 +204,7 @@ export default {
       llms: 'LLMs：GloVe 6B 词向量（斯坦福大学，PDDL 1.0 许可）；章节文本由项目撰写，附学术参考文献。',
       acordes: 'Acordes：指法、音程与弦张力完全在本地确定性计算；内置 25 首公有领域曲目。',
       achavaga: 'AchaVagaAI：官方职位源（Adzuna 巴西）与主流招聘平台直链，简历完全本地分析。',
+      saibapreco: 'SaibaPreço：ANP 的燃油价格和 IBGE 的官方通胀数据（IPCA）。',
       link: '关于数据：版本、来源和局限'
     },
     neutralidade: {

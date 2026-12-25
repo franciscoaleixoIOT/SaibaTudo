@@ -78,6 +78,7 @@
           <a class="btn btn-ouro grande" href="/llms/">{{hero.abrirLLMs}}</a>
           <a class="btn btn-ouro grande" href="/acordes/">{{hero.abrirAcordes}}</a>
           <a class="btn btn-ouro grande" href="/achavagaia/">{{hero.abrirAchaVagaIA}}</a>
+          <a class="btn btn-ouro grande" href="https://saibatudo-saibapreco.vercel.app/" target="_blank" rel="noopener noreferrer">{{hero.abrirSaibaPreco}}</a>
           <a class="btn btn-ouro grande" href="/eleicoes2026/">{{hero.abrirEleicoes}}</a></p>
       </div>
     </section>
@@ -176,6 +177,24 @@
             <a class="btn btn-contorno grande" href="https://t.me/AchaVagaAibot" target="_blank" rel="noopener noreferrer">{{achavagaia.telegram}}</a>
           </div>
           <p class="mini mudo">{{achavagaia.nota}}</p>
+        </div>
+      </article>
+      <article class="card app-principal app-saibapreco">
+        <img class="app-icone" src="/portal/brand/svg/saibapreco-icon.svg" width="88" height="88" alt="">
+        <div class="app-corpo">
+          <p class="selo">{{saibapreco.selo}}</p> <span class="tag tag-ouro selo-idioma">{{saibapreco.emTeste}}</span>{{?saibapreco.apenasPortugues}} <span class="tag tag-neutro selo-idioma">{{saibapreco.apenasPortugues}}</span>{{/saibapreco.apenasPortugues}}
+          <h3>{{saibapreco.nome}}</h3>
+          <p>{{saibapreco.descricao}}</p>
+          <ul class="vantagens">
+            <li>{{saibapreco.vantagens.0}}</li>
+            <li>{{saibapreco.vantagens.1}}</li>
+            <li>{{saibapreco.vantagens.2}}</li>
+            <li>{{saibapreco.vantagens.3}}</li>
+          </ul>
+          <div class="acoes">
+            <a class="btn btn-primario grande" href="https://saibatudo-saibapreco.vercel.app/" target="_blank" rel="noopener noreferrer">{{saibapreco.abrir}}</a>
+          </div>
+          <p class="mini mudo">{{saibapreco.nota}}</p>
         </div>
       </article>
       <article class="card app-principal">
@@ -285,6 +304,7 @@
           <p>{{projeto.fontes.llms}}</p>
           <p>{{projeto.fontes.acordes}}</p>
           <p>{{projeto.fontes.achavaga}}</p>
+          <p>{{projeto.fontes.saibapreco}}</p>
           <p>{{projeto.fontes.eleicoes}}</p>
           <p><a href="/sobre-os-dados">{{projeto.fontes.link}}</a></p>
         </article>

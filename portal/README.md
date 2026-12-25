@@ -1,6 +1,7 @@
 # Portal — a home de saibatudo.net
 
-> **Baseline de 10/12/2026.** A home tem seis idiomas e seis cartões fixos (o sexto, SaibaTudo Acordes, entrou em 13/12/2026). O AchaVagaAI tem link no topo e no cartão (histórico em `35247e9c` e `ad4e1f94`). `GOOGLE_PLAY_URL` em `src/portal/apps.js` está vazio até a primeira publicação.
+> **Baseline de 10/12/2026.** A home tem seis idiomas e sete cartões fixos (o SaibaTudo Acordes entrou em 13/12/2026 e o SaibaPreço em 25/12/2026, com o selo "em teste").
+> O SaibaPreço abre em outra aba no endereço próprio (`https://saibatudo-saibapreco.vercel.app/`), sem regra de proxy: só o endereço comum entra na home, nunca um link com código de teste (o teste confere). O AchaVagaAI tem link no topo e no cartão (histórico em `35247e9c` e `ad4e1f94`). `GOOGLE_PLAY_URL` em `src/portal/apps.js` está vazio até a primeira publicação.
 
 Projeto próprio (Vercel `saibatudo-portal`, https://saibatudo-portal.vercel.app), servido em **https://saibatudo.net/**
 pelo proxy do projeto de eleições (`apps/eleicoes2026/vercel.json`: `/`, `/sw.js`, `/manifest.webmanifest`, `/portal/*` e

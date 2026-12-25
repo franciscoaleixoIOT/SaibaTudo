@@ -35,7 +35,8 @@ export default {
     abrirQuimica: 'Abrir app Química',
     abrirLLMs: 'Abrir app LLMs',
     abrirAcordes: 'Abrir app Acordes',
-    abrirAchaVagaIA: 'Abrir o AchaVagaAI'
+    abrirAchaVagaIA: 'Abrir o AchaVagaAI',
+    abrirSaibaPreco: 'Abrir o SaibaPreço'
   },
   apps: { titulo: 'Nossos apps' },
   reforma: {
@@ -110,6 +111,21 @@ export default {
     abrir: 'Abrir app Acordes',
     nota: 'Nada sai do seu aparelho. Interface em cinco idiomas (português, inglês, espanhol, alemão e francês); as cifras ficam em letras em todos.'
   },
+  saibapreco: {
+    selo: 'Preços — quanto custava, ano a ano',
+    emTeste: 'em teste',
+    apenasPortugues: '',
+    nome: 'SaibaTudo — SaibaPreço',
+    descricao: 'Veja o preço de um produto ao longo dos anos, com a inflação e a mudança de tamanho já descontadas: dá para saber se o preço subiu ou se foi a embalagem que encolheu.',
+    vantagens: [
+      'Histórico dos combustíveis desde 2001, com os preços pesquisados pela ANP',
+      'Estima quanto um produto custava em cada ano, pela inflação oficial do tipo dele, sempre marcado como estimativa',
+      'Compara os preços que você anotou, mesmo com tamanhos diferentes',
+      'Sem cadastro e sem anúncios'
+    ],
+    abrir: 'Abrir o SaibaPreço',
+    nota: 'Versão de teste: a lista de produtos com histórico ainda é pequena e vai crescer.'
+  },
   achavagaia: {
     selo: 'Carreira — currículo ATS, vagas oficiais e IA privada',
     nome: 'AchaVagaAI',
@@ -138,7 +154,7 @@ export default {
     pilares: [
       { titulo: 'Dados oficiais e abertos', texto: 'Eleições: arquivos abertos do TSE. Química: PubChem, Wikidata, CODATA e textos abertos. Cada resposta traz a fonte; nada é simulado ou inventado.' },
       { titulo: 'Neutro, independente e seguro', texto: 'Sem vínculo com o TSE, o governo ou partidos: não indicamos, comparamos nem prevemos candidatos. Em química, pedidos perigosos são recusados.' },
-      { titulo: 'Aberto e sem anúncios', texto: 'Eleições 2026, Química e LLMs têm código aberto sob licença MIT, auditável por qualquer pessoa; o AchaVagaAI mantém código privado por enquanto. Sem anúncios e sem cadastro para consultar.' }
+      { titulo: 'Aberto e sem anúncios', texto: 'Eleições 2026, Química e LLMs têm código aberto sob licença MIT, auditável por qualquer pessoa; o AchaVagaAI e o SaibaPreço mantêm código privado por enquanto. Sem anúncios e sem cadastro para consultar.' }
     ]
   },
   instalar: {
@@ -180,7 +196,7 @@ export default {
     titulo: 'Projeto público',
     codigo: {
       titulo: 'Código aberto (MIT)',
-      texto: 'Em Eleições 2026, Química e LLMs, todo o código — site, app web, app Android, pipeline de dados e modelo de IA — é público e auditável. O AchaVagaAI mantém o repositório privado por enquanto.'
+      texto: 'Em Eleições 2026, Química e LLMs, todo o código — site, app web, app Android, pipeline de dados e modelo de IA — é público e auditável. O AchaVagaAI e o SaibaPreço mantêm o repositório privado por enquanto.'
     },
     fontes: {
       titulo: 'Fontes oficiais',
@@ -190,6 +206,7 @@ export default {
       llms: 'LLMs: vetores GloVe 6B (Universidade Stanford, licença PDDL 1.0); textos das lições de autoria do projeto, com referências acadêmicas.',
       acordes: 'Acordes: digitações, intervalos e tensão calculados determinísticamente no aparelho; acervo de 25 músicas em domínio público.',
       achavaga: 'AchaVagaAI: feed oficial de vagas (Adzuna Brasil) e links diretos para portais oficiais de emprego, com análise local do currículo.',
+      saibapreco: 'SaibaPreço: preços de combustíveis da ANP e inflação oficial do IBGE (IPCA).',
       link: 'Sobre os dados: versão, fontes e limitações'
     },
     neutralidade: {
