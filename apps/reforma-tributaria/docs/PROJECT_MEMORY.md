@@ -250,6 +250,12 @@ pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E 
   (23 a 21). `fato_corrigido` em `gerar_dataset.py` tira os destilados com óleo de soja na cesta ou Anexo XIV vigente.
 - **Critério de publicação de modelo:** 50 perguntas novas, congeladas antes de escrever o corpus, lidas às cegas contra a versão no ar. Só publica com mais certas e menos erradas, no total e em português.
 
+## Modelo v6 avaliado e não publicado; "sim" que se contradiz (25/12/2026)
+- **v6** (858 exemplos, leis já corrigidas): gate 20/20 e 6/6 recusas. Nas 50 perguntas inéditas, lidas às cegas: v3 com 33 certas, 12 parciais, 4 erradas e 1 recusada; v6 com 35, 9, 5 e 1. Em português: v3 14/5/1/0 e v6 15/2/3/0. O critério, fixado antes, era acertar mais **e** errar menos, no total e em português: não cumprido. Continua a v3.
+- Erro comum aos dois modelos: começar com "Sim" e explicar o contrário ("Oui… réduction de 30 %" para quem perguntou se é de 60 %). O próximo corpus precisa de pares de sim e não sobre redução por profissão e sobre o Simples por fora do DAS.
+- **`api/_lib/sentido.js`** agora recusa: "sim" com a outra redução (30 × 60 %); "mesma redução" entre saúde e profissão do art. 127; Simples "obrigado" a recolher por fora (é opção; acima do sublimite não opina); "o IBS já é cobrado em 2028?" com "não"; CBS ou IBS "ainda não em vigor" depois de 2026; IBS "abaixo de 10 % até 2032". Medido: 0 rejeição em 3.396 respostas-alvo (corpus v3 a v6); nas 104 respostas da v3 desta rodada, pega 5, todas erradas.
+- As regras nasceram da leitura dessas 50 perguntas: elas não servem mais para comparar modelos. Uma nova comparação exige perguntas novas.
+
 ## Busca de produto pelo nome da lei (25/12/2026)
 - **Um quarto da tabela de NCM (284 de 1.135 linhas) se chama só "- Outros".** Cada linha agora leva `grupo` (descrição da posição de 4 dígitos, quando a própria não se entende sozinha) e `itemAnexo` (item do anexo
   da LC 214/2025). A busca lê a descrição, o grupo e o texto do item na lei, sem o que eles excluem ("exceto..."); a resposta mostra os três.

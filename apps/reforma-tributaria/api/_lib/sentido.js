@@ -71,9 +71,61 @@ function ibsParado(texto) {
   return null;
 }
 
+// Profissões do art. 127 (30%). Veterinário sai antes, com RE_VETERINARIO: também é 30%, mas o nome traz "médico".
+const RE_PROFISSAO_30 = /(?<!\p{L})(?:advogad|engenheir|contador|arquitet|economist|administrador|lawyer|engineer|accountant|architect|abogad|ingenier|contable|anw[äa]lt|ingenieur|architekt|steuerberater|avocat|ing[ée]nieur|comptable)\p{L}*/iu;
+const RE_MESMA = /(?<!\p{L})(?:mesm[oa]s?|igual|iguais|same|equal|mism[oa]s?|iguales|gleich\p{L}*|dieselben?|m[êe]mes?)(?!\p{L})/iu;
+const RE_REDUCAO = /(?<!\p{L})(?:redu\p{L}*|descont\p{L}*|descuento\p{L}*|discount\p{L}*|cut|erm[äa][ßs]\p{L}*|nachlass|r[ée]duction\p{L}*|remise)(?!\p{L})/iu;
+const pcts = (t) => new Set([...t.matchAll(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s*%/g)].map((m) => m[1].replace(',', '.')));
+
+/** "Arquiteto tem redução de 60%?" → "Sim. ... redução de 30%": o sim contradiz o que vem depois. E saúde (60%) não tem a mesma redução das profissões (30%). */
+function simNaReducaoErrada(pergunta, texto) {
+  if (!SIM.test(texto) || !pergunta.includes('?') || !RE_REDUCAO.test(pergunta)) return null;
+  const p = pergunta.replace(RE_VETERINARIO, ' ');
+  if (RE_MESMA.test(p) && RE_SAUDE.test(p) && RE_PROFISSAO_30.test(p)) return texto.slice(0, 100);
+  const pedido = [...pcts(p)];
+  if (pedido.length !== 1 || !['30', '60'].includes(pedido[0])) return null;
+  const frase = texto.replace(SIM, '').replace(/^[\s.,:;!–—-]+/, '').split(/(?<=[.!?])\s+|\n+/)[0];
+  const dito = pcts(frase);
+  return dito.has(pedido[0] === '60' ? '30' : '60') && !dito.has(pedido[0]) ? texto.slice(0, 100) : null;
+}
+
+// Recolher IBS e CBS por fora do DAS é escolha da empresa do Simples (LC 214/2025, art. 41). Acima do sublimite a regra é outra: aí não opina.
+const RE_OBRIGA = /(?<!\p{L})(?:obrigad[oa]s?|obrigat[óo]ri[oa]|precisa|tem\s+(?:que|de)|must|ha(?:s|ve)\s+to|required|obliged|mandatory|obligad[oa]s?|obligatorio|debe|tiene\s+que|muss|m[üu]ssen|verpflichtet|oblig[ée]e?s?|obligatoire|doit)(?!\p{L})/iu;
+const RE_POR_FORA = /por\s+fora|fora\s+do\s+(?:DAS|Simples)|regime\s+regular|outside|separately|regular\s+regime|por\s+fuera|fuera\s+del|por\s+separado|r[ée]gimen\s+regular|außerhalb|separat|getrennt|regelbesteuerung|hors\s+du|s[ée]par[ée]ment|r[ée]gime\s+(?:r[ée]gulier|normal)/iu;
+const RE_LIMITE_SIMPLES = /sub-?l[íi]mit|limit|l[íi]mite|acima|above|encima|über|au-del[àa]|plafond|R\$|\d[.,]\d\s*mi/iu;
+function simplesObrigado(pergunta, texto) {
+  if (!SIM.test(texto) || !/(?<!\p{L})simples(?!\p{L})/iu.test(pergunta) || !RE_OBRIGA.test(pergunta) || !RE_POR_FORA.test(pergunta)) return null;
+  return RE_LIMITE_SIMPLES.test(pergunta) || /sub-?l[íi]mit/iu.test(texto) ? null : texto.slice(0, 100);
+}
+
+// O IBS é cobrado a 0,1% em 2027 e 2028 e sobe a partir de 2029: "já é cobrado em 2028?" é sim; "já é cobrado por inteiro?" é outra pergunta.
+const RE_JA_COBRADO = /(?<!\p{L})(?:j[áa]|already|ya|schon|bereits|d[ée]j[àa])(?!\p{L})[^?]{0,30}(?:cobra|charged|collected|erhoben|per[çc]u|pag|paid|gezahlt|pay[ée])|(?:charged|collected)\s+(?:already|yet)/iu;
+const RE_INTEIRO = /chei[oa]|inteir[oa]|integral|total|plen[oa]|complet|full|whole|enter[oa]|voll|ganz|plein|enti[èe]r|s[óo]\s+o\s+IBS|only|\d\s*%/iu;
+function ibsJaCobrado(pergunta, texto) {
+  const anos = [...pergunta.matchAll(/(?<!\d)20[2-4]\d(?!\d)/g)].map((m) => Number(m[0]));
+  if (!NAO.test(texto) || anos.length !== 1 || anos[0] < 2027 || !pergunta.includes('?')) return null;
+  return /(?<!\p{L})IBS(?!\p{L})/u.test(pergunta) && !/(?<!\p{L})(?:ICMS|ISS|CBS|MEI)(?!\p{L})/u.test(pergunta) && RE_JA_COBRADO.test(pergunta) && !RE_INTEIRO.test(pergunta) ? texto.slice(0, 100) : null;
+}
+
+const RE_SEM_VIGOR = /not\s+yet\s+in\s+(?:force|effect)|ainda\s+n[ãa]o\s+(?:est[áa]|entr\p{L}+)\s+em\s+vigor|(?:todav[íi]a|a[úu]n)\s+no\s+(?:est[áa]|entr\p{L}+)\s+en\s+vigor|noch\s+nicht\s+in\s+kraft|pas\s+encore\s+en\s+vigueur/iu;
+const RE_ABAIXO_DE_10 = /(?:below|under|abaixo\s+de|por\s+debajo\s+del?|unter|(?:en\s+)?dessous\s+de)\s+(?:os\s+|los\s+|the\s+)?10\s*%[^.;]{0,30}20(?:30|31|32|33)/iu;
+/** "The CBS is not yet in force in 2027" (vale desde 2027, e o IBS a 0,1%); "stays below 10% until 2032" (é 10% em 2029 e sobe todo ano). */
+function vigenciaNegada(texto) {
+  let doIbs = false;
+  for (const f of texto.split(/(?<=[.!?;])\s+|\n+/)) {
+    const cita = /(?<!\p{L})IBS(?!\p{L})/u.test(f), outros = /(?<!\p{L})(?:ICMS|ISS|PIS|Cofins)(?!\p{L})/u.test(f);
+    if (!outros && /(?<!\p{L})(?:IBS|CBS)(?!\p{L})/u.test(f) && RE_SEM_VIGOR.test(f) && /20(?:2[7-9]|3[0-3])/.test(f) && !/2026/.test(f)) return f;
+    if ((cita || doIbs) && !outros && RE_ABAIXO_DE_10.test(f)) return f;
+    doIbs = cita && !outros;
+  }
+  return null;
+}
+
 /** @returns {string|null} o pedaço da resposta que contradiz a lei, ou null */
 export function sentidoErrado({ pergunta = '', resposta = '' }) {
   const texto = String(resposta || '').replace(/\[[^\]]*\]/g, '').replace(/\*+/g, '');
-  const achado = simNaoTrocado(pergunta, texto) || fimNoAnoErrado(texto) || saudeCom30(texto) || texto.match(RE_DAS_TROCADO)?.[0] || ibsParado(texto);
+  const p = String(pergunta || '');
+  const achado = simNaoTrocado(pergunta, texto) || fimNoAnoErrado(texto) || saudeCom30(texto) || texto.match(RE_DAS_TROCADO)?.[0] || ibsParado(texto)
+    || simNaReducaoErrada(p, texto) || simplesObrigado(p, texto) || ibsJaCobrado(p, texto) || vigenciaNegada(texto);
   return achado ? achado.trim().slice(0, 120) : null;
 }

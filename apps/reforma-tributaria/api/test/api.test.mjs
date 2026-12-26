@@ -1024,6 +1024,36 @@ test('fidelidade: resposta com o sentido trocado é recusada, mesmo com todos os
   ]) { const v = conferir(pergunta, certa); assert.ok(v.ok, `${certa} -> ${v.motivo}: ${v.detalhe}`); }
 });
 
+test('fidelidade: "sim" ou "não" que contradiz a própria explicação é recusado (leitura às cegas da v3 e da v6, 25/12/2026)', () => {
+  const trechos = [{ id: ID_TRANSICAO, texto: 'art. 41, 127, 130. 2026 2027 2028 2029 2030 2031 2032 2033: 0,1% 10% 10,4% 20% 30% 40% 60% 31/12/2028' }];
+  const conferir = (pergunta, resposta) => verificarFidelidade({ pergunta, resposta: `${resposta} [${ID_TRANSICAO}]`, trechos });
+  for (const [pergunta, errada] of [
+    ['Les architectes ont-ils une réduction de 60 % ?', 'Oui. Les architectes font partie des 18 professions réglementées avec une **réduction de 30 %** (art. 127).'],
+    ['¿Los abogados tienen una reducción del 60%?', 'Sí. Contadores y abogados están entre las 18 profesiones que tienen una **reducción del 30%** (art. 127).'],
+    ['Do psychologists get the 30% cut?', 'Yes. Health services get a 60% reduction.'],
+    ['Arquiteto tem a mesma redução que dentista?', 'Sim. Os serviços de saúde têm **redução de 60%**. A redução de 30% é de profissões como advogados (art. 127).'],
+    ['Empresa do Simples é obrigada a recolher IBS por fora?', 'Sim. A empresa pode recolher IBS e CBS **por fora**, no regime regular.'],
+    ['Must a Simples company pay IBS under the regular regime?', 'Yes. The company may opt for the regular regime.'],
+    ['¿El IBS ya se cobra en 2028?', 'No. En 2027 y 2028 el IBS es del **0,1%** y empieza a crecer en 2029.'],
+    ['How much CBS will be charged from January 2027 onwards?', 'The CBS is not yet in force in 2027 and 2028. In 2027 it is 10.4%.'],
+    ['Is IBS charged in full in 2028?', 'No. In 2027 and 2028 the IBS is only **0.1%**. It starts to rise in 2029, at 10% of its full rate, and stays below 10% until 2032.'],
+  ]) assert.equal(conferir(pergunta, errada).motivo, 'sentido_errado', errada);
+  for (const [pergunta, certa] of [
+    ['Les architectes ont-ils une réduction de 60 % ?', 'Non. Les architectes ont une réduction de 30 % (art. 127).'],
+    ['Advogado tem redução de 30%?', 'Sim. Advogados têm redução de 30% (art. 127); os serviços de saúde têm 60%.'],
+    ['Advogado tem redução de 30%?', 'Sim. A de 60% é da saúde; advogados têm a de 30%.'],
+    ['Médico veterinário tem a mesma redução que advogado?', 'Sim. Os dois têm redução de 30% (art. 127).'],
+    ['Dentista tem a mesma redução que psicólogo?', 'Sim. Os dois têm redução de 60%.'],
+    ['Empresa do Simples é obrigada a recolher IBS por fora?', 'Não. É uma opção: ela pode ficar no DAS ou ir para o regime regular.'],
+    ['Empresa do Simples acima do sublimite é obrigada a recolher IBS por fora?', 'Sim. Acima do sublimite, o IBS sai do DAS.'],
+    ['Empresa do Simples precisa pagar IBS?', 'Sim. O IBS vem dentro do DAS.'],
+    ['¿El IBS ya se cobra completo en 2028?', 'No. En 2027 y 2028 el IBS es solo del 0,1%.'],
+    ['O IBS já é cobrado por inteiro em 2031?', 'Não. Em 2031, o IBS é cobrado a 30% da alíquota cheia.'],
+    ['x', 'Em 2026 a CBS ainda não está em vigor: é ano de teste, e ela passa a valer em 2027.'],
+    ['x', 'O IBS é de 10% da alíquota cheia em 2029 e sobe até 2033.'],
+  ]) { const v = conferir(pergunta, certa); assert.ok(v.ok, `${certa} -> ${v.motivo}: ${v.detalhe}`); }
+});
+
 test('fidelidade: resposta curta em outro idioma também é recusada', () => {
   const trechos = [{ id: ID_TRANSICAO, texto: '2027 2033: 0,1% 10,4% 10,5%, 0,1 ponto percentual' }];
   const francesa = `En 2027, la CBS est de **10,4 %** (taux de référence de 10,5 % moins 0,1 point de pourcentage), et l’IBS reste à **0,1 %**. La transition vers le nouveau système se termine en 2033. [${ID_TRANSICAO}]`;
