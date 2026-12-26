@@ -27,7 +27,7 @@ const semQuery = (u) => u.split(/[?#]/)[0];
 const OUTROS = IDIOMAS.filter((i) => i !== PADRAO);
 /** Links de navegação para páginas de outros projetos no mesmo domínio (não são recursos da home). */
 // Em teste, em endereço próprio: abre em outra aba e não passa pelo proxy do domínio. Nunca o link com código do teste fechado.
-const SAIBAPRECO = 'https://saibatudo-saibapreco.vercel.app/';
+const SAIBAPRECO = 'https://saibapreco.com.br/';
 const PAGINAS = ['/reforma-tributaria/', '/eleicoes2026/', '/privacidade', '/sobre-os-dados', '/quimica/', '/llms/', '/acordes/', '/achavagaia/'];
 const catalogo = async (idioma) => (await import(pathToFileURL(join(SRC, 'portal/i18n', `${idioma}.js`)).href)).default;
 
