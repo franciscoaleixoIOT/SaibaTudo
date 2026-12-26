@@ -263,6 +263,9 @@ pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E 
   "sabão" e "creme dental" não achavam nada. Nas 2.637 perguntas guardadas, nenhuma de produto deixou de ser.
 - **Nomes compostos** (`NOMES_COMPOSTOS` em `answers.js`): "creme dental" é dentifrício, "aparelho auditivo" é de audição, "carro" é automóvel, "carvão mineral" não é o carvão vegetal da tabela.
 - Os textos de busca ficam prontos em memória (`textosDeBusca`): a resposta local leva metade do tempo de antes.
+- **Pergunta comum que virava produto:** "Meu salário muda com a reforma?" respondia com bulbos e tubérculos ("muda" = planta) e "Como o contador deve se preparar?", com relógios de pulso. `ACOES_E_PESSOAS`
+  (verbos da pergunta, profissões e pessoas) fica fora só da busca de produto, e continua valendo para o tema; "muda", "contador" e "aluguel" só contam seguidos de "de" ("muda de café", "contador de gás").
+  O corpus de treino não mostra esse tipo de erro, porque já exclui o que vira busca: teste com perguntas do dia a dia. Medido: 0 de 98 produtos e 0 de 2.637 perguntas da varredura mudaram para pior.
 
 ## Pendências
 - Simulador: valor fixo do MEI (já está na resposta local; falta na aba Simulador); CBS de 2028 quando o Senado fixar; lista nova de medicamentos (art. 146, § 3º).

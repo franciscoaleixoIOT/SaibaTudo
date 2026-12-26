@@ -77,9 +77,20 @@ const FISCAIS_GENERICAS = [
 const TRATAMENTOS = 'carga cobranca reducao reducoes reduzida reduzido isencao isento isenta desconto beneficio beneficios incidencia regra regras'
   + ' exempt exemption reduced reduction rule rules reduccion reducciones exencion exento exenta ermassigung ermassigt befreit befreiung'
   + ' reduction reduit reduite exonere exoneration';
+// O que a pessoa pergunta sobre a reforma (começar, mudar, aumentar) e quem pergunta (motorista, professor): contam para o tema, mas não são
+// produto. Sem isto "Quem criou a reforma?" virava semente genética e "Motorista de aplicativo vai pagar?", micro-ônibus.
+const ACOES_E_PESSOAS = 'valer valera valendo valia comeca comecam comecar comecou termina terminam terminar terminou acaba acabam acabar acabou acontece'
+  + ' acontecem acontecer aconteceu criou criar criaram criado criada mudam mudar mudara mudou mudaram mudanca mudancas prepara preparam preparar preparado'
+  + ' entra entram entrar entrou afeta afetam afetar aumenta aumentam aumentar aumentou diminui diminuem diminuir sobe sobem subir desce ganha ganham'
+  + ' ganhar perde perdem perder continua continuam continuar devolve devolvem devolver completo completa completamente totalmente integral integralmente'
+  + ' salario salarios nota notas emitir emissao motorista motoristas taxista taxistas entregador entregadores professor professora professores'
+  + ' trocar troca sistema sistemas funcionario funcionarios trabalhador trabalhadores patrao empresario empresaria empresarios comerciante comerciantes governo prefeito prefeitura'
+  + ' starts start begin begins change changes increase increases employee employees worker workers driver drivers accountant accountants'
+  + ' empieza empezar cambia cambian cambiar sube suben trabajador trabajadores empleado empleados conductor conductores'
+  + ' beginnt andert andern steigt steigen arbeitnehmer fahrer commence commencent change changent changer augmente augmenter salarie salaries chauffeur';
 /** Palavras que não distinguem tema nenhum (busca nos textos oficiais) e, com os tratamentos, as que não nomeiam produto. */
 const SEM_TEMA = new Set([...VAZIAS, ...`${FUNCIONAIS} ${FISCAIS_GENERICAS}`.split(' ')]);
-const NAO_PRODUTO = new Set([...SEM_TEMA, ...TRATAMENTOS.split(' ')]);
+const NAO_PRODUTO = new Set([...SEM_TEMA, ...`${TRATAMENTOS} ${ACOES_E_PESSOAS}`.split(' ')]);
 const singular = (w) => (w.length > 4 && w.endsWith('s') ? w.slice(0, -1) : w);
 
 // Nomes curtos (3 letras) que realmente nomeiam produto na NCM oficial (sem abrir a porta para siglas ou preposições).
@@ -128,6 +139,10 @@ const SINONIMOS_PRODUTO = Object.freeze({
  */
 // Nome de uso comum em duas palavras -> palavra que a NCM usa ("aparelho auditivo" casava com aparelho telefônico)
 const NOMES_COMPOSTOS = [
+  [/\bmotoristas? de aplicativos?\b/g, ' '], // a pessoa, não o software
+  [/\balugue(?:l|is)\b(?! d[eoa]s? )/g, ' '], // o aluguel da casa; "aluguel de carro" continua sendo o serviço
+  [/\bmuda\b(?! d[eoa]s? )/g, ' '], // "o que muda com a reforma?"; "muda de café" continua sendo a planta
+  [/\bcontador(?:a|es|as)?\b(?! (?:de|del|para) (?!empresa|escritorio))/g, ' '], // o profissional; "contador de gás" continua sendo o medidor
   [/\b(?:cremes? dent(?:al|ais)|pastas? de dentes?|toothpaste|pasta dental|zahnpasta|dentifrice)\b/g, 'dentifricio'],
   [/\b(?:aparelhos? auditivos?|aparelhos? de surdez|hearing aids?|audifonos?|horgerate?|appareils? auditifs?)\b/g, 'audicao'],
   [/\bcarros?\b(?!-| de| forte| blindad)/g, 'automovel'],

@@ -295,6 +295,20 @@ test('busca livre: pergunta de conceito não vira busca de produto por uma palav
   }
 });
 
+test('busca livre: pergunta comum sobre a reforma não vira busca de produto (verbo, pessoa, "muda", aluguel da casa)', () => {
+  for (const q of ['Meu salário muda com a reforma?', 'Quem criou a reforma tributária?', 'Como o contador deve se preparar?', 'Motorista de aplicativo vai pagar imposto?',
+    'Em que ano a reforma fica valendo por completo?', 'A nota de serviço também muda com a reforma?', 'O aluguel vai aumentar com a reforma?',
+    'Preciso trocar meu sistema de emissão de notas?']) {
+    const r = responderLocal(q, dados);
+    assert.notEqual(r.intent, 'BUSCA_PRODUTO', `${q}: ${termosDeProduto(q)}`);
+    assert.equal(motivoSemIa(q, r.intent), null, q);
+  }
+  // as mesmas palavras, quando nomeiam o produto ou o serviço
+  for (const q of ['muda de café tem imposto?', 'contador de gás tem redução?', 'aluguel de carro tem imposto?', 'leite integral tem imposto?', 'ração completa para cães', 'Serviços de câmbio']) {
+    assert.equal(responderLocal(q, dados).intent, 'BUSCA_PRODUTO', `${q}: ${termosDeProduto(q)}`);
+  }
+});
+
 test('busca livre: termos de produto, palavra inteira com flexão, cobertura mínima e tema de ilícito fiscal', () => {
   // só o que pode nomear produto: fora as palavras funcionais e o vocabulário genérico de pergunta fiscal dos cinco idiomas
   assert.deepEqual(termosDeProduto('Qual o imposto da carne?'), ['carne']);
