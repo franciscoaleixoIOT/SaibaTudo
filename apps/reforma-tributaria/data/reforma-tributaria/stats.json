@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-26T09:07:36Z",
-  "duracaoSegundos": 64.34,
+  "geradoEm": "2026-12-27T09:07:46Z",
+  "duracaoSegundos": 65.12,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -64,7 +64,7 @@
       "tipo": "Portaria Conjunta",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 4,
-      "situacao": "rede"
+      "situacao": "cache-antigo"
     },
     {
       "id": "cgibs-noticias",
@@ -72,7 +72,7 @@
       "tipo": "Notícia",
       "url": "https://www.cgibs.gov.br/noticias-menu",
       "itens": 10,
-      "situacao": "cache-antigo"
+      "situacao": "rede"
     },
     {
       "id": "rfb-reforma",
