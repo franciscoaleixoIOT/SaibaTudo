@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-24T04:22:13Z",
+  "geradoEm": "2026-12-27T06:04:27Z",
   "modo": "completo",
   "idiomas": [
     "pt-BR",
@@ -17,7 +17,7 @@
   "familias": {
     "elementos": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 6.3,
       "pubchemLinhas": 118,
       "wikidata": "ok",
       "nomesDivergentesWikidata": [
@@ -281,14 +281,14 @@
     },
     "constantes": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 0.2,
       "constantes": 59,
       "linhasCodata": 355,
       "ausentesNoCodata": []
     },
     "clp": {
       "status": "ok",
-      "segundos": 0.9,
+      "segundos": 10.2,
       "celex": "02008R1272-20260701",
       "url": "https://eur-lex.europa.eu/legal-content/PT/TXT/?uri=CELEX:02008R1272-20260701",
       "idiomas": [
@@ -323,7 +323,7 @@
     },
     "selecaoCompostos": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 1996.5,
       "listaFixaEntradas": 501,
       "listaFixaResolvidas": 500,
       "listaFixaDescartadas": [
@@ -333,14 +333,14 @@
           "motivo": "sem CID"
         }
       ],
-      "wikidataItens": 2924,
+      "wikidataItens": 2925,
       "wikidataAdicionados": 19,
       "lotesWikidataFalhos": [],
       "mantidosDoPacoteAnterior": 1481
     },
     "compostos": {
       "status": "ok",
-      "segundos": 2.2,
+      "segundos": 4447.1,
       "compostos": 1993,
       "descartados": [],
       "duplicados": [
@@ -480,7 +480,7 @@
       "comArtigoPorIdioma": {
         "pt-BR": 1926,
         "en": 1953,
-        "es": 1726,
+        "es": 1725,
         "de": 1910,
         "fr": 1854
       },
@@ -550,7 +550,7 @@
     },
     "propriedadesFisicas": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 19.9,
       "itensConsultados": 1972,
       "itensComDeclaracao": 1052,
       "falhas": [],
@@ -578,8 +578,8 @@
       "divergentes": 41,
       "divergentesPorCampo": {
         "pontoEbulicaoK": 7,
-        "solubilidadeAguaG100g": 4,
         "densidadeKgm3": 2,
+        "solubilidadeAguaG100g": 4,
         "pontoFusaoK": 27,
         "solubilidadeAguaGL": 1
       },
@@ -612,7 +612,7 @@
     },
     "termoquimicaWikipedia": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 38.6,
       "compostos": 1981,
       "comTituloEn": 1942,
       "paginasLidas": 1942,
@@ -898,14 +898,14 @@
     },
     "wikipedia": {
       "status": "ok",
-      "segundos": 0.4,
+      "segundos": 339.2,
       "elementos": 118,
       "compostos": 745,
-      "conceitos": 620,
-      "trechos": 2107,
+      "conceitos": 624,
+      "trechos": 2120,
       "trechosPorTema": {
-        "acidez-basicidade-organica": 6,
-        "acidos-bases": 7,
+        "acidez-basicidade-organica": 5,
+        "acidos-bases": 8,
         "acidos-bases-avancado": 5,
         "actinideos-lantanideos-superpesados": 7,
         "agua-ar": 10,
@@ -920,7 +920,7 @@
         "carbonila": 9,
         "carbono-cadeias": 8,
         "cinetica": 9,
-        "cinetica-avancada": 11,
+        "cinetica-avancada": 13,
         "coligativas": 10,
         "concentracao": 5,
         "coordenacao": 5,
@@ -935,7 +935,7 @@
         "engenharia-quimica": 7,
         "equilibrio": 5,
         "equilibrio-fases": 6,
-        "equilibrio-ionico": 9,
+        "equilibrio-ionico": 10,
         "espectroscopia-organica": 5,
         "estado-solido-avancado": 7,
         "estados-fisicos": 9,
@@ -957,7 +957,7 @@
         "ligacao-covalente": 8,
         "ligacao-ionica": 11,
         "ligacao-metalica": 4,
-        "materia-energia": 8,
+        "materia-energia": 9,
         "materiais-energeticos": 7,
         "mecanismos": 9,
         "medicinal": 4,
@@ -966,10 +966,10 @@
         "mol-massa-molar": 7,
         "nanoquimica": 11,
         "nomenclatura-organica": 5,
-        "nuclear-avancado": 4,
-        "organometalica-catalise": 14,
+        "nuclear-avancado": 6,
+        "organometalica-catalise": 12,
         "oxirreducao": 8,
-        "particulas": 9,
+        "particulas": 10,
         "polimeros": 14,
         "polimeros-avancado": 9,
         "produtos-domesticos": 5,
@@ -984,7 +984,7 @@
         "seguranca-laboratorio": 6,
         "simetria-estrutura": 3,
         "solidos": 5,
-        "substancias-misturas": 10,
+        "substancias-misturas": 11,
         "superficies-coloides": 15,
         "supramolecular": 6,
         "tabela-periodica": 16,
@@ -1002,7 +1002,6 @@
         "misturar produtos de limpeza",
         "frases de precaução",
         "segurança de processo",
-        "cinética de reação",
         "potencial de célula",
         "índice de fluidez",
         "titulação de oxirredução",
@@ -1011,28 +1010,28 @@
         "eletrodo de vidro",
         "eletroforese capilar",
         "calorimetria exploratória diferencial",
-        "HAZOP",
-        "série de decaimento"
+        "regra dos 18 elétrons",
+        "HAZOP"
       ],
       "descartados": [],
-      "trechosCurtos": 509,
+      "trechosCurtos": 512,
       "compostosMantidos": 745,
-      "artigos": 1483
+      "artigos": 1487
     },
     "sitelinksConceitos": {
       "status": "ok",
-      "segundos": 0.0
+      "segundos": 13.4
     },
     "wikipedia-en": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 73.4,
       "idioma": "en",
       "elementos": 118,
       "compostos": 747,
-      "conceitos": 582,
-      "trechos": 2309,
-      "artigos": 1448,
-      "semArtigoNoIdioma": 28,
+      "conceitos": 585,
+      "trechos": 2318,
+      "artigos": 1451,
+      "semArtigoNoIdioma": 29,
       "descartados": [
         {
           "tipo": "conceito",
@@ -1040,19 +1039,19 @@
           "titulo": "Qualitative analysis"
         }
       ],
-      "trechosCurtos": 357,
+      "trechosCurtos": 355,
       "compostosMantidos": 748
     },
     "wikipedia-es": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 70.9,
       "idioma": "es",
       "elementos": 118,
       "compostos": 704,
-      "conceitos": 574,
-      "trechos": 2103,
-      "artigos": 1397,
-      "semArtigoNoIdioma": 41,
+      "conceitos": 576,
+      "trechos": 2104,
+      "artigos": 1399,
+      "semArtigoNoIdioma": 43,
       "descartados": [
         {
           "tipo": "conceito",
@@ -1060,39 +1059,33 @@
           "titulo": "Modelo atómico"
         }
       ],
-      "trechosCurtos": 415,
+      "trechosCurtos": 418,
       "compostosMantidos": 704
     },
     "wikipedia-de": {
       "status": "ok",
-      "segundos": 0.2,
+      "segundos": 71.5,
       "idioma": "de",
       "elementos": 118,
       "compostos": 738,
-      "conceitos": 549,
-      "trechos": 1755,
-      "artigos": 1405,
-      "semArtigoNoIdioma": 64,
-      "descartados": [
-        {
-          "tipo": "conceito",
-          "qid": "Q659662",
-          "titulo": "Natürliche Häufigkeit"
-        }
-      ],
-      "trechosCurtos": 645,
+      "conceitos": 552,
+      "trechos": 1758,
+      "artigos": 1408,
+      "semArtigoNoIdioma": 66,
+      "descartados": [],
+      "trechosCurtos": 646,
       "compostosMantidos": 738
     },
     "wikipedia-fr": {
       "status": "ok",
-      "segundos": 0.3,
+      "segundos": 74.4,
       "idioma": "fr",
       "elementos": 118,
       "compostos": 735,
-      "conceitos": 565,
-      "trechos": 1902,
-      "artigos": 1418,
-      "semArtigoNoIdioma": 49,
+      "conceitos": 566,
+      "trechos": 1904,
+      "artigos": 1419,
+      "semArtigoNoIdioma": 52,
       "descartados": [
         {
           "tipo": "conceito",
@@ -1100,12 +1093,12 @@
           "titulo": "Analyse qualitative"
         }
       ],
-      "trechosCurtos": 479,
+      "trechosCurtos": 481,
       "compostosMantidos": 735
     },
     "wikilivros": {
       "status": "ok",
-      "segundos": 0.1,
+      "segundos": 227.2,
       "livros": {
         "Introdução à Química": 72,
         "Química Orgânica": 11,
@@ -1167,11 +1160,11 @@
     },
     "scielo": {
       "status": "ok",
-      "segundos": 0.1
+      "segundos": 3.1
     },
     "livrosAbertos": {
       "status": "ok",
-      "segundos": 779.6,
+      "segundos": 788.0,
       "obras": {
         "unila-73": {
           "trechos": 0,
@@ -1390,7 +1383,7 @@
     },
     "faraday": {
       "status": "ok",
-      "segundos": 0.0,
+      "segundos": 0.5,
       "secoes": 8,
       "trechos": 235,
       "trechosCurtos": 15,
@@ -1398,17 +1391,17 @@
     },
     "goldBook": {
       "status": "bloqueado",
-      "segundos": 0.6,
+      "segundos": 0.5,
       "motivo": "HTTP 403 em https://goldbook.iupac.org/"
     }
   },
   "contagens": {
     "textosPorFonte": {
-      "wikipedia-pt": 2107,
-      "wikipedia-en": 2309,
-      "wikipedia-es": 2103,
-      "wikipedia-de": 1755,
-      "wikipedia-fr": 1902,
+      "wikipedia-pt": 2120,
+      "wikipedia-en": 2318,
+      "wikipedia-es": 2104,
+      "wikipedia-de": 1758,
+      "wikipedia-fr": 1904,
       "wikibooks-pt": 744,
       "scielo-qn": 4,
       "scielo-polimeros": 58,
@@ -1420,20 +1413,20 @@
       "livros-usp-by": 57,
       "livros-usp-sa": 80,
       "niosh-2007-107": 40,
-      "chebi": 1306,
+      "chebi": 1307,
       "gutenberg-14474": 235,
       "gold-book": 0
     },
     "elementos": 118,
     "compostos": 1981,
     "constantes": 59,
-    "textos": 13016,
+    "textos": 13045,
     "textosPorIdioma": {
-      "pt-BR": 3050,
-      "en": 4129,
-      "es": 2103,
-      "de": 1755,
-      "fr": 1979
+      "pt-BR": 3063,
+      "en": 4139,
+      "es": 2104,
+      "de": 1758,
+      "fr": 1981
     },
     "lotesDeTextos": 76,
     "compostosComGhsHarmonizado": 483,
@@ -1486,9 +1479,9 @@
   "avisos": [],
   "traducoes": {
     "chebi": {
-      "aplicadas": 1285,
+      "aplicadas": 1290,
       "hashDivergente": 0,
-      "semTraducao": 21
+      "semTraducao": 17
     },
     "gutenberg-14474": {
       "aplicadas": 234,
@@ -1531,25 +1524,39 @@
     "icsc-oit"
   ],
   "http": {
-    "requisicoes": 16,
-    "doCache": 1042,
-    "revalidadas304": 4,
+    "requisicoes": 1047,
+    "doCache": 16,
+    "revalidadas304": 13,
     "tentativasExtras": 6,
     "erros": 7,
     "cacheVencido": 0,
     "porHost": {
-      "www.livrosabertos.abcd.usp.br": 1,
-      "livrosabertos.abcd.usp.br": 1,
+      "pubchem.ncbi.nlm.nih.gov": 1,
+      "query.wikidata.org": 83,
+      "www.wikidata.org": 57,
+      "physics.nist.gov": 1,
+      "publications.europa.eu": 2,
+      "www.ebi.ac.uk": 30,
+      "en.wikipedia.org": 113,
+      "pt.wikipedia.org": 288,
+      "es.wikipedia.org": 71,
+      "de.wikipedia.org": 71,
+      "fr.wikipedia.org": 72,
+      "pt.wikibooks.org": 228,
+      "api.openalex.org": 3,
+      "www.livrosabertos.abcd.usp.br": 3,
+      "livrosabertos.abcd.usp.br": 2,
       "educapes.capes.gov.br": 7,
-      "upload.wikimedia.org": 1,
-      "www.bipm.org": 1,
-      "books.open.tudelft.nl": 1,
-      "paadopt.org": 1,
-      "www.cpsc.gov": 1,
+      "upload.wikimedia.org": 2,
+      "www.bipm.org": 3,
+      "books.open.tudelft.nl": 2,
+      "paadopt.org": 3,
+      "www.cpsc.gov": 2,
+      "www.gutenberg.org": 1,
       "goldbook.iupac.org": 2
     }
   },
-  "duracaoSegundos": 786.4,
-  "versao": "20261224T042213Z-626b59b67172",
+  "duracaoSegundos": 8181.6,
+  "versao": "20261227T060427Z-04be20bf1cdc",
   "erros": []
 }
