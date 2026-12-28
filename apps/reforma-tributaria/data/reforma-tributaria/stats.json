@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-28T14:36:36Z",
-  "duracaoSegundos": 72.27,
+  "geradoEm": "2026-12-28T14:45:32Z",
+  "duracaoSegundos": 82.29,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -40,7 +40,7 @@
       "tipo": "Resolução",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 12,
-      "situacao": "rede"
+      "situacao": "cache"
     },
     {
       "id": "cgibs-atos-conjuntos",
@@ -48,7 +48,7 @@
       "tipo": "Ato Conjunto RFB/CGIBS",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 12,
-      "situacao": "rede"
+      "situacao": "cache"
     },
     {
       "id": "cgibs-atos-tecnicos",
@@ -56,7 +56,7 @@
       "tipo": "Ato Técnico Conjunto RFB/CGIBS",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 12,
-      "situacao": "rede"
+      "situacao": "cache"
     },
     {
       "id": "cgibs-portarias-conjuntas",
@@ -64,7 +64,7 @@
       "tipo": "Portaria Conjunta",
       "url": "https://www.cgibs.gov.br/legislacoes",
       "itens": 4,
-      "situacao": "rede"
+      "situacao": "cache"
     },
     {
       "id": "cgibs-noticias",
@@ -72,7 +72,7 @@
       "tipo": "Notícia",
       "url": "https://www.cgibs.gov.br/noticias-menu",
       "itens": 10,
-      "situacao": "rede"
+      "situacao": "cache"
     },
     {
       "id": "rfb-reforma",
@@ -80,7 +80,7 @@
       "tipo": "Publicação",
       "url": "https://www.gov.br/receitafederal/pt-br",
       "itens": 7,
-      "situacao": "rede"
+      "situacao": "cache"
     },
     {
       "id": "nfe-notas-tecnicas",
@@ -88,7 +88,7 @@
       "tipo": "Nota Técnica",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
       "itens": 12,
-      "situacao": "rede"
+      "situacao": "cache"
     },
     {
       "id": "nfe-informes-tecnicos",
@@ -96,7 +96,7 @@
       "tipo": "Informe Técnico",
       "url": "https://www.nfe.fazenda.gov.br/portal/",
       "itens": 11,
-      "situacao": "rede"
+      "situacao": "cache"
     }
   ],
   "contagens": {
@@ -113,6 +113,6 @@
     "atosOficiais": 40,
     "cnaeSecoes": 21,
     "estadosIbge": 27,
-    "textos": 54
+    "textos": 55
   }
 }

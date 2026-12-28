@@ -131,11 +131,21 @@ function simPagaComZero(pergunta, texto) {
   return RE_ZERO.test(frase) && !/(?<![\d.,])[36]0\s*%/.test(texto) ? texto.slice(0, 100) : null; // com 60% ou 30% junto, parte paga: "sim" pode estar certo
 }
 
+// "O novo valor começa em 2027. Antes disso, a CBS é de 10,4%": 10,4% (10,5% de referência) é a alíquota que começa em 2027; antes, em 2026, é a de teste, 0,9%.
+const RE_ANTES = /(?<!\p{L})(?:antes\s+(?:disso|de\s+eso)|at[ée]\s+l[áa]|hasta\s+entonces|before\s+(?:that|then)|until\s+then|davor|bis\s+dahin|avant\s+cela|jusque-l[àa])(?!\p{L})[^.!?]{0,80}?(?<!\d)10[.,][45]\s*%/iu;
+function cbsAntesDaHora(texto) {
+  const partes = texto.replace(/(\d)\.(\d)/g, '$1,$2').split(/(?<=[.!?])\s+|\n+/);
+  const k = partes.findIndex((f) => RE_ANTES.test(f));
+  if (k < 1) return null;
+  const anos = [...partes[k - 1].matchAll(ANO)].map((m) => m[0]);
+  return anos.length && anos.every((a) => a === '2027') ? partes[k] : null;
+}
+
 /** @returns {string|null} o pedaço da resposta que contradiz a lei, ou null */
 export function sentidoErrado({ pergunta = '', resposta = '' }) {
   const texto = String(resposta || '').replace(/\[[^\]]*\]/g, '').replace(/\*+/g, '');
   const p = String(pergunta || '');
   const achado = simNaoTrocado(pergunta, texto) || fimNoAnoErrado(texto) || saudeCom30(texto) || texto.match(RE_DAS_TROCADO)?.[0] || ibsParado(texto)
-    || simNaReducaoErrada(p, texto) || simplesObrigado(p, texto) || ibsJaCobrado(p, texto) || vigenciaNegada(texto) || simPagaComZero(p, texto);
+    || simNaReducaoErrada(p, texto) || simplesObrigado(p, texto) || ibsJaCobrado(p, texto) || vigenciaNegada(texto) || simPagaComZero(p, texto) || cbsAntesDaHora(texto);
   return achado ? achado.trim().slice(0, 120) : null;
 }

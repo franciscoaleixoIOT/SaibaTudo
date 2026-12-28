@@ -237,11 +237,19 @@ def montar_textos_oficiais(hoje: str) -> list:
         ),
         (
             "regimes-especificos",
-            "Regimes Específicos: Restaurantes, Hotéis, Imóveis, Transporte e Turismo",
-            ["restaurante", "lanchonete", "hotelaria", "hotel", "aluguel", "imoveis", "construcao civil", "agencia de turismo", "regime especifico"],
-            "A LC 214/2025 dá regime específico e alíquotas menores de IBS e CBS a alguns setores. Bares, restaurantes e lanchonetes têm redução de 40% (art. 275) na comida e nas bebidas não alcoólicas preparadas no local; bebidas alcoólicas e produtos comprados prontos de terceiros ficam de fora (art. 273). Hotelaria, parques de diversão e parques temáticos têm redução de 40% (art. 281), e as agências de turismo usam a mesma alíquota (art. 289). O transporte coletivo de passageiros entre cidades ou estados, por ônibus, trem ou barco, tem redução de 40% (art. 286). Operações com imóveis feitas por contribuinte, como venda, administração, intermediação e construção civil, têm redução de 50%; o aluguel de imóveis tem redução de 70% (arts. 252 e 261). Pessoa física que aluga só é contribuinte, em regra, se no ano anterior recebeu mais de R$ 240.000,00 e alugou mais de 3 imóveis (art. 251). Combustíveis, serviços financeiros, planos de saúde e cooperativas também têm regras próprias.",
+            "Regimes Específicos: Restaurantes, Hotéis, Transporte e Turismo",
+            ["restaurante", "lanchonete", "hotelaria", "hotel", "agencia de turismo", "regime especifico"],
+            "A LC 214/2025 dá regime específico e alíquotas menores de IBS e CBS a alguns setores. Bares, restaurantes e lanchonetes têm redução de 40% (art. 275) na comida e nas bebidas não alcoólicas preparadas no local; bebidas alcoólicas e produtos comprados prontos de terceiros ficam de fora (art. 273). Hotelaria, parques de diversão e parques temáticos têm redução de 40% (art. 281), e as agências de turismo usam a mesma alíquota (art. 289). O transporte coletivo de passageiros entre cidades ou estados, por ônibus, trem ou barco, tem redução de 40% (art. 286). As reduções são sobre as alíquotas novas: a lei não diz se o imposto fica maior ou menor que o de hoje. Combustíveis, serviços financeiros, planos de saúde e cooperativas também têm regras próprias.",
             base_url_214,
-            "LC 214/2025, arts. 251 a 289",
+            "LC 214/2025, arts. 273 a 289",
+        ),
+        (
+            "imoveis",
+            "Imóveis: Venda, Aluguel e Construção",
+            ["imoveis", "aluguel", "casa propria", "construcao civil", "imobiliaria"],
+            "As operações com imóveis têm regime específico de IBS e CBS (LC 214/2025, arts. 251 a 261). Venda, administração, intermediação e construção civil feitas por contribuinte têm redução de 50%; o aluguel tem redução de 70% (art. 261), nos dois tributos. Quem vende a própria casa ou aluga um imóvel não paga IBS nem CBS, em regra: a pessoa física só é contribuinte se, no ano anterior, alugou mais de 3 imóveis e recebeu mais de R$ 240.000,00 com eles, ou vendeu mais de 3 imóveis comprados há menos de 5 anos (art. 251). Quem compra a casa não recolhe esses tributos: quem recolhe é o vendedor, quando é contribuinte, como a construtora. As reduções são sobre as alíquotas novas: a lei não diz se o imposto fica maior ou menor que o de hoje.",
+            base_url_214,
+            "LC 214/2025, arts. 251 a 261",
         ),
         (
             "saude-medicamentos",
