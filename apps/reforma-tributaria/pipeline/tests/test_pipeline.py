@@ -51,6 +51,13 @@ class PipelineReformaTest(unittest.TestCase):
             if "XIV" in texto:
                 self.assertIn("revogou", texto, i)
 
+    def test_regimes_especificos_conferidos_no_texto_da_lei(self):
+        """Conferido em 26/12/2026 no texto atualizado da LC 214/2025: arts. 251, 261, 273, 275, 281, 286 e 289. O percentual também está na tabela cClassTrib."""
+        t = next(x for x in R.montar_textos_oficiais("2026-12-07") if x["id"] == "oficial-regimes-especificos-001")["textoPt"]
+        for trecho in ("lanchonetes têm redução de 40% (art. 275)", "parques temáticos têm redução de 40% (art. 281)", "redução de 40% (art. 286)",
+                       "têm redução de 50%; o aluguel de imóveis tem redução de 70% (arts. 252 e 261)", "R$ 240.000,00 e alugou mais de 3 imóveis (art. 251)"):
+            self.assertIn(trecho, t)
+
     def test_descricao_generica_leva_o_nome_do_grupo(self):
         """A tabela oficial chama a 1507.90 só de "- Outros"; quem busca "óleo de soja" precisa do nome da posição 1507."""
         from coleta_rfb_mit import grupo_da_ncm

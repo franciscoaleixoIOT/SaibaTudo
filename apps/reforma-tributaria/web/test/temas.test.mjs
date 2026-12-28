@@ -141,6 +141,11 @@ const PERGUNTAS = {
     ["en", "Do doctors get a tax discount?"],
   ],
   'oficial-reducoes-60-30-regimes-001': [
+    ["en", "Do farm inputs get a reduction?"],
+    ["de", "Bekommen Landwirte eine Ermäßigung für Dünger?"],
+    ["fr", "Quelle réduction d’impôt est prévue pour les intrants agricoles ?"],
+    ["de", "Zahlen Privatschulen weniger Steuern?"],
+    ["en", "Do universities get a tax cut?"],
     ["pt-BR", "Escola e hospital pagam menos imposto?"],
     ["en", "Do schools and hospitals pay a lower rate?"],
     ["es", "¿Las escuelas y los hospitales pagan menos?"],
@@ -154,6 +159,11 @@ const PERGUNTAS = {
     ["fr", "Y a-t-il une remise d’impôt pour les avocats ?"],
   ],
   'oficial-dfe-cst-cclasstrib-notas-tecnicas-001': [
+    ["pt-BR", "O cupom fiscal da loja vai mudar?"],
+    ["en", "Will the store receipt change?"],
+    ["es", "¿Cambia el ticket de la tienda?"],
+    ["de", "Ändert sich durch die Reform auch der Kassenbon im Laden?"],
+    ["fr", "Le ticket de caisse va-t-il changer ?"],
     ["pt-BR", "Muda alguma coisa na nota fiscal?"],
     ["en", "Does the electronic invoice change?"],
     ["es", "¿Cambia la factura electrónica?"],
@@ -181,6 +191,21 @@ const PERGUNTAS = {
     ["es", "¿El ISS seguirá existiendo en 2031?"],
     ["de", "Gibt es die ISS 2031 noch?"],
     ["fr", "L’ISS existera-t-il encore en 2031 ?"],
+  ],
+  'oficial-regimes-especificos-001': [
+    ["pt-BR", "Almoçar fora vai ficar mais caro?"],
+    ["pt-BR", "Hotel e restaurante têm regra própria?"],
+    ["pt-BR", "Comprar casa vai ter mais imposto?"],
+    ["pt-BR", "O aluguel vai aumentar com a reforma?"],
+    ["pt-BR", "Passagem de ônibus paga imposto?"],
+    ["en", "Do hotels and restaurants follow special rules?"],
+    ["en", "Is buying a house taxed differently?"],
+    ["es", "¿Los restaurantes tienen un régimen especial?"],
+    ["es", "¿Las viviendas tienen un régimen propio?"],
+    ["de", "Gibt es Sonderregeln für Hotels und Restaurants?"],
+    ["de", "Gibt es für Immobilien eigene Regeln?"],
+    ["fr", "Les hôtels et restaurants ont-ils un régime spécial ?"],
+    ["fr", "L’achat d’un logement a-t-il des règles particulières ?"],
   ],
   'oficial-ibs-cbs-iva-dual-001': [
     ["pt-BR", "Quais tributos vão ser unificados?"],
@@ -213,7 +238,7 @@ test('o texto certo chega à IA nas perguntas de cada tema, nos cinco idiomas', 
 
 test('pergunta fora do assunto não ganha texto por tema', () => {
   for (const q of ['Qual a capital da França?', 'Meu cartão foi clonado, o que faço?', 'Qual o melhor banco para abrir conta?', '¿Dónde queda el hospital más cercano?',
-    'Wo ist die nächste Schule?', 'Où se trouve l’école la plus proche ?', 'My bank account was blocked, what now?', 'QUAL O NOME DAS CAPITAIS?']) {
+    'Wo ist die nächste Schule?', 'Où se trouve l’école la plus proche ?', 'My bank account was blocked, what now?', 'Qual o hotel mais barato em Natal?', 'Melhor restaurante de São Paulo?', 'Quel hôtel choisir à Paris ?', 'Where is the nearest fuel station?', 'QUAL O NOME DAS CAPITAIS?']) {
     assert.deepEqual(textosDoTema(q), [], q);
   }
 });

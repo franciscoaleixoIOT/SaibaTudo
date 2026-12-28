@@ -5,10 +5,11 @@
 // vêm de `dados` (pacote assinado) ou de `simularOperacao` (motor). O teste web/test/completude.test.mjs confere.
 import { catalogo, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { parsePergunta } from './nlu.js';
+import { regimeDaPergunta, regimeDoNbs, tratamentoDoServico } from './regimes.js';
 import { gerarRelacionadas, temasDaNovidade } from './relacionadas.js';
 import { normalizar, temaIlicitoFiscal } from './seguranca.js';
 import { CBS_REFERENCIA_FIXADA, compararTransicao, simularOperacao } from './simulador.js';
-import { textosDoTema } from './temas.js';
+import { SO_PELO_TEMA, textosDoTema } from './temas.js';
 
 const ROMANOS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
 // Palavras que não distinguem tema nenhum na busca livre ("qual o imposto da carne na reforma?").
@@ -213,7 +214,7 @@ export function selecionarTrechosAsk(dados, pergunta, resposta = null) {
   }
 
   // 1. Textos oficiais (EC 132, LC 214, LC 227)
-  const pontuados = (dados.textos || []).map((t) => {
+  const pontuados = (dados.textos || []).filter((t) => !SO_PELO_TEMA.has(t.id)).map((t) => {
     const tit = normalizar(t.titulo);
     const kws = (t.palavrasChave || []).map(normalizar);
     const corpo = normalizar(t.textoPt || t.textoOriginal || '');
@@ -439,6 +440,31 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     };
   };
 
+  /** O que vale para um serviço: tratamento, fundamento, vigência e exemplo. `t` nulo = nenhum tratamento próprio encontrado. */
+  const contextoServico = (t, nbs) => {
+    const cl = t ? (dados.cClassTrib || []).find((x) => x.codigo === t.cClassTrib) : null;
+    const red = t ? reducaoDe(t.reducao).max : 0;
+    const fund = fundamentacaoDe(cl);
+    const integral = `em regra aplica-se a tributação integral de IBS e CBS (CST 000 / cClassTrib 000001)`;
+    const tratamento = t && `cClassTrib ${t.cClassTrib} — ${cl?.descricao || ''}; ${fraseReducao(t.reducao, idioma)}`;
+    const oQueE = !t ? [`Nenhum tratamento próprio está vinculado a NBS ${nbs} na base da Receita Federal: ${integral}. Confira se a operação tem regime específico na LC 214/2025.`]
+      : t.condicional ? [`NBS ${t.servico.nbs} (${t.servico.descricao}): ${integral}.`, `Exceção, só para a venda que se enquadra nesta descrição: ${tratamento}.`]
+        : [`Tratamento para NBS ${t.servico.nbs} (${t.servico.descricao}): ${tratamento}.`,
+          t.regime ? `O vínculo com este serviço vem do texto da LC 214/2025 (${t.regime.artigos}); a redução, da tabela da Receita Federal. ${t.regime.ressalva}`
+            : `${t.grupo ? `A Receita Federal vincula esse tratamento ao grupo NBS ${t.grupo.nbs} (${t.grupo.descricao}), que inclui este serviço. ` : ''}A redução vale quando a operação se enquadra na descrição do tratamento.`];
+    const linhas = [{ rotulo: `Serviço com a redução de ${fmtPct(red, idioma)}`, valor: 1000, ano: 2033, reducaoPct: red }, { rotulo: 'Sem redução (regra geral)', valor: 1000, ano: 2033 }];
+    return {
+      red: t?.condicional ? 0 : red,
+      cClassTrib: t && !t.condicional ? t.cClassTrib : null,
+      blocos: [
+        { tipo: 'lista', secao: 'oQueE', itens: oQueE },
+        ...blocoBaseLegal({ ids: ['lc-214-2025'], extras: fund.length ? [`Fundamentação do cClassTrib ${t.cClassTrib} na base da Receita Federal: ${fund.join('; ')}`] : [] }),
+        ...blocoVigencia(),
+        ...blocoExemplo(red <= 0 ? [{ rotulo: 'Serviço na regra geral', valor: 1000, ano: 2033 }] : t.condicional ? linhas.reverse() : linhas),
+      ],
+    };
+  };
+
   // 1. Simulação determinística
   if (p.intent === 'SIMULAR_CALCULO') {
     const ano = p.ano || anoHoje;
@@ -484,11 +510,8 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     const itens = (dados.nbsServicos || []).filter((x) => soDigitos(x.nbs).startsWith(cod));
     if (itens.length) {
       const exato = itens.find((x) => soDigitos(x.nbs) === cod) || itens[0];
-      const comBeneficio = exato.beneficios?.length ? exato : itens.find((x) => x.beneficios?.length);
-      const ben = comBeneficio?.beneficios?.[0] || null;
-      const cl = ben ? (dados.cClassTrib || []).find((x) => x.codigo === ben.cClassTrib) : null;
-      const red = ben ? reducaoDe(ben.reducao).max : 0;
-      const fund = fundamentacaoDe(cl);
+      const t = tratamentoDoServico([exato, ...itens.filter((x) => x !== exato)], dados.cClassTrib, dados.nbsServicos);
+      const ctx = contextoServico(t, exato.nbs);
       return montar({
         titulo: `Consulta Oficial NBS ${cod}`,
         blocos: [
@@ -497,21 +520,10 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
             titulo: `Serviços NBS encontrados (${itens.length}):`,
             itens: itens.slice(0, 10).map((n) => `NBS ${n.nbs} — ${n.descricao}${n.lc116 ? ` (LC 116: ${n.lc116})` : ''}`),
           },
-          {
-            tipo: 'lista',
-            secao: 'oQueE',
-            itens: ben
-              ? [`Tratamento na base da Receita Federal para NBS ${comBeneficio.nbs} (${comBeneficio.descricao}): cClassTrib ${ben.cClassTrib} — ${ben.tratamento}; ${fraseReducao(ben.reducao, idioma)}.`]
-              : [`Nenhum benefício específico está vinculado a NBS ${exato.nbs} na base da Receita Federal: em regra aplica-se a tributação integral de IBS e CBS (CST 000 / cClassTrib 000001).`],
-          },
-          ...blocoBaseLegal({ ids: ['lc-214-2025'], extras: fund.length ? [`Fundamentação do cClassTrib ${ben.cClassTrib} na base da Receita Federal: ${fund.join('; ')}`] : [] }),
-          ...blocoVigencia(),
-          ...blocoExemplo(red > 0
-            ? [{ rotulo: `Serviço com a redução de ${fmtPct(red, idioma)}`, valor: 1000, ano: 2033, reducaoPct: red }, { rotulo: 'Sem redução (regra geral)', valor: 1000, ano: 2033 }]
-            : [{ rotulo: 'Serviço na regra geral', valor: 1000, ano: 2033 }]),
+          ...ctx.blocos,
         ],
         fontes: [fonteRfb, fonteLc214],
-        entidades: { nbs: cod, cClassTrib: ben?.cClassTrib || null, reducao: red },
+        entidades: { nbs: cod, cClassTrib: ctx.cClassTrib, reducao: ctx.red },
       });
     }
   }
@@ -1017,7 +1029,15 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
     ? ncmPts.sort((a, b) => b.pts - a.pts || b.abre - a.abre || b.nome - a.nome || b.propria - a.propria || soDigitos(a.b.ncm).length - soDigitos(b.b.ncm).length).map((x) => x.b)
     : [];
   const isMatch = cobre ? isPts.map((x) => x.b) : [];
-  const nbsMatch = termosProduto.length && !ncmMatch.length ? (dados.nbsServicos || []).filter((x) => pontuar(normalizar(x.descricao)) === termosProduto.length).slice(0, 6) : [];
+  const pedeServico = /\b(?:servicos?|servicios?|services?|dienstleistung\w*)\b/.test(normalizar(pergunta));
+  const posicao = (d) => { const i = d.indexOf(termosProduto[0]); return i < 0 ? 999 : i; }; // "Serviços de engenharia" antes de "construção de obras de engenharia"
+  const nbsMatch = termosProduto.length && (pedeServico || !ncmMatch.length) ? (dados.nbsServicos || []).filter((x) => pontuar(normalizar(x.descricao)) === termosProduto.length)
+    .map((x) => ({ x, d: normalizar(x.descricao) })).sort((a, b) => posicao(a.d) - posicao(b.d) || soDigitos(a.x.nbs).length - soDigitos(b.x.nbs).length).map((y) => y.x).slice(0, 6) : [];
+  // "Hotel paga imposto?" acha na NBS a hospedagem de trabalhadores: o regime que a pergunta nomeia mostra os serviços dele
+  const regimeDito = nbsMatch.length ? regimeDaPergunta(pergunta) : null;
+  const doRegime = regimeDito ? (dados.nbsServicos || []).filter((x) => regimeDoNbs(x.nbs) === regimeDito).slice(0, 6) : [];
+  if (doRegime.length) nbsMatch.splice(0, nbsMatch.length, ...doRegime);
+  if (nbsMatch.length) ncmMatch.length = 0;
 
   if (ncmMatch.length || isMatch.length || nbsMatch.length) {
     const vistos = new Set();
@@ -1037,6 +1057,10 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
       const ctx = contextoBeneficio(unicos[0]);
       blocos.push(...ctx.blocos);
       entidades = { ncm: soDigitos(unicos[0].ncm), cClassTrib: unicos[0].cClassTrib, cst: unicos[0].cst, anexo: unicos[0].anexo || null, reducao: ctx.red, temIS: isMatch.length > 0 };
+    } else if (nbsMatch.length && !isMatch.length) {
+      const t = tratamentoDoServico(nbsMatch, dados.cClassTrib, dados.nbsServicos), ctx = contextoServico(t, nbsMatch[0].nbs);
+      blocos.push(...ctx.blocos);
+      entidades = { ncm: null, cClassTrib: ctx.cClassTrib, cst: null, anexo: null, reducao: ctx.red, temIS: false };
     } else {
       blocos.push(...blocoBaseLegal({ ids: ['lc-214-2025'] }), ...blocoVigencia(), ...blocoExemplo([{ rotulo: 'IBS e CBS na regra geral', valor: 1000, ano: 2033 }]));
       entidades = { ncm: isMatch[0] ? soDigitos(isMatch[0].ncm) : null, cClassTrib: null, cst: null, anexo: null, reducao: 0, temIS: isMatch.length > 0 };

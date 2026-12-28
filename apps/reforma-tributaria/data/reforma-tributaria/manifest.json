@@ -1,6 +1,6 @@
 {
-  "version": "20261228T091131Z-395580857a24",
-  "generatedAt": "2026-12-28T09:11:31Z",
+  "version": "20261228T143636Z-993fde28c9d5",
+  "generatedAt": "2026-12-28T14:36:36Z",
   "schemaVersion": 1,
   "idiomas": [
     "pt-BR",
@@ -28,7 +28,7 @@
     "atosOficiais": 40,
     "cnaeSecoes": 21,
     "estadosIbge": 27,
-    "textos": 53
+    "textos": 54
   },
   "files": {
     "fontes.json": {
@@ -36,8 +36,8 @@
       "sha256": "0ff323b2eff878034a315fba54b116bf3ce6d719977534e06e3b24712b6d340b"
     },
     "novidades.json": {
-      "bytes": 46521,
-      "sha256": "cecff99ffec2ff27eeab45de25e80cb2951ae219d4332c7856ac6287fd055483"
+      "bytes": 44260,
+      "sha256": "a3c4f3abfda9a3d3b8ddb53a573ce9c13dbd24d7dd03dcaf27c2e28f0a3a5320"
     },
     "regras.json": {
       "bytes": 10185,
@@ -88,24 +88,24 @@
       "sha256": "36c35b950860a80a24ca0ae24777d9dc5c7c2f54a5eff5819c2ef8e7430187fc"
     },
     "textos/index.json": {
-      "bytes": 10739,
-      "sha256": "ed13d7ef15015a6e1b375087d53c7409edd558ef140e3d69781ba778ceae8e74"
+      "bytes": 10640,
+      "sha256": "fe2b43ef7fd8fc7365f004e91c2d84fb3c329f9230d9394a7e5337449f21ff15"
     },
     "textos/oficial/lote-001.json": {
-      "bytes": 30432,
-      "sha256": "3840313c9286045d5a903be8540a45b1ad4fce9f13cb1ec428eb30b9497dc4e7"
+      "bytes": 33314,
+      "sha256": "0a6443200086cfaddf1d4932906b093780091325811f7ccf0b541130ac4bda37"
     },
     "textos/oficial/lote-002-anexos.json": {
       "bytes": 12015,
       "sha256": "33f09ce28a6edfc4292e6ad66960cf213e9fe859811ef26f8f1f44c654e02658"
     },
     "textos/oficial/lote-003-atos.json": {
-      "bytes": 18648,
-      "sha256": "4adaedab2df53f3213983436e918d042a8b9863d7cd2ca1cf1303c7d6bbe2cc5"
+      "bytes": 15993,
+      "sha256": "179d37918d1bf8f154cb18c98b0cf7544fbd767741766badd72a46eb063ffd06"
     },
     "diff.json": {
-      "bytes": 1134,
-      "sha256": "983434476b289f99298039b95d8d53962617fed710d3baafa326114a280bcbbe"
+      "bytes": 1153,
+      "sha256": "6a2143aec9bcb37b8137a170531311dc613a000c2c894f98968ab9b79fcc04ce"
     }
   },
   "sources": [

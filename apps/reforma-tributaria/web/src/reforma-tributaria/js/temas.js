@@ -18,6 +18,13 @@ const POUCA_RENDA = /\b(?:famil|household|haushalt|menages?\b|hogar|poor|pobre|a
 const VOLTA = /\b(?:volta|vuelt|devol|devuel|recup|recover|back\b|refund|zuruck|erstatt|rembours|rendu)/;
 const UNE = /\b(?:substitu|sustitu|unific|unif|juntad|merg|combin|replac|ersetz|zusammen|fusion|remplac|reemplaz)/;
 
+// Setores com regime específico na LC 214/2025 (arts. 172 a 310)
+const SETOR = /\b(?:(?:almoc|jant|com)\w* fora\b|(?:eating|dining|eat) out\b|comer fuera|essen gehen|manger au resto|(?:compr|vend|alug|buy|sell|purchas|kauf|achat|achet)\w* (?:\w+ ){0,2}(?:casas?|apartamentos?|house|home|flat|viviendas?|haus|wohnung|logement|maison)\b|hotel|hoteis|hoteles|hotels|hotelaria|hoteleria|hospedagem|pousadas?|restaura(?:nt|cion)|bares\b|gaststatte|gastronom|combustive|combustible|gasolin|petrol\b|diesel|essence\b|fuels?\b|kraftstoff|carburant|benzin|imoveis|imovel|imobiliari|real estate|viviendas\b|inmueble|inmobiliari|immobili|planos? de saude|health (?:plan|insurance)|(?:plan|seguro)\w* de salud|krankenversicherung|cooperativ|genossenschaft|(?:agencias?|agency|agencies) (?:de )?(?:viage|turismo|travel)|travel agenc|reiseburo|agences? de voyage|passage(?:m|ns) de (?:onibus|trem|barco)|(?:bus|train) (?:tickets?|fares?)|billetes? de (?:autobus|tren)|busfahrkarte|billets? de (?:bus|train)|construcao civil|parques? (?:de diver|tematic)|theme parks?|\w*mieten?\b|loyers?\b|(?:my|house|home|apartment) rent|alugue(?:l|is)\b(?! d[eo]s? (?:carr|veicul|equipament|maquin))|alquiler(?:es)?\b(?! de (?:coche|auto|vehicul)))/;
+const INSUMO = /\b(?:insumos? (?:agr|para (?:a )?(?:lavoura|agricultura))|(?:farm|agricultural) (?:inputs?|supplies)|landwirtschaftlich|intrants? agricoles?|fertilizante|fertili[sz]er|dunge[rm]|engrais\b)/;
+const REGIME = /\b(?:regimes?\b|regimen(?:es)?\b|sonderregel|special (?:rules?|rates?|treatment)|(?:regras?|reglas?|regles?|normas?) (?:propri|especi|speci|diferen|partic)|eigene\w* regel)/;
+// "vai ficar mais caro?" é sobre a reforma; "hotel barato em Natal", não
+const VAI_MUDAR = /\b(?:fica[rm]?|vai|vao|will|gets?|va\b|van\b|wird|werden|vont|reform)/;
+
 const TEMAS = [
   ['oficial-simples-nacional-mei-001', (p, original) => /(?:^|[^\p{L}])DAS(?=$|[^\p{L}])/u.test(original) && original !== original.toUpperCase()
     || /\b(?:simples nacional|microempres|micro ?entreprise|(?:pequenas?|small|kleine[ns]?|petites?) (?:empresas?|business(?:es)?|compan(?:y|ies)|unternehmen|firm\w*|entreprises?|negocios?))\b/.test(p)],
@@ -32,9 +39,11 @@ const TEMAS = [
   ['oficial-mei-nanoempreendedor-001', (p) => /\b(?:mei|microempreendedor|nano ?empreendedor\w*|nano.?entrepreneurs?)\b/.test(p)],
   ['oficial-saude-medicamentos-001', (p) => (IMPOSTO.test(p) || PRECO.test(p) || DESCONTO.test(p))
     && /\b(?:hospita|krankenha|hopita|saude|salud\b|health|gesundheit|sante\b|medic|medec|medik|infirm|enferm|nurses?\b|pflegekr|cirurg|cirug|surger|chirurg|medizin|doctor|arzt|artze|remedio|dentist|zahnarzt|psicolog|psycholog|farmac|pharmac|apothek|vacin|vacun|vaccin|impfstoff|absorvente|tampon)/.test(p)],
-  ['oficial-reducoes-60-30-regimes-001', (p) => (IMPOSTO.test(p) || PRECO.test(p) || DESCONTO.test(p))
-    && /\b(?:escola|school|escuela|schule|ecole|educa|bildung|advogad|lawyer|abogad|anwalt|rechtsanwalt|avocat|engenheir|engineer|ingenier|ingenieur|contador|accountant|buchhalter|comptable|arquitet|architect|architekt|veterinar|tierarzt)/.test(p)],
-  ['oficial-dfe-cst-cclasstrib-notas-tecnicas-001', (p) => /\b(?:notas? fisca(?:l|is)|facturas? electronicas?|(?:electronic )?invoices?|elektronische\w* rechnung\w*|e rechnung|factures? electroniques?)\b/.test(p)],
+  ['oficial-regimes-especificos-001', (p) => (IMPOSTO.test(p) || (PRECO.test(p) && VAI_MUDAR.test(p)) || DESCONTO.test(p) || REGIME.test(p)) && SETOR.test(p)],
+  ['oficial-reducoes-60-30-regimes-001', (p) => ((IMPOSTO.test(p) || DESCONTO.test(p)) && INSUMO.test(p))
+    || ((IMPOSTO.test(p) || PRECO.test(p) || DESCONTO.test(p))
+    && /\b(?:escola|school|escuela|schule|\w*schulen?\b|universi|ecole|educa|bildung|advogad|lawyer|abogad|anwalt|rechtsanwalt|avocat|engenheir|engineer|ingenier|ingenieur|contador|accountant|buchhalter|comptable|arquitet|architect|architekt|veterinar|tierarzt)/.test(p))],
+  ['oficial-dfe-cst-cclasstrib-notas-tecnicas-001', (p) => /\b(?:(?:notas?|cupo(?:m|ns)) fisca(?:l|is)|notinhas?\b|(?:store|sales|till|shop|supermarket|grocery) (?:receipts?|bills?)|(?:ticket|recibo) de (?:la )?(?:tienda|compra|caja)|kassenbons?|kassenzettel\w*|tickets? de caisse|facturas? electronicas?|(?:electronic )?invoices?|elektronische\w* rechnung\w*|e rechnung|factures? electroniques?)\b/.test(p)],
   // ICMS e ISS só saem de cena no cronograma, e "quando" sobre qualquer imposto é o cronograma que responde
   ['oficial-transicao-2026-2033-001', (p) => /\b(?:icms|iss)\b/.test(p) || (IMPOSTO.test(p) && QUANDO.test(p))
     || (/\b(?:quem|who|quien|wer|qui|senado?|senate?|bundessenat)\b/.test(p) && /\b(?:defin|decid|fix|sets?\b|fij|legt|festleg|entscheid|determin|estabelec|establec|bestimm)/.test(p)
@@ -43,6 +52,10 @@ const TEMAS = [
     || (IMPOSTO.test(p) && /\b(?:compras?|insumos?|purchases?|einkauf\w*|achats?)\b/.test(p) && /\b(?:credit|descont|descuent|deduct|deduz|deduc|deduir|abzieh|absetz|aprovech|aproveit|recup)/.test(p))
     || (IMPOSTO.test(p) && /\b(?:destin|consum|consom|verbrauch)/.test(p) && /\b(?:onde|donde|lugar|cidade|where|place|city|ort\b|wohin|lieu|ou va|destin)/.test(p)) || (/\b(?:pis|cofins)\b/.test(p) && !/\b(?:credit|guthaben|saldo|solde)/.test(p))],
 ];
+
+// Texto que só entra pelo tema. O dos regimes específicos tem palavras comuns ("regime", "preparadas", "contribuinte"): na escolha por palavras, tomava o
+// lugar de outro texto em 162 de 1.052 perguntas guardadas, quase todas sem relação com ele.
+export const SO_PELO_TEMA = new Set(['oficial-regimes-especificos-001']);
 
 /** Ids dos textos oficiais ligados ao tema da pergunta, na ordem de TEMAS (vazio quando nenhum tema casa). */
 export function textosDoTema(pergunta) {

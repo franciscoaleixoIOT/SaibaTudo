@@ -1035,6 +1035,8 @@ test('fidelidade: "sim" ou "não" que contradiz a própria explicação é recus
     ['Empresa do Simples é obrigada a recolher IBS por fora?', 'Sim. A empresa pode recolher IBS e CBS **por fora**, no regime regular.'],
     ['Must a Simples company pay IBS under the regular regime?', 'Yes. The company may opt for the regular regime.'],
     ['¿El IBS ya se cobra en 2028?', 'No. En 2027 y 2028 el IBS es del **0,1%** y empieza a crecer en 2029.'],
+    ['Remédio do Farmácia Popular vai pagar imposto?', 'Sim. O **Farmácia Popular** está entre os medicamentos que têm alíquota zero de IBS e CBS, conforme o art. 127.'],
+    ['Do vaccines pay the new tax?', 'Yes. Vaccines have a zero rate of IBS and CBS.'],
     ['How much CBS will be charged from January 2027 onwards?', 'The CBS is not yet in force in 2027 and 2028. In 2027 it is 10.4%.'],
     ['Is IBS charged in full in 2028?', 'No. In 2027 and 2028 the IBS is only **0.1%**. It starts to rise in 2029, at 10% of its full rate, and stays below 10% until 2032.'],
   ]) assert.equal(conferir(pergunta, errada).motivo, 'sentido_errado', errada);
@@ -1047,6 +1049,9 @@ test('fidelidade: "sim" ou "não" que contradiz a própria explicação é recus
     ['Empresa do Simples é obrigada a recolher IBS por fora?', 'Não. É uma opção: ela pode ficar no DAS ou ir para o regime regular.'],
     ['Empresa do Simples acima do sublimite é obrigada a recolher IBS por fora?', 'Sim. Acima do sublimite, o IBS sai do DAS.'],
     ['Empresa do Simples precisa pagar IBS?', 'Sim. O IBS vem dentro do DAS.'],
+    ['Remédio paga imposto?', 'Sim. Medicamento registrado na Anvisa tem redução de 60%; alguns têm alíquota zero.'],
+    ['Remédio do Farmácia Popular fica sem imposto?', 'Sim. Tem alíquota zero de IBS e CBS.'],
+    ['Arroz vai pagar menos imposto?', 'Sim. Tem alíquota zero de IBS e CBS.'],
     ['¿El IBS ya se cobra completo en 2028?', 'No. En 2027 y 2028 el IBS es solo del 0,1%.'],
     ['O IBS já é cobrado por inteiro em 2031?', 'Não. Em 2031, o IBS é cobrado a 30% da alíquota cheia.'],
     ['x', 'Em 2026 a CBS ainda não está em vigor: é ano de teste, e ela passa a valer em 2027.'],

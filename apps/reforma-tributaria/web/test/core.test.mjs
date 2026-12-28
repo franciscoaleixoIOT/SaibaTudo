@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { simularOperacao, compararTransicao, porDentroParaPorFora } from '../src/reforma-tributaria/js/simulador.js';
 import { INTENCOES_CONSULTA_CODIGO, INTENCOES_RESPOSTA_EXATA, ehConsultaDeCodigo, motivoSemIa, parsePergunta } from '../src/reforma-tributaria/js/nlu.js';
 import { coberturaDeProduto, responderLocal, selecionarTrechosAsk, termoCasaDescricao, termosDeProduto } from '../src/reforma-tributaria/js/answers.js';
+import { REGIMES, regimeDoNbs } from '../src/reforma-tributaria/js/regimes.js';
 import { avaliarSegurancaFiscal, temaIlicitoFiscal } from '../src/reforma-tributaria/js/seguranca.js';
 import { IDIOMAS, catalogo } from '../src/reforma-tributaria/js/i18n.js';
 
@@ -292,6 +293,42 @@ test('busca livre: pergunta de conceito não vira busca de produto por uma palav
   for (const q of ['forma', 'entre', 'exemplo', 'tipo', 'ainda', 'fiscal', 'carvão mineral', 'How is frango taxed under the reform?',
     'Sou contador de uma prefeitura e precisamos adquirir relógios elétricos para um projeto de acessibilidade voltado a pessoas com deficiência. Como fica a tributação desses equipamentos na Reforma Tributária?']) {
     assert.notEqual(responderLocal(q, dados).intent, 'BUSCA_PRODUTO', q);
+  }
+});
+
+test('serviço com redução na lei não sai como regra geral (vínculo da Receita, do grupo ou da LC 214/2025)', () => {
+  const linhas = (r) => r.blocos.filter((b) => b.secao === 'oQueE').flatMap((b) => b.itens).join(' ');
+  for (const [q, cClassTrib, reducao] of [
+    ['Fisioterapia paga imposto?', '200029', 60], // vínculo no próprio serviço
+    ['Creche paga imposto?', '200028', 60], // vínculo só no grupo "educação infantil"
+    ['Consultar NBS 1.2201.11.00', '200028', 60],
+    ['Restaurante vai pagar mais imposto?', '200047', 40], // daqui em diante, vínculo pelo texto da lei
+    ['Hotel vai pagar mais imposto?', '200048', 40],
+    ['Parque de diversão paga imposto?', '200048', 40],
+    ['Locação de imóveis residenciais', '200027', 70],
+    ['Serviços de construção civil', '200046', 50],
+    ['Serviços de contabilidade', '200052', 30],
+    ['Consultar NBS 1.1301.20.00', '200052', 30],
+    ['Serviços de engenharia', '200052', 30], // antes: trator, porque a descrição do item cita engenharia
+  ]) {
+    const r = responderLocal(q, dados);
+    assert.equal(r.entidades.cClassTrib, cClassTrib, `${q}: ${linhas(r)}`);
+    assert.equal(r.entidades.reducao, reducao, q);
+    assert.match(linhas(r), new RegExp(`redução de ${reducao},0%`), q);
+  }
+  // sem tratamento próprio: regra geral; tratamento que só vale para certa venda: regra geral com a exceção explicada
+  assert.equal(responderLocal('Lavanderia paga imposto?', dados).entidades.reducao, 0);
+  const condicional = dados.nbsServicos.find((x) => x.beneficios?.length && x.beneficios.every((b) => ['200043', '200044'].includes(b.cClassTrib)));
+  const r = responderLocal(`Consultar NBS ${condicional.nbs}`, dados);
+  assert.equal(r.entidades.reducao, 0);
+  assert.match(linhas(r), /em regra aplica-se a tributação integral.*Exceção, só para a venda/s);
+  // grupo em que a Receita vincula só alguns serviços: os outros não herdam (licença de software não é produção artística)
+  for (const x of dados.nbsServicos.filter((n) => /software/i.test(n.descricao) && !n.beneficios?.length)) assert.equal(responderLocal(`Consultar NBS ${x.nbs}`, dados).entidades.reducao, 0, x.descricao);
+  // refeição por contrato para empresa fica fora do regime dos restaurantes (art. 273, § 2º)
+  for (const x of dados.nbsServicos.filter((n) => String(n.nbs).replace(/\D/g, '').startsWith('103013'))) assert.equal(regimeDoNbs(x.nbs), null, x.descricao);
+  for (const g of REGIMES) {
+    assert.ok(dados.cClassTrib.some((c) => c.codigo === g.cClassTrib), g.cClassTrib);
+    for (const c of g.nbs) assert.ok(dados.nbsServicos.some((n) => String(n.nbs).replace(/\D/g, '').startsWith(c)), c);
   }
 });
 

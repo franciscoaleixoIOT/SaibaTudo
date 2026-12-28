@@ -236,6 +236,14 @@ def montar_textos_oficiais(hoje: str) -> list:
             "LC 214/2025, arts. 126–148 e Anexos",
         ),
         (
+            "regimes-especificos",
+            "Regimes Específicos: Restaurantes, Hotéis, Imóveis, Transporte e Turismo",
+            ["restaurante", "lanchonete", "hotelaria", "hotel", "aluguel", "imoveis", "construcao civil", "agencia de turismo", "regime especifico"],
+            "A LC 214/2025 dá regime específico e alíquotas menores de IBS e CBS a alguns setores. Bares, restaurantes e lanchonetes têm redução de 40% (art. 275) na comida e nas bebidas não alcoólicas preparadas no local; bebidas alcoólicas e produtos comprados prontos de terceiros ficam de fora (art. 273). Hotelaria, parques de diversão e parques temáticos têm redução de 40% (art. 281), e as agências de turismo usam a mesma alíquota (art. 289). O transporte coletivo de passageiros entre cidades ou estados, por ônibus, trem ou barco, tem redução de 40% (art. 286). Operações com imóveis feitas por contribuinte, como venda, administração, intermediação e construção civil, têm redução de 50%; o aluguel de imóveis tem redução de 70% (arts. 252 e 261). Pessoa física que aluga só é contribuinte, em regra, se no ano anterior recebeu mais de R$ 240.000,00 e alugou mais de 3 imóveis (art. 251). Combustíveis, serviços financeiros, planos de saúde e cooperativas também têm regras próprias.",
+            base_url_214,
+            "LC 214/2025, arts. 251 a 289",
+        ),
+        (
             "saude-medicamentos",
             "Saúde e Medicamentos (redução de 60% e alíquota zero)",
             ["saude", "medico", "medicos", "consulta", "hospital", "dentista", "psicologo", "exame", "remedio", "medicamento", "farmacia", "vacina", "absorvente"],

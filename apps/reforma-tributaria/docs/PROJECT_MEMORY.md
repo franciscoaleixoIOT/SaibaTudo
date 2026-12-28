@@ -255,6 +255,8 @@ pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E 
 - Erro comum aos dois modelos: começar com "Sim" e explicar o contrário ("Oui… réduction de 30 %" para quem perguntou se é de 60 %). O próximo corpus precisa de pares de sim e não sobre redução por profissão e sobre o Simples por fora do DAS.
 - **`api/_lib/sentido.js`** agora recusa: "sim" com a outra redução (30 × 60 %); "mesma redução" entre saúde e profissão do art. 127; Simples "obrigado" a recolher por fora (é opção; acima do sublimite não opina); "o IBS já é cobrado em 2028?" com "não"; CBS ou IBS "ainda não em vigor" depois de 2026; IBS "abaixo de 10 % até 2032". Medido: 0 rejeição em 3.396 respostas-alvo (corpus v3 a v6); nas 104 respostas da v3 desta rodada, pega 5, todas erradas.
 - As regras nasceram da leitura dessas 50 perguntas: elas não servem mais para comparar modelos. Uma nova comparação exige perguntas novas.
+- **Segunda comparação (52 perguntas novas, escritas por quem não viu as respostas; mesmo critério):** v3 com 32 certas, 16 parciais, 3 erradas e 1 recusada; v6 com 37, 8, 6 e 1. Em português: v3 14/4/1/0 e v6 11/4/3/1. **Não cumprido de novo: a v6 está encerrada.** Ela é melhor nos outros quatro idiomas (26 certas contra 18) e pior em português: o próximo corpus precisa de mais exemplos em português, não de mais idiomas.
+- A mesma leitura mostrou perguntas sem o texto certo (hotel e restaurante, insumo agrícola, cupom da loja) e "vai pagar imposto?" → "Sim… alíquota zero". O verificador recusa esse "sim" (`simPagaComZero`): 0 rejeição nas 3.396 respostas-alvo e nas 1.000 guardadas.
 
 ## Busca de produto pelo nome da lei (25/12/2026)
 - **Um quarto da tabela de NCM (284 de 1.135 linhas) se chama só "- Outros".** Cada linha agora leva `grupo` (descrição da posição de 4 dígitos, quando a própria não se entende sozinha) e `itemAnexo` (item do anexo
@@ -266,6 +268,16 @@ pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E 
 - **Pergunta comum que virava produto:** "Meu salário muda com a reforma?" respondia com bulbos e tubérculos ("muda" = planta) e "Como o contador deve se preparar?", com relógios de pulso. `ACOES_E_PESSOAS`
   (verbos da pergunta, profissões e pessoas) fica fora só da busca de produto, e continua valendo para o tema; "muda", "contador" e "aluguel" só contam seguidos de "de" ("muda de café", "contador de gás").
   O corpus de treino não mostra esse tipo de erro, porque já exclui o que vira busca: teste com perguntas do dia a dia. Medido: 0 de 98 produtos e 0 de 2.637 perguntas da varredura mudaram para pior.
+
+## Serviço com redução não sai mais como regra geral (26/12/2026)
+- **O erro:** a busca por nome de serviço ignorava o vínculo da tabela NBS, e a tabela só vincula 90 dos 1.237 serviços. O site respondia "regra geral, R$ 265 em cada R$ 1.000" para fisioterapia e creche (60% de redução),
+  restaurante e hotel (40%), aluguel de imóvel (70%), construção civil (50%) e advocacia ou contabilidade (30%).
+- **`js/regimes.js` (`tratamentoDoServico`)** procura, nesta ordem: vínculo da Receita no próprio serviço; no grupo acima dele, só quando nenhum serviço do grupo tem vínculo próprio ("educação infantil" vale para "creche"; "direitos de autor" não vale para licença de software); vínculo pelo texto da LC 214/2025 (`REGIMES`, com o artigo e a ressalva).
+  O percentual sempre vem da tabela de cClassTrib. Tratamento que só vale para certa venda (insumo agropecuário, soberania) aparece como exceção, com a regra geral antes. A resposta diz de onde veio o vínculo.
+- Ficam de fora, de propósito, os casos que dependem de detalhe: fretamento, refeição por contrato para empresa, hospedagem de estudante, instalação e acabamento de obra, bebida em bar e agência de turismo. A Receita publica uma tabela de correlação entre NBS e cClassTrib com a NFS-e nacional: usá-la é o próximo passo.
+- **Texto oficial novo `oficial-regimes-especificos-001`** (em `pipeline/regras.py`; arts. 251 a 289, conferidos na lei). Só entra pelo tema (`SO_PELO_TEMA`): na escolha por palavras, tomava o lugar de outro texto em 162 de 1.052 perguntas. Texto novo no pacote → refaça essa medida.
+- Conferido serviço a serviço: 233 com tratamento próprio, contra 90 antes. Mexeu em `REGIMES` ou na herança → liste os serviços que mudaram e leia.
+- "Serviços de X" agora procura primeiro na NBS ("Serviços de engenharia" mostrava trator).
 
 ## Pendências
 - Simulador: valor fixo do MEI (já está na resposta local; falta na aba Simulador); CBS de 2028 quando o Senado fixar; lista nova de medicamentos (art. 146, § 3º).

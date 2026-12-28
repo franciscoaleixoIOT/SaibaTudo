@@ -121,11 +121,21 @@ function vigenciaNegada(texto) {
   return null;
 }
 
+// "Remédio do Farmácia Popular vai pagar imposto?" → "Sim. ... têm alíquota zero": quem lê só o começo entende o contrário.
+const RE_PAGA = /(?<!\p{L})(?:pag(?:a|am|ar|ará|arão|an|ará|arán)|tributad[oa]s?|gravad[oa]s?|pay|pays|taxed|zahl(?:t|en)|besteuert|pai(?:e|ent)|pay(?:er|era|eront)|tax[ée]e?s?|impos[ée]e?s?)(?!\p{L})/iu;
+const RE_PEDE_BENEFICIO = /(?<!\p{L})(?:menos|less|lower|weniger|moins|zero|cero|null|isent\p{L}*|exent\p{L}*|exempt\p{L}*|exon[ée]r\p{L}*|livre|libre|free|befreit|deix\p{L}*|dej\p{L}*|stop|sem|sin|without|ohne|sans|n[ãa]o|not|nicht|pas)(?!\p{L})/iu;
+const RE_ZERO = /al[íi]quotas?\s+(?:[ée]\s+|de\s+)?zero|zero[-\s]rate|(?:rate|tax)\s+(?:is|of)\s+(?:zero|0\s*%)|al[íi]cuotas?\s+(?:es\s+|del?\s+)?cero|null(?:steuer)?satz|taux\s+(?:est\s+)?(?:de\s+)?z[ée]ro|(?:redu[çc][ãa]o|reduction|reducci[óo]n|erm[äa][ßs]igung|r[ée]duction)\s+(?:of|de|del|von|um)\s+100\s*%/iu;
+function simPagaComZero(pergunta, texto) {
+  if (!SIM.test(texto) || !pergunta.includes('?') || !RE_PAGA.test(pergunta) || RE_PEDE_BENEFICIO.test(pergunta) || RE_REDUCAO.test(pergunta)) return null;
+  const frase = texto.replace(SIM, '').replace(/^[\s.,:;!–—-]+/, '').split(/(?<=[.!?])\s+|\n+/)[0];
+  return RE_ZERO.test(frase) && !/(?<![\d.,])[36]0\s*%/.test(texto) ? texto.slice(0, 100) : null; // com 60% ou 30% junto, parte paga: "sim" pode estar certo
+}
+
 /** @returns {string|null} o pedaço da resposta que contradiz a lei, ou null */
 export function sentidoErrado({ pergunta = '', resposta = '' }) {
   const texto = String(resposta || '').replace(/\[[^\]]*\]/g, '').replace(/\*+/g, '');
   const p = String(pergunta || '');
   const achado = simNaoTrocado(pergunta, texto) || fimNoAnoErrado(texto) || saudeCom30(texto) || texto.match(RE_DAS_TROCADO)?.[0] || ibsParado(texto)
-    || simNaReducaoErrada(p, texto) || simplesObrigado(p, texto) || ibsJaCobrado(p, texto) || vigenciaNegada(texto);
+    || simNaReducaoErrada(p, texto) || simplesObrigado(p, texto) || ibsJaCobrado(p, texto) || vigenciaNegada(texto) || simPagaComZero(p, texto);
   return achado ? achado.trim().slice(0, 120) : null;
 }

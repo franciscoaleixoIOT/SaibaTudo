@@ -1,9 +1,11 @@
 {
-  "geradoEm": "2026-12-28T09:11:31Z",
-  "versaoAnterior": "20261227T090746Z-f02d3bb238be",
+  "geradoEm": "2026-12-28T14:36:36Z",
+  "versaoAnterior": "20261228T091131Z-395580857a24",
   "ultimaMigracaoAnterior": "V0074__ajustes_vigencia_cindop.sql",
   "ultimaMigracaoAtual": "V0074__ajustes_vigencia_cindop.sql",
-  "alteracoesContagens": {},
+  "alteracoesContagens": {
+    "textos": 1
+  },
   "repositoriosMit": [
     {
       "id": "regime-regular",
