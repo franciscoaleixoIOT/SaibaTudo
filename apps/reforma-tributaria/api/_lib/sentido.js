@@ -141,11 +141,19 @@ function cbsAntesDaHora(texto) {
   return anos.length && anos.every((a) => a === '2027') ? partes[k] : null;
 }
 
+// "Der Mietzins wird um 70 % gesenkt": a redução é da alíquota, não do aluguel. "Yes, you will pay" a quem aluga até 3 imóveis (art. 251): em regra, não paga.
+const RE_ALUGUEL_CAI = /(?<!\p{L})(?:o\s+aluguel|the\s+rent|el\s+alquiler|(?:die\s+)?miete|(?:der\s+)?mietzins|le\s+loyer)\s+(?:cai|baixa|diminui|[ée]\s+reduzid[oa]|fica\s+\d+\s*%\s+menor|falls|drops|is\s+(?:reduced|cut|lowered)|baja|se\s+reduce|wird|sinkt|f[äa]llt|baisse|est\s+r[ée]duit)\s*(?:em|by|un|um|de)?\s*70\s*%/iu;
+const RE_ALUGA_POUCO = /(?<!\p{L})(?:alugo|i\s+rent\s+out|alquilo|ich\s+vermiete|je\s+loue)\s+(?:um|uma|dois|duas|tr[êe]s|an?|one|two|three|una?|dos|eine?|zwei|drei|une|deux|trois|[1-3])(?!\p{L}|\d)/iu;
+function aluguelErrado(pergunta, texto) {
+  if (RE_ALUGUEL_CAI.test(texto)) return texto.match(RE_ALUGUEL_CAI)[0];
+  return RE_ALUGA_POUCO.test(pergunta) && RE_PAGA.test(pergunta) && SIM.test(texto) && RE_PAGA.test(texto.split(/(?<=[.!?])\s+|\n+/)[0]) ? texto.slice(0, 100) : null;
+}
+
 /** @returns {string|null} o pedaço da resposta que contradiz a lei, ou null */
 export function sentidoErrado({ pergunta = '', resposta = '' }) {
   const texto = String(resposta || '').replace(/\[[^\]]*\]/g, '').replace(/\*+/g, '');
   const p = String(pergunta || '');
   const achado = simNaoTrocado(pergunta, texto) || fimNoAnoErrado(texto) || saudeCom30(texto) || texto.match(RE_DAS_TROCADO)?.[0] || ibsParado(texto)
-    || simNaReducaoErrada(p, texto) || simplesObrigado(p, texto) || ibsJaCobrado(p, texto) || vigenciaNegada(texto) || simPagaComZero(p, texto) || cbsAntesDaHora(texto);
+    || simNaReducaoErrada(p, texto) || simplesObrigado(p, texto) || ibsJaCobrado(p, texto) || vigenciaNegada(texto) || simPagaComZero(p, texto) || cbsAntesDaHora(texto) || aluguelErrado(p, texto);
   return achado ? achado.trim().slice(0, 120) : null;
 }

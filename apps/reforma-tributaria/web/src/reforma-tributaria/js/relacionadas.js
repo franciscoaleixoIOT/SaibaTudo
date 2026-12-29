@@ -146,6 +146,9 @@ export function gerarRelacionadas(resposta, dados, { idioma = 'pt-BR', hoje = ne
     case 'SALDOS_CREDORES':
       B.ano(2027); B.ano(2033); B.sim(2033); B.cg(); B.ibscbs();
       break;
+    case 'ALUGUEL_IMOVEL':
+      B.reducoes(); B.sim(2033); B.cronograma(); B.ibscbs();
+      break;
     case 'NOTA_FISCAL_DFE':
       B.cclasstrib('000001'); B.cst('000'); B.novidades(); B.ano(anoHoje); B.split(); B.simples();
       break;

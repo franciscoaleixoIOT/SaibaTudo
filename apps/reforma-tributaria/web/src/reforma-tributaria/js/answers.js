@@ -5,7 +5,7 @@
 // vêm de `dados` (pacote assinado) ou de `simularOperacao` (motor). O teste web/test/completude.test.mjs confere.
 import { catalogo, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { parsePergunta } from './nlu.js';
-import { regimeDaPergunta, regimeDoNbs, tratamentoDoServico } from './regimes.js';
+import { LIMITE_ALUGUEL, TEXTO_ALUGUEL, contribuinteDeAluguel, regimeDaPergunta, regimeDoNbs, tratamentoDaSimulacao, tratamentoDoServico } from './regimes.js';
 import { gerarRelacionadas, temasDaNovidade } from './relacionadas.js';
 import { normalizar, temaIlicitoFiscal } from './seguranca.js';
 import { CBS_REFERENCIA_FIXADA, compararTransicao, simularOperacao } from './simulador.js';
@@ -468,8 +468,10 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
   // 1. Simulação determinística
   if (p.intent === 'SIMULAR_CALCULO') {
     const ano = p.ano || anoHoje;
-    const params = { valor: p.valor ?? 1000, ano, reducaoPct: p.reducao || 0, regime: p.regime || 'regular' };
+    const tratado = p.reducao == null && (p.regime || 'regular') === 'regular' ? tratamentoDaSimulacao(pergunta, dados.cClassTrib) : null;
+    const params = { valor: p.valor ?? 1000, ano, reducaoPct: tratado ? reducaoDe(tratado.cl.reducao).max : p.reducao || 0, regime: p.regime || 'regular' };
     const sim = simular(params);
+    const cheia = tratado ? simular({ ...params, reducaoPct: 0 }) : null;
     const serie = compararTransicao({ ...refs, ...params });
     calculos.push(...serie);
     return montar({
@@ -489,6 +491,7 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
             { rotulo: 'Valor total com tributos (por fora)', valor: fmtMoeda(sim.totalComTributos, idioma), destaque: true },
           ],
         },
+        ...(tratado ? [{ tipo: 'texto', texto: `Redução de ${fmtPct(sim.reducaoPct, idioma)} aplicada porque a pergunta cita: ${tratado.cl.descricao} (cClassTrib ${tratado.cl.codigo}; LC 214/2025, ${tratado.regime.artigos}). ${tratado.regime.ressalva} Sem a redução, IBS + CBS seriam ${fmtMoeda(cheia.valorCBS + cheia.valorIBS, idioma)}.` }] : []),
         { tipo: 'texto', texto: `${sim.notaAno} ${sim.notaRegime}` },
         {
           tipo: 'lista',
@@ -957,6 +960,32 @@ export function responderLocal(pergunta, dados, { idioma = idiomaAtual(), hoje =
         entidades,
       });
     }
+  }
+
+  // 8a. Quem aluga imóvel próprio: é contribuinte? (LC 214/2025, art. 251)
+  if (p.intent === 'ALUGUEL_IMOVEL') {
+    const t = texto('oficial-imoveis-001');
+    const { situacao, n, receita } = contribuinteDeAluguel(pergunta, p.valor);
+    const x = TEXTO_ALUGUEL[idioma] || TEXTO_ALUGUEL['pt-BR'];
+    const dados251 = [n !== null ? x.imoveis(n) : null, receita !== null ? x.ano(fmtMoeda(receita, idioma)) : null].filter(Boolean).join(x.e);
+    const red = reducaoDe((dados.cClassTrib || []).find((c) => c.codigo === '200027')?.reducao).max;
+    const conclusao = typeof x[situacao] === 'function' ? x[situacao](dados251) : x[situacao];
+    return montar({
+      titulo: 'Aluguel de imóvel: quem paga IBS e CBS',
+      blocos: [
+        { tipo: 'lista', secao: 'oQueE', itens: [
+          conclusao,
+          x.regra(fmtMoeda(LIMITE_ALUGUEL.receitaAnual, idioma)),
+          x.reducao(fmtPct(red, idioma), fmtMoeda(600, idioma)),
+          ...(situacao === 'inquilino' ? [] : [x.inquilino]),
+        ] },
+        ...blocoBaseLegal({ referencia: t?.referenciaLegal, ids: ['lc-214-2025'] }),
+        ...blocoVigencia(),
+        { tipo: 'texto', secao: 'observacoes', texto: 'A regra dos 3 imóveis é só da pessoa física; empresa segue o regime dela. Os valores são corrigidos pelo IPCA, e quem passa muito do limite no próprio ano já fica sujeito naquele ano. Confirme o seu caso com um contador.' },
+      ],
+      fontes: [fonteLc214, fonteRfb],
+      entidades: { imoveis: n, receitaAnual: receita, contribuinte: situacao },
+    });
   }
 
   // 8b. Alíquota de referência (estimativa do pacote; a definitiva depende de ato oficial)

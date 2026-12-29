@@ -187,6 +187,8 @@ test('i18n: todos os 5 idiomas possuem catálogo completo e sugestões respondí
 // ---- Explicação por IA: fora de consulta de código e de resposta exata (simulação, anexo, busca de produto) ----
 // [idioma, pergunta, intenção da resposta local]
 const SEM_IA_EXATA = [
+  ['pt-BR', 'Alugo dois apartamentos, vou pagar IBS?', 'ALUGUEL_IMOVEL'], ['en', 'I rent out two apartments, will I pay IBS?', 'ALUGUEL_IMOVEL'], ['es', 'Alquilo un piso, ¿tengo que pagar el IBS?', 'ALUGUEL_IMOVEL'],
+  ['de', 'Ich vermiete eine Wohnung, muss ich IBS zahlen?', 'ALUGUEL_IMOVEL'], ['fr', 'Je loue deux appartements, vais-je payer l’IBS ?', 'ALUGUEL_IMOVEL'],
   ['pt-BR', 'Simular IBS e CBS de R$ 10.000 em 2033', 'SIMULAR_CALCULO'],
   ['pt-BR', 'Calcular o IBS de uma venda de 5 mil', 'SIMULAR_CALCULO'],
   ['pt-BR', 'Comparar a carga de R$ 10.000 entre 2026 e 2033', 'SIMULAR_CALCULO'],
@@ -231,7 +233,7 @@ const COM_IA_CONCEITO = [
 ];
 
 test('IA: resposta exata (simulação, valor em reais, anexo, busca de produto) fica sem IA nos cinco idiomas; consulta de código mantém o motivo próprio', () => {
-  assert.deepEqual([...INTENCOES_RESPOSTA_EXATA].sort(), ['BUSCA_PRODUTO', 'CONSULTA_ANEXO', 'SIMULAR_CALCULO']);
+  assert.deepEqual([...INTENCOES_RESPOSTA_EXATA].sort(), ['ALUGUEL_IMOVEL', 'BUSCA_PRODUTO', 'CONSULTA_ANEXO', 'SIMULAR_CALCULO']);
   assert.deepEqual([...INTENCOES_CONSULTA_CODIGO].sort(), ['CONSULTA_CCLASSTRIB', 'CONSULTA_CST', 'CONSULTA_NBS', 'CONSULTA_NCM']);
   const intencoesVistas = new Set();
   for (const [idioma, q, intent] of SEM_IA_EXATA) {
@@ -294,6 +296,46 @@ test('busca livre: pergunta de conceito não vira busca de produto por uma palav
     'Sou contador de uma prefeitura e precisamos adquirir relógios elétricos para um projeto de acessibilidade voltado a pessoas com deficiência. Como fica a tributação desses equipamentos na Reforma Tributária?']) {
     assert.notEqual(responderLocal(q, dados).intent, 'BUSCA_PRODUTO', q);
   }
+});
+
+test('simulação de serviço citado pelo nome usa a redução dele; compra de produto e aluguel de carro, não', () => {
+  for (const [q, reducao] of [
+    ['Quanto de imposto num aluguel de R$ 2.000 em 2033?', 70], ['Simule um almoço de R$ 100 no restaurante em 2033', 40], ['Quanto pago de imposto numa diária de hotel de R$ 300 em 2033?', 40],
+    ['Calcule IBS e CBS de R$ 5.000 de honorários de advogado em 2033', 30], ['Consulta médica de R$ 300 em 2033 quanto de imposto?', 60], ['Mensalidade escolar de R$ 1.000 em 2033, quanto de imposto?', 60],
+    ['Comprei um freezer de R$ 5.000 para o restaurante, quanto de imposto em 2033?', 0], ['Aluguel de carro de R$ 500 em 2033, quanto de imposto?', 0], ['Imposto de R$ 1.000 em 2033', 0],
+    ['Simule um hotel de R$ 300 com redução de 60% em 2033', 60], // o que a pergunta diz vale mais
+  ]) {
+    const r = responderLocal(q, dados);
+    assert.equal(r.intent, 'SIMULAR_CALCULO', q);
+    assert.equal(r.entidades.reducao, reducao, q);
+    assert.equal(r.blocos.some((b) => /aplicada porque a pergunta cita/.test(b.texto || '')), reducao > 0 && !/redução/.test(q), q);
+  }
+  // quem aluga imóvel quer saber se é contribuinte (art. 251: mais de 3 imóveis E mais de R$ 240.000,00 no ano anterior), não uma conta com a alíquota cheia
+  for (const [q, situacao] of [
+    ['Alugo dois apartamentos, vou pagar IBS?', 'nao'], ['Alugo uma casa por R$ 2.000, pago imposto?', 'nao'], ['Tenho 3 imóveis alugados e recebo 500 mil por ano, pago IBS?', 'nao'],
+    ['Tenho 4 apartamentos alugados e recebo 100 mil por ano, pago imposto novo?', 'nao'], ['Alugo 5 casas por R$ 2.000 por mês cada, pago CBS?', 'nao'],
+    ['Tenho 5 imóveis alugados e recebo 300 mil por ano, pago IBS?', 'sim'], ['Alugo 10 salas por R$ 5.000 por mês cada, pago imposto?', 'sim'],
+    ['Tenho 5 imóveis alugados, pago IBS?', 'depende'], ['Tenho imóveis alugados, pago IBS?', 'depende'], ['Tenho 5 imóveis alugados e recebo 300 mil, pago IBS?', 'depende'],
+  ]) {
+    const r = responderLocal(q, dados);
+    assert.equal(r.intent, 'ALUGUEL_IMOVEL', q);
+    assert.equal(r.entidades.contribuinte, situacao, `${q} ${JSON.stringify(r.entidades)}`);
+    assert.equal(r.trechoIds[0], 'oficial-imoveis-001');
+  }
+  for (const [q, idioma, situacao, comeco] of [
+    ['I rent out two apartments, will I pay IBS?', 'en', 'nao', 'As a rule, no. With 2 properties'], ['Ich vermiete eine Wohnung, muss ich IBS zahlen?', 'de', 'nao', 'In der Regel nein. Mit 1 Immobilie'],
+    ['Je loue 5 maisons pour R$ 6 000 par mois chacune, vais-je payer la CBS ?', 'fr', 'sim', 'En règle générale, oui. Avec 5 biens et'], ['Alquilo 4 pisos y recibo R$ 300 mil al año, ¿pago IBS?', 'es', 'sim', 'En general, paga. Con 4 inmuebles y'],
+    ['Inquilino paga IBS?', 'pt-BR', 'inquilino', 'O inquilino não recolhe'], ['Pago aluguel de R$ 2.000, vou pagar IBS?', 'pt-BR', 'inquilino', 'O inquilino não recolhe'],
+    ['Moro numa casa alugada, pago IBS?', 'pt-BR', 'inquilino', 'O inquilino não recolhe'],
+    ['Minha empresa tem 3 imóveis alugados, paga IBS?', 'pt-BR', 'empresa', 'Em regra, paga. O limite de 3 imóveis vale só para a pessoa física'],
+  ]) {
+    const r = responderLocal(q, dados, { idioma });
+    assert.equal(r.entidades.contribuinte, situacao, q);
+    assert.ok(r.blocos[0].itens[0].startsWith(comeco), `${q} ${r.blocos[0].itens[0]}`);
+    assert.equal(motivoSemIa(q, r.intent), 'resposta_exata', q); // o modelo dizia "Yes, you will pay" a quem aluga dois apartamentos
+  }
+  for (const q of ['Moro de aluguel, o aluguel vai aumentar com a reforma?', 'Pago aluguel da loja, tenho crédito de IBS?', 'Alugo um carro, pago IBS?', 'Alugo máquinas para obras, pago IBS?']) assert.notEqual(responderLocal(q, dados).intent, 'ALUGUEL_IMOVEL', q);
+  assert.equal(responderLocal('Simule um aluguel de R$ 2.000 em 2033', dados).intent, 'SIMULAR_CALCULO');
 });
 
 test('serviço com redução na lei não sai como regra geral (vínculo da Receita, do grupo ou da LC 214/2025)', () => {

@@ -201,6 +201,12 @@ const PERGUNTAS = {
     ["fr", "L’achat d’un logement a-t-il des règles particulières ?"],
     ["pt-BR", "Vou vender minha casa, pago o imposto novo?"],
     ["de", "Steigt meine Miete durch die Reform?"],
+    ["pt-BR", "Alugo dois apartamentos, vou pagar IBS?"],
+    ["pt-BR", "Inquilino paga IBS?"],
+    ["en", "I rent out two apartments, will I pay IBS?"],
+    ["es", "Alquilo un piso, ¿tengo que pagar el IBS?"],
+    ["de", "Ich vermiete eine Wohnung, muss ich IBS zahlen?"],
+    ["fr", "Je loue deux appartements, vais-je payer l’IBS ?"],
   ],
   'oficial-regimes-especificos-001': [
     ["pt-BR", "Almoçar fora vai ficar mais caro?"],

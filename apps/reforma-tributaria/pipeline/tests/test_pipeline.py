@@ -52,10 +52,10 @@ class PipelineReformaTest(unittest.TestCase):
                 self.assertIn("revogou", texto, i)
 
     def test_regimes_especificos_conferidos_no_texto_da_lei(self):
-        """Conferido em 26/12/2026 no texto atualizado da LC 214/2025: arts. 251, 261, 273, 275, 281, 286 e 289. O percentual também está na tabela cClassTrib."""
+        """Conferido em 26/12/2026 no texto atualizado da LC 214/2025: arts. 251, 260, 261, 273, 275, 281, 286 e 289. O percentual também está na tabela cClassTrib."""
         t = " ".join(x["textoPt"] for x in R.montar_textos_oficiais("2026-12-07") if x["id"] in ("oficial-regimes-especificos-001", "oficial-imoveis-001"))
         for trecho in ("lanchonetes têm redução de 40% (art. 275)", "parques temáticos têm redução de 40% (art. 281)", "redução de 40% (art. 286)",
-                       "têm redução de 50%; o aluguel tem redução de 70% (art. 261)", "alugou mais de 3 imóveis e recebeu mais de R$ 240.000,00", "vendeu mais de 3 imóveis comprados há menos de 5 anos (art. 251)"):
+                       "têm redução de 50%; o aluguel tem redução de 70% (art. 261)", "alugou mais de 3 imóveis e também recebeu mais de R$ 240.000,00", "R$ 600,00 por mês por imóvel (art. 260)", "vendeu mais de 3 imóveis comprados há menos de 5 anos (art. 251)"):
             self.assertIn(trecho, t)
 
     def test_descricao_generica_leva_o_nome_do_grupo(self):

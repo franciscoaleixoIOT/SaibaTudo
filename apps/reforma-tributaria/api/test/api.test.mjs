@@ -309,6 +309,13 @@ const RESPOSTAS_IDIOMA = {
 };
 const CINCO_IDIOMAS = Object.keys(RESPOSTAS_IDIOMA);
 
+test('fidelidade: artigo português abrindo resposta em francês é texto quebrado', () => {
+  const caso = (resposta, idioma) => verificarFidelidade({ pergunta: 'x', trechos: [{ id: 'a', texto: 'x' }], resposta, idioma }).motivo;
+  assert.equal(caso('O **pai** neufant est la personne qui achète la maison.', 'fr'), 'idioma_errado');
+  assert.notEqual(caso('Le vendeur paie les taxes, s’il est redevable.', 'fr'), 'idioma_errado');
+  assert.notEqual(caso('O vendedor paga os tributos, se for contribuinte.', 'pt-BR'), 'idioma_errado');
+});
+
 test('fidelidade: resposta no idioma pedido passa; a mesma resposta em outro idioma é rejeitada com idioma_errado (cinco idiomas, 15 respostas, 60 trocas)', () => {
   let trocas = 0;
   for (const escrito of CINCO_IDIOMAS) {
@@ -1025,7 +1032,7 @@ test('fidelidade: resposta com o sentido trocado é recusada, mesmo com todos os
 });
 
 test('fidelidade: "sim" ou "não" que contradiz a própria explicação é recusado (leitura às cegas da v3 e da v6, 25/12/2026)', () => {
-  const trechos = [{ id: ID_TRANSICAO, texto: 'art. 41, 127, 130. 2026 2027 2028 2029 2030 2031 2032 2033: 0,1% 10% 10,4% 20% 30% 40% 60% 31/12/2028' }];
+  const trechos = [{ id: ID_TRANSICAO, texto: 'art. 41, 127, 130. 2026 2027 2028 2029 2030 2031 2032 2033: 0,1% 10% 10,4% 20% 30% 40% 60% 70% 31/12/2028' }];
   const conferir = (pergunta, resposta) => verificarFidelidade({ pergunta, resposta: `${resposta} [${ID_TRANSICAO}]`, trechos });
   for (const [pergunta, errada] of [
     ['Les architectes ont-ils une réduction de 60 % ?', 'Oui. Les architectes font partie des 18 professions réglementées avec une **réduction de 30 %** (art. 127).'],
@@ -1037,6 +1044,8 @@ test('fidelidade: "sim" ou "não" que contradiz a própria explicação é recus
     ['¿El IBS ya se cobra en 2028?', 'No. En 2027 y 2028 el IBS es del **0,1%** y empieza a crecer en 2029.'],
     ['Remédio do Farmácia Popular vai pagar imposto?', 'Sim. O **Farmácia Popular** está entre os medicamentos que têm alíquota zero de IBS e CBS, conforme o art. 127.'],
     ['O aluguel vai aumentar com a reforma?', 'O novo valor só começa a ser aplicado em 2027. Antes disso, o IBS é de 0,1%, e a CBS é de 10,4%.'],
+    ['I rent out two apartments, will I pay IBS?', 'Yes, you will pay IBS and CBS on the rental income from your two apartments.'], // até 3 imóveis, em regra não paga (art. 251)
+    ['Steigt meine Miete durch die Reform?', 'Der Mietzins wird um 70 % gesenkt.'], // a redução é da alíquota, não do aluguel
     ['Do vaccines pay the new tax?', 'Yes. Vaccines have a zero rate of IBS and CBS.'],
     ['How much CBS will be charged from January 2027 onwards?', 'The CBS is not yet in force in 2027 and 2028. In 2027 it is 10.4%.'],
     ['Is IBS charged in full in 2028?', 'No. In 2027 and 2028 the IBS is only **0.1%**. It starts to rise in 2029, at 10% of its full rate, and stays below 10% until 2032.'],

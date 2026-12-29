@@ -254,6 +254,8 @@ export function verificarFidelidade({ pergunta = '', contexto = '', trechos = []
   // Idioma: a resposta tem de estar no idioma pedido. Só rejeita com prova forte (na dúvida, aceita); sem `idioma`
   // (chamadas antigas) ou com idioma fora dos cinco, não confere.
   if (idioma) {
+    // "O **pai** neufant est la personne…": artigo português abrindo resposta em francês, inglês ou alemão é sinal de texto quebrado
+    if (['en', 'de', 'fr'].includes(idioma) && /^[\s*]*O\s+\**\p{Ll}/u.test(r)) return { ok: false, motivo: 'idioma_errado', detalhe: `pt-BR em vez de ${idioma}` };
     const lingua = conferirIdioma(r, idioma);
     if (!lingua.ok) return { ok: false, motivo: 'idioma_errado', detalhe: `${lingua.detectado} em vez de ${idioma}` };
   }

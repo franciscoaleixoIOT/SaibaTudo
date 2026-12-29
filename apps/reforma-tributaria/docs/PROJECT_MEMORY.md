@@ -277,6 +277,11 @@ pergunta em espanhol respondida em francês, PIS e Cofins extintos "em 2029". E 
 - Ficam de fora, de propósito, os casos que dependem de detalhe: fretamento, refeição por contrato para empresa, hospedagem de estudante, instalação e acabamento de obra, bebida em bar e agência de turismo. A Receita publica uma tabela de correlação entre NBS e cClassTrib com a NFS-e nacional: usá-la é o próximo passo.
 - **Textos oficiais novos `oficial-regimes-especificos-001` e `oficial-imoveis-001`** (em `pipeline/regras.py`; arts. 251 a 289, conferidos na lei; limite de 1.200 letras por texto). Só entram pelo tema (`SO_PELO_TEMA`): na escolha por palavras, tomava o lugar de outro texto em 162 de 1.052 perguntas. Texto novo no pacote → refaça essa medida.
 - Conferido serviço a serviço: 233 com tratamento próprio, contra 90 antes. Mexeu em `REGIMES` ou na herança → liste os serviços que mudaram e leia.
+- **Quem aluga imóvel tem resposta exata (`ALUGUEL_IMOVEL`):** paga ou não paga, pelos dois limites do art. 251 (mais de 3 imóveis **e** mais de R$ 240.000,00 no ano anterior). O modelo respondeu "Sim, você paga" para quem aluga dois
+  apartamentos, e a pergunta com valor virava simulação com a alíquota cheia. Se falta um dos dados, a resposta é "depende" e explica a regra.
+  Não passa pela IA (`INTENCOES_RESPOSTA_EXATA`): por isso a conclusão e a regra estão escritas nos cinco idiomas em `regimes.js` (`TEXTO_ALUGUEL`). Inquilino e empresa têm conclusão própria.
+- **A simulação aplica a redução do serviço citado pelo nome** (aluguel, restaurante, hotel, honorários, consulta médica, mensalidade escolar), diz por quê e mostra o valor sem ela. Compra de produto para o negócio não entra.
+- Texto oficial novo → gere as respostas da v3 aqui no computador e leia, antes de publicar: a primeira versão do texto de imóveis produziu três respostas erradas que só apareceram no site.
 - "Serviços de X" agora procura primeiro na NBS ("Serviços de engenharia" mostrava trator).
 
 ## Pendências

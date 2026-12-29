@@ -43,6 +43,7 @@ const ROTULO_INTENT = {
   COMITE_GESTOR: 'CG-IBS (LC 227/2026)',
   ITCMD: 'ITCMD Progressivo',
   SALDOS_CREDORES: 'Saldos Credores',
+  ALUGUEL_IMOVEL: 'Aluguel de Imóvel',
   NOTAS_TECNICAS: 'DF-e & Notas Técnicas',
   NOTA_FISCAL_DFE: 'DF-e & Notas Técnicas',
   NOVIDADES: 'Tramitação & Atos Oficiais',

@@ -102,7 +102,7 @@ export function ehConsultaDeCodigo(pergunta) {
 // (registro das tabelas do pacote). Como na consulta de código, o número certo já está na resposta local e o modelo
 // só poderia refazer a conta ou a classificação: sem "Explicar com IA" no app e recusa na API (422 resposta_exata).
 // BUSCA_PRODUTO só existe na resposta (answers.js decide com as tabelas): por isso `motivoSemIa` aceita a intenção dela.
-export const INTENCOES_RESPOSTA_EXATA = new Set(['SIMULAR_CALCULO', 'CONSULTA_ANEXO', 'BUSCA_PRODUTO']);
+export const INTENCOES_RESPOSTA_EXATA = new Set(['SIMULAR_CALCULO', 'CONSULTA_ANEXO', 'BUSCA_PRODUTO', 'ALUGUEL_IMOVEL']);
 
 // Pergunta de CONCEITO sobre a Cesta Básica Nacional ou a alíquota zero ("O que é a cesta básica nacional?", "Como
 // funciona a alíquota zero?", "Por que..."), nos cinco idiomas. A resposta local continua sendo o Anexo I (com o texto
@@ -174,9 +174,17 @@ export function parsePergunta(pergunta) {
   if (tem(/\b(saldos?\s+credor(es)?|creditos?\s+acumulados?|ressarcimento\s+de\s+icms|credit\s+balances?|saldos?\s+acreedor(es)?|steuerguthaben|guthaben|soldes?\s+crediteurs?|credits\s+accumules)\b/)) {
     return { ...base, intent: 'SALDOS_CREDORES' };
   }
+  // "Tenho 4 apartamentos alugados e recebo 100 mil por ano, pago imposto novo?": a resposta é se a pessoa é contribuinte, não uma conta com a alíquota cheia
+  const falaDeImovel = tem(/\b(casas?|imove(l|is)|apartamentos?|aptos?|kitnets?|salas?|lojas?|galp(ao|oes)|terrenos?|quartos?|pontos? comercia(l|is)|apartments?|houses?|flats?|homes?|propert(y|ies)|rooms?|pisos?|departamentos?|viviendas?|inmuebles?|locales|wohnung(en)?|haus|hauser|immobilien?|zimmer|appartements?|maisons?|logements?|biens?)\b/);
+  const alugaImovel = (tem(/\b((casas?|imove(l|is)|apartamentos?|kitnets?|salas?|lojas?|galp(ao|oes)|terrenos?)\s+(\w+\s+)?alugad[oa]s?|recebo\s+(\w+\s+){0,3}alugue(l|is)|inquilin[oa]s?|locatari[oa]s?|moro\s+de\s+aluguel|pago\s+(o\s+)?aluguel|tenants?|arrendatari[oa]s?|mieter|locataires?)\b/)
+    || (falaDeImovel && tem(/\b(alugo|i\s+rent\s+out|alquilo|ich\s+vermiete|je\s+loue)\b/)))
+    && !tem(/\b(credit\w*|kredit\w*|aument\w*|subir|sobe|car[oa]s?|increase|go\s+up|steig\w*|teurer|augment\w*|cher|encarec\w*|carros?|veiculos?)\b/);
   if (tem(/\b(simular|simule|simulacao|simulate|simula|simuler|simulieren|berechnen|calcular\s+(o\s+|a\s+)?(ibs|cbs|imposto|reforma|tributo))\b/)
-    || (ent.valor !== null && (Boolean(ent.ano) || tem(/\b(ibs|cbs|imposto|tributo|reforma|venda|compra|tax|steuer|impot|impuesto)\b/)))) {
+    || (ent.valor !== null && !alugaImovel && (Boolean(ent.ano) || tem(/\b(ibs|cbs|imposto|tributo|reforma|venda|compra|tax|steuer|impot|impuesto)\b/)))) {
     return { ...base, intent: 'SIMULAR_CALCULO' };
+  }
+  if (alugaImovel && tem(/\b(ibs|cbs|impostos?|tributos?|contribuinte|reforma|pag[aoue]\w*|tax\w*|pay|impuestos?|pagar|steuer\w*|zahl\w*|impots?|payer)\b/)) {
+    return { ...base, intent: 'ALUGUEL_IMOVEL' };
   }
   if (tem(/\b(notas?\s+tecnicas?|nf-?e|nfc-?e|nfs-?e|ct-?e|dfe|df-e|danfe|danfse|notas?\s+fisca(l|is)|na\s+nota|documentos?\s+fisca(l|is)|nt\s+20\d\d|ato\s+tecnico\s+conjunto|cst\s+(e|and|y|und|et)\s+(o\s+)?cclasstrib|electronic\s+invoices?|factura\s+electronica|elektronische[nr]?\s+rechnung|facture\s+electronique)\b/)) {
     return { ...base, intent: 'NOTA_FISCAL_DFE' };
