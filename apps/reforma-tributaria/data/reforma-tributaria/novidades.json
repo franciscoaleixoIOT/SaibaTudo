@@ -1,5 +1,5 @@
 {
-  "atualizadoEm": "2026-12-30T09:08:20Z",
+  "atualizadoEm": "2026-12-31T09:08:34Z",
   "normasPrincipais": [
     {
       "id": "senado-40180341",
@@ -98,6 +98,32 @@
       "url": "https://www.camara.leg.br/proposicoesWeb/fichadetramitacao?idProposicao=2631190"
     },
     {
+      "id": "senado-mat-172575",
+      "orgao": "Senado Federal",
+      "tipo": "PLP",
+      "identificacao": "PLP 16/2026",
+      "titulo": "PLP 16/2026",
+      "resumo": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para dispor sobre o reconhecimento da deficiência auditiva para os efeitos que especifica.",
+      "ano": 2026,
+      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/172575",
+      "situacao": "Aguardando designação do relator",
+      "dataSituacao": "2026-12-22",
+      "tramitando": true
+    },
+    {
+      "id": "senado-mat-173802",
+      "orgao": "Senado Federal",
+      "tipo": "PEC",
+      "identificacao": "PEC 6/2026",
+      "titulo": "PEC 6/2026",
+      "resumo": "Altera o art. 156-A, § 6°, IV da Constituição Federal para incluir as entidades associativas de futebol, as associações e clubes esportivos e as organizações esportivas sem fins lucrativos no rol de entidades passíveis a regimes específicos de tributação.",
+      "ano": 2026,
+      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/173802",
+      "situacao": "Aguardando designação do relator",
+      "dataSituacao": "2026-12-22",
+      "tramitando": true
+    },
+    {
       "id": "senado-mat-177138",
       "orgao": "Senado Federal",
       "tipo": "PLP",
@@ -134,32 +160,6 @@
       "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/174667",
       "situacao": "Aguardando designação do relator",
       "dataSituacao": "2026-11-27",
-      "tramitando": true
-    },
-    {
-      "id": "senado-mat-172575",
-      "orgao": "Senado Federal",
-      "tipo": "PLP",
-      "identificacao": "PLP 16/2026",
-      "titulo": "PLP 16/2026",
-      "resumo": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para dispor sobre o reconhecimento da deficiência auditiva para os efeitos que especifica.",
-      "ano": 2026,
-      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/172575",
-      "situacao": "Matéria com a relatoria",
-      "dataSituacao": "2026-11-17",
-      "tramitando": true
-    },
-    {
-      "id": "senado-mat-173802",
-      "orgao": "Senado Federal",
-      "tipo": "PEC",
-      "identificacao": "PEC 6/2026",
-      "titulo": "PEC 6/2026",
-      "resumo": "Altera o art. 156-A, § 6°, IV da Constituição Federal para incluir as entidades associativas de futebol, as associações e clubes esportivos e as organizações esportivas sem fins lucrativos no rol de entidades passíveis a regimes específicos de tributação.",
-      "ano": 2026,
-      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/173802",
-      "situacao": "Pronta para a pauta na comissão",
-      "dataSituacao": "2026-11-16",
       "tramitando": true
     },
     {
@@ -241,20 +241,75 @@
       "tramitando": false
     },
     {
-      "id": "senado-mat-176220",
+      "id": "senado-mat-167243",
       "orgao": "Senado Federal",
-      "tipo": "REQ",
-      "identificacao": "REQ 119/2026 - CAE",
-      "titulo": "REQ 119/2026 - CAE",
-      "resumo": "Requer, nos termos do art. 58, § 2º, II, da Constituição Federal e do art. 93, II, do Regimento Interno do Senado Federal, que na Audiência Pública objeto do REQ 107/2026 - CAE sejam incluídos os convidados que especifica.",
-      "ano": 2026,
-      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/176220",
+      "tipo": "PLP",
+      "identificacao": "PLP 37/2025",
+      "titulo": "PLP 37/2025",
+      "resumo": "Altera a Lei Complementar nº 214, de 16 de janeiro de 2025, para modificar regras relativas ao regime diferenciado do Imposto sobre Bens e Serviços (IBS) e da Contribuição Social sobre Bens e Serviços (CBS) aplicável aos automóveis de passageiros adquiridos por pessoas com deficiência ou com transtorno do espectro autista.",
+      "ano": 2025,
+      "url": "https://www25.senado.leg.br/web/atividade/materias/-/materia/167243",
       "situacao": "Arquivada ao final da legislatura",
       "dataSituacao": "2026-12-22",
       "tramitando": false
     }
   ],
   "atos": [
+    {
+      "id": "rfb-reforma-e9d9b295a1",
+      "orgao": "Receita Federal",
+      "tipo": "Publicação",
+      "titulo": "Receita Federal e CFC disponibilizam Perguntas e Respostas sobre a Reforma Tributária com apoio de inteligência artificial",
+      "resumo": "Iniciativa reúne tecnologia, conhecimento técnico e colaboração institucional para esclarecer dúvidas dos profissionais da contabilidade sobre as novas regras tributárias.",
+      "data": "2026-12-30",
+      "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/receita-federal-e-cfc-disponibilizam-perguntas-e-respostas-sobre-a-reforma-tributaria-com-apoio-de-inteligencia-artificial",
+      "fonteId": "rfb-reforma",
+      "fonteUrl": "https://www.gov.br/receitafederal/pt-br"
+    },
+    {
+      "id": "rfb-reforma-da25c78701",
+      "orgao": "Receita Federal",
+      "tipo": "Publicação",
+      "titulo": "Simples Nacional: mudanças na tributação decorrentes da Reforma Tributária ficam para março de 2027",
+      "resumo": "Medida assegura a continuidade da atual sistemática de tributação nos meses de janeiro e fevereiro de 2027 e esclarece quais mudanças permanecem previstas para o início do ano.",
+      "data": "2026-12-30",
+      "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/simples-nacional-mudancas-na-tributacao-decorrentes-da-reforma-tributaria-ficam-para-marco-de-2027",
+      "fonteId": "rfb-reforma",
+      "fonteUrl": "https://www.gov.br/receitafederal/pt-br"
+    },
+    {
+      "id": "rfb-reforma-c7021d5b15",
+      "orgao": "Receita Federal",
+      "tipo": "Publicação",
+      "titulo": "perguntas-e-respostas-rtc-cfc-rfb 1.pdf",
+      "resumo": "Perguntas e Respostas RTC",
+      "data": "2026-12-30",
+      "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/acoes-e-programas/reforma-tributaria-do-consumo/orientacoes-da-reforma-tributaria/perguntas-e-respostas-rtc-cfc-rfb-1.pdf/view",
+      "fonteId": "rfb-reforma",
+      "fonteUrl": "https://www.gov.br/receitafederal/pt-br"
+    },
+    {
+      "id": "cgibs-resolucoes-fb4ba652c8",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 26, DE 30 DE DEZEMBRO DE 2026",
+      "resumo": "Regulamenta a concessão de diárias, passagens e transporte aos membros do Conselho Superior, ao Corregedor-Geral, ao Auditor Interno-Geral, aos Diretores, aos servidores públicos e aos empregados públicos do CGIBS.",
+      "data": "2026-12-30",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/30132807-resolucao-26-2026-diarias-1-261230-132511.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
+    {
+      "id": "cgibs-resolucoes-2430f0a219",
+      "orgao": "Comitê Gestor do IBS (CG-IBS)",
+      "tipo": "Resolução",
+      "titulo": "RESOLUÇÃO CGIBS Nº 25, DE 30 DE DEZEMBRO DE 2026",
+      "resumo": "Institui as vantagens remuneratórias dos membros do Conselho Superior e dos servidores de carreira cedidos ao Comitê Gestor do Imposto sobre Bens e Serviços – CGIBS.",
+      "data": "2026-12-30",
+      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/30132808-resolucao-cgibs-25-2026-remuneracao-261230-132458.pdf",
+      "fonteId": "cgibs-resolucoes",
+      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
+    },
     {
       "id": "cgibs-atos-conjuntos-ee1ce45e37",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
@@ -465,17 +520,6 @@
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     },
     {
-      "id": "rfb-reforma-760916a013",
-      "orgao": "Receita Federal",
-      "tipo": "Publicação",
-      "titulo": "Receita Federal amplia lista de benefícios tributários da Dirbi",
-      "resumo": "Atualização inclui 38 novos itens na declaração, contempla a Contribuição sobre Bens e Serviços (CBS) e estabelece novas obrigações a partir de janeiro de 2027.",
-      "data": "2026-12-17",
-      "url": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/dezembro/receita-federal-amplia-lista-de-beneficios-tributarios-da-dirbi",
-      "fonteId": "rfb-reforma",
-      "fonteUrl": "https://www.gov.br/receitafederal/pt-br"
-    },
-    {
       "id": "cgibs-atos-tecnicos-c853beaaa3",
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Ato Técnico Conjunto RFB/CGIBS",
@@ -623,7 +667,7 @@
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Resolução",
       "titulo": "RESOLUÇÃO CGIBS Nº 24, DE 02 DE DEZEMBRO DE 2026",
-      "resumo": "Resolucao CGIBS n 24 2026 (.pdf 502,80 KBytes) Dispõe sobre o procedimento das licitações e contratações do Comitê Gestor do Imposto sobre Bens e Serviços, autoriza a delegação de competência para a ordenação de despesas, e dá outras providências.",
+      "resumo": "Dispõe sobre o procedimento das licitações e contratações do Comitê Gestor do Imposto sobre Bens e Serviços, autoriza a delegação de competência para a ordenação de despesas, e dá outras providências.",
       "data": "2026-12-02",
       "url": "https://www.cgibs.gov.br/upload/arquivos/202612/02165955-resolucao-cgibs-n-24-2026.pdf",
       "fonteId": "cgibs-resolucoes",
@@ -649,50 +693,6 @@
       "data": "2026-11-30",
       "url": "https://www.cgibs.gov.br/upload/arquivos/202611/30153546-resolucao-21-2026-cgibs-comissao-de-etica.pdf",
       "fonteId": "cgibs-resolucoes",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-atos-tecnicos-0cea81071a",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
-      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUFIS/CGIBS/DIRETORIA-EXECUTIVA Nº 13, DE 30 DE NOVEMBRO DE 2026",
-      "resumo": "Dispõe sobre a aprovação, pela Secretaria Especial da Receita Federal do Brasil e pelo Comitê Gestor do Imposto sobre Bens e Serviços, da documentação técnica dos documentos fiscais eletrônicos que especifica.",
-      "data": "2026-11-30",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202612/01174325-ato-tecnico-conjunto-13-2026-dfes-nfse-dere.pdf",
-      "fonteId": "cgibs-atos-tecnicos",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-resolucoes-fe6c540f61",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Resolução",
-      "titulo": "RESOLUÇÃO CGIBS Nº 20, DE 17 DE NOVEMBRO DE 2026",
-      "resumo": "Dispõe sobre a tipologia, a finalidade, a competência, a elaboração, a aprovação, a expedição, o registro e a publicidade dos atos e instrumentos formais no âmbito do Comitê Gestor do Imposto sobre Bens e Serviços – CGIBS",
-      "data": "2026-11-17",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/17165820-resoluc-a-o-cgibs-n-20-de-17-de-novembro-de-2026.pdf",
-      "fonteId": "cgibs-resolucoes",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-resolucoes-61c6683572",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Resolução",
-      "titulo": "RESOLUÇÃO CGIBS Nº 19, DE 12 DE NOVEMBRO DE 2026",
-      "resumo": "Dispõe, em caráter provisório, sobre a ordenação das despesas decorrentes das contratações e a delegação de competência para o seu exercício, e sobre o procedimento das licitações e contratações do Comitê Gestor do Imposto sobre Bens e Serviços.",
-      "data": "2026-11-12",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12101846-resolucao-cgibs-n-19-de-12-de-novembro-de-2026.pdf",
-      "fonteId": "cgibs-resolucoes",
-      "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
-    },
-    {
-      "id": "cgibs-atos-tecnicos-2067491417",
-      "orgao": "Comitê Gestor do IBS (CG-IBS)",
-      "tipo": "Ato Técnico Conjunto RFB/CGIBS",
-      "titulo": "ATO TÉCNICO CONJUNTO RFB/SUANA/CGIBS/DIRETORIA-EXECUTIVA Nº 12, DE 10 DE NOVEMBRO DE 2026",
-      "resumo": "Ato Tecnico Conjunto 12 DIR (.pdf 455,83 KBytes) Dispõe sobre a aprovação conjunta da Secretaria Especial da Receita Federal do Brasil e do Comitê Gestor do Imposto sobre Bens e Serviços da documentação técnica da Declaração de Importação de Remessa.",
-      "data": "2026-11-10",
-      "url": "https://www.cgibs.gov.br/upload/arquivos/202611/12154837-ato-tecnico-conjunto-12-dir.pdf",
-      "fonteId": "cgibs-atos-tecnicos",
       "fonteUrl": "https://www.cgibs.gov.br/legislacoes"
     }
   ],
@@ -737,7 +737,7 @@
       "orgao": "Receita Federal",
       "tipo": "Publicação",
       "url": "https://www.gov.br/receitafederal/pt-br",
-      "itens": 7
+      "itens": 10
     },
     {
       "id": "nfe-notas-tecnicas",

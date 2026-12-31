@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-30T09:08:20Z",
-  "duracaoSegundos": 41.22,
+  "geradoEm": "2026-12-31T09:08:34Z",
+  "duracaoSegundos": 41.66,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -79,7 +79,7 @@
       "orgao": "Receita Federal",
       "tipo": "Publicação",
       "url": "https://www.gov.br/receitafederal/pt-br",
-      "itens": 7,
+      "itens": 10,
       "situacao": "rede"
     },
     {
