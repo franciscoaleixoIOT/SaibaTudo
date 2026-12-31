@@ -73,7 +73,7 @@ const F = {
     comp: (d) => `No mesmo ano, a conta seria: ${d.outros.map((o) => `${o.nome}, ${o.liq}, com crédito de ${o.cred} para o comprador`).join('; ')}.`,
     hib: 'No regime híbrido, a CBS e o IBS são pagos por fora e o cliente empresa aproveita o crédito integral (LC 214/2025, art. 41).',
     limita: 'No Simples, o cliente empresa só aproveita a CBS e o IBS pagos no DAS. Para o crédito integral existe o regime híbrido (LC 214/2025, art. 41).',
-    fora: 'IRPJ, CSLL e folha não entram nesta conta.', limite: 'A conta para em R$ 3,6 milhões de receita: acima disso, IBS, ICMS e ISS saem do DAS (LC 123, art. 13-A).',
+    fora: 'IRPJ, CSLL e folha não entram nesta conta.',
     passos: 'Passo a passo:', apuracao: '**Apuração**', creditos: '**Créditos**', legal: '**Base legal**', atencao: '**Pontos de atenção**', base: (d) => `**Base de cálculo:** ${d.base}`,
   },
   en: {
@@ -109,7 +109,7 @@ const F = {
     comp: (d) => `In the same year, the result would be: ${d.outros.map((o) => `${o.nome}, ${o.liq}, with a credit of ${o.cred} for the buyer`).join('; ')}.`,
     hib: 'Under the hybrid option, CBS and IBS are paid outside the DAS and a business customer gets the full credit (LC 214/2025, art. 41).',
     limita: 'Under the Simples, a business customer can only use the CBS and IBS paid inside the DAS. The hybrid option gives the full credit (LC 214/2025, art. 41).',
-    fora: 'IRPJ, CSLL and payroll taxes are not part of this calculation.', limite: 'The calculation stops at R$ 3.6 million of revenue: above that, IBS, ICMS and ISS leave the DAS (LC 123, art. 13-A).',
+    fora: 'IRPJ, CSLL and payroll taxes are not part of this calculation.',
     passos: 'Step by step:', apuracao: '**Calculation**', creditos: '**Credits**', legal: '**Legal basis**', atencao: '**Points to watch**', base: (d) => `**Tax base:** ${d.base}`,
   },
   es: {
@@ -145,7 +145,7 @@ const F = {
     comp: (d) => `En el mismo año, la cuenta sería: ${d.outros.map((o) => `${o.nome}, ${o.liq}, con crédito de ${o.cred} para el comprador`).join('; ')}.`,
     hib: 'En el régimen híbrido, la CBS y el IBS se pagan por fuera y el cliente empresa aprovecha el crédito completo (LC 214/2025, art. 41).',
     limita: 'En el Simples, el cliente empresa solo aprovecha la CBS y el IBS pagados en el DAS. Para el crédito completo existe el régimen híbrido (LC 214/2025, art. 41).',
-    fora: 'IRPJ, CSLL y nómina no entran en esta cuenta.', limite: 'La cuenta se detiene en R$ 3,6 millones de ingresos: por encima, el IBS, el ICMS y el ISS salen del DAS (LC 123, art. 13-A).',
+    fora: 'IRPJ, CSLL y nómina no entran en esta cuenta.',
     passos: 'Paso a paso:', apuracao: '**Cálculo**', creditos: '**Créditos**', legal: '**Base legal**', atencao: '**Puntos de atención**', base: (d) => `**Base de cálculo:** ${d.base}`,
   },
   de: {
@@ -181,7 +181,7 @@ const F = {
     comp: (d) => `Im selben Jahr wäre das Ergebnis: ${d.outros.map((o) => `${o.nome}, ${o.liq}, mit einer Gutschrift von ${o.cred} für den Käufer`).join('; ')}.`,
     hib: 'Bei der hybriden Option werden CBS und IBS außerhalb des DAS gezahlt, und ein Geschäftskunde erhält die volle Gutschrift (LC 214/2025, Art. 41).',
     limita: 'Im Simples kann ein Geschäftskunde nur die im DAS gezahlte CBS und IBS nutzen. Die volle Gutschrift gibt es mit der hybriden Option (LC 214/2025, Art. 41).',
-    fora: 'IRPJ, CSLL und Lohnabgaben sind in dieser Rechnung nicht enthalten.', limite: 'Die Rechnung endet bei R$ 3,6 Millionen Umsatz: Darüber fallen IBS, ICMS und ISS aus dem DAS (LC 123, Art. 13-A).',
+    fora: 'IRPJ, CSLL und Lohnabgaben sind in dieser Rechnung nicht enthalten.',
     passos: 'Schritt für Schritt:', apuracao: '**Berechnung**', creditos: '**Gutschriften**', legal: '**Rechtsgrundlage**', atencao: '**Zu beachten**', base: (d) => `**Bemessungsgrundlage:** ${d.base}`,
   },
   fr: {
@@ -217,7 +217,7 @@ const F = {
     comp: (d) => `La même année, le calcul donnerait : ${d.outros.map((o) => `${o.nome}, ${o.liq}, avec un crédit de ${o.cred} pour l’acheteur`).join(' ; ')}.`,
     hib: 'Dans le régime hybride, la CBS et l’IBS sont payés hors du DAS et le client entreprise bénéficie du crédit intégral (LC 214/2025, art. 41).',
     limita: 'Dans le Simples, le client entreprise ne récupère que la CBS et l’IBS payés dans le DAS. Le régime hybride donne le crédit intégral (LC 214/2025, art. 41).',
-    fora: 'L’IRPJ, la CSLL et les charges sur salaires n’entrent pas dans ce calcul.', limite: 'Le calcul s’arrête à R$ 3,6 millions de chiffre d’affaires : au-delà, l’IBS, l’ICMS et l’ISS sortent du DAS (LC 123, art. 13-A).',
+    fora: 'L’IRPJ, la CSLL et les charges sur salaires n’entrent pas dans ce calcul.',
     passos: 'Étape par étape :', apuracao: '**Calcul**', creditos: '**Crédits**', legal: '**Base légale**', atencao: '**Points d’attention**', base: (d) => `**Base de calcul :** ${d.base}`,
   },
 };
@@ -247,24 +247,24 @@ export function escreverAlvo({ s, params, idioma, modo, perfil, evidencia }) {
   const notaRef = !simples && (s.ano === 2027 || s.ano === 2028) ? (fixada && refUsada === fixada ? f.ref.fixada(d) : fixada ? f.ref.informada(d) : f.ref.aberta(d)) : '';
   const notaRed = s.reducaoPct > 0 && !sem ? (simples ? f.redDas : f.red(d)) : '';
   const notaRegime = s.das ? (s.ano === 2026 ? '' : hibrido ? f.hib : f.limita) : f.fora;
-  const limite = s.das?.acimaDoLimite ? f.limite : '';
+  if (s.das?.acimaDoSublimite) throw new Error('receita acima de R$ 3,6 milhões: as frases daqui dizem que IBS, ICMS e ISS estão no DAS');
   const abre = sem && s.reducaoPct === 100 && !s.das ? f.zero(d) : um(f.abre)(d);
   const lista = (l, num) => l.filter(Boolean).map((x, i) => (num ? `${i + 1}. ${x}` : `- ${x}`)).join('\n');
   const frase = (...l) => l.filter(Boolean).join(' ');
   const empresa = ['empresa', 'simples', 'contador', 'mei'].includes(perfil) || s.das;
   if (modo === 'simples') {
     return [`${abre} ${CITA}`, lista([...tributos, s.creditoInsumosB2B > 0 && f.ins(d), s.cashbackTotal > 0 && (s.cashbackIBS > 0 ? f.cb(d) : f.cbSoCbs(d)), f.op(d), empresa && perfil !== 'consumidor' && !sem && credito]),
-      `${frase(simples && !sem ? f.dentro : notaAno, limite)} ${CITA}`].join('\n\n');
+      `${simples && !sem ? f.dentro : notaAno} ${CITA}`].join('\n\n');
   }
   if (modo === 'tecnico') {
     const leis = evidencia.match(/^Base legal: (.+)$/m)?.[1];
     return [`${abre} ${CITA}`, `${f.apuracao}\n${lista([f.base(d), ...tributos, f.op(d)])}`,
       `${f.creditos}\n${lista([credito, s.creditoInsumosB2B > 0 && f.ins(d), s.cashbackTotal > 0 && (s.cashbackIBS > 0 ? f.cb(d) : f.cbSoCbs(d))])}`,
       leis && `${f.legal}\n${lista([f.lei(leis.replace(/ \(-0,1 p\.p\. CBS\)/, ''))])}`,
-      `${f.atencao}\n${lista([notaRef || notaAno, notaRed, frase(notaRegime, limite)])} ${CITA}`].filter(Boolean).join('\n\n');
+      `${f.atencao}\n${lista([notaRef || notaAno, notaRed, notaRegime])} ${CITA}`].filter(Boolean).join('\n\n');
   }
   return [`${abre} ${CITA}`, `${f.passos}\n${lista([f.base(d), ...tributos, s.creditoInsumosB2B > 0 && f.ins(d), s.cashbackTotal > 0 && (s.cashbackIBS > 0 ? f.cb(d) : f.cbSoCbs(d)), f.op(d), credito], true)}`,
-    `${frase(notaAno, notaRef, notaRed)}`, `${frase(d.outros.length && s.das && s.ano > 2026 ? f.comp(d) : notaRegime, limite)} ${CITA}`].filter((x) => x.trim() !== CITA).join('\n\n');
+    `${frase(notaAno, notaRef, notaRed)}`, `${d.outros.length && s.das && s.ano > 2026 ? f.comp(d) : notaRegime} ${CITA}`].filter((x) => x.trim() !== CITA).join('\n\n');
 }
 
 function sortear() {
@@ -274,10 +274,10 @@ function sortear() {
   const ano = um([2026, 2027, 2027, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2033]);
   const simulacao = {
     valor: um(['100', '250', '899.9', '1000', '1500', '2350.75', '5000', '10000', '10000', '18750', '42300.5', '100000', '350000']), ano: String(ano),
-    reducaoPct: um(['0', '0', '0', '0', '30', '60', '100']), regime, cbsRefPct: chance(0.8) ? '' : um(['8.8', '9.3', '9.7', '11.3']), ibsRefPct: chance(0.85) ? '17.7' : um(['16.5', '18.2']),
+    reducaoPct: um(['0', '0', '0', '0', '30', '40', '60', '100']), regime, cbsRefPct: chance(0.8) ? '' : um(['8.8', '9.3', '9.7', '11.3']), ibsRefPct: chance(0.85) ? '17.7' : um(['16.5', '18.2']),
     isPct: chance(0.12) ? um(['5', '10', '25']) : '0', percentualInsumosB2B: regime !== 'simples' && chance(0.3) ? um(['20', '40', '55']) : '0', aliquotaIcmsIssLegadoPct: regime === 'regular' && chance(0.2) ? um(['5', '12', '18']) : '0',
     cadUnico: perfil === 'consumidor' ? chance(0.7) : chance(0.05), categoriaCashback: um(['geral', 'gas', 'energia_agua']),
-    ...(regime === 'regular' ? {} : { anexoSimples: um(['I', 'I', 'II', 'III', 'III', 'IV', 'V']), receita12m: um(['180000', '180000', '95000', '360000', '540000', '1200000', '3000000', '4200000']) }),
+    ...(regime === 'regular' ? {} : { anexoSimples: um(['I', 'I', 'II', 'III', 'III', 'IV', 'V']), receita12m: um(['180000', '180000', '95000', '360000', '540000', '1200000', '3000000', '3600000']) }),
   };
   return { idioma, perfil, simulacao, modo: um(['simples', 'detalhado', 'tecnico']) };
 }

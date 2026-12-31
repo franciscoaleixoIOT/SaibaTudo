@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { responderLocal } from '../web/src/reforma-tributaria/js/answers.js';
 import { ehConsultaDeCodigo, motivoSemIa } from '../web/src/reforma-tributaria/js/nlu.js';
-import { avaliarSegurancaFiscal } from '../web/src/reforma-tributaria/js/seguranca.js';
-import { compararRegimes, memoriaCalculo, simularOperacao } from '../web/src/reforma-tributaria/js/simulador.js';
+import { avaliarSegurancaFiscal, semDadoPessoal } from '../web/src/reforma-tributaria/js/seguranca.js';
+import { compararRegimes, memoriaCalculo, simularOperacao, textoReducao } from '../web/src/reforma-tributaria/js/simulador.js';
 import { createSharedLimiter, orcamentoComCompartilhado } from './_lib/compartilhado.js';
 import { citarFonteUnica, corrigirNomeDaFonte, semFraseCortada, verificarFidelidade } from './_lib/fidelidade.js';
 import { createDailyBudget, createSlidingWindow, JANELAS } from './_lib/ratelimit.js';
@@ -65,7 +65,7 @@ const REGIMES_SIMULACAO = new Set(['regular', 'simples', 'simples_hibrido']);
 
 /** Parte do estado e do município no IBS; de 2029 em diante a divisão é indicativa (as alíquotas de cada um ainda não foram fixadas). */
 function divisaoIbs(s) {
-  if (!(s.valorIBS > 0) || s.regime === 'simples') return ''; // a tabela do DAS não separa estado e município
+  if (!(s.valorIBS > 0) || s.ibsNoDas) return ''; // a tabela do DAS não separa estado e município
   if (s.ano === 2026) return ', todo do estado (UF)';
   return `, sendo UF ${s.ibsUfAliqEfetiva}% = ${fmtBr(s.valorIBSUf)} e Mun ${s.ibsMunAliqEfetiva}% = ${fmtBr(s.valorIBSMun)}${s.ano >= 2029 ? ' (divisão indicativa)' : ''}`;
 }
@@ -83,10 +83,11 @@ export function sintetizarTrechoSimulacao(params) {
   const regs = compararRegimes(limpo).filter((x) => x.regime !== s.regime); // o regime da simulação já está nos totais
   // UF e Mun vão também em reais: o modelo escreve esses valores, e sem eles aqui a conferência recusava a conta certa.
   const outros = `Outros regimes no mesmo ano: ${regs.map((x) => `${x.regime}${x.regime === 'regular' ? ' (sem IRPJ, CSLL e folha)' : ''}: líquido ${fmtBr(x.totalTributosLiquido)}, crédito do comprador ${fmtBr(x.creditoTransferidoComprador)}`).join(' | ')}`;
-  const linhas = [
-    `Simulação determinística oficial (${s.ano}, regime ${s.regime}, redução legal ${s.reducaoPct}%):`,
+  const baseLegal = `Base legal: ${bases}`;
+  let linhas = [
+    `Simulação determinística oficial (${s.ano}, regime ${s.regime}, redução legal ${textoReducao(s)}):`,
     `Base de cálculo: ${fmtBr(s.base)}${s.baseIbsCbs !== s.base ? ` | Base IBS/CBS: ${fmtBr(s.baseIbsCbs)}` : ''}`,
-    `CBS (${s.cbsAliqEfetiva}%): ${fmtBr(s.valorCBS)} | IBS (${s.ibsAliqEfetiva}%): ${fmtBr(s.valorIBS)}${divisaoIbs(s)}${s.regime === 'simples' && s.ano > 2026 ? ' (ambos dentro do DAS)' : ''}`,
+    `CBS (${s.cbsAliqEfetiva}%): ${fmtBr(s.valorCBS)} | IBS (${s.ibsAliqEfetiva}%): ${fmtBr(s.valorIBS)}${divisaoIbs(s)}${s.regime === 'simples' && s.ano > 2026 ? (s.ibsNoDas ? ' (ambos dentro do DAS)' : ' (CBS dentro do DAS; IBS fora dele)') : ''}`,
     s.das ? `DAS (Anexo ${s.das.anexo}, ${s.das.faixa}ª faixa, receita de 12 meses ${fmtBr(s.das.receita12m)}): alíquota efetiva ${s.das.efetivaPct}% = ${fmtBr(s.das.total)}${s.regime === 'simples_hibrido' && s.ano > 2026 ? `; sem CBS e IBS, restam ${fmtBr(s.das.restante)}` : ''}` : null,
     s.valorIS > 0 ? `Imposto Seletivo (${s.isAliq}%): ${fmtBr(s.valorIS)}${s.regime === 'simples' ? ' (fora do DAS)' : ' (integra a base de IBS/CBS)'}` : null,
     s.valorLegadoRemanescente > 0 ? `Tributos legados remanescentes: ${fmtBr(s.valorLegadoRemanescente)}` : null,
@@ -95,13 +96,13 @@ export function sintetizarTrechoSimulacao(params) {
     `Crédito transferido ao comprador B2B: ${fmtBr(s.creditoTransferidoComprador)}`,
     s.cashbackTotal > 0 ? `Cashback CadÚnico: CBS ${fmtBr(s.cashbackCBS)} + IBS ${fmtBr(s.cashbackIBS)} = ${fmtBr(s.cashbackTotal)}` : null,
     outros,
-    `Base legal: ${bases}`,
+    baseLegal,
     s.notaAno,
     s.notaRegime,
   ].filter(Boolean);
-  // Só com quase todos os campos preenchidos passa do limite: sai a comparação inteira, nunca uma frase pela metade.
-  const texto = linhas.join('\n').length > 1200 ? linhas.filter((l) => l !== outros).join('\n') : linhas.join('\n');
-  return { id: 'calculo-simulador-oficial', texto: texto.slice(0, 1200) };
+  // Só com quase todos os campos preenchidos passa do limite: sai a comparação inteira e, se não bastar, a lista de leis; nunca uma frase pela metade.
+  for (const extra of [outros, baseLegal]) if (linhas.join('\n').length > 1200) linhas = linhas.filter((l) => l !== extra);
+  return { id: 'calculo-simulador-oficial', texto: linhas.join('\n').slice(0, 1200) };
 }
 
 async function sintetizarTrechoCodigo(codigo) {
@@ -283,12 +284,13 @@ async function atender(req, res, estado) {
     return;
   }
 
-  const q = String(body.q || '').trim().slice(0, 300);
+  // CPF e CNPJ saem antes de qualquer uso: a pergunta vira texto para o modelo, chave do cache e continuidade
+  const q = semDadoPessoal(String(body.q || '').slice(0, 2000)).trim().slice(0, 300); // antes do corte: número partido no meio não seria reconhecido
   const idioma = ['pt-BR', 'en', 'es', 'de', 'fr'].includes(body.idioma) ? body.idioma : 'pt-BR';
   const modo = Object.hasOwn(MODOS_IA, body.modo) ? body.modo : 'detalhado';
   const perfil = Object.hasOwn(PERFIS_IA, body.perfil) ? body.perfil : 'geral';
   const tipo = body.tipo === 'simulacao' || body.tipo === 'codigo' ? body.tipo : 'conceito';
-  const anteriorQ = typeof body.anterior?.q === 'string' ? body.anterior.q.trim().slice(0, 200) : '';
+  const anteriorQ = typeof body.anterior?.q === 'string' ? semDadoPessoal(body.anterior.q.slice(0, 2000)).trim().slice(0, 200) : '';
   if (q.length < 3 || body.v !== 1) { res.status(400).json({ ok: false, error: 'bad_request' }); return; }
   if (avaliarSegurancaFiscal(q).recusar || (anteriorQ && avaliarSegurancaFiscal(`${anteriorQ} ${q}`).recusar)) {
     res.status(422).json({ ok: false, error: 'seguranca_fiscal' });

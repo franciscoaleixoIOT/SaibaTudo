@@ -29,6 +29,15 @@ test('dormindo: avisa uma vez, espera e pergunta de novo uma única vez', async 
   assert.equal((await rodar({ asks: [CAIU], saude: ['ligando', 'pronta'] })).nAsk, 2, 'falhou de novo: não insiste');
 });
 
+test('CPF e CNPJ não saem do aparelho: nem na pergunta, nem na anterior', async () => {
+  let corpo = '';
+  const buscar = async (url, init) => { corpo = init.body; return new Response(JSON.stringify(BOA)); };
+  await perguntarIa({ q: 'O CPF 123.456.789-09 tem cashback?', idioma: 'pt-BR', anterior: { q: 'e o CNPJ 12.345.678/0001-95?', trechoIds: ['a'] } }, { fetch: buscar });
+  assert.deepEqual(JSON.parse(corpo), { q: 'O CPF *** tem cashback?', idioma: 'pt-BR', anterior: { q: 'e o CNPJ ***?', trechoIds: ['a'] } });
+  await perguntarIa({ q: 'x' }, { fetch: buscar });
+  assert.deepEqual(JSON.parse(corpo), { q: 'x' });
+});
+
 test('acordou durante a primeira tentativa (falha lenta): repete sem aviso; falha rápida não repete', async () => {
   assert.deepEqual(await rodar({ asks: [CAIU, BOA], saude: ['pronta'], demoraMs: 45_000 }), { ok: true, avisos: 0, nAsk: 2, nSaude: 1, t: 90_000 });
   assert.equal((await rodar({ asks: [CAIU, BOA], saude: ['pronta'], demoraMs: 500 })).nAsk, 1);

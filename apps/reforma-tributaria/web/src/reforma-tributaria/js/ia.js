@@ -1,6 +1,8 @@
 // IA da nuvem: pergunta, texto da resposta e citações (usado pelo assistente e pelo simulador).
 // Pergunta à IA da nuvem. Se ela estava dormindo (o servidor gratuito dorme sem uso), espera ligar e pergunta de novo uma única vez.
 // A espera consulta só o nosso /api/health: nada da pessoa vai junto.
+import { semDadoPessoal } from './seguranca.js';
+
 const ASK = '/reforma-tributaria/api/ask';
 const SAUDE = '/reforma-tributaria/api/health?ia=1';
 export const CADA_MS = 8000;
@@ -8,13 +10,14 @@ export const ATE_MS = 180_000;
 const FALHA_LENTA_MS = 20_000; // falha rápida é cota ou credencial: repetir não adianta. Falha lenta é servidor acordando.
 
 /**
- * @param {object} corpo o que vai para /api/ask
+ * @param {object} corpo o que vai para /api/ask (CPF e CNPJ saem da pergunta e da anterior aqui, antes do envio)
  * @param {{ aoEsperar?: () => void, continuar?: () => boolean }} op aoEsperar roda uma vez, quando a IA diz que está ligando
  * @returns {Promise<{ ok: boolean, d: object|null }>}
  */
 export async function perguntarIa(corpo, { aoEsperar = () => {}, continuar = () => true, fetch: buscar = (...a) => globalThis.fetch(...a), now = () => Date.now(), dormir = (ms) => new Promise((ok) => setTimeout(ok, ms)) } = {}) {
+  const limpo = { ...corpo, q: semDadoPessoal(corpo.q), ...(corpo.anterior ? { anterior: { ...corpo.anterior, q: semDadoPessoal(corpo.anterior.q) } } : {}) };
   const perguntar = async () => {
-    const r = await buscar(ASK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+    const r = await buscar(ASK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(limpo) });
     const d = await r.json().catch(() => null);
     return { ok: Boolean(r.ok && d?.ok && d.answer), d };
   };

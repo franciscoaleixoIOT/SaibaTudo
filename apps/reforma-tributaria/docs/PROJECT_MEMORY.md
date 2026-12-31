@@ -3,6 +3,18 @@
 Arquivo criado em 13/12/2026 (não existia; o histórico anterior está nos commits e em `CLAUDE.md`, `backend/retrain/README_MULTI_IA.md` e
 `docs/PLAY_STORE.md`).
 
+## Simulador, cashback e CPF (31/12/2026)
+- **Cashback:** o limite de renda é metade do salário mínimo do ano (`SALARIO_MINIMO` e `limiteCashback` em `js/simulador.js`), pela data de Brasília: R$ 810,50
+  em 2026 e R$ 871,50 em 2027 (Decreto 13.219/2026). **Todo fim de dezembro:** acrescentar o valor do ano seguinte; sem ele a tela diz que está desatualizado.
+- **Simples acima de R$ 3,6 milhões:** 6ª faixa dos Anexos I a V (`faixa6` em `js/simples.js`): IBS, ICMS e ISS fora do DAS (LC 123, art. 13-A). O IBS entra pela
+  alíquota do ano; ICMS e ISS, só com a alíquota informada. Acima de R$ 4,8 milhões a conta é a do regime regular. A conta usa a receita de 12 meses; a lei
+  olha a receita do ano-calendário para tirar IBS, ICMS e ISS do DAS, então quem passou do limite há pouco pode ter regra de transição.
+- **Reduções:** o botão Simular usa a da tabela oficial (30, 40, 50, 60, 70, 80 ou 100%), e o serviço (NBS) usa a mesma regra do assistente. Prouni (200025)
+  é o único com CBS e IBS diferentes (`reducaoIbsPct`).
+- **CPF e CNPJ:** `semDadoPessoal` troca o número por `***` no aparelho (`ia.js`) e de novo na API, antes do modelo e do cache.
+- **Treino:** `simulacoes_treino.mjs` recusa receita acima de R$ 3,6 milhões, porque as frases-alvo dizem que IBS, ICMS e ISS estão no DAS. Escrever as da 6ª
+  faixa antes de incluir esse caso.
+
 ## IA com teto de gasto e Simples sem contradição (22/12/2026, sem deploy)
 - **Limites em `api/ask.js`:** por IP 10/min e 120/dia (`ASK_IP_POR_MINUTO`, `ASK_IP_POR_DIA`), só em memória; teto diário por provedor
   `HF_ASK_DAILY_BUDGET` (200) e `MODAL_ASK_DAILY_BUDGET` (15), compartilhado no Redis quando configurado. Teto esgotado dá 503 `budget`.
@@ -130,7 +142,7 @@ As regras que o simulador usa foram conferidas com a LC 214/2025 consolidada (c�
   que o Senado já fixou: quando sair a de 2028, mude os dois. Até lá, 2028 repete a de 2027 e a tela avisa.
 - **Simples Nacional:** a parte de CBS e IBS no DAS era inventada (35% do DAS, IBS com o dobro da CBS). Agora vem das tabelas oficiais
   (Anexos XVIII a XXII da LC 214/2025, que alteram os Anexos I a V da LC 123/2006), em `js/simples.js`: anexo, faixa e alíquota efetiva pela receita de
-  12 meses. A conta para em R$ 3,6 milhões (acima disso IBS, ICMS e ISS saem do DAS). O IS fica fora do DAS e da base dele.
+  12 meses. Até 31/12/2026 a conta parava em R$ 3,6 milhões; ver a 6ª faixa no início deste arquivo. O IS fica fora do DAS e da base dele.
 - **2026:** o IBS de 0,1% é todo do estado (art. 343), e as alíquotas-teste não valem para o Simples (art. 348).
 - **Artigo trocado:** a redução de 0,1 ponto é do art. 347, não do 346.
 - **Percentual total:** agora é sempre o valor dividido pela base (antes não batia com ICMS antigo ou IS).

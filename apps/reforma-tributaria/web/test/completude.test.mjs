@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { responderLocal, selecionarTrechosAsk } from '../src/reforma-tributaria/js/answers.js';
 import { IDIOMAS } from '../src/reforma-tributaria/js/i18n.js';
 import { extrairValorReais, parsePergunta } from '../src/reforma-tributaria/js/nlu.js';
-import { contemDadoPessoal } from '../src/reforma-tributaria/js/seguranca.js';
+import { contemDadoPessoal, semDadoPessoal } from '../src/reforma-tributaria/js/seguranca.js';
 import { avaliar, carregarDados, conjuntoAvaliacao, textoDaResposta } from '../tools/avaliacao.mjs';
 
 const dados = carregarDados();
@@ -150,6 +150,8 @@ test('NLU: valores em formato inglês e francês, NBS parcial, vários anos e CP
   assert.equal(contemDadoPessoal('12345678000195'), true);
   assert.equal(contemDadoPessoal('Consultar NCM 02071100 e cClassTrib 200034 em 2033'), false);
   assert.equal(contemDadoPessoal('Consultar NBS 1.0101.11.00'), false);
+  assert.equal(semDadoPessoal('CPF 123.456.789-09 e 98765432100, CNPJ 12.345.678/0001-95, 12345678000195 e 12.ABC.345/01DE-35?'), 'CPF *** e ***, CNPJ ***, *** e ***?');
+  for (const q of ['Consultar NCM 02071100 e cClassTrib 200034 em 2033', 'Tenho CNAE 4711-3/02 e NBS 1.0101.11.00', 'Faturo R$ 3.600.000,00 por ano']) assert.equal(semDadoPessoal(q), q);
 });
 
 test('/api/ask recebe primeiro os trechos que a resposta local usou (mesma evidência, sem texto do cliente)', () => {

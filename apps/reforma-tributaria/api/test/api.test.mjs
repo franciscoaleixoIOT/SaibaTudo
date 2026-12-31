@@ -653,6 +653,11 @@ test('ask: envia modo e perfil no contexto enxuto sem duplicar o texto integral 
     assert.match(enviado.context, /Modo técnico/i);
     assert.match(enviado.context, /Contador/i);
     assert.ok(!enviado.context.includes(enviado.trechos[0].texto.slice(0, 60)), 'não deve duplicar o corpo completo do trecho em context');
+    // CPF e CNPJ não chegam ao modelo mesmo se o app não tirar, nem partidos pelo corte de tamanho
+    const comCpf = { q: 'Como funciona o cashback para o CPF 123.456.789-09?', v: 1, idioma: 'pt-BR', trechoIds: [ID_TRANSICAO], anterior: { q: `${'O cashback vale '.padEnd(192, 'x')} 12.345.678/0001-95` } };
+    await askHandler({ method: 'POST', body: comCpf }, fakeRes());
+    assert.equal(enviado.q, 'Como funciona o cashback para o CPF ***?');
+    assert.doesNotMatch(JSON.stringify(enviado), /123\.456|12\.345/);
   } finally {
     globalThis.fetch = fetchOriginal;
     for (const k of Object.keys(process.env)) if (!(k in envAntes)) delete process.env[k];
@@ -920,6 +925,10 @@ test('simulação: o cálculo enviado à IA traz o IBS do estado e do município
   const sn = sintetizarTrechoSimulacao({ ...base, cbsRefPct: '', ano: '2027', regime: 'simples', anexoSimples: 'III', receita12m: '360000' }).texto;
   assert.match(sn, /DAS \(Anexo III, 2ª faixa, receita de 12 meses R\$ 360\.000,00\): alíquota efetiva 8\.6% = R\$ 860,00/);
   assert.match(sn, /\(ambos dentro do DAS\)/);
+  const acima = sintetizarTrechoSimulacao({ ...base, ano: '2029', regime: 'simples', receita12m: '4200000' }).texto;
+  assert.match(acima, /CBS \(3\.44%\): R\$ 344,00 \| IBS \(1\.77%\): R\$ 177,00, sendo UF .+ \(CBS dentro do DAS; IBS fora dele\)/);
+  assert.match(acima, /DAS \(Anexo I, 6ª faixa, receita de 12 meses R\$ 4\.200\.000,00\): alíquota efetiva 10% = R\$ 1\.000,00/);
+  assert.match(sintetizarTrechoSimulacao({ ...base, ano: '2033', regime: 'regular', reducaoPct: '100', reducaoIbsPct: 60 }).texto, /redução legal 100% na CBS e 60% no IBS/);
   for (const ano of ['2026', '2027', '2029', '2033']) for (const regime of ['regular', 'simples', 'simples_hibrido']) for (const valor of ['0.01', '99.99', '10000', '1234567.89']) {
     const s = simularOperacao({ ...base, ano, regime, valor });
     assert.equal(Math.round((s.valorIBSUf + s.valorIBSMun) * 100), Math.round(s.valorIBS * 100), `${ano} ${regime} ${valor}`);
@@ -928,8 +937,8 @@ test('simulação: o cálculo enviado à IA traz o IBS do estado e do município
 
 test('simulação: o cálculo enviado à IA cabe no trecho de 1.200 caracteres sem frase cortada', async () => {
   const { sintetizarTrechoSimulacao } = await import('../ask.js');
-  for (let ano = 2026; ano <= 2033; ano++) for (const regime of ['regular', 'simples', 'simples_hibrido']) for (const valor of ['100', '1234567.89']) for (const isPct of ['0', '10']) for (const percentualInsumosB2B of ['0', '40']) for (const cadUnico of [false, true]) {
-    const { texto } = sintetizarTrechoSimulacao({ valor, ano: String(ano), regime, isPct, percentualInsumosB2B, cadUnico, categoriaCashback: 'gas', aliquotaIcmsIssLegadoPct: '18', anexoSimples: 'V', receita12m: '1500000' });
+  for (let ano = 2026; ano <= 2033; ano++) for (const regime of ['regular', 'simples', 'simples_hibrido']) for (const valor of ['100', '1234567.89']) for (const isPct of ['0', '10']) for (const percentualInsumosB2B of ['0', '40']) for (const cadUnico of [false, true]) for (const receita12m of ['1500000', '4200000', '5000000']) {
+    const { texto } = sintetizarTrechoSimulacao({ valor, ano: String(ano), regime, isPct, percentualInsumosB2B, cadUnico, categoriaCashback: 'gas', aliquotaIcmsIssLegadoPct: '18', anexoSimples: 'V', receita12m });
     assert.ok(texto.length <= 1200 && /[.)]$/.test(texto), `${ano} ${regime} ${valor}: ${texto.length} ${texto.slice(-60)}`);
   }
 });

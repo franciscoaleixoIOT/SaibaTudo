@@ -6,8 +6,9 @@ import { htmlRespostaIa, ligarCitacoes, perguntarIa } from './ia.js';
 import { IDIOMAS, catalogo, definirIdioma, fmtMoeda, fmtPct, idiomaAtual } from './i18n.js';
 import { motivoSemIa } from './nlu.js';
 import { PERFIS } from './perfis.js';
-import { contemDadoPessoal, normalizar } from './seguranca.js';
-import { cbsReferenciaDoAno, compararRegimes, compararTransicao, memoriaCalculo, porDentroParaPorFora, porForaParaPorDentro, simularOperacao } from './simulador.js';
+import { contemDadoPessoal, normalizar, semDadoPessoal } from './seguranca.js';
+import { tratamentoDoServico } from './regimes.js';
+import { cbsReferenciaDoAno, compararRegimes, compararTransicao, limiteCashback, memoriaCalculo, porDentroParaPorFora, porForaParaPorDentro, reducaoCbsIbs, simularOperacao } from './simulador.js';
 
 const BASE = '/reforma-tributaria/data';
 const CHAVE_PREFS = 'strt:prefs';
@@ -411,7 +412,7 @@ function renderResposta(r) {
            <a class="btn btn-contorno peq" href="${issueUrl}" target="_blank" rel="noopener noreferrer">${esc(c.relatar)}</a>
          </div>
          ${modosBar}
-         ${comIa ? `<p class="ia-consent">${esc(c.iaConsent)}</p>
+         ${comIa ? `<p class="ia-consent">${esc(c.iaConsent)}${contemDadoPessoal(r.pergunta) ? ` ${esc(c.iaSemCpf)}` : ''}</p>
          <div id="area-ia"></div>` : `<p class="ia-consent" id="ia-sem-motivo">${esc(c.iaSemExata)}</p>`}
        </div>`
     : '';
@@ -475,7 +476,7 @@ function renderResposta(r) {
       if (seq !== iaReqSeq) return;
       if (ok) {
         iaJaGerada = true;
-        consultaAnterior = { q: r.pergunta.slice(0, 200), trechoIds: trechoIds.slice(0, 3) };
+        consultaAnterior = { q: semDadoPessoal(r.pergunta).slice(0, 200), trechoIds: trechoIds.slice(0, 3) };
         area.innerHTML = htmlRespostaIa(d, { rotModo: c.iaModos?.[d.modo || modoIaAtual], aviso: c.iaAviso, trechosMapa });
         ligarCitacoes(area, trechosMapa);
       } else {
@@ -543,11 +544,23 @@ function renderTransicao() {
     </article>`).join('');
 }
 
-function maxReducao(redObj) {
-  const vals = Object.values(redObj || {}).map(Number).filter(Number.isFinite);
-  if (!vals.length) return 0;
-  const m = Math.max(...vals);
-  return [100, 60, 30, 0].reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a), 0);
+const RED_ZERO = { cbs: 0, ibs: 0 };
+const rotReducao = (r) => (r.cbs === r.ibs ? `${r.cbs}% red.` : `CBS ${r.cbs}% / IBS ${r.ibs}% red.`);
+
+/** Redução do serviço pela mesma regra do assistente; tratamento que só vale para certas vendas fica na regra geral. */
+function reducaoDoServico(servico) {
+  const t = tratamentoDoServico([servico], dados.cClassTrib, dados.nbsServicos);
+  return t && !t.condicional ? reducaoCbsIbs(t.reducao) : RED_ZERO;
+}
+
+/** Favorito guarda só o código: a redução vem da tabela de hoje (os salvos antes traziam 40% como 30% e 70% como 60%). */
+function reducaoDoFavorito(f) {
+  const [tipo, cod, cClass] = String(f.chave).split(' ');
+  const achado = tipo === 'NCM' ? dados.ncmBeneficios.find((b) => b.ncm === cod && `(${b.cClassTrib})` === cClass)
+    : tipo === 'cClassTrib' ? dados.cClassTrib.find((x) => x.codigo === cod) : null;
+  if (achado) return reducaoCbsIbs(achado.reducao);
+  const servico = tipo === 'NBS' && dados.nbsServicos.find((n) => n.nbs === cod);
+  return servico ? reducaoDoServico(servico) : { cbs: Number(f.redPct) || 0, ibs: Number(f.redPct) || 0 };
 }
 
 function toggleFavorito(chave, titulo, redPct) {
@@ -561,9 +574,11 @@ function toggleFavorito(chave, titulo, redPct) {
   renderTabelas();
 }
 
-function simularComCodigo(redPct, chave = '', titulo = '') {
-  $('sim-reducao').value = String(redPct);
-  itemSimuladoCtx = chave ? { chave, titulo, redPct: Number(redPct) || 0 } : null;
+function simularComCodigo(red, chave = '', titulo = '') {
+  const sel = $('sim-reducao');
+  if (![...sel.options].some((o) => o.value === String(red.cbs))) sel.add(new Option(`${red.cbs}%`, String(red.cbs))); // redução nova na tabela oficial
+  sel.value = String(red.cbs);
+  itemSimuladoCtx = chave ? { chave, titulo, ...red } : null;
   ativarAba('simulador');
   renderSimulador();
   $('painel-simulador').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -579,11 +594,11 @@ function renderTabelas() {
   let total = 0;
   let cards = '';
   const favSet = new Set(favoritos.map((f) => f.chave));
-  const btnAcoes = (chave, titulo, redPct) => {
+  const btnAcoes = (chave, titulo, red) => {
     const on = favSet.has(chave);
     return `<div class="card-acoes">
-      <button type="button" class="btn btn-contorno peq" data-sim-red="${redPct}" data-sim-key="${esc(chave)}" data-sim-title="${esc(titulo)}">Simular (${redPct}% red.)</button>
-      <button type="button" class="btn btn-contorno peq ${on ? 'ativo-fav' : ''}" data-fav-key="${esc(chave)}" data-fav-title="${esc(titulo)}" data-fav-red="${redPct}" aria-pressed="${on}">${on ? 'Salvo' : 'Favoritar'}</button>
+      <button type="button" class="btn btn-contorno peq" data-sim-red="${red.cbs}" data-sim-red-ibs="${red.ibs}" data-sim-key="${esc(chave)}" data-sim-title="${esc(titulo)}">Simular (${rotReducao(red)})</button>
+      <button type="button" class="btn btn-contorno peq ${on ? 'ativo-fav' : ''}" data-fav-key="${esc(chave)}" data-fav-title="${esc(titulo)}" data-fav-red="${red.cbs}" aria-pressed="${on}">${on ? 'Salvo' : 'Favoritar'}</button>
     </div>`;
   };
 
@@ -592,19 +607,17 @@ function renderTabelas() {
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((b) => {
       const reds = Object.entries(b.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
-      const redNum = maxReducao(b.reducao);
       const excHtml = b.excecoes?.length
         ? `<p class="alerta-exc"><strong>Exceções RFB (não se aplica a):</strong> ${esc(b.excecoes.slice(0, 8).join(', '))}${b.excecoes.length > 8 ? ` (+${b.excecoes.length - 8})` : ''}</p>`
         : '';
-      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NCM ${esc(b.ncm)}</span><span class="tag tag-verde">cClassTrib ${esc(b.cClassTrib)}</span>${b.anexo ? `<span class="tag tag-ouro">Anexo ${esc(b.anexo)}</span>` : ''}${b.excecoes?.length ? `<span class="tag tag-no">${b.excecoes.length} exceção(ões)</span>` : ''}</div><h3>${esc(nomeNcm(b) || b.tratamento)}</h3><p>${esc(b.tratamento)}${reds ? ` — <strong>${esc(reds)}</strong>` : ''}</p>${excHtml}${btnAcoes(`NCM ${b.ncm} (${b.cClassTrib})`, b.descricao || b.tratamento, redNum)}</article>`;
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NCM ${esc(b.ncm)}</span><span class="tag tag-verde">cClassTrib ${esc(b.cClassTrib)}</span>${b.anexo ? `<span class="tag tag-ouro">Anexo ${esc(b.anexo)}</span>` : ''}${b.excecoes?.length ? `<span class="tag tag-no">${b.excecoes.length} exceção(ões)</span>` : ''}</div><h3>${esc(nomeNcm(b) || b.tratamento)}</h3><p>${esc(b.tratamento)}${reds ? ` — <strong>${esc(reds)}</strong>` : ''}</p>${excHtml}${btnAcoes(`NCM ${b.ncm} (${b.cClassTrib})`, b.descricao || b.tratamento, reducaoCbsIbs(b.reducao))}</article>`;
     }).join('');
   } else if (subTabela === 'cclasstrib') {
     const lista = dados.cClassTrib.filter((x) => !q || normalizar(`${x.codigo} ${x.cst} ${x.descricao}`).includes(q));
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((x) => {
       const reds = Object.entries(x.reducao || {}).map(([k, v]) => `${k}: -${v}%`).join(' | ');
-      const redNum = maxReducao(x.reducao);
-      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">cClassTrib ${esc(x.codigo)}</span><span class="tag tag-neutro">CST ${esc(x.cst)}</span>${reds ? `<span class="tag tag-verde">${esc(reds)}</span>` : ''}</div><h3>${esc(x.descricao)}</h3><p class="mudo">${esc(x.memoriaCalculo || '')}</p>${btnAcoes(`cClassTrib ${x.codigo}`, x.descricao, redNum)}</article>`;
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">cClassTrib ${esc(x.codigo)}</span><span class="tag tag-neutro">CST ${esc(x.cst)}</span>${reds ? `<span class="tag tag-verde">${esc(reds)}</span>` : ''}</div><h3>${esc(x.descricao)}</h3><p class="mudo">${esc(x.memoriaCalculo || '')}</p>${btnAcoes(`cClassTrib ${x.codigo}`, x.descricao, reducaoCbsIbs(x.reducao))}</article>`;
     }).join('');
   } else if (subTabela === 'cst') {
     const lista = dados.csts.filter((x) => !q || normalizar(`${x.codigo} ${x.descricao}`).includes(q));
@@ -618,14 +631,13 @@ function renderTabelas() {
     const lista = dados.nbsServicos.filter((n) => !q || normalizar(`${n.nbs} ${n.descricao} ${n.lc116 || ''}`).includes(q));
     total = lista.length;
     cards = lista.slice(0, limiteTabela).map((n) => {
-      const redNum = n.beneficios?.length ? maxReducao(n.beneficios[0].reducao) : 0;
-      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NBS ${esc(n.nbs)}</span>${n.lc116 ? `<span class="tag tag-verde">LC 116: ${esc(n.lc116)}</span>` : ''}</div><h3>${esc(n.descricao)}</h3>${btnAcoes(`NBS ${n.nbs}`, n.descricao, redNum)}</article>`;
+      return `<article class="card"><div class="tags-linha"><span class="tag tag-neutro">NBS ${esc(n.nbs)}</span>${n.lc116 ? `<span class="tag tag-verde">LC 116: ${esc(n.lc116)}</span>` : ''}</div><h3>${esc(n.descricao)}</h3>${btnAcoes(`NBS ${n.nbs}`, n.descricao, reducaoDoServico(n))}</article>`;
     }).join('');
   } else if (subTabela === 'favoritos') {
     const lista = favoritos.filter((f) => !q || normalizar(`${f.chave} ${f.titulo}`).includes(q));
     total = lista.length;
     cards = lista.length
-      ? lista.map((f) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">${esc(f.chave)}</span></div><h3>${esc(f.titulo)}</h3>${btnAcoes(f.chave, f.titulo, f.redPct)}</article>`).join('')
+      ? lista.map((f) => `<article class="card"><div class="tags-linha"><span class="tag tag-ouro">${esc(f.chave)}</span></div><h3>${esc(f.titulo)}</h3>${btnAcoes(f.chave, f.titulo, reducaoDoFavorito(f))}</article>`).join('')
       : `<article class="card"><p class="mudo">Nenhum código favoritado ainda. Use "Favoritar" nos cartões de NCM, cClassTrib ou NBS para salvar localmente no seu aparelho.</p></article>`;
   } else {
     const lista = dados.impostoSeletivoNcm.filter((x) => !q || normalizar(`${x.ncm} ${x.grupo || ''} ${x.descricao}`).includes(q));
@@ -655,10 +667,12 @@ function renderSimulador() {
   $('campo-anexo').hidden = !noSimples;
   $('campo-receita').hidden = !noSimples;
   if (!cbsEditada) $('sim-cbs').value = String(cbsReferenciaDoAno($('sim-ano').value));
+  if (itemSimuladoCtx && $('sim-reducao').value !== String(itemSimuladoCtx.cbs)) itemSimuladoCtx = null; // trocou a redução à mão: a conta não é mais a do item
   const params = {
     valor: $('sim-valor').value,
     ano: $('sim-ano').value,
     reducaoPct: $('sim-reducao').value,
+    ...(itemSimuladoCtx && itemSimuladoCtx.ibs !== itemSimuladoCtx.cbs ? { reducaoIbsPct: itemSimuladoCtx.ibs } : {}),
     regime: $('sim-regime').value,
     cbsRefPct: cbsEditada ? $('sim-cbs').value : '',
     ibsRefPct: $('sim-ibs').value,
@@ -676,7 +690,7 @@ function renderSimulador() {
   const equivDentro = porForaParaPorDentro(s.aliquotaIbsCbsEfetiva);
   const rotRegime = { simples: c.sim.simples, simples_hibrido: c.sim.simplesHibrido, regular: c.sim.regular };
   const ctxBanner = itemSimuladoCtx
-    ? `<div class="sim-item-ctx"><span><strong>${esc(c.sim.itemSelecionado)}:</strong> ${esc(itemSimuladoCtx.chave)} — ${esc(itemSimuladoCtx.titulo)} (${itemSimuladoCtx.redPct}% red.)</span><button type="button" id="btn-limpar-sim-item" class="btn btn-contorno peq">${esc(c.sim.limparItem)}</button></div>`
+    ? `<div class="sim-item-ctx"><span><strong>${esc(c.sim.itemSelecionado)}:</strong> ${esc(itemSimuladoCtx.chave)} — ${esc(itemSimuladoCtx.titulo)} (${rotReducao(itemSimuladoCtx)})</span><button type="button" id="btn-limpar-sim-item" class="btn btn-contorno peq">${esc(c.sim.limparItem)}</button></div>`
     : '';
   const memoriaHtml = passos.length
     ? `<details class="sim-memoria"><summary>${esc(c.sim.memoriaTitulo)}</summary><ol>${passos.map((p) => `<li><strong>${esc(p.baseLegal)}:</strong> ${esc(p.formula)}</li>`).join('')}</ol></details>`
@@ -690,7 +704,7 @@ function renderSimulador() {
         <div class="kv"><span class="rot">${esc(c.sim.base)}</span><span class="val">${fmtMoeda(s.base, id)}</span></div>
         ${s.valorIS > 0 ? `<div class="kv"><span class="rot">IS (${fmtPct(s.isAliq, id)})</span><span class="val">${fmtMoeda(s.valorIS, id)}</span></div>` : ''}
         <div class="kv"><span class="rot">CBS (${fmtPct(s.cbsAliqEfetiva, id)})</span><span class="val">${fmtMoeda(s.valorCBS, id)}</span></div>
-        <div class="kv"><span class="rot">IBS (${fmtPct(s.ibsAliqEfetiva, id)}${s.regime === 'simples' ? '' : ` · UF ${fmtPct(s.ibsUfAliqEfetiva, id)} + Mun ${fmtPct(s.ibsMunAliqEfetiva, id)}`})</span><span class="val">${fmtMoeda(s.valorIBS, id)}</span></div>
+        <div class="kv"><span class="rot">IBS (${fmtPct(s.ibsAliqEfetiva, id)}${s.ibsNoDas ? '' : ` · UF ${fmtPct(s.ibsUfAliqEfetiva, id)} + Mun ${fmtPct(s.ibsMunAliqEfetiva, id)}`})</span><span class="val">${fmtMoeda(s.valorIBS, id)}</span></div>
         ${s.das ? `<div class="kv"><span class="rot">${esc(s.regime === 'simples' || s.ano === 2026 ? c.sim.das : c.sim.dasRestante)} (${esc(c.sim.anexo.replace(/ .*/, ''))} ${s.das.anexo} · ${s.das.faixa}ª · ${fmtPct(s.das.efetivaPct, id)})</span><span class="val">${fmtMoeda(s.regime === 'simples' ? s.das.total : s.das.restante, id)}</span></div>` : ''}
         ${s.valorLegadoRemanescente > 0 ? `<div class="kv"><span class="rot">${esc(c.sim.legado)}</span><span class="val">${fmtMoeda(s.valorLegadoRemanescente, id)}</span></div>` : ''}
         ${s.creditoInsumosB2B > 0 ? `<div class="kv"><span class="rot">${esc(c.sim.creditoB2B)}</span><span class="val">-${fmtMoeda(s.creditoInsumosB2B, id)}</span></div>` : ''}
@@ -799,13 +813,13 @@ function renderConversorECashback() {
   const renda = Math.max(0, Number($('cb-renda')?.value || 0));
   const pessoas = Math.max(1, Number($('cb-pessoas')?.value || 1));
   const perCapita = renda / pessoas;
-  const meioSm = 810.5; // ½ salário mínimo referência 2026 (R$ 1.621)
-  const elegivel = perCapita <= meioSm;
+  const { ano, salario, limite, desatualizado } = limiteCashback();
+  const elegivel = perCapita <= limite;
   const elCb = $('cb-eleg');
   if (elCb) {
     elCb.innerHTML = `Renda per capita: <strong>${fmtMoeda(perCapita, id)}</strong> — ${elegivel
       ? '<span class="tag tag-verde">Potencialmente elegível (≤ ½ SM, CadÚnico ativo; CBS 2027+, IBS 2029+)</span>'
-      : '<span class="tag tag-neutro">Acima de ½ SM por pessoa (regra geral LC 214 art. 113)</span>'}`;
+      : '<span class="tag tag-neutro">Acima de ½ SM por pessoa (regra geral LC 214 art. 113)</span>'}<br><small>Limite: ${fmtMoeda(limite, id)} por pessoa, metade do salário mínimo de ${ano} (${fmtMoeda(salario, id)}).${desatualizado ? ' O salário mínimo deste ano ainda não está no app: confira o valor atual.' : ''}</small>`;
   }
 }
 
@@ -972,7 +986,7 @@ function ligarEventos() {
 
   $('lista-tabelas')?.addEventListener('click', (e) => {
     const btnSim = e.target.closest('button[data-sim-red]');
-    if (btnSim) { simularComCodigo(btnSim.dataset.simRed, btnSim.dataset.simKey || '', btnSim.dataset.simTitle || ''); return; }
+    if (btnSim) { simularComCodigo({ cbs: Number(btnSim.dataset.simRed), ibs: Number(btnSim.dataset.simRedIbs) }, btnSim.dataset.simKey || '', btnSim.dataset.simTitle || ''); return; }
     const btnFav = e.target.closest('button[data-fav-key]');
     if (btnFav) { toggleFavorito(btnFav.dataset.favKey, btnFav.dataset.favTitle, btnFav.dataset.favRed); }
   });

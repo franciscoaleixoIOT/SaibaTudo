@@ -161,11 +161,16 @@ export function avaliarSegurancaFiscal(pergunta) {
 }
 
 // CPF (11 dígitos) ou CNPJ (14, inclusive alfanumérico) digitado na pergunta: a pergunta é respondida normalmente,
-// mas não entra no histórico local nem em nenhum registro.
+// mas não entra no histórico local nem em nenhum registro, e o número sai do texto antes de ir para a IA.
 const RE_CPF = /(?<!\d)\d{3}\.?\d{3}\.?\d{3}-?\d{2}(?!\d)/;
 const RE_CNPJ = /(?<![A-Za-z0-9])[A-Za-z0-9]{2}\.?[A-Za-z0-9]{3}\.?[A-Za-z0-9]{3}\/[A-Za-z0-9]{4}-?\d{2}(?!\d)|(?<!\d)\d{14}(?!\d)/;
 
 export function contemDadoPessoal(texto) {
   const t = String(texto || '');
   return RE_CPF.test(t) || RE_CNPJ.test(t);
+}
+
+/** Tira CPF e CNPJ do texto que vai para a IA (o app chama antes de enviar; a API repete antes de usar). "***" serve nos cinco idiomas. */
+export function semDadoPessoal(texto) {
+  return String(texto ?? '').replace(new RegExp(RE_CNPJ, 'g'), '***').replace(new RegExp(RE_CPF, 'g'), '***');
 }
