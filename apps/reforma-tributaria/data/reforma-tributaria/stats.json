@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-31T09:08:34Z",
-  "duracaoSegundos": 41.66,
+  "geradoEm": "2027-01-01T09:09:00Z",
+  "duracaoSegundos": 34.85,
   "rfb": {
     "total": 74,
     "executados": 74,
@@ -63,7 +63,7 @@
       "orgao": "Comitê Gestor do IBS (CG-IBS)",
       "tipo": "Portaria Conjunta",
       "url": "https://www.cgibs.gov.br/legislacoes",
-      "itens": 4,
+      "itens": 6,
       "situacao": "rede"
     },
     {
@@ -72,14 +72,14 @@
       "tipo": "Notícia",
       "url": "https://www.cgibs.gov.br/noticias-menu",
       "itens": 10,
-      "situacao": "rede:vazio+pacote-anterior"
+      "situacao": "rede"
     },
     {
       "id": "rfb-reforma",
       "orgao": "Receita Federal",
       "tipo": "Publicação",
       "url": "https://www.gov.br/receitafederal/pt-br",
-      "itens": 10,
+      "itens": 12,
       "situacao": "rede"
     },
     {
@@ -109,7 +109,7 @@
     "impostoSeletivoNcm": 331,
     "nbsServicos": 1237,
     "tiposDfe": 18,
-    "novidades": 18,
+    "novidades": 17,
     "atosOficiais": 40,
     "cnaeSecoes": 21,
     "estadosIbge": 27,
