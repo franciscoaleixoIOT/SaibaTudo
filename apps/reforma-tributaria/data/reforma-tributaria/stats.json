@@ -1,10 +1,10 @@
 {
-  "geradoEm": "2027-01-01T09:09:00Z",
-  "duracaoSegundos": 34.85,
+  "geradoEm": "2027-01-02T09:07:38Z",
+  "duracaoSegundos": 33.22,
   "rfb": {
-    "total": 74,
-    "executados": 74,
-    "ultimaMigracao": "V0074__ajustes_vigencia_cindop.sql",
+    "total": 78,
+    "executados": 78,
+    "ultimaMigracao": "V0078__ajuste_ibs_redutor_2027.sql",
     "avisos": [],
     "repositoriosMit": [
       {
@@ -12,7 +12,7 @@
         "repo": "ReceitaFederal/calculadora-rtc-regime-regular",
         "url": "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
         "licenca": "MIT",
-        "pushedAt": "2026-11-26T23:01:47Z",
+        "pushedAt": "2026-12-31T16:53:35Z",
         "defaultBranch": "main"
       },
       {
@@ -20,7 +20,7 @@
         "repo": "ReceitaFederal/calculadora-rtc-simples-nacional",
         "url": "https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional",
         "licenca": "MIT",
-        "pushedAt": "2026-11-25T14:07:38Z",
+        "pushedAt": "2026-12-31T17:08:49Z",
         "defaultBranch": "main"
       },
       {
@@ -28,7 +28,7 @@
         "repo": "ReceitaFederal/calculadora-rtc-gerador-danfse",
         "url": "https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse",
         "licenca": "MIT",
-        "pushedAt": "2026-10-27T19:21:55Z",
+        "pushedAt": "2026-12-31T16:25:14Z",
         "defaultBranch": "main"
       }
     ]
@@ -72,7 +72,7 @@
       "tipo": "Notícia",
       "url": "https://www.cgibs.gov.br/noticias-menu",
       "itens": 10,
-      "situacao": "rede"
+      "situacao": "rede:vazio+pacote-anterior"
     },
     {
       "id": "rfb-reforma",
